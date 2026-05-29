@@ -1,0 +1,68 @@
+# ArmonyProx
+
+Dashboard multi-cluster Proxmox (et multi-hyperviseur) — React + Flask.
+
+## Déploiement rapide
+
+### Docker Compose (recommandé)
+```bash
+git clone <repo> && cd armonyprox
+cp .env.example .env   # éditer ARMONY_ADMIN_PASSWORD et SECRET_KEY
+docker compose up -d
+```
+Accès : http://localhost:3000
+
+### Raspberry Pi / LXC
+```bash
+# Backend
+cd backend
+pip install -r requirements.txt
+ARMONY_AUTH_ENABLED=true python main.py &
+
+# Frontend
+cd frontend
+npm install && npm run build
+# Servir dist/ avec nginx ou python -m http.server
+```
+
+### Variables d'environnement
+| Variable | Défaut | Description |
+|---|---|---|
+| ARMONY_DATA_DIR | ./data | Répertoire SQLite |
+| ARMONY_AUTH_ENABLED | false | Activer l'authentification |
+| ARMONY_ADMIN_PASSWORD | armony | Mot de passe admin initial |
+| ARMONY_SECRET_KEY | (dev key) | Clé Fernet pour chiffrement credentials |
+| CORS_ORIGINS | * | Origines autorisées |
+| BACKEND_PORT | 5000 | Port exposé backend |
+| FRONTEND_PORT | 3000 | Port exposé frontend |
+| LOG_LEVEL | INFO | Niveau de log |
+| VITE_API_BASE_URL | /api | URL base backend (frontend) |
+
+## Hyperviseurs supportés
+- Proxmox VE 7/8/9
+- VMware vSphere / ESXi 7/8
+- KVM / libvirt
+- XCP-ng / XenServer
+- Hyper-V (WinRM)
+- Docker (API REST)
+- AWS EC2
+
+## Stack
+- **Backend** : Python 3.11, Flask, paramiko, SQLite
+- **Frontend** : React 18, TypeScript, Vite, Tailwind CSS, Recharts
+
+## Fonctionnalités
+- Dashboard multi-cluster en temps réel (WebSocket)
+- Gestion VM/LXC : démarrage, arrêt, snapshots, backups, clonage
+- Cloud-init éditeur (ciuser, sshkeys, ipconfig…)
+- Ceph Manager (status, pools, OSDs, moniteurs)
+- ZFS Manager (pools, détails)
+- Capacity Planning avec tendance linéaire (semaine/mois)
+- Webhooks d'événements VM (Slack, Discord, générique)
+- Terminal SSH WebSocket
+- Alertes avec webhooks
+- Planificateur d'actions VM
+- Pare-feu Proxmox
+- Migrations inter-cluster
+- Authentification 2FA TOTP
+- Export Prometheus `/metrics`

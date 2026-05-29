@@ -1,0 +1,25 @@
+# ArmonyProx backend — dépendances minimales, sans code tiers propriétaire
+
+# Framework web
+flask>=3.0.3
+flask-cors>=6.0.0
+
+# Requêtes HTTP (communication avec l'API PVE)
+requests>=2.33.0
+urllib3>=2.7.0
+
+# Chiffrement des credentials en base (AES-256 via Fernet)
+cryptography>=46.0.7
+
+# Terminal WebSocket SSH
+flask-sock>=0.7.0
+paramiko>=3.5.0
+
+# Authentification 2FA TOTP
+pyotp>=2.9.0
+
+# Plugins hyperviseurs optionnels
+# Hyper-V : WinRM pour exécuter PowerShell sur hôtes Windows
+pywinrm>=0.4.3
+# AWS EC2
+boto3>=1.35.0

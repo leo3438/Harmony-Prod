@@ -1,0 +1,14 @@
+{
+  "id": "plugin-ipam",
+  "name": "IPAM",
+  "version": "1.0.0",
+  "category": "networking",
+  "description": "Inventaire des adresses IP, ping status, sous-réseaux.",
+  "author": "ArmonyProx",
+  "icon": "map-pin",
+  "color": "#ea580c",
+  "requires_python": [],
+  "routes_prefix": "/api/ipam",
+  "hooks": [],
+  "settings_schema": []
+}

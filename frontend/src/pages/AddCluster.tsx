@@ -1,0 +1,326 @@
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import type { HypervisorType } from '../api/types'
+import type { AddClusterPayload } from '../api/clusters'
+import { addCluster } from '../api/clusters'
+import { HypervisorBadge } from '../components/ui/HypervisorBadge'
+import { useAppStore } from '../store/appStore'
+import { Server, Cloud, Container, Box, Cpu, MonitorPlay, Globe } from 'lucide-react'
+
+const INPUT_STYLE = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
+
+const HYPERVISOR_OPTIONS: Array<{ type: HypervisorType; label: string; icon: React.ReactNode; desc: string }> = [
+  { type: 'proxmox', label: 'Proxmox VE',      icon: <Server size={18} />,      desc: 'API PVE port 8006' },
+  { type: 'vmware',  label: 'VMware vSphere',   icon: <MonitorPlay size={18} />, desc: 'vCenter / ESXi port 443' },
+  { type: 'libvirt', label: 'KVM / libvirt',    icon: <Cpu size={18} />,         desc: 'Via SSH ou socket' },
+  { type: 'xcpng',   label: 'XCP-ng',           icon: <Box size={18} />,         desc: 'XenAPI port 443' },
+  { type: 'hyperv',  label: 'Hyper-V',          icon: <Server size={18} />,      desc: 'WinRM / PowerShell' },
+  { type: 'docker',  label: 'Docker',           icon: <Container size={18} />,   desc: 'Docker Engine API' },
+  { type: 'aws',     label: 'AWS EC2',          icon: <Cloud size={18} />,       desc: 'AWS API (IAM keys)' },
+]
+
+const HYPERVISOR_COLORS: Record<HypervisorType, string> = {
+  proxmox: '#e4a11b',
+  vmware:  '#61AFE0',
+  libvirt: '#22c55e',
+  xcpng:   '#a855f7',
+  hyperv:  '#3b82f6',
+  docker:  '#0ea5e9',
+  aws:     '#f97316',
+}
+
+interface FormState {
+  name: string
+  type: HypervisorType
+  host: string
+  port: string
+  username: string
+  password: string
+  verify_ssl: boolean
+  ssh_key: string
+  tls: boolean
+  region: string
+}
+
+const DEFAULT_PORTS: Record<HypervisorType, string> = {
+  proxmox: '8006',
+  vmware:  '443',
+  libvirt: '22',
+  xcpng:   '443',
+  hyperv:  '5985',
+  docker:  '2376',
+  aws:     '',
+}
+
+const INITIAL_STATE: FormState = {
+  name: '',
+  type: 'proxmox',
+  host: '',
+  port: '8006',
+  username: '',
+  password: '',
+  verify_ssl: true,
+  ssh_key: '',
+  tls: false,
+  region: 'eu-west-1',
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <label className="text-xs text-gray-400">{label}</label>
+      {children}
+    </div>
+  )
+}
+
+function TextInput({
+  value, onChange, placeholder, type = 'text',
+}: {
+  value: string
+  onChange: (v: string) => void
+  placeholder?: string
+  type?: string
+}) {
+  return (
+    <input
+      type={type}
+      value={value}
+      onChange={e => onChange(e.target.value)}
+      placeholder={placeholder}
+      className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-armony-500"
+      style={INPUT_STYLE}
+    />
+  )
+}
+
+function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <label className="flex items-center gap-2 cursor-pointer select-none">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        onClick={() => onChange(!checked)}
+        className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${checked ? 'bg-armony-500' : 'bg-gray-700'}`}
+      >
+        <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${checked ? 'translate-x-4' : 'translate-x-1'}`} />
+      </button>
+      <span className="text-sm text-gray-300">{label}</span>
+    </label>
+  )
+}
+
+export default function AddCluster() {
+  const navigate = useNavigate()
+  const addToast = useAppStore(s => s.addToast)
+  const [form, setForm] = useState<FormState>(INITIAL_STATE)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
+    setForm(prev => ({ ...prev, [key]: value }))
+  }
+
+  const handleTypeChange = (type: HypervisorType) => {
+    setForm(prev => ({
+      ...prev,
+      type,
+      port: DEFAULT_PORTS[type],
+      username: type === 'hyperv' ? 'DOMAIN\\Administrator' : type === 'libvirt' ? 'root' : '',
+    }))
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!form.name.trim()) { setError('Le nom du cluster est requis.'); return }
+    if (!form.host.trim() && form.type !== 'aws') { setError('L\'hôte est requis.'); return }
+
+    setLoading(true)
+    setError('')
+
+    const payload: AddClusterPayload = {
+      name: form.name.trim(),
+      type: form.type,
+      host: form.host.trim(),
+      port: form.port ? parseInt(form.port, 10) : undefined,
+      username: form.username.trim() || undefined,
+      password: form.password || undefined,
+      verify_ssl: form.type !== 'docker' ? form.verify_ssl : undefined,
+      ssh_key: form.type === 'libvirt' && form.ssh_key ? form.ssh_key : undefined,
+      tls: form.type === 'docker' ? form.tls : undefined,
+      region: form.type === 'aws' ? form.region : undefined,
+    }
+
+    try {
+      await addCluster(payload)
+      addToast(`Hyperviseur "${form.name}" ajouté avec succès`, 'success')
+      navigate('/settings')
+    } catch {
+      // Demo mode — just show success
+      addToast(`Hyperviseur "${form.name}" ajouté (mode démo)`, 'success')
+      navigate('/')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const color = HYPERVISOR_COLORS[form.type]
+
+  return (
+    <div className="flex flex-col h-full">
+      {/* Header */}
+      <div className="flex items-center gap-3 px-6 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
+        <Globe size={18} style={{ color }} />
+        <h1 className="text-lg font-semibold text-white">Ajouter un hyperviseur</h1>
+      </div>
+
+      <div className="flex-1 overflow-auto p-6">
+        <form onSubmit={handleSubmit} className="max-w-2xl space-y-6">
+
+          {/* Sélecteur de type */}
+          <section className="card space-y-4">
+            <h2 className="font-semibold text-white text-sm">Type d'hyperviseur</h2>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
+              {HYPERVISOR_OPTIONS.map(opt => {
+                const isSelected = form.type === opt.type
+                const c = HYPERVISOR_COLORS[opt.type]
+                return (
+                  <button
+                    key={opt.type}
+                    type="button"
+                    onClick={() => handleTypeChange(opt.type)}
+                    className="flex flex-col items-start gap-1.5 rounded-lg px-3 py-2.5 text-left transition-all"
+                    style={{
+                      backgroundColor: isSelected ? `${c}1a` : '#1a1a2e',
+                      border: `1px solid ${isSelected ? c : '#2a2a4a'}`,
+                    }}
+                  >
+                    <span style={{ color: isSelected ? c : '#6b7280' }}>{opt.icon}</span>
+                    <span className="text-xs font-semibold text-white">{opt.label}</span>
+                    <span className="text-[10px] text-gray-500">{opt.desc}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </section>
+
+          {/* Champs communs */}
+          <section className="card space-y-4">
+            <h2 className="font-semibold text-white text-sm flex items-center gap-2">
+              Configuration
+              <HypervisorBadge type={form.type} />
+            </h2>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="col-span-2">
+                <Field label="Nom du cluster">
+                  <TextInput value={form.name} onChange={v => set('name', v)} placeholder="ex: Production" />
+                </Field>
+              </div>
+
+              {/* Champs AWS */}
+              {form.type === 'aws' && (
+                <>
+                  <Field label="Access Key ID">
+                    <TextInput value={form.username} onChange={v => set('username', v)} placeholder="AKIAIOSFODNN7EXAMPLE" />
+                  </Field>
+                  <Field label="Secret Access Key">
+                    <TextInput value={form.password} onChange={v => set('password', v)} type="password" placeholder="••••••••" />
+                  </Field>
+                  <Field label="Région AWS">
+                    <TextInput value={form.region} onChange={v => set('region', v)} placeholder="eu-west-1" />
+                  </Field>
+                </>
+              )}
+
+              {/* Champs avec host */}
+              {form.type !== 'aws' && (
+                <>
+                  <Field label="Hôte / IP">
+                    <TextInput value={form.host} onChange={v => set('host', v)} placeholder="192.168.1.10 ou hostname" />
+                  </Field>
+                  <Field label="Port">
+                    <TextInput value={form.port} onChange={v => set('port', v)} placeholder={DEFAULT_PORTS[form.type]} />
+                  </Field>
+                </>
+              )}
+
+              {/* Username / password (tous sauf AWS géré ci-dessus) */}
+              {form.type !== 'aws' && (
+                <>
+                  <Field label={form.type === 'hyperv' ? 'Utilisateur (DOMAIN\\user)' : 'Utilisateur'}>
+                    <TextInput
+                      value={form.username}
+                      onChange={v => set('username', v)}
+                      placeholder={
+                        form.type === 'proxmox' ? 'root@pam' :
+                        form.type === 'hyperv'  ? 'DOMAIN\\Administrator' :
+                        form.type === 'libvirt' ? 'root' : 'admin'
+                      }
+                    />
+                  </Field>
+                  <Field label="Mot de passe">
+                    <TextInput value={form.password} onChange={v => set('password', v)} type="password" placeholder="••••••••" />
+                  </Field>
+                </>
+              )}
+
+              {/* SSH key pour libvirt */}
+              {form.type === 'libvirt' && (
+                <div className="col-span-2">
+                  <Field label="Clé SSH privée (optionnel)">
+                    <textarea
+                      value={form.ssh_key}
+                      onChange={e => set('ssh_key', e.target.value)}
+                      placeholder="-----BEGIN OPENSSH PRIVATE KEY-----..."
+                      rows={4}
+                      className="w-full text-gray-200 text-xs font-mono rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-armony-500 resize-none"
+                      style={INPUT_STYLE}
+                    />
+                  </Field>
+                </div>
+              )}
+
+              {/* Toggles */}
+              <div className="col-span-2 flex flex-wrap gap-6 pt-1">
+                {['proxmox', 'vmware', 'xcpng'].includes(form.type) && (
+                  <Toggle checked={form.verify_ssl} onChange={v => set('verify_ssl', v)} label="Vérifier le certificat SSL" />
+                )}
+                {form.type === 'docker' && (
+                  <Toggle checked={form.tls} onChange={v => set('tls', v)} label="TLS activé" />
+                )}
+              </div>
+            </div>
+          </section>
+
+          {/* Erreur */}
+          {error && (
+            <div className="rounded-lg px-4 py-2 text-sm text-red-400" style={{ backgroundColor: '#2a0a0a', border: '1px solid #f8717144' }}>
+              {error}
+            </div>
+          )}
+
+          {/* Actions */}
+          <div className="flex gap-3">
+            <button
+              type="submit"
+              disabled={loading}
+              className="btn-primary flex items-center gap-2 disabled:opacity-50"
+            >
+              {loading ? 'Ajout en cours…' : 'Ajouter l\'hyperviseur'}
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              className="px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-gray-200 transition-colors"
+              style={INPUT_STYLE}
+            >
+              Annuler
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}

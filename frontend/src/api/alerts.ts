@@ -1,0 +1,69 @@
+import api from './client'
+
+export type AlertMetric   = 'cpu' | 'mem' | 'disk' | 'swap'
+export type AlertSeverity = 'warning' | 'critical'
+export type AlertStatus   = 'active' | 'resolved'
+export type WebhookType   = 'generic' | 'slack' | 'discord'
+
+export interface AlertRule {
+  id:           string
+  name:         string
+  cluster_id:   string
+  node?:        string | null
+  metric:       AlertMetric
+  threshold:    number        // 0-100
+  severity:     AlertSeverity
+  webhook_url?: string | null
+  webhook_type: WebhookType
+  enabled:      number        // 0 | 1
+  created_at:   string
+}
+
+export interface AlertEvent {
+  id:          string
+  rule_id:     string
+  rule_name:   string
+  cluster_id:  string
+  node:        string
+  metric:      AlertMetric
+  value:       number
+  threshold:   number
+  severity:    AlertSeverity
+  status:      AlertStatus
+  fired_at:    string
+  resolved_at: string | null
+}
+
+export type CreateRulePayload = Omit<AlertRule, 'id' | 'enabled' | 'created_at'>
+
+// ── Rules ─────────────────────────────────────────────────────────────────────
+
+export const listRules = (clusterId?: string): Promise<AlertRule[]> =>
+  api.get<{ rules: AlertRule[] }>('/alerts/rules', {
+    params: clusterId ? { cluster_id: clusterId } : {}
+  }).then(r => r.data.rules)
+
+export const createRule = (payload: CreateRulePayload): Promise<AlertRule> =>
+  api.post<{ rule: AlertRule }>('/alerts/rules', payload).then(r => r.data.rule)
+
+export const updateRule = (id: string, payload: CreateRulePayload & { enabled?: number }): Promise<AlertRule> =>
+  api.put<{ rule: AlertRule }>(`/alerts/rules/${id}`, payload).then(r => r.data.rule)
+
+export const deleteRule = (id: string): Promise<void> =>
+  api.delete(`/alerts/rules/${id}`).then(() => undefined)
+
+export const toggleRule = (id: string): Promise<AlertRule> =>
+  api.patch<{ rule: AlertRule }>(`/alerts/rules/${id}/toggle`).then(r => r.data.rule)
+
+// ── Events ────────────────────────────────────────────────────────────────────
+
+export const listEvents = (status?: AlertStatus, limit = 100): Promise<AlertEvent[]> =>
+  api.get<{ events: AlertEvent[] }>('/alerts/events', {
+    params: { ...(status ? { status } : {}), limit }
+  }).then(r => r.data.events)
+
+export const countActiveAlerts = (): Promise<number> =>
+  api.get<{ count: number }>('/alerts/events/count').then(r => r.data.count)
+
+export const acknowledgeEvent = (id: string): Promise<void> =>
+  api.delete(`/alerts/events/${id}`).then(() => undefined)

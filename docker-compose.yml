@@ -1,0 +1,59 @@
+version: '3.9'
+
+# ArmonyProx — gestionnaire multi-cluster Proxmox VE
+# Licence MIT — aucune dépendance tierce propriétaire
+#
+# Compatible ARM64 (Raspberry Pi 4/5) et AMD64 (LXC Proxmox, serveur Linux)
+#
+# Démarrage rapide :
+#   cp .env.example .env  && vi .env
+#   docker compose up -d
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: armonyprox-backend:latest
+    container_name: armonyprox-backend
+    restart: unless-stopped
+    ports:
+      - "${BACKEND_PORT:-5000}:5000"
+    volumes:
+      - armony-data:/app/data
+    environment:
+      - ARMONY_DATA_DIR=/app/data
+      - ARMONY_SECRET_KEY=${SECRET_KEY:-change-me-in-production}
+      - ARMONY_LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - CORS_ORIGINS=http://localhost:${FRONTEND_PORT:-3000},http://frontend:80
+    networks:
+      - armony-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: armonyprox-frontend:latest
+    container_name: armonyprox-frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+    networks:
+      - armony-net
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  armony-data:
+    driver: local
+
+networks:
+  armony-net:
+    driver: bridge

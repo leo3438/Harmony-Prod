@@ -1,0 +1,196 @@
+import { useEffect, useState } from 'react'
+import { Code2, Copy, Download, RefreshCw, Check } from 'lucide-react'
+import { exportTerraform, getTerraformStats } from '../api/terraform'
+import { useAppStore } from '../store/appStore'
+
+export default function TerraformExport() {
+  const clusters = useAppStore(s => s.clusters)
+  const [clusterId, setClusterId] = useState('')
+  const [hcl, setHcl] = useState('')
+  const [stats, setStats] = useState<{ vm_count: number; lxc_count: number; nodes: string[] } | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [copied, setCopied] = useState(false)
+
+  useEffect(() => {
+    if (clusters.length > 0 && !clusterId) {
+      setClusterId(clusters[0].id)
+    }
+  }, [clusters, clusterId])
+
+  const handleGenerate = async () => {
+    if (!clusterId) return
+    setLoading(true)
+    const [content, s] = await Promise.all([
+      exportTerraform(clusterId, 'hcl'),
+      getTerraformStats(clusterId),
+    ])
+    setHcl(content)
+    setStats(s)
+    setLoading(false)
+  }
+
+  const handleCopy = async () => {
+    if (!hcl) return
+    await navigator.clipboard.writeText(hcl).catch(() => {})
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+
+  const handleDownload = () => {
+    if (!hcl) return
+    const blob = new Blob([hcl], { type: 'text/plain' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'main.tf'
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  return (
+    <div className="p-6 space-y-6" style={{ backgroundColor: '#0f0f1a', minHeight: '100vh' }}>
+      {/* Header */}
+      <div>
+        <div className="flex items-center gap-2 mb-1">
+          <Code2 size={22} className="text-purple-400" />
+          <h1 className="text-xl font-bold text-white">Export Terraform HCL</h1>
+        </div>
+        <p className="text-sm text-gray-500">
+          Exportez votre infrastructure Proxmox en fichiers Terraform pour IaC
+        </p>
+      </div>
+
+      {/* Controls */}
+      <div
+        className="rounded-xl p-4 flex items-center gap-4 flex-wrap"
+        style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}
+      >
+        <div className="flex items-center gap-3 flex-1 min-w-48">
+          <label className="text-xs text-gray-400 whitespace-nowrap">Cluster :</label>
+          <select
+            value={clusterId}
+            onChange={e => setClusterId(e.target.value)}
+            className="flex-1 text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500"
+            style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
+          >
+            {clusters.length === 0 && <option value="">Demo cluster</option>}
+            {clusters.map(c => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
+        </div>
+        <button
+          onClick={handleGenerate}
+          disabled={loading}
+          className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white transition-colors disabled:opacity-50"
+          style={{ backgroundColor: '#7c3aed' }}
+        >
+          {loading ? <RefreshCw size={14} className="animate-spin" /> : <Code2 size={14} />}
+          Générer
+        </button>
+      </div>
+
+      {/* Stats */}
+      {stats && (
+        <div className="flex gap-4 flex-wrap">
+          {[
+            { label: 'VMs', value: stats.vm_count, color: '#7c3aed' },
+            { label: 'LXC', value: stats.lxc_count, color: '#0ea5e9' },
+            { label: 'Nœuds', value: stats.nodes.length, color: '#22c55e' },
+          ].map(s => (
+            <div
+              key={s.label}
+              className="px-4 py-3 rounded-xl flex items-center gap-3"
+              style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}
+            >
+              <span className="text-2xl font-bold" style={{ color: s.color }}>{s.value}</span>
+              <span className="text-sm text-gray-400">{s.label}</span>
+            </div>
+          ))}
+          <div
+            className="px-4 py-3 rounded-xl flex items-center gap-2 flex-wrap"
+            style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}
+          >
+            <span className="text-xs text-gray-500">Nœuds :</span>
+            {stats.nodes.map(n => (
+              <span key={n} className="px-2 py-0.5 rounded text-xs bg-purple-500/20 text-purple-300">{n}</span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Code editor */}
+      <div
+        className="rounded-xl overflow-hidden"
+        style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}
+      >
+        {/* Toolbar */}
+        <div
+          className="flex items-center justify-between px-4 py-3"
+          style={{ borderBottom: '1px solid #2a2a4a' }}
+        >
+          <span className="text-xs text-gray-500 font-mono">main.tf</span>
+          <div className="flex gap-2">
+            <button
+              onClick={handleCopy}
+              disabled={!hcl}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-gray-400 hover:text-gray-200 hover:bg-white/10 transition-colors disabled:opacity-40"
+            >
+              {copied ? <Check size={13} className="text-green-400" /> : <Copy size={13} />}
+              {copied ? 'Copié !' : 'Copier'}
+            </button>
+            <button
+              onClick={handleDownload}
+              disabled={!hcl}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-gray-400 hover:text-gray-200 hover:bg-white/10 transition-colors disabled:opacity-40"
+            >
+              <Download size={13} /> Télécharger main.tf
+            </button>
+          </div>
+        </div>
+        <textarea
+          readOnly
+          value={hcl || (loading ? 'Génération en cours...' : '← Sélectionnez un cluster et cliquez sur "Générer"')}
+          rows={30}
+          className="w-full text-sm font-mono text-gray-300 p-4 resize-none focus:outline-none"
+          style={{ backgroundColor: '#0a0a15', color: '#e2e8f0', lineHeight: 1.6 }}
+        />
+      </div>
+
+      {/* Doc note */}
+      <div
+        className="rounded-xl p-4 flex items-start gap-3"
+        style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}
+      >
+        <Code2 size={16} className="text-gray-500 flex-shrink-0 mt-0.5" />
+        <div className="text-sm text-gray-400 space-y-1">
+          <p>Utilisez le provider Terraform Proxmox pour déployer ce fichier :</p>
+          <ul className="list-disc list-inside space-y-0.5 text-gray-500 text-xs">
+            <li>
+              <a
+                href="https://registry.terraform.io/providers/telmate/proxmox"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-purple-400 hover:underline"
+              >
+                telmate/proxmox
+              </a>{' '}
+              (v2.x — recommandé)
+            </li>
+            <li>
+              <a
+                href="https://registry.terraform.io/providers/bpg/proxmox"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-purple-400 hover:underline"
+              >
+                bpg/proxmox
+              </a>{' '}
+              (alternatif moderne)
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  )
+}
