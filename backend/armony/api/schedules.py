@@ -20,7 +20,7 @@ from datetime import datetime, timezone
 logger = logging.getLogger('armony.api.schedules')
 bp = Blueprint('schedules', __name__, url_prefix='/api/schedules')
 
-VALID_ACTIONS = {'start', 'stop', 'shutdown', 'reboot', 'snapshot'}
+VALID_ACTIONS = {'start', 'stop', 'shutdown', 'reboot', 'snapshot', 'backup'}
 VALID_VM_TYPES = {'qemu', 'lxc'}
 
 
@@ -41,7 +41,7 @@ def _schedule_to_dict(s: dict) -> dict:
 def list_schedules():
     cluster_id = request.args.get('cluster_id')
     schedules = db.load_schedules(cluster_id=cluster_id)
-    return jsonify([_schedule_to_dict(s) for s in schedules])
+    return jsonify({'schedules': [_schedule_to_dict(s) for s in schedules]})
 
 
 @bp.route('/', methods=['POST'])
@@ -83,7 +83,7 @@ def create_schedule():
     }
     db.save_schedule(s)
     logger.info(f'[schedules] Créé: {s["name"]} ({sid})')
-    return jsonify(_schedule_to_dict(db.get_schedule(sid))), 201
+    return jsonify({'schedule': _schedule_to_dict(db.get_schedule(sid))}), 201
 
 
 @bp.route('/<sid>', methods=['PUT'])
@@ -123,7 +123,7 @@ def update_schedule(sid):
         updated['enabled'] = int(bool(updated['enabled']))
 
     db.save_schedule(updated)
-    return jsonify(_schedule_to_dict(db.get_schedule(sid)))
+    return jsonify({'schedule': _schedule_to_dict(db.get_schedule(sid))})
 
 
 @bp.route('/<sid>', methods=['DELETE'])
@@ -135,14 +135,14 @@ def delete_schedule(sid):
     return jsonify({'status': 'deleted'})
 
 
-@bp.route('/<sid>/toggle', methods=['PATCH'])
+@bp.route('/<sid>/toggle', methods=['POST', 'PATCH'])
 def toggle_schedule(sid):
     s = db.get_schedule(sid)
     if not s:
         return jsonify({'error': 'Schedule non trouvé'}), 404
     s['enabled'] = 0 if s.get('enabled') else 1
     db.save_schedule(s)
-    return jsonify(_schedule_to_dict(db.get_schedule(sid)))
+    return jsonify({'schedule': _schedule_to_dict(db.get_schedule(sid))})
 
 
 @bp.route('/<sid>/run', methods=['POST'])

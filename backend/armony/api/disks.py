@@ -97,12 +97,16 @@ def _parse_disks(config: dict, vm_type: str) -> list:
                 volname = vol_part
 
             size_str = options.get('size', '')
+            size_bytes = _size_to_bytes(size_str)
             disks.append({
                 'key': key,
                 'storage': storage,
                 'volname': volname,
                 'size': size_str,
-                'size_bytes': _size_to_bytes(size_str),
+                'size_gb': round(size_bytes / (1024 ** 3), 1) if size_bytes else 0,
+                'size_bytes': size_bytes,
+                'format': options.get('format', 'raw'),
+                'raw': val,
                 'media': media,
                 'interface': interface,
                 'mountpoint': None,
@@ -137,6 +141,7 @@ def _parse_disks(config: dict, vm_type: str) -> list:
                 volname = vol_part
 
             size_str = options.get('size', '')
+            size_bytes = _size_to_bytes(size_str)
             mountpoint = options.get('mp')
 
             disks.append({
@@ -144,7 +149,10 @@ def _parse_disks(config: dict, vm_type: str) -> list:
                 'storage': storage,
                 'volname': volname,
                 'size': size_str,
-                'size_bytes': _size_to_bytes(size_str),
+                'size_gb': round(size_bytes / (1024 ** 3), 1) if size_bytes else 0,
+                'size_bytes': size_bytes,
+                'format': None,
+                'raw': val,
                 'media': 'disk',
                 'interface': 'lxc',
                 'mountpoint': mountpoint,
@@ -182,7 +190,7 @@ def list_disks(cluster_id, vm_type, vmid):
             config = client.lxc_config(node, vmid)
 
         disks = _parse_disks(config, vm_type)
-        return jsonify(disks)
+        return jsonify({'disks': disks})
     except Exception as e:
         logger.warning(f'[disks] list_disks {vm_type}/{vmid}@{node}: {e}')
         return jsonify({'error': str(e)}), 500

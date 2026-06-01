@@ -18,6 +18,6 @@ export const getCapacity = (
   node: string,
   timeframe: 'week' | 'month'
 ): Promise<NodeCapacity> =>
-  api.get<NodeCapacity>(`/clusters/${clusterId}/nodes/${node}/capacity`, {
-    params: { timeframe },
+  api.get<NodeCapacity>(`/clusters/${clusterId}/capacity`, {
+    params: { node, timeframe },
   }).then(r => r.data)

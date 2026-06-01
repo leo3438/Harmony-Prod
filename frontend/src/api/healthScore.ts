@@ -27,7 +27,7 @@ export interface ClusterHealth {
 }
 
 export const getClusterHealth = (clusterId: string): Promise<ClusterHealth> =>
-  api.get<ClusterHealth>(`/api/clusters/${clusterId}/health`).then(r => r.data)
+  api.get<ClusterHealth>(`/clusters/${clusterId}/health`).then(r => r.data)
 
 export const getNodeHealthScore = (clusterId: string, node: string): Promise<NodeHealthScore> =>
-  api.get<NodeHealthScore>(`/api/clusters/${clusterId}/nodes/${node}/health-score`).then(r => r.data)
+  api.get<NodeHealthScore>(`/clusters/${clusterId}/nodes/${node}/health-score`).then(r => r.data)

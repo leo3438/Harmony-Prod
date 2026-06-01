@@ -21,5 +21,5 @@ export const getTimeline = (params?: {
   if (params?.limit != null) p.limit = String(params.limit)
   if (params?.cluster_id) p.cluster_id = params.cluster_id
   if (params?.since) p.since = params.since
-  return api.get<TimelineEvent[]>('/api/timeline/', { params: p }).then(r => r.data)
+  return api.get<TimelineEvent[]>('/timeline/', { params: p }).then(r => r.data)
 }

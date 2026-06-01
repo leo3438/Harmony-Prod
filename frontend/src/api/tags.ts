@@ -9,7 +9,7 @@ export const getVmTags = (
   api.get<{ tags: string[] }>(
     `/clusters/${clusterId}/vms/${vmType}/${vmid}/tags`,
     { params: { node } }
-  ).then(r => r.data.tags)
+  ).then(r => r.data.tags ?? (Array.isArray(r.data) ? r.data : []))
 
 export const setVmTags = (
   clusterId: string,
@@ -24,4 +24,4 @@ export const setVmTags = (
   ).then(() => undefined)
 
 export const listClusterTags = (clusterId: string): Promise<string[]> =>
-  api.get<{ tags: string[] }>(`/clusters/${clusterId}/tags`).then(r => r.data.tags)
+  api.get<{ tags: string[] }>(`/clusters/${clusterId}/tags`).then(r => r.data.tags ?? (Array.isArray(r.data) ? r.data : []))

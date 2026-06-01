@@ -4,14 +4,23 @@ ArmonyProx — API console VM/LXC.
 
 POST /api/clusters/<id>/vms/<type>/<vmid>/console
      body: { node }
-     Crée un ticket VNC/noVNC et renvoie l'URL console PVE prête à utiliser.
+     Crée un ticket VNC et renvoie les URLs.
+
+GET  /api/clusters/<id>/vms/<type>/<vmid>/novnc?node=
+     Sert une page noVNC autonome (ne nécessite pas de PVEAuthCookie dans le browser).
+
+WS   /api/clusters/<id>/vms/<type>/<vmid>/vncws?node=&ticket=&port=
+     Proxy WebSocket bidirectionnel browser ↔ PVE vncwebsocket (init via init_vnc_proxy).
 
 POST /api/clusters/<id>/vms/<type>/<vmid>/termproxy
      body: { node }
      Crée un ticket xterm pour le terminal série (QEMU) ou shell (LXC).
 """
 
+import ssl as _ssl
+import json
 import logging
+import threading
 from urllib.parse import quote
 from flask import Blueprint, jsonify, request
 from armony.proxmox import manager as mgr
@@ -33,9 +42,120 @@ def _validate_vm_type(vm_type):
     return None
 
 
+# ── Page noVNC autonome ───────────────────────────────────────────────────────
+
+def _build_novnc_html(cluster_id: str, vm_type: str, vmid: int,
+                      node: str, ticket: str, port: int, base_url: str) -> str:
+    """
+    Génère une page HTML noVNC complète.
+    Le noVNC se connecte au proxy WS de ce backend (/.../<vmid>/vncws).
+    base_url : URL racine du backend, ex. http://localhost:5000
+    """
+    ws_url = (
+        f'ws://{base_url.split("://", 1)[-1].rstrip("/")}/'
+        f'api/clusters/{cluster_id}/vms/{vm_type}/{vmid}/vncws'
+        f'?node={quote(node, safe="")}'
+        f'&ticket={quote(ticket, safe="")}'
+        f'&port={port}'
+    )
+    title = f'Console {vm_type}/{vmid} @ {node}'
+    return f'''<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{title}</title>
+  <style>
+    *{{margin:0;padding:0;box-sizing:border-box}}
+    body{{background:#0f0f1a;overflow:hidden;font-family:sans-serif}}
+    #screen{{width:100vw;height:100vh}}
+    #status{{
+      position:fixed;top:8px;left:50%;transform:translateX(-50%);
+      background:rgba(15,15,26,.85);color:#a78bfa;padding:5px 16px;
+      border-radius:14px;font-size:12px;z-index:100;pointer-events:none;
+      border:1px solid rgba(167,139,250,.3);backdrop-filter:blur(4px)
+    }}
+    #status.err{{color:#f87171;border-color:rgba(248,113,113,.3)}}
+  </style>
+</head>
+<body>
+  <div id="status">Connexion à la console…</div>
+  <div id="screen"></div>
+  <script type="module">
+    import RFB from 'https://cdn.jsdelivr.net/npm/@novnc/novnc@1.4.0/core/rfb.js';
+    const status   = document.getElementById('status');
+    const wsUrl    = {json.dumps(ws_url)};
+    const vncPassword = {json.dumps(ticket)};
+    console.log('[noVNC] wsUrl =', wsUrl);
+    try {{
+      const rfb = new RFB(document.getElementById('screen'), wsUrl, {{ wsProtocols: [] }});
+      rfb.scaleViewport    = true;
+      rfb.resizeSession    = true;
+      rfb.qualityLevel     = 8;
+      rfb.compressionLevel = 2;
+      rfb.addEventListener('connect', () => {{
+        console.log('[noVNC] Connected!');
+        status.style.display = 'none';
+      }});
+      rfb.addEventListener('disconnect', (e) => {{
+        const reason = e.detail?.reason || '';
+        const clean  = e.detail?.clean  ?? false;
+        console.warn('[noVNC] Disconnected — reason:', reason, 'clean:', clean);
+        status.style.display = '';
+        status.className     = 'err';
+        status.textContent   = 'Déconnecté' + (reason ? ' : ' + reason : '');
+      }});
+      rfb.addEventListener('credentialsrequired', () => {{
+        console.warn('[noVNC] Credentials required — sending VNC ticket as password');
+        rfb.sendCredentials({{ password: vncPassword }});
+      }});
+    }} catch(err) {{
+      console.error('[noVNC] Init error:', err);
+      status.className   = 'err';
+      status.textContent = 'Erreur noVNC : ' + err.message;
+    }}
+  </script>
+</body>
+</html>'''
+
+
+@bp.route('/<cluster_id>/vms/<vm_type>/<int:vmid>/novnc', methods=['GET'])
+def novnc_page(cluster_id, vm_type, vmid):
+    """Sert la page noVNC — génère un ticket VNC frais à chaque appel."""
+    client, err = _client(cluster_id)
+    if err:
+        return ('<html><body style="color:#f87171;background:#0f0f1a;'
+                'font-family:sans-serif;padding:2rem">Cluster non connecté</body></html>', 404,
+                {'Content-Type': 'text/html; charset=utf-8'})
+
+    if vm_type not in ('qemu', 'lxc'):
+        return 'vm_type invalide', 400
+
+    node = request.args.get('node', '').strip()
+    if not node:
+        return 'Paramètre "node" requis', 400
+
+    try:
+        proxy  = client.vm_vncproxy(node, vm_type, vmid, websocket=True)
+        ticket = proxy.get('ticket', '')
+        port   = proxy.get('port', 5900)
+
+        # base_url = racine du backend (ex. http://localhost:5000)
+        base_url = request.host_url.rstrip('/')
+        html = _build_novnc_html(cluster_id, vm_type, vmid, node, ticket, port, base_url)
+        return html, 200, {'Content-Type': 'text/html; charset=utf-8'}
+    except Exception as e:
+        logger.warning(f'[console] novnc_page {cluster_id}/{vm_type}/{vmid}: {e}')
+        return (f'<html><body style="color:#f87171;background:#0f0f1a;'
+                f'font-family:sans-serif;padding:2rem">Erreur : {e}</body></html>',
+                500, {'Content-Type': 'text/html; charset=utf-8'})
+
+
+# ── Endpoints JSON existants ──────────────────────────────────────────────────
+
 @bp.route('/<cluster_id>/vms/<vm_type>/<int:vmid>/console', methods=['POST'])
 def create_console(cluster_id, vm_type, vmid):
-    """Crée un ticket noVNC et renvoie l'URL console + infos de connexion."""
+    """Crée un ticket noVNC et renvoie les URLs."""
     client, err = _client(cluster_id)
     if err:
         return err
@@ -48,16 +168,15 @@ def create_console(cluster_id, vm_type, vmid):
         return jsonify({'error': '"node" requis'}), 400
 
     try:
-        proxy = client.vm_vncproxy(node, vm_type, vmid, websocket=True)
+        proxy  = client.vm_vncproxy(node, vm_type, vmid, websocket=True)
+        ticket = proxy.get('ticket', '')
+        port   = proxy.get('port', 5900)
+        cert   = proxy.get('cert', '')
 
-        ticket   = proxy.get('ticket', '')
-        port     = proxy.get('port', 5900)
-        cert     = proxy.get('cert', '')
-
-        # Construire l'URL de console PVE (noVNC intégré)
+        # URL PVE native (nécessite PVEAuthCookie dans le browser)
         console_type = 'kvm' if vm_type == 'qemu' else 'lxc'
         base = f'https://{client.host}:{client.port}'
-        url  = (
+        pve_url = (
             f'{base}/?console={console_type}'
             f'&vmid={vmid}'
             f'&node={node}'
@@ -66,11 +185,19 @@ def create_console(cluster_id, vm_type, vmid):
             f'&resize=scale'
         )
 
+        # URL noVNC autonome via notre backend (pas de PVEAuthCookie nécessaire)
+        base_url = request.host_url.rstrip('/')
+        novnc_url = (
+            f'{base_url}/api/clusters/{cluster_id}/vms/{vm_type}/{vmid}/novnc'
+            f'?node={quote(node, safe="")}'
+        )
+
         return jsonify({
             'ticket':      ticket,
             'port':        port,
             'cert':        cert,
-            'console_url': url,
+            'console_url': pve_url,
+            'novnc_url':   novnc_url,
             'host':        client.host,
             'pve_port':    client.port,
             'node':        node,
@@ -78,7 +205,7 @@ def create_console(cluster_id, vm_type, vmid):
             'vm_type':     vm_type,
         })
     except Exception as e:
-        logger.warning(f'create_console {cluster_id}/{vm_type}/{vmid}: {e}')
+        logger.warning(f'[console] create_console {cluster_id}/{vm_type}/{vmid}: {e}')
         return jsonify({'error': str(e)}), 500
 
 
@@ -88,14 +215,12 @@ def vm_screenshot(cluster_id, node, vmid):
     import base64
     client, err = _client(cluster_id)
     if err:
-        # Demo fallback: return a placeholder
         placeholder = (
             'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
         )
         return jsonify({'screenshot': f'data:image/png;base64,{placeholder}', 'demo': True})
 
     try:
-        # PVE API: GET /nodes/{node}/qemu/{vmid}/screenshot
         png_bytes = client.get_raw(f'/nodes/{node}/qemu/{vmid}/screenshot')
         if isinstance(png_bytes, bytes):
             b64 = base64.b64encode(png_bytes).decode()
@@ -103,8 +228,7 @@ def vm_screenshot(cluster_id, node, vmid):
         else:
             raise ValueError('Réponse inattendue depuis PVE')
     except Exception as e:
-        logger.warning(f'vm_screenshot {cluster_id}/{node}/{vmid}: {e}')
-        # Return demo placeholder
+        logger.warning(f'[console] vm_screenshot {cluster_id}/{node}/{vmid}: {e}')
         placeholder = (
             'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
         )
@@ -126,7 +250,7 @@ def create_termproxy(cluster_id, vm_type, vmid):
         return jsonify({'error': '"node" requis'}), 400
 
     try:
-        proxy = client.vm_termproxy(node, vm_type, vmid)
+        proxy  = client.vm_termproxy(node, vm_type, vmid)
         ticket = proxy.get('ticket', '')
         port   = proxy.get('port', 5900)
 
@@ -146,5 +270,126 @@ def create_termproxy(cluster_id, vm_type, vmid):
             'pve_port':    client.port,
         })
     except Exception as e:
-        logger.warning(f'create_termproxy {cluster_id}/{vm_type}/{vmid}: {e}')
+        logger.warning(f'[console] create_termproxy {cluster_id}/{vm_type}/{vmid}: {e}')
         return jsonify({'error': str(e)}), 500
+
+
+# ── Proxy WebSocket VNC (initialisé via init_vnc_proxy) ──────────────────────
+
+def _proxy_vnc(ws_browser, pve_ws_url: str, pve_headers: list):
+    """
+    Proxy bidirectionnel entre le WebSocket browser (flask-sock) et
+    le vncwebsocket PVE (websocket-client).
+    """
+    try:
+        import websocket as wsc
+    except ImportError:
+        logger.error('[console] websocket-client manquant — pip install websocket-client')
+        ws_browser.close()
+        return
+
+    stop = threading.Event()
+
+    try:
+        pve_sock = wsc.WebSocket(
+            sslopt={'cert_reqs': _ssl.CERT_NONE},
+            enable_multithread=True,
+        )
+        pve_sock.connect(
+            pve_ws_url,
+            header=pve_headers,
+            subprotocols=['binary'],
+        )
+        logger.debug(f'[console] Connecté au vncwebsocket PVE: {pve_ws_url[:80]}…')
+    except Exception as e:
+        logger.warning(f'[console] Connexion PVE WS échouée ({type(e).__name__}): {e}')
+        try:
+            ws_browser.close()
+        except Exception:
+            pass
+        return
+
+    def _pve_to_browser():
+        try:
+            while not stop.is_set():
+                opcode, data = pve_sock.recv_data()
+                if not data:
+                    break
+                if isinstance(data, (bytearray, memoryview)):
+                    data = bytes(data)
+                ws_browser.send(data)
+        except Exception as e:
+            logger.debug(f'[console] PVE→browser ended: {e}')
+        finally:
+            stop.set()
+
+    reader = threading.Thread(target=_pve_to_browser, daemon=True)
+    reader.start()
+
+    try:
+        while not stop.is_set():
+            data = ws_browser.receive()
+            if data is None:
+                break
+            if isinstance(data, str):
+                pve_sock.send(data)
+            else:
+                pve_sock.send_binary(data)
+    except Exception as e:
+        logger.debug(f'[console] browser→PVE ended: {e}')
+    finally:
+        stop.set()
+        try:
+            pve_sock.close()
+        except Exception:
+            pass
+
+
+def init_vnc_proxy(app):
+    """
+    Attache le proxy WebSocket VNC à l'application Flask.
+    Doit être appelé dans app.py après register_blueprints().
+    """
+    try:
+        from flask_sock import Sock
+    except ImportError:
+        logger.warning('[console] flask-sock absent — proxy VNC WebSocket non enregistré')
+        return
+
+    try:
+        import websocket  # noqa: F401 — vérifie que websocket-client est installé
+    except ImportError:
+        logger.warning('[console] websocket-client absent — proxy VNC WebSocket non enregistré (pip install websocket-client)')
+        return
+
+    sock = Sock(app)
+
+    @sock.route('/api/clusters/<cluster_id>/vms/<vm_type>/<int:vmid>/vncws')
+    def vnc_ws_proxy(ws, cluster_id, vm_type, vmid):
+        """Proxy WebSocket bidirectionnel browser ↔ PVE vncwebsocket."""
+        client = mgr.get(cluster_id)
+        if not client:
+            ws.close()
+            return
+
+        node   = request.args.get('node',   '').strip()
+        ticket = request.args.get('ticket', '').strip()
+        port   = request.args.get('port',   '5900').strip()
+
+        if not node or not ticket:
+            ws.close()
+            return
+
+        pve_ws_url = (
+            f'wss://{client.host}:{client.port}'
+            f'/api2/json/nodes/{node}/{vm_type}/{vmid}/vncwebsocket'
+            f'?port={port}&vncticket={quote(ticket, safe="")}'
+        )
+
+        # Convertir les headers dict en liste pour websocket-client
+        pve_headers = [f'{k}: {v}' for k, v in client._headers().items()]
+
+        logger.debug(f'[console] vnc_ws_proxy {cluster_id}/{vm_type}/{vmid}@{node} port={port}')
+        _proxy_vnc(ws, pve_ws_url, pve_headers)
+
+    logger.info('[console] Proxy WebSocket VNC enregistré')

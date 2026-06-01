@@ -35,14 +35,11 @@ interface AppState {
 }
 
 export const useAppStore = create<AppState>((set) => ({
-  clusters: DEMO_CLUSTERS,
+  // Démarre vide — rempli par App.tsx dès que le backend répond
+  // Si le backend est indisponible, on bascule sur DEMO_CLUSTERS (voir App.tsx)
+  clusters: [],
   selectedCluster: null,
-  // VMs démo pré-chargées, remplacées par les vraies données dès que le backend répond
-  vms: DEMO_VMS.reduce<Record<string, Vm[]>>((acc, v) => {
-    if (!acc[v.cluster_id]) acc[v.cluster_id] = []
-    acc[v.cluster_id].push(v)
-    return acc
-  }, {}),
+  vms: {},
   sidebarOpen: true,
   toasts: [],
   commandPaletteOpen: false,

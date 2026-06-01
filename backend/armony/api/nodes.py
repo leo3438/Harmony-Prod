@@ -51,11 +51,19 @@ def node_detail(cluster_id, node):
             return jsonify({'error': str(e)}), 500
     try:
         status = client.node_status(node)
-        network = client.node_network(node)
-        storage = client.node_storage(node)
-        return jsonify({'status': status, 'network': network, 'storage': storage})
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.warning(f'[nodes] node_status {node}: {e}')
+        # Nœud probablement offline — retourner un status minimal
+        status = {'node': node, 'status': 'offline', 'uptime': 0}
+    try:
+        network = client.node_network(node)
+    except Exception:
+        network = []
+    try:
+        storage = client.node_storage(node)
+    except Exception:
+        storage = []
+    return jsonify({'status': status, 'network': network, 'storage': storage})
 
 
 @bp.route('/<cluster_id>/vms', methods=['GET'])

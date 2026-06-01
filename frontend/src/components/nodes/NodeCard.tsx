@@ -147,6 +147,12 @@ export function NodeCard({ node, status, detail, loading }: Props) {
             <div key={i} className="h-4 rounded" style={{ backgroundColor: '#1a1a2e' }} />
           ))}
         </div>
+      ) : status === 'offline' ? (
+        <div className="text-center py-4 space-y-1">
+          <WifiOff size={22} className="mx-auto text-red-500 opacity-60" />
+          <p className="text-sm text-gray-500">Nœud hors ligne</p>
+          {s?.uptime === 0 && <p className="text-xs text-gray-600">Derniere activite inconnue</p>}
+        </div>
       ) : !s ? (
         <p className="text-sm text-gray-500 text-center py-2">Donnees indisponibles</p>
       ) : (
@@ -168,7 +174,7 @@ export function NodeCard({ node, status, detail, loading }: Props) {
             <Bar pct={cpuPct} />
             {s.loadavg && (
               <p className="text-[11px] text-gray-500">
-                Load: {s.loadavg[0].toFixed(2)} / {s.loadavg[1].toFixed(2)} / {s.loadavg[2].toFixed(2)}
+                Load: {parseFloat(String(s.loadavg[0])).toFixed(2)} / {parseFloat(String(s.loadavg[1])).toFixed(2)} / {parseFloat(String(s.loadavg[2])).toFixed(2)}
               </p>
             )}
           </div>
@@ -181,7 +187,7 @@ export function NodeCard({ node, status, detail, loading }: Props) {
                 <span>RAM</span>
               </div>
               <span className="text-xs font-mono text-gray-300">
-                {fmtBytes(s.memory.used)} / {fmtBytes(s.memory.total)}
+                {fmtBytes(s.memory?.used ?? 0)} / {fmtBytes(s.memory?.total ?? 0)}
               </span>
             </div>
             <Bar pct={ramPct} />

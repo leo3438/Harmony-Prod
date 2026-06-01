@@ -13,8 +13,12 @@ export interface AuditEntry {
 }
 
 export const listAuditLog = (limit = 200): Promise<AuditEntry[]> =>
-  api.get<{ entries: AuditEntry[] }>('/api/audit', { params: { limit } })
-     .then(r => r.data.entries)
+  api.get('/audit', { params: { limit } }).then(r => {
+    const d = r.data
+    if (Array.isArray(d)) return d as AuditEntry[]
+    if (d && Array.isArray(d.entries)) return d.entries as AuditEntry[]
+    return []
+  })
 
 export const clearAuditLog = (): Promise<void> =>
-  api.delete('/api/audit').then(() => undefined)
+  api.delete('/audit').then(() => undefined)

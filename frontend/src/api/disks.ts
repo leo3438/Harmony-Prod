@@ -17,7 +17,7 @@ export const listDisks = (
   api.get<{ disks: VmDisk[] }>(
     `/clusters/${clusterId}/vms/${vmType}/${vmid}/disks`,
     { params: { node } }
-  ).then(r => r.data.disks)
+  ).then(r => r.data.disks ?? (Array.isArray(r.data) ? r.data : []))
 
 export const resizeDisk = (
   clusterId: string,

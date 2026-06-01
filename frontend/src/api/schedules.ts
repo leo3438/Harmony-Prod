@@ -22,19 +22,24 @@ export interface Schedule {
 export type ScheduleCreate = Omit<Schedule, 'id' | 'last_run'>
 
 export const listSchedules = (): Promise<Schedule[]> =>
-  api.get<{ schedules: Schedule[] }>('/api/schedules').then(r => r.data.schedules)
+  api.get('/schedules').then(r => {
+    const d = r.data
+    if (Array.isArray(d)) return d as Schedule[]
+    if (d && Array.isArray(d.schedules)) return d.schedules as Schedule[]
+    return []
+  })
 
 export const createSchedule = (data: ScheduleCreate): Promise<Schedule> =>
-  api.post<{ schedule: Schedule }>('/api/schedules', data).then(r => r.data.schedule)
+  api.post<{ schedule: Schedule }>('/schedules', data).then(r => r.data.schedule)
 
 export const updateSchedule = (id: string, data: Partial<ScheduleCreate>): Promise<Schedule> =>
-  api.put<{ schedule: Schedule }>(`/api/schedules/${id}`, data).then(r => r.data.schedule)
+  api.put<{ schedule: Schedule }>(`/schedules/${id}`, data).then(r => r.data.schedule)
 
 export const deleteSchedule = (id: string): Promise<void> =>
-  api.delete(`/api/schedules/${id}`).then(() => undefined)
+  api.delete(`/schedules/${id}`).then(() => undefined)
 
 export const toggleSchedule = (id: string): Promise<Schedule> =>
-  api.post<{ schedule: Schedule }>(`/api/schedules/${id}/toggle`).then(r => r.data.schedule)
+  api.post<{ schedule: Schedule }>(`/schedules/${id}/toggle`).then(r => r.data.schedule)
 
 export const runScheduleNow = (id: string): Promise<{ ok: boolean }> =>
-  api.post<{ ok: boolean }>(`/api/schedules/${id}/run`).then(r => r.data)
+  api.post<{ ok: boolean }>(`/schedules/${id}/run`).then(r => r.data)

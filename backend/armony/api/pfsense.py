@@ -74,22 +74,51 @@ def _get_client(cluster_id: str, vmid: int):
 
 # ── Routes ────────────────────────────────────────────────────────────────────
 
+# Patterns de noms courants pour pfSense / OPNsense
+_PFSENSE_NAME_PATTERNS = [
+    'pfsense', 'pfwan', 'pf-', 'opnsense', 'opn-', 'fw-pf', 'firewall-pf',
+    'router-pf', 'pf_wan', 'pf_fw',
+]
+_PFSENSE_TAG_PATTERNS = ['pfsense', 'opnsense', 'firewall', 'pf-fw']
+
+
 @bp.route('/api/clusters/<cluster_id>/vms/qemu/<int:vmid>/pfsense/detect', methods=['GET'])
 def detect_pfsense(cluster_id: str, vmid: int):
-    """Détecte si la VM est un pfSense via son nom/tags dans Proxmox."""
+    """Détecte si la VM est un pfSense / OPNsense via son nom, tags ou config OS."""
     try:
         from armony.proxmox import manager as mgr
         client = mgr.get(cluster_id)
         if client:
-            vms = client.get_vms()
-            vm = next((v for v in vms if v.get('vmid') == vmid), None)
+            # 1. Chercher dans les ressources cluster
+            try:
+                resources = client.cluster_resources()
+            except Exception:
+                resources = []
+            vm = next((v for v in resources if v.get('vmid') == vmid and v.get('type') == 'qemu'), None)
             if vm:
                 name = (vm.get('name') or '').lower()
                 tags = (vm.get('tags') or '').lower()
-                if 'pfsense' in name:
+                if any(p in name for p in _PFSENSE_NAME_PATTERNS):
                     return jsonify({'is_pfsense': True, 'detected_by': 'name'})
-                if 'pfsense' in tags:
+                if any(p in tags for p in _PFSENSE_TAG_PATTERNS):
                     return jsonify({'is_pfsense': True, 'detected_by': 'tag'})
+
+            # 2. Vérifier le type OS dans la config QEMU
+            node = request.args.get('node', '')
+            if not node and vm:
+                node = vm.get('node', '')
+            if node:
+                try:
+                    cfg = client.qemu_config(node, vmid)
+                    ostype = (cfg.get('ostype') or '').lower()
+                    # pfSense = FreeBSD → ostype 'other' ou 'freebsd*'
+                    if ostype in ('other', 'freebsd13', 'freebsd14', 'freebsd15'):
+                        # Vérifier aussi que la VM a au moins 2 interfaces réseau
+                        nets = [k for k in cfg if k.startswith('net')]
+                        if len(nets) >= 2:
+                            return jsonify({'is_pfsense': True, 'detected_by': 'ostype+nets'})
+                except Exception:
+                    pass
     except Exception as e:
         logger.debug(f'[pfsense] detect: {e}')
     return jsonify({'is_pfsense': False, 'detected_by': 'none'})

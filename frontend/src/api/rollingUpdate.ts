@@ -31,7 +31,7 @@ export async function startRollingUpdate(
   clusterId: string,
   params: StartRollingUpdateParams
 ): Promise<RUSession> {
-  const r = await api.post(`/api/clusters/${clusterId}/rolling-update`, params)
+  const r = await api.post(`/clusters/${clusterId}/rolling-update`, params)
   return r.data as RUSession
 }
 
@@ -39,7 +39,7 @@ export async function getRollingUpdateStatus(
   clusterId: string,
   sessionId: string
 ): Promise<RUSession> {
-  const r = await api.get(`/api/clusters/${clusterId}/rolling-update/${sessionId}/status`)
+  const r = await api.get(`/clusters/${clusterId}/rolling-update/${sessionId}/status`)
   return r.data as RUSession
 }
 
@@ -47,5 +47,5 @@ export async function cancelRollingUpdate(
   clusterId: string,
   sessionId: string
 ): Promise<void> {
-  await api.post(`/api/clusters/${clusterId}/rolling-update/${sessionId}/cancel`)
+  await api.post(`/clusters/${clusterId}/rolling-update/${sessionId}/cancel`)
 }

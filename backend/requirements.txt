@@ -11,9 +11,10 @@ urllib3>=2.7.0
 # Chiffrement des credentials en base (AES-256 via Fernet)
 cryptography>=46.0.7
 
-# Terminal WebSocket SSH
+# Terminal WebSocket SSH + proxy VNC
 flask-sock>=0.7.0
 paramiko>=3.5.0
+websocket-client>=1.8.0
 
 # Authentification 2FA TOTP
 pyotp>=2.9.0

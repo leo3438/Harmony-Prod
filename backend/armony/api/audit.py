@@ -22,7 +22,7 @@ def list_audit():
         limit = 200
     method_filter = request.args.get('method', '').strip().upper() or None
     entries = db.load_audit_log(limit=limit, method_filter=method_filter)
-    return jsonify(entries)
+    return jsonify({'entries': entries})
 
 
 @bp.route('/', methods=['DELETE'])

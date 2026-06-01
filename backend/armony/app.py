@@ -35,6 +35,10 @@ def create_app() -> Flask:
     from armony.api.terminal import init_terminal
     init_terminal(app)
 
+    # Initialiser le proxy WebSocket VNC (noVNC console)
+    from armony.api.console import init_vnc_proxy
+    init_vnc_proxy(app)
+
     # Initialiser le WebSocket de métriques temps réel
     from armony.api.ws_metrics import init_ws_metrics
     init_ws_metrics(app)

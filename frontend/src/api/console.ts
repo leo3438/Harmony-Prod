@@ -4,7 +4,8 @@ export interface ConsoleTicket {
   ticket:      string
   port:        number
   cert:        string
-  console_url: string
+  console_url: string   // URL PVE directe (nécessite PVEAuthCookie dans le browser)
+  novnc_url?:  string   // URL noVNC via proxy Armony (recommandé — pas de PVEAuthCookie requis)
   host:        string
   pve_port:    number
   node:        string

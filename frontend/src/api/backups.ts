@@ -42,7 +42,7 @@ export const listBackupStorages = (
 ): Promise<BackupStorage[]> =>
   api.get<{ storages: BackupStorage[] }>(
     `/clusters/${clusterId}/nodes/${node}/backup-storages`
-  ).then(r => r.data.storages)
+  ).then(r => r.data.storages ?? (Array.isArray(r.data) ? r.data : []))
 
 export const listBackups = (
   clusterId: string,
@@ -54,7 +54,7 @@ export const listBackups = (
   api.get<{ backups: Backup[] }>(
     `/clusters/${clusterId}/vms/${vmType}/${vmid}/backups`,
     { params: { node, ...(storage ? { storage } : {}) } }
-  ).then(r => r.data.backups)
+  ).then(r => r.data.backups ?? (Array.isArray(r.data) ? r.data : []))
 
 export const createBackup = (
   clusterId: string,

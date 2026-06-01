@@ -22,5 +22,5 @@ export const getBackupCalendar = (
   const params: Record<string, string> = {}
   if (clusterId) params.cluster_id = clusterId
   if (month) params.month = month
-  return api.get<BackupCalendarData>('/api/backup-calendar', { params }).then(r => r.data)
+  return api.get<BackupCalendarData>('/backup-calendar', { params }).then(r => r.data)
 }

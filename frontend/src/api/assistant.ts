@@ -21,13 +21,13 @@ export async function chatAssistant(
   message: string,
   history: ChatMessage[]
 ): Promise<ChatResponse> {
-  const r = await api.post('/api/assistant/chat', { message, history })
+  const r = await api.post('/assistant/chat', { message, history })
   return r.data as ChatResponse
 }
 
 export async function getAssistantContext(): Promise<AssistantContext | null> {
   try {
-    const r = await api.get('/api/assistant/context')
+    const r = await api.get('/assistant/context')
     return r.data as AssistantContext
   } catch {
     return null

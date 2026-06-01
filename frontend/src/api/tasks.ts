@@ -62,7 +62,7 @@ export const listTasks = (
   api.get<{ tasks: PveTask[] }>(
     `/clusters/${clusterId}/nodes/${node}/tasks`,
     { params: { limit } }
-  ).then(r => r.data.tasks)
+  ).then(r => r.data.tasks ?? (Array.isArray(r.data) ? r.data : []))
 
 export const getTaskStatus = (
   clusterId: string,

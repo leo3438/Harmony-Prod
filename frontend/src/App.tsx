@@ -67,17 +67,17 @@ import Assistant from './pages/Assistant'
 import RollingUpdate from './pages/RollingUpdate'
 import MultiTerminal from './pages/MultiTerminal'
 import { getClusters } from './api/clusters'
-import { useAppStore } from './store/appStore'
+import { useAppStore, DEMO_CLUSTERS } from './store/appStore'
 
 export default function App() {
   const setClusters = useAppStore(s => s.setClusters)
 
-  // Tentative de chargement des clusters réels au démarrage
-  // Si le backend n'est pas disponible, le store garde les DEMO_CLUSTERS
+  // Chargement des clusters réels au démarrage
+  // Si le backend est indisponible, on bascule sur les clusters démo
   useEffect(() => {
     getClusters()
-      .then(data => { if (data?.length) setClusters(data) })
-      .catch(() => {})
+      .then(data => { setClusters(data?.length ? data : DEMO_CLUSTERS) })
+      .catch(() => { setClusters(DEMO_CLUSTERS) })
   }, [setClusters])
 
   return (

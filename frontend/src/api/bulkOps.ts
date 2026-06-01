@@ -7,6 +7,6 @@ export interface BulkActionPayload {
 }
 export interface BulkResult { vmid: number; ok: boolean; upid?: string; error?: string }
 export async function bulkAction(clusterId: string, payload: BulkActionPayload): Promise<{results: BulkResult[]}> {
-  const r = await api.post(`/api/clusters/${clusterId}/vms/bulk-action`, payload)
+  const r = await api.post(`/clusters/${clusterId}/vms/bulk-action`, payload)
   return r.data
 }

@@ -9,9 +9,14 @@ export interface ActionResult {
 
 export interface VmStatusResult {
   status: string
+  name?: string
   uptime?: number
   cpu?: number
   mem?: number
+  maxmem?: number
+  disk?: number
+  maxdisk?: number
+  maxcpu?: number
 }
 
 /**

@@ -24,7 +24,7 @@ export const listSnapshots = (
   api.get<{ snapshots: Snapshot[] }>(
     `/clusters/${clusterId}/vms/${vmType}/${vmid}/snapshots`,
     { params: { node } }
-  ).then(r => r.data.snapshots)
+  ).then(r => r.data.snapshots ?? (Array.isArray(r.data) ? r.data : []))
 
 export const createSnapshot = (
   clusterId: string,

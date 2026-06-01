@@ -250,9 +250,15 @@ export default function VmDetail() {
         cluster_id: clusterId,
         type: vmType,
         node: node || prev?.node || 'unknown',
+        // use real name from Proxmox status response when available
+        name: status.name ?? prev?.name ?? DEMO_VM.name,
         status: status.status as Vm['status'],
         cpu: status.cpu ?? prev?.cpu ?? 0,
         mem: status.mem ?? prev?.mem ?? 0,
+        maxmem: status.maxmem ?? prev?.maxmem,
+        disk: status.disk ?? prev?.disk,
+        maxdisk: status.maxdisk ?? prev?.maxdisk,
+        maxcpu: status.maxcpu ?? prev?.maxcpu,
         uptime: status.uptime ?? prev?.uptime ?? 0,
       }))
     } catch {

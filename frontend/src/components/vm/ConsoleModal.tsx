@@ -1,8 +1,8 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import {
   X, Monitor, ExternalLink, Loader2, Maximize2, Minimize2,
-  AlertTriangle, Terminal, RefreshCw, Keyboard, Copy, Check
+  AlertTriangle, RefreshCw, Keyboard, Copy, Check, CheckCircle2
 } from 'lucide-react'
 import { createConsole } from '../../api/console'
 import type { ConsoleTicket } from '../../api/console'
@@ -30,18 +30,23 @@ export function ConsoleModal({ vm, onClose }: Props) {
   const [loading,    setLoading]    = useState(true)
   const [error,      setError]      = useState('')
   const [fullscreen, setFullscreen] = useState(false)
-  const [iframeOk,   setIframeOk]   = useState<boolean | null>(null)  // null=unknown
   const [copied,     setCopied]     = useState(false)
   const [showShortcuts, setShowShortcuts] = useState(false)
-  const iframeRef = useRef<HTMLIFrameElement>(null)
+  const [opened,     setOpened]     = useState(false)
 
-  const fetchTicket = async () => {
+  const fetchTicket = async (autoOpen = true) => {
     setLoading(true)
     setError('')
-    setIframeOk(null)
+    setOpened(false)
     try {
       const t = await createConsole(vm.cluster_id, vm.type as 'qemu' | 'lxc', vm.vmid, vm.node)
       setTicket(t)
+      // Utiliser novnc_url (proxy backend) si disponible, sinon console_url PVE directe
+      const url = t.novnc_url ?? t.console_url
+      if (autoOpen && url) {
+        window.open(url, '_blank', 'noopener')
+        setOpened(true)
+      }
     } catch (e: unknown) {
       // Fallback demo : générer une URL fictive pour la démo
       const demoUrl = `https://pve-demo.local:8006/?console=${vm.type === 'qemu' ? 'kvm' : 'lxc'}&vmid=${vm.vmid}&node=${vm.node}&ticket=PVE%3Aroot%40pam%3ADEMO&novnc=1`
@@ -62,26 +67,23 @@ export function ConsoleModal({ vm, onClose }: Props) {
     }
   }
 
-  useEffect(() => { fetchTicket() }, [vm.vmid])
-
-  // Détecter si l'iframe est bloquée (X-Frame-Options)
-  const handleIframeLoad = () => setIframeOk(true)
-  const handleIframeError = () => setIframeOk(false)
+  useEffect(() => { fetchTicket(true) }, [vm.vmid])
 
   const openExternal = () => {
-    if (ticket?.console_url) window.open(ticket.console_url, '_blank', 'noopener')
+    const url = ticket?.novnc_url ?? ticket?.console_url
+    if (url) {
+      window.open(url, '_blank', 'noopener')
+      setOpened(true)
+    }
   }
 
   const copyUrl = async () => {
-    if (!ticket?.console_url) return
-    await navigator.clipboard.writeText(ticket.console_url).catch(() => {})
+    const url = ticket?.novnc_url ?? ticket?.console_url
+    if (!url) return
+    await navigator.clipboard.writeText(url).catch(() => {})
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
-
-  const focusIframe = () => iframeRef.current?.focus()
-
-  const consoleHeight = fullscreen ? 'calc(100vh - 120px)' : '520px'
 
   return createPortal(
     <>
@@ -164,7 +166,7 @@ export function ConsoleModal({ vm, onClose }: Props) {
 
             {/* Refresh ticket */}
             <button
-              onClick={fetchTicket}
+              onClick={() => fetchTicket(false)}
               title="Regénérer le ticket"
               className="p-1.5 rounded-lg text-gray-500 hover:text-gray-300 hover:bg-[#1a1a2e]"
             >
@@ -227,47 +229,37 @@ export function ConsoleModal({ vm, onClose }: Props) {
             </div>
           ) : ticket ? (
             <>
-              {/* Zone iframe */}
+              {/* Statut ouverture */}
               <div
-                className="relative flex-1 rounded-xl overflow-hidden"
-                style={{ minHeight: '300px', backgroundColor: '#000', border: '1px solid #2a2a4a' }}
-                onClick={focusIframe}
+                className="flex-1 flex flex-col items-center justify-center gap-5 rounded-xl"
+                style={{ backgroundColor: '#0a0a14', border: '1px solid #2a2a4a' }}
               >
-                <iframe
-                  ref={iframeRef}
-                  src={ticket.console_url}
-                  onLoad={handleIframeLoad}
-                  onError={handleIframeError}
-                  className="w-full h-full border-0"
-                  title={`Console ${vm.name}`}
-                  sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"
-                  allow="clipboard-read; clipboard-write"
-                />
-
-                {/* Overlay si iframe bloquée */}
-                {iframeOk === false && (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-4"
-                       style={{ backgroundColor: '#0a0a14' }}>
-                    <Monitor size={48} className="text-gray-700" />
+                {opened ? (
+                  <>
+                    <CheckCircle2 size={48} className="text-emerald-400" />
                     <div className="text-center">
-                      <p className="text-sm font-medium text-white mb-1">
-                        Console non intégrable
-                      </p>
-                      <p className="text-xs text-gray-500 max-w-xs">
-                        PVE interdit l'intégration dans une iframe
-                        (<code className="text-gray-400">X-Frame-Options</code>).
-                        Ouvre la console dans un nouvel onglet.
+                      <p className="text-sm font-semibold text-white mb-1">Console ouverte</p>
+                      <p className="text-xs text-gray-400 max-w-xs">
+                        La console noVNC a été ouverte dans un nouvel onglet.
+                        Si le popup a été bloqué, cliquez sur le bouton ci-dessous.
                       </p>
                     </div>
-                    <button
-                      onClick={openExternal}
-                      className="btn-primary flex items-center gap-2 px-5 py-2"
-                    >
-                      <ExternalLink size={14} />
-                      Ouvrir la console
-                    </button>
-                  </div>
+                  </>
+                ) : (
+                  <>
+                    <Monitor size={48} className="text-gray-600" />
+                    <p className="text-xs text-gray-500">Ticket généré — cliquez pour ouvrir la console</p>
+                  </>
                 )}
+
+                <button
+                  onClick={openExternal}
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium text-white transition-colors"
+                  style={{ backgroundColor: '#6366f1' }}
+                >
+                  <ExternalLink size={14} />
+                  {opened ? 'Rouvrir la console' : 'Ouvrir la console'}
+                </button>
               </div>
 
               {/* Infos de connexion */}
@@ -286,22 +278,11 @@ export function ConsoleModal({ vm, onClose }: Props) {
                 ))}
               </div>
 
-              {/* Bouton principal ouvrir dans onglet */}
-              <div className="flex items-center gap-3 flex-shrink-0">
-                <button
-                  onClick={openExternal}
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white transition-colors"
-                  style={{ backgroundColor: '#6366f1' }}
-                >
-                  <ExternalLink size={14} />
-                  Ouvrir dans un nouvel onglet
-                </button>
-                <p className="text-xs text-gray-500">
-                  Le ticket expire dans ~2 minutes. Cliquez sur
-                  <RefreshCw size={10} className="inline mx-1" />
-                  pour en générer un nouveau.
-                </p>
-              </div>
+              <p className="text-xs text-gray-600 flex-shrink-0">
+                Le ticket expire dans ~2 minutes. Cliquez sur
+                <RefreshCw size={10} className="inline mx-1" />
+                pour en générer un nouveau.
+              </p>
             </>
           ) : null}
         </div>

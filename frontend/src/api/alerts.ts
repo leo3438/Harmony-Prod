@@ -41,7 +41,7 @@ export type CreateRulePayload = Omit<AlertRule, 'id' | 'enabled' | 'created_at'>
 export const listRules = (clusterId?: string): Promise<AlertRule[]> =>
   api.get<{ rules: AlertRule[] }>('/alerts/rules', {
     params: clusterId ? { cluster_id: clusterId } : {}
-  }).then(r => r.data.rules)
+  }).then(r => r.data.rules ?? (Array.isArray(r.data) ? r.data : []))
 
 export const createRule = (payload: CreateRulePayload): Promise<AlertRule> =>
   api.post<{ rule: AlertRule }>('/alerts/rules', payload).then(r => r.data.rule)
@@ -60,7 +60,7 @@ export const toggleRule = (id: string): Promise<AlertRule> =>
 export const listEvents = (status?: AlertStatus, limit = 100): Promise<AlertEvent[]> =>
   api.get<{ events: AlertEvent[] }>('/alerts/events', {
     params: { ...(status ? { status } : {}), limit }
-  }).then(r => r.data.events)
+  }).then(r => r.data.events ?? (Array.isArray(r.data) ? r.data : []))
 
 export const countActiveAlerts = (): Promise<number> =>
   api.get<{ count: number }>('/alerts/events/count').then(r => r.data.count)
