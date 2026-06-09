@@ -24,3 +24,9 @@ pyotp>=2.9.0
 pywinrm>=0.4.3
 # AWS EC2
 boto3>=1.35.0
+
+# Génération des rapports PDF (clients + sysadmin) — optionnel
+reportlab>=4.0.0
+
+# Tests (dev) — smoke tests des blueprints
+pytest>=8.0.0

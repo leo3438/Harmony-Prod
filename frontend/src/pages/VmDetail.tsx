@@ -7,6 +7,9 @@ import {
   Network, Info, Tag, Clock, Download, X as XIcon,
   Search, Terminal, ShieldCheck, RefreshCw, Trash2, Plus, MessageSquare, Sparkles
 } from 'lucide-react'
+import { listVmNotes, addVmNote, deleteVmNote } from '../api/vmNotes'
+import type { VmNote } from '../api/vmNotes'
+import { HealthScoreBadge } from '../components/dashboard/HealthScoreBadge'
 import { getVmTickets, createTicket } from '../api/zammad'
 import type { ZammadTicket } from '../api/zammad'
 import { getVmScreenshot } from '../api/screenshot'
@@ -41,6 +44,27 @@ import type { PfSenseStatus, PfSenseInterface, PfSenseRule, PfSenseLease } from 
 import { searchKb } from '../api/knowledgeBase'
 import type { KbSearchResult } from '../api/knowledgeBase'
 import clsx from 'clsx'
+
+// ── Health score (frontend) ──────────────────────────────────────────────────
+
+function calcVmScore(vm: { status: string; cpu: number; maxcpu?: number; mem: number; maxmem: number; disk?: number; maxdisk?: number; uptime?: number }) {
+  let score = 100
+  const factors: { label: string; impact: number; value?: string }[] = []
+  const { status, cpu, mem, maxmem, disk, maxdisk, uptime } = vm
+  if (status !== 'running') {
+    score -= 30
+    factors.push({ label: 'VM arrêtée', impact: -30 })
+  } else {
+    if (cpu > 0.95) { score -= 35; factors.push({ label: 'CPU critique (>95%)', impact: -35, value: `${(cpu*100).toFixed(0)}%` }) }
+    else if (cpu > 0.85) { score -= 20; factors.push({ label: 'CPU élevé (>85%)', impact: -20, value: `${(cpu*100).toFixed(0)}%` }) }
+    const memRatio = maxmem ? mem / maxmem : 0
+    if (memRatio > 0.90) { score -= 20; factors.push({ label: 'Mémoire haute (>90%)', impact: -20, value: `${(memRatio*100).toFixed(0)}%` }) }
+    const diskRatio = (disk && maxdisk) ? disk / maxdisk : 0
+    if (diskRatio > 0.95) { score -= 25; factors.push({ label: 'Disque critique (>95%)', impact: -25, value: `${(diskRatio*100).toFixed(0)}%` }) }
+    if (uptime !== undefined && uptime > 0 && uptime < 3600) { score -= 10; factors.push({ label: 'Redémarré récemment (<1h)', impact: -10 }) }
+  }
+  return { score: Math.max(0, score), factors }
+}
 
 // ── Demo data ────────────────────────────────────────────────────────────────
 
@@ -142,6 +166,7 @@ const BASE_TABS = [
   { id: 'planification', label: 'Planification',    icon: <Clock size={13} /> },
   { id: 'services',      label: 'Services',         icon: <Search size={13} /> },
   { id: 'postinstall',   label: 'Post-install',     icon: <Terminal size={13} /> },
+  { id: 'notes',         label: 'Notes',            icon: <MessageSquare size={13} /> },
 ]
 
 // ── Main component ────────────────────────────────────────────────────────────
@@ -219,6 +244,11 @@ export default function VmDetail() {
   const [showTicketModal, setShowTicketModal] = useState(false)
   const [newTicketForm, setNewTicketForm] = useState({ title: '', body: '' })
   const [creatingTicket, setCreatingTicket] = useState(false)
+
+  // Notes
+  const [notes, setNotes] = useState<VmNote[]>([])
+  const [noteBody, setNoteBody] = useState('')
+  const [noteSending, setNoteSending] = useState(false)
 
   // KB Copilot
   const [kbSuggestions, setKbSuggestions] = useState<KbSearchResult[]>([])
@@ -395,6 +425,8 @@ export default function VmDetail() {
     if (activeTab === 'postinstall') { loadPiScripts(); loadPiJobs() }
     if (activeTab === 'pfsense' && isPfSense) loadPfData()
     if (activeTab === 'tickets') loadVmTickets()
+    if (activeTab === 'notes' && clusterId && vmidNum)
+      listVmNotes(clusterId, vmidNum).then(setNotes).catch(() => {})
   }, [activeTab, rrdTf, isPfSense])
 
   // ── Actions ───────────────────────────────────────────────────────────────────
@@ -805,6 +837,37 @@ export default function VmDetail() {
                 </div>
               )}
             </div>
+
+            {/* Health score card */}
+            {(() => {
+              const { score, factors } = calcVmScore(currentVm)
+              const color = score >= 90 ? '#10b981' : score >= 70 ? '#f59e0b' : score >= 50 ? '#f97316' : '#ef4444'
+              return (
+                <div className="rounded-xl p-5 lg:col-span-2" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+                  <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Score de santé</h2>
+                  <div className="flex items-center gap-6">
+                    <HealthScoreBadge score={score} size="lg" />
+                    <div className="flex-1">
+                      {factors.length === 0 ? (
+                        <p className="text-sm text-emerald-400">Aucun problème détecté — VM en bonne santé.</p>
+                      ) : (
+                        <div className="space-y-1.5">
+                          {factors.map((f, i) => (
+                            <div key={i} className="flex items-center gap-3 text-sm">
+                              <span className="font-mono text-xs px-1.5 py-0.5 rounded" style={{ color, backgroundColor: `${color}15` }}>
+                                {f.impact}
+                              </span>
+                              <span className="text-gray-300">{f.label}</span>
+                              {f.value && <span className="text-gray-500 text-xs ml-auto font-mono">{f.value}</span>}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )
+            })()}
 
             {/* Config summary */}
             {config && (
@@ -1873,6 +1936,81 @@ export default function VmDetail() {
                     </table>
                   </div>
                 )}
+              </div>
+            )}
+          </div>
+        )}
+        {/* ── Notes ── */}
+        {activeTab === 'notes' && (
+          <div className="space-y-4">
+            <h2 className="text-sm font-semibold text-white">Notes d'équipe</h2>
+
+            {/* Saisie */}
+            <div className="rounded-xl p-4 space-y-3" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+              <textarea
+                value={noteBody}
+                onChange={e => setNoteBody(e.target.value)}
+                placeholder="Ajouter une note (incident, maintenance, todo…)"
+                rows={3}
+                className="w-full bg-[#0f0f1a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-200 resize-none outline-none focus:ring-1 focus:ring-armony-500"
+              />
+              <div className="flex justify-end">
+                <button
+                  disabled={!noteBody.trim() || noteSending}
+                  onClick={async () => {
+                    if (!clusterId || !vmidNum || !noteBody.trim()) return
+                    setNoteSending(true)
+                    try {
+                      const note = await addVmNote(clusterId, vmidNum, noteBody.trim())
+                      setNotes(prev => [...prev, note])
+                      setNoteBody('')
+                    } catch {
+                      addToast('Erreur lors de l\'ajout de la note', 'error')
+                    } finally {
+                      setNoteSending(false)
+                    }
+                  }}
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-armony-600 text-white hover:bg-armony-500 disabled:opacity-40 transition-colors"
+                >
+                  {noteSending ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}
+                  Ajouter
+                </button>
+              </div>
+            </div>
+
+            {/* Liste des notes */}
+            {notes.length === 0 ? (
+              <div className="rounded-xl p-8 text-center" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+                <MessageSquare size={32} className="text-gray-700 mx-auto mb-3" />
+                <p className="text-sm text-gray-400">Aucune note pour cette VM</p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {notes.map(note => (
+                  <div key={note.id} className="rounded-xl px-4 py-3 group relative"
+                    style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+                    <div className="flex items-center gap-2 mb-1">
+                      <div className="w-5 h-5 rounded-full bg-armony-600 flex items-center justify-center">
+                        <span className="text-[9px] text-white font-bold">{note.author[0].toUpperCase()}</span>
+                      </div>
+                      <span className="text-xs font-medium text-armony-300">{note.author}</span>
+                      <span className="text-xs text-gray-500 ml-auto">
+                        {new Date(note.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}
+                      </span>
+                      <button
+                        onClick={async () => {
+                          if (!clusterId || !vmidNum) return
+                          await deleteVmNote(clusterId, vmidNum, note.id).catch(() => {})
+                          setNotes(prev => prev.filter(n => n.id !== note.id))
+                        }}
+                        className="opacity-0 group-hover:opacity-100 text-gray-600 hover:text-red-400 transition-all"
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    </div>
+                    <p className="text-sm text-gray-300 whitespace-pre-wrap">{note.body}</p>
+                  </div>
+                ))}
               </div>
             )}
           </div>

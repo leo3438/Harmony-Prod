@@ -4,7 +4,9 @@ import { Columns, X, Wifi, WifiOff, Send, TerminalSquare } from 'lucide-react'
 const CARD = { backgroundColor: '#16162a', border: '1px solid #2a2a4a' }
 const INPUT_STYLE = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
 
-const WS_URL = (import.meta.env.VITE_WS_BASE_URL ?? 'ws://localhost:8000') + '/api/terminal/ssh'
+const WS_BASE = import.meta.env.VITE_WS_BASE_URL
+  ?? `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}`
+const WS_URL = WS_BASE + '/api/terminal/ssh'
 
 const DEMO_NODES = ['pve01', 'pve02', 'pve03', 'pve04']
 
@@ -163,6 +165,19 @@ function TerminalPane({ paneId, nodes, onClose }: TerminalPaneProps) {
     if (e.key === 'Enter') sendCommand()
   }
 
+  // Coller multi-lignes : envoyé au shell ligne par ligne (comme un vrai terminal)
+  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const text = e.clipboardData.getData('text')
+    if (!text.includes('\n')) return  // mono-ligne : paste natif
+    e.preventDefault()
+    const norm = text.replace(/\r\n?/g, '\n')
+    norm.split('\n').forEach(l => { if (l.length) addLine(`$ ${l}`, 'input') })
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
+      wsRef.current.send(norm.endsWith('\n') ? norm : norm + '\n')
+    }
+    setInput('')
+  }
+
   const statusDot = connecting
     ? 'bg-yellow-400'
     : connected
@@ -247,7 +262,8 @@ function TerminalPane({ paneId, nodes, onClose }: TerminalPaneProps) {
             value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="commande…"
+            onPaste={handlePaste}
+            placeholder="commande… (Ctrl+V multi-lignes)"
             className="flex-1 bg-transparent text-xs text-gray-200 focus:outline-none placeholder-gray-700"
           />
           <button onClick={sendCommand} className="text-gray-500 hover:text-armony-400 transition-colors">

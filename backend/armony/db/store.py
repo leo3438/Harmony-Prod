@@ -143,6 +143,12 @@ def init(data_dir: str = None):
             c.commit()
         except sqlite3.OperationalError:
             pass  # colonne déjà présente
+        # Migration : ajouter client_id pour utilisateurs portail client
+        try:
+            c.execute('ALTER TABLE armony_users ADD COLUMN client_id TEXT DEFAULT NULL')
+            c.commit()
+        except sqlite3.OperationalError:
+            pass  # colonne déjà présente
         # Migration : ajouter type si absent (DB existante avant multi-hyperviseur)
         try:
             c.execute("ALTER TABLE clusters ADD COLUMN type TEXT DEFAULT 'proxmox'")
@@ -484,6 +490,194 @@ def init(data_dir: str = None):
                 discovery_url    TEXT DEFAULT '',
                 redirect_uri     TEXT DEFAULT 'http://localhost:5000/api/auth/oidc/callback',
                 button_label     TEXT DEFAULT 'Se connecter avec SSO'
+            )
+        ''')
+        # ── Rapports planifiés par client ────────────────────────────────────
+        c.execute('''
+            CREATE TABLE IF NOT EXISTS client_report_configs (
+                id          TEXT PRIMARY KEY,
+                client_id   TEXT NOT NULL,
+                name        TEXT NOT NULL,
+                frequency   TEXT NOT NULL DEFAULT 'monthly',
+                send_email  INTEGER DEFAULT 0,
+                email       TEXT DEFAULT '',
+                include_vms INTEGER DEFAULT 1,
+                include_costs INTEGER DEFAULT 1,
+                enabled     INTEGER DEFAULT 1,
+                last_run    TEXT,
+                created_at  TEXT DEFAULT (datetime('now'))
+            )
+        ''')
+        c.execute('''
+            CREATE TABLE IF NOT EXISTS client_report_history (
+                id          TEXT PRIMARY KEY,
+                config_id   TEXT NOT NULL,
+                client_id   TEXT NOT NULL,
+                client_name TEXT NOT NULL,
+                generated_at TEXT NOT NULL,
+                format      TEXT DEFAULT 'html',
+                content     TEXT NOT NULL,
+                sent_email  INTEGER DEFAULT 0
+            )
+        ''')
+        c.execute('''
+            CREATE TABLE IF NOT EXISTS smtp_config (
+                id       INTEGER PRIMARY KEY DEFAULT 1,
+                host     TEXT DEFAULT '',
+                port     INTEGER DEFAULT 587,
+                username TEXT DEFAULT '',
+                password TEXT DEFAULT '',
+                use_tls  INTEGER DEFAULT 1,
+                from_addr TEXT DEFAULT ''
+            )
+        ''')
+        # ── Clients (multi-tenant) ────────────────────────────────────────────
+        c.execute('''
+            CREATE TABLE IF NOT EXISTS clients (
+                id          TEXT PRIMARY KEY,
+                name        TEXT NOT NULL,
+                company     TEXT DEFAULT '',
+                email       TEXT DEFAULT '',
+                phone       TEXT DEFAULT '',
+                address     TEXT DEFAULT '',
+                notes       TEXT DEFAULT '',
+                color       TEXT DEFAULT '#6366f1',
+                created_at  TEXT DEFAULT (datetime('now')),
+                updated_at  TEXT DEFAULT (datetime('now'))
+            )
+        ''')
+        c.execute('''
+            CREATE TABLE IF NOT EXISTS client_resources (
+                id          TEXT PRIMARY KEY,
+                client_id   TEXT NOT NULL,
+                cluster_id  TEXT NOT NULL,
+                node        TEXT NOT NULL,
+                vmid        INTEGER NOT NULL,
+                vmtype      TEXT DEFAULT 'qemu',
+                vm_name     TEXT DEFAULT '',
+                created_at  TEXT DEFAULT (datetime('now'))
+            )
+        ''')
+        # ── Notes / commentaires par VM ───────────────────────────────────────
+        c.execute('''
+            CREATE TABLE IF NOT EXISTS vm_notes (
+                id          TEXT PRIMARY KEY,
+                cluster_id  TEXT NOT NULL,
+                vmid        INTEGER NOT NULL,
+                author      TEXT NOT NULL,
+                body        TEXT NOT NULL,
+                created_at  TEXT DEFAULT (datetime('now'))
+            )
+        ''')
+        # ── SLA / Uptime tracking ─────────────────────────────────────────────
+        c.execute('''
+            CREATE TABLE IF NOT EXISTS sla_events (
+                id          TEXT PRIMARY KEY,
+                cluster_id  TEXT NOT NULL,
+                vmid        INTEGER NOT NULL,
+                vm_name     TEXT DEFAULT '',
+                event       TEXT NOT NULL,
+                ts          TEXT DEFAULT (datetime('now'))
+            )
+        ''')
+        # ── SSL Certificates ──────────────────────────────────────────────────
+        c.execute('''
+            CREATE TABLE IF NOT EXISTS ssl_certificates (
+                id          TEXT PRIMARY KEY,
+                name        TEXT NOT NULL,
+                domain      TEXT NOT NULL,
+                cluster_id  TEXT DEFAULT '',
+                vmid        INTEGER DEFAULT 0,
+                vm_name     TEXT DEFAULT '',
+                issuer      TEXT DEFAULT '',
+                expires_at  TEXT NOT NULL,
+                auto_renew  INTEGER DEFAULT 0,
+                notes       TEXT DEFAULT '',
+                created_at  TEXT DEFAULT (datetime('now'))
+            )
+        ''')
+        # ── Config snapshots (drift detection) ───────────────────────────────
+        c.execute('''
+            CREATE TABLE IF NOT EXISTS config_snapshots (
+                id          TEXT PRIMARY KEY,
+                cluster_id  TEXT NOT NULL,
+                vmid        INTEGER NOT NULL,
+                vm_name     TEXT DEFAULT '',
+                config      TEXT NOT NULL,
+                label       TEXT DEFAULT 'auto',
+                snapped_at  TEXT DEFAULT (datetime('now'))
+            )
+        ''')
+        # ── SSH key inventory ─────────────────────────────────────────────────
+        c.execute('''
+            CREATE TABLE IF NOT EXISTS ssh_keys (
+                id          TEXT PRIMARY KEY,
+                name        TEXT NOT NULL,
+                fingerprint TEXT DEFAULT '',
+                public_key  TEXT NOT NULL,
+                cluster_id  TEXT DEFAULT '',
+                vmid        INTEGER DEFAULT 0,
+                vm_name     TEXT DEFAULT '',
+                username    TEXT DEFAULT 'root',
+                notes       TEXT DEFAULT '',
+                created_at  TEXT DEFAULT (datetime('now'))
+            )
+        ''')
+        # ── Runbooks ──────────────────────────────────────────────────────────
+        c.execute('''
+            CREATE TABLE IF NOT EXISTS runbooks (
+                id          TEXT PRIMARY KEY,
+                title       TEXT NOT NULL,
+                description TEXT DEFAULT '',
+                category    TEXT DEFAULT 'general',
+                content     TEXT DEFAULT '',
+                tags        TEXT DEFAULT '',
+                created_at  TEXT DEFAULT (datetime('now')),
+                updated_at  TEXT DEFAULT (datetime('now'))
+            )
+        ''')
+        # ── DR Plans ──────────────────────────────────────────────────────────
+        c.execute('''
+            CREATE TABLE IF NOT EXISTS dr_plans (
+                id              TEXT PRIMARY KEY,
+                name            TEXT NOT NULL,
+                description     TEXT DEFAULT '',
+                source_cluster  TEXT DEFAULT '',
+                target_cluster  TEXT DEFAULT '',
+                vms             TEXT DEFAULT '[]',
+                steps           TEXT DEFAULT '[]',
+                rto_minutes     INTEGER DEFAULT 60,
+                rpo_minutes     INTEGER DEFAULT 240,
+                last_tested     TEXT DEFAULT NULL,
+                status          TEXT DEFAULT 'draft',
+                created_at      TEXT DEFAULT (datetime('now'))
+            )
+        ''')
+        # ── Patch status cache ────────────────────────────────────────────────
+        c.execute('''
+            CREATE TABLE IF NOT EXISTS patch_status (
+                cluster_id  TEXT NOT NULL,
+                node        TEXT NOT NULL,
+                packages    TEXT DEFAULT '[]',
+                scanned_at  TEXT DEFAULT (datetime('now')),
+                PRIMARY KEY (cluster_id, node)
+            )
+        ''')
+        # ── Règles d'alerte configurables (metric/operator/threshold/scope) ───
+        # Note : table distincte de `alert_rules` (évaluateur de fond par nœud),
+        # cette table sert aux règles configurables évaluées à la demande.
+        c.execute('''
+            CREATE TABLE IF NOT EXISTS alert_rules_cfg (
+                id          TEXT PRIMARY KEY,
+                name        TEXT NOT NULL,
+                metric      TEXT NOT NULL,   -- cpu | memory | disk
+                operator    TEXT NOT NULL,   -- gt | lt
+                threshold   REAL NOT NULL,
+                scope       TEXT NOT NULL,   -- vm | node | cluster
+                target      TEXT DEFAULT '', -- vmid ou node ou ''
+                cluster_id  TEXT DEFAULT '',
+                enabled     INTEGER DEFAULT 1,
+                created_at  TEXT DEFAULT (datetime('now'))
             )
         ''')
         c.commit()
@@ -2060,4 +2254,540 @@ def save_oidc_config(cfg: dict) -> None:
             cfg.get('redirect_uri', 'http://localhost:5000/api/auth/oidc/callback'),
             cfg.get('button_label', 'Se connecter avec SSO'),
         ))
+        c.commit()
+
+
+# ── CRUD clients ──────────────────────────────────────────────────────────────
+
+def list_clients() -> List[Dict]:
+    with _lock, _conn() as c:
+        rows = c.execute('SELECT * FROM clients ORDER BY name').fetchall()
+    return [dict(r) for r in rows]
+
+
+def get_client(client_id: str) -> Optional[Dict]:
+    with _lock, _conn() as c:
+        r = c.execute('SELECT * FROM clients WHERE id=?', (client_id,)).fetchone()
+    return dict(r) if r else None
+
+
+def save_client(client: Dict):
+    with _lock, _conn() as c:
+        c.execute('''
+            INSERT INTO clients (id, name, company, email, phone, address, notes, color, created_at, updated_at)
+            VALUES (?,?,?,?,?,?,?,?,datetime('now'),datetime('now'))
+            ON CONFLICT(id) DO UPDATE SET
+              name=excluded.name, company=excluded.company, email=excluded.email,
+              phone=excluded.phone, address=excluded.address, notes=excluded.notes,
+              color=excluded.color, updated_at=datetime('now')
+        ''', (
+            client['id'], client['name'], client.get('company', ''),
+            client.get('email', ''), client.get('phone', ''),
+            client.get('address', ''), client.get('notes', ''),
+            client.get('color', '#6366f1'),
+        ))
+        c.commit()
+
+
+def delete_client(client_id: str):
+    with _lock, _conn() as c:
+        c.execute('DELETE FROM client_resources WHERE client_id=?', (client_id,))
+        c.execute('DELETE FROM clients WHERE id=?', (client_id,))
+        c.commit()
+
+
+def get_client_resources(client_id: str) -> List[Dict]:
+    with _lock, _conn() as c:
+        rows = c.execute(
+            'SELECT * FROM client_resources WHERE client_id=? ORDER BY created_at',
+            (client_id,)
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def assign_resource_to_client(resource: Dict):
+    with _lock, _conn() as c:
+        c.execute('''
+            INSERT OR REPLACE INTO client_resources
+              (id, client_id, cluster_id, node, vmid, vmtype, vm_name, created_at)
+            VALUES (?,?,?,?,?,?,?,datetime('now'))
+        ''', (
+            resource['id'], resource['client_id'], resource['cluster_id'],
+            resource['node'], int(resource['vmid']),
+            resource.get('vmtype', 'qemu'), resource.get('vm_name', ''),
+        ))
+        c.commit()
+
+
+def unassign_resource(resource_id: str):
+    with _lock, _conn() as c:
+        c.execute('DELETE FROM client_resources WHERE id=?', (resource_id,))
+        c.commit()
+
+
+def get_vm_client(cluster_id: str, vmid: int) -> Optional[Dict]:
+    """Retourne le client associé à une VM, ou None."""
+    with _lock, _conn() as c:
+        r = c.execute('''
+            SELECT cr.*, cl.name as client_name, cl.color as client_color
+            FROM client_resources cr
+            JOIN clients cl ON cr.client_id = cl.id
+            WHERE cr.cluster_id=? AND cr.vmid=?
+        ''', (cluster_id, vmid)).fetchone()
+    return dict(r) if r else None
+
+
+# ── CRUD client credentials (portail client) ──────────────────────────────────
+
+def get_client_user(client_id: str) -> Optional[Dict]:
+    """Retourne l'utilisateur portail associé à un client."""
+    with _lock, _conn() as c:
+        r = c.execute(
+            "SELECT * FROM armony_users WHERE client_id=? AND role='client'",
+            (client_id,)
+        ).fetchone()
+    return dict(r) if r else None
+
+
+def upsert_client_credentials(client_id: str, username: str, password_hash: str):
+    """Crée ou met à jour les credentials du portail d'un client."""
+    import uuid
+    with _lock, _conn() as c:
+        existing = c.execute(
+            "SELECT id FROM armony_users WHERE client_id=?", (client_id,)
+        ).fetchone()
+        if existing:
+            c.execute(
+                "UPDATE armony_users SET username=?, password_hash=? WHERE client_id=?",
+                (username, password_hash, client_id)
+            )
+        else:
+            c.execute(
+                "INSERT INTO armony_users (id, username, password_hash, role, client_id) VALUES (?,?,?,'client',?)",
+                (str(uuid.uuid4()), username, password_hash, client_id)
+            )
+        c.commit()
+
+
+def delete_client_credentials(client_id: str):
+    """Supprime les credentials portail d'un client."""
+    with _lock, _conn() as c:
+        c.execute("DELETE FROM armony_users WHERE client_id=?", (client_id,))
+        c.commit()
+
+
+# ── CRUD rapports planifiés ───────────────────────────────────────────────────
+
+def list_report_configs(client_id: str = None) -> List[Dict]:
+    with _lock, _conn() as c:
+        if client_id:
+            rows = c.execute('SELECT * FROM client_report_configs WHERE client_id=? ORDER BY created_at', (client_id,)).fetchall()
+        else:
+            rows = c.execute('SELECT * FROM client_report_configs ORDER BY created_at').fetchall()
+    return [dict(r) for r in rows]
+
+
+def get_report_config(config_id: str) -> Optional[Dict]:
+    with _lock, _conn() as c:
+        r = c.execute('SELECT * FROM client_report_configs WHERE id=?', (config_id,)).fetchone()
+    return dict(r) if r else None
+
+
+def save_report_config(cfg: Dict):
+    with _lock, _conn() as c:
+        c.execute('''
+            INSERT INTO client_report_configs
+              (id, client_id, name, frequency, send_email, email, include_vms, include_costs, enabled, created_at)
+            VALUES (?,?,?,?,?,?,?,?,?,datetime('now'))
+            ON CONFLICT(id) DO UPDATE SET
+              name=excluded.name, frequency=excluded.frequency,
+              send_email=excluded.send_email, email=excluded.email,
+              include_vms=excluded.include_vms, include_costs=excluded.include_costs,
+              enabled=excluded.enabled
+        ''', (
+            cfg['id'], cfg['client_id'], cfg['name'],
+            cfg.get('frequency', 'monthly'),
+            int(cfg.get('send_email', False)),
+            cfg.get('email', ''),
+            int(cfg.get('include_vms', True)),
+            int(cfg.get('include_costs', True)),
+            int(cfg.get('enabled', True)),
+        ))
+        c.commit()
+
+
+def delete_report_config(config_id: str):
+    with _lock, _conn() as c:
+        c.execute('DELETE FROM client_report_history WHERE config_id=?', (config_id,))
+        c.execute('DELETE FROM client_report_configs WHERE id=?', (config_id,))
+        c.commit()
+
+
+def update_report_last_run(config_id: str, ts: str):
+    with _lock, _conn() as c:
+        c.execute('UPDATE client_report_configs SET last_run=? WHERE id=?', (ts, config_id))
+        c.commit()
+
+
+def save_report_history(entry: Dict):
+    with _lock, _conn() as c:
+        c.execute('''
+            INSERT INTO client_report_history
+              (id, config_id, client_id, client_name, generated_at, format, content, sent_email)
+            VALUES (?,?,?,?,?,?,?,?)
+        ''', (
+            entry['id'], entry['config_id'], entry['client_id'], entry['client_name'],
+            entry['generated_at'], entry.get('format', 'html'),
+            entry['content'], int(entry.get('sent_email', False)),
+        ))
+        c.commit()
+
+
+def list_report_history(client_id: str = None, config_id: str = None, limit: int = 20) -> List[Dict]:
+    with _lock, _conn() as c:
+        if client_id:
+            rows = c.execute(
+                'SELECT id, config_id, client_id, client_name, generated_at, format, sent_email FROM client_report_history WHERE client_id=? ORDER BY generated_at DESC LIMIT ?',
+                (client_id, limit)
+            ).fetchall()
+        elif config_id:
+            rows = c.execute(
+                'SELECT id, config_id, client_id, client_name, generated_at, format, sent_email FROM client_report_history WHERE config_id=? ORDER BY generated_at DESC LIMIT ?',
+                (config_id, limit)
+            ).fetchall()
+        else:
+            rows = c.execute(
+                'SELECT id, config_id, client_id, client_name, generated_at, format, sent_email FROM client_report_history ORDER BY generated_at DESC LIMIT ?',
+                (limit,)
+            ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def get_report_content(report_id: str) -> Optional[str]:
+    with _lock, _conn() as c:
+        r = c.execute('SELECT content, format FROM client_report_history WHERE id=?', (report_id,)).fetchone()
+    return dict(r) if r else None
+
+
+# ── SMTP config ───────────────────────────────────────────────────────────────
+
+def get_smtp_config() -> Dict:
+    with _lock, _conn() as c:
+        r = c.execute('SELECT * FROM smtp_config WHERE id=1').fetchone()
+    return dict(r) if r else {'host': '', 'port': 587, 'username': '', 'password': '', 'use_tls': 1, 'from_addr': ''}
+
+
+def save_smtp_config(cfg: Dict):
+    with _lock, _conn() as c:
+        c.execute('''
+            INSERT INTO smtp_config (id, host, port, username, password, use_tls, from_addr)
+            VALUES (1,?,?,?,?,?,?)
+            ON CONFLICT(id) DO UPDATE SET
+              host=excluded.host, port=excluded.port, username=excluded.username,
+              password=excluded.password, use_tls=excluded.use_tls, from_addr=excluded.from_addr
+        ''', (
+            cfg.get('host', ''), int(cfg.get('port', 587)),
+            cfg.get('username', ''), cfg.get('password', ''),
+            int(cfg.get('use_tls', True)), cfg.get('from_addr', ''),
+        ))
+        c.commit()
+
+
+# ── Notes / commentaires par VM ───────────────────────────────────────────────
+
+def list_vm_notes(cluster_id: str, vmid: int) -> List[Dict]:
+    with _lock, _conn() as c:
+        rows = c.execute(
+            'SELECT * FROM vm_notes WHERE cluster_id=? AND vmid=? ORDER BY created_at ASC',
+            (cluster_id, vmid)
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def add_vm_note(note: Dict) -> Dict:
+    import uuid
+    note_id = str(uuid.uuid4())
+    with _lock, _conn() as c:
+        c.execute(
+            'INSERT INTO vm_notes (id, cluster_id, vmid, author, body) VALUES (?,?,?,?,?)',
+            (note_id, note['cluster_id'], note['vmid'], note['author'], note['body'])
+        )
+        c.commit()
+        r = c.execute('SELECT * FROM vm_notes WHERE id=?', (note_id,)).fetchone()
+    return dict(r)
+
+
+def delete_vm_note(note_id: str):
+    with _lock, _conn() as c:
+        c.execute('DELETE FROM vm_notes WHERE id=?', (note_id,))
+        c.commit()
+
+
+# ── SLA Events ────────────────────────────────────────────────────────────────
+
+def add_sla_event(cluster_id: str, vmid: int, vm_name: str, event: str) -> Dict:
+    import uuid
+    eid = str(uuid.uuid4())
+    with _lock, _conn() as c:
+        c.execute('INSERT INTO sla_events (id,cluster_id,vmid,vm_name,event) VALUES (?,?,?,?,?)',
+                  (eid, cluster_id, vmid, vm_name, event))
+        c.commit()
+        r = c.execute('SELECT * FROM sla_events WHERE id=?', (eid,)).fetchone()
+    return dict(r)
+
+def list_sla_events(cluster_id: str, vmid: int) -> List[Dict]:
+    with _lock, _conn() as c:
+        rows = c.execute('SELECT * FROM sla_events WHERE cluster_id=? AND vmid=? ORDER BY ts ASC', (cluster_id, vmid)).fetchall()
+    return [dict(r) for r in rows]
+
+def list_all_sla_events(cluster_id: Optional[str] = None) -> List[Dict]:
+    with _lock, _conn() as c:
+        if cluster_id:
+            rows = c.execute('SELECT * FROM sla_events WHERE cluster_id=? ORDER BY ts DESC LIMIT 1000', (cluster_id,)).fetchall()
+        else:
+            rows = c.execute('SELECT * FROM sla_events ORDER BY ts DESC LIMIT 1000').fetchall()
+    return [dict(r) for r in rows]
+
+
+# ── SSL Certificates ──────────────────────────────────────────────────────────
+
+def list_ssl_certs() -> List[Dict]:
+    with _lock, _conn() as c:
+        rows = c.execute('SELECT * FROM ssl_certificates ORDER BY expires_at ASC').fetchall()
+    return [dict(r) for r in rows]
+
+def get_ssl_cert(cert_id: str) -> Optional[Dict]:
+    with _lock, _conn() as c:
+        r = c.execute('SELECT * FROM ssl_certificates WHERE id=?', (cert_id,)).fetchone()
+    return dict(r) if r else None
+
+def save_ssl_cert(cert: Dict) -> Dict:
+    import uuid
+    cid = cert.get('id') or str(uuid.uuid4())
+    with _lock, _conn() as c:
+        c.execute('''
+            INSERT INTO ssl_certificates (id,name,domain,cluster_id,vmid,vm_name,issuer,expires_at,auto_renew,notes)
+            VALUES (?,?,?,?,?,?,?,?,?,?)
+            ON CONFLICT(id) DO UPDATE SET
+              name=excluded.name, domain=excluded.domain, cluster_id=excluded.cluster_id,
+              vmid=excluded.vmid, vm_name=excluded.vm_name, issuer=excluded.issuer,
+              expires_at=excluded.expires_at, auto_renew=excluded.auto_renew, notes=excluded.notes
+        ''', (cid, cert.get('name',''), cert.get('domain',''), cert.get('cluster_id',''),
+              int(cert.get('vmid',0)), cert.get('vm_name',''), cert.get('issuer',''),
+              cert.get('expires_at',''), int(cert.get('auto_renew',0)), cert.get('notes','')))
+        c.commit()
+        r = c.execute('SELECT * FROM ssl_certificates WHERE id=?', (cid,)).fetchone()
+    return dict(r)
+
+def delete_ssl_cert(cert_id: str):
+    with _lock, _conn() as c:
+        c.execute('DELETE FROM ssl_certificates WHERE id=?', (cert_id,))
+        c.commit()
+
+
+# ── Config snapshots ──────────────────────────────────────────────────────────
+
+def save_config_snapshot(cluster_id: str, vmid: int, vm_name: str, config: dict, label: str = 'auto') -> Dict:
+    import uuid
+    sid = str(uuid.uuid4())
+    with _lock, _conn() as c:
+        c.execute('INSERT INTO config_snapshots (id,cluster_id,vmid,vm_name,config,label) VALUES (?,?,?,?,?,?)',
+                  (sid, cluster_id, vmid, vm_name, json.dumps(config), label))
+        c.commit()
+        r = c.execute('SELECT * FROM config_snapshots WHERE id=?', (sid,)).fetchone()
+    return dict(r)
+
+def list_config_snapshots(cluster_id: str, vmid: int) -> List[Dict]:
+    with _lock, _conn() as c:
+        rows = c.execute('SELECT * FROM config_snapshots WHERE cluster_id=? AND vmid=? ORDER BY snapped_at DESC', (cluster_id, vmid)).fetchall()
+    return [dict(r) for r in rows]
+
+def list_all_snapshots_latest() -> List[Dict]:
+    """Retourne le dernier snapshot de chaque VM."""
+    with _lock, _conn() as c:
+        rows = c.execute('''
+            SELECT s.* FROM config_snapshots s
+            INNER JOIN (
+                SELECT cluster_id, vmid, MAX(snapped_at) as ms
+                FROM config_snapshots GROUP BY cluster_id, vmid
+            ) m ON s.cluster_id=m.cluster_id AND s.vmid=m.vmid AND s.snapped_at=m.ms
+        ''').fetchall()
+    return [dict(r) for r in rows]
+
+def delete_config_snapshot(snap_id: str):
+    with _lock, _conn() as c:
+        c.execute('DELETE FROM config_snapshots WHERE id=?', (snap_id,))
+        c.commit()
+
+
+# ── SSH Key Inventory ─────────────────────────────────────────────────────────
+
+def list_ssh_keys() -> List[Dict]:
+    with _lock, _conn() as c:
+        rows = c.execute('SELECT * FROM ssh_keys ORDER BY created_at DESC').fetchall()
+    return [dict(r) for r in rows]
+
+def save_ssh_key(key: Dict) -> Dict:
+    import uuid
+    kid = key.get('id') or str(uuid.uuid4())
+    with _lock, _conn() as c:
+        c.execute('''
+            INSERT INTO ssh_keys (id,name,fingerprint,public_key,cluster_id,vmid,vm_name,username,notes)
+            VALUES (?,?,?,?,?,?,?,?,?)
+            ON CONFLICT(id) DO UPDATE SET
+              name=excluded.name, fingerprint=excluded.fingerprint, public_key=excluded.public_key,
+              cluster_id=excluded.cluster_id, vmid=excluded.vmid, vm_name=excluded.vm_name,
+              username=excluded.username, notes=excluded.notes
+        ''', (kid, key.get('name',''), key.get('fingerprint',''), key.get('public_key',''),
+              key.get('cluster_id',''), int(key.get('vmid',0)), key.get('vm_name',''),
+              key.get('username','root'), key.get('notes','')))
+        c.commit()
+        r = c.execute('SELECT * FROM ssh_keys WHERE id=?', (kid,)).fetchone()
+    return dict(r)
+
+def delete_ssh_key(key_id: str):
+    with _lock, _conn() as c:
+        c.execute('DELETE FROM ssh_keys WHERE id=?', (key_id,))
+        c.commit()
+
+
+# ── Runbooks ──────────────────────────────────────────────────────────────────
+
+def list_runbooks() -> List[Dict]:
+    with _lock, _conn() as c:
+        rows = c.execute('SELECT * FROM runbooks ORDER BY updated_at DESC').fetchall()
+    return [dict(r) for r in rows]
+
+def get_runbook(rb_id: str) -> Optional[Dict]:
+    with _lock, _conn() as c:
+        r = c.execute('SELECT * FROM runbooks WHERE id=?', (rb_id,)).fetchone()
+    return dict(r) if r else None
+
+def save_runbook(rb: Dict) -> Dict:
+    import uuid
+    rid = rb.get('id') or str(uuid.uuid4())
+    now = __import__('datetime').datetime.utcnow().isoformat()
+    with _lock, _conn() as c:
+        c.execute('''
+            INSERT INTO runbooks (id,title,description,category,content,tags,updated_at)
+            VALUES (?,?,?,?,?,?,?)
+            ON CONFLICT(id) DO UPDATE SET
+              title=excluded.title, description=excluded.description, category=excluded.category,
+              content=excluded.content, tags=excluded.tags, updated_at=excluded.updated_at
+        ''', (rid, rb.get('title',''), rb.get('description',''), rb.get('category','general'),
+              rb.get('content',''), rb.get('tags',''), now))
+        c.commit()
+        r = c.execute('SELECT * FROM runbooks WHERE id=?', (rid,)).fetchone()
+    return dict(r)
+
+def delete_runbook(rb_id: str):
+    with _lock, _conn() as c:
+        c.execute('DELETE FROM runbooks WHERE id=?', (rb_id,))
+        c.commit()
+
+
+# ── DR Plans ──────────────────────────────────────────────────────────────────
+
+def list_dr_plans() -> List[Dict]:
+    with _lock, _conn() as c:
+        rows = c.execute('SELECT * FROM dr_plans ORDER BY created_at DESC').fetchall()
+    return [dict(r) for r in rows]
+
+def get_dr_plan(plan_id: str) -> Optional[Dict]:
+    with _lock, _conn() as c:
+        r = c.execute('SELECT * FROM dr_plans WHERE id=?', (plan_id,)).fetchone()
+    return dict(r) if r else None
+
+def save_dr_plan(plan: Dict) -> Dict:
+    import uuid
+    pid = plan.get('id') or str(uuid.uuid4())
+    with _lock, _conn() as c:
+        c.execute('''
+            INSERT INTO dr_plans (id,name,description,source_cluster,target_cluster,vms,steps,rto_minutes,rpo_minutes,status)
+            VALUES (?,?,?,?,?,?,?,?,?,?)
+            ON CONFLICT(id) DO UPDATE SET
+              name=excluded.name, description=excluded.description,
+              source_cluster=excluded.source_cluster, target_cluster=excluded.target_cluster,
+              vms=excluded.vms, steps=excluded.steps, rto_minutes=excluded.rto_minutes,
+              rpo_minutes=excluded.rpo_minutes, status=excluded.status
+        ''', (pid, plan.get('name',''), plan.get('description',''),
+              plan.get('source_cluster',''), plan.get('target_cluster',''),
+              json.dumps(plan.get('vms',[])), json.dumps(plan.get('steps',[])),
+              int(plan.get('rto_minutes',60)), int(plan.get('rpo_minutes',240)),
+              plan.get('status','draft')))
+        c.commit()
+        r = c.execute('SELECT * FROM dr_plans WHERE id=?', (pid,)).fetchone()
+    return dict(r)
+
+def update_dr_plan_tested(plan_id: str):
+    now = __import__('datetime').datetime.utcnow().isoformat()
+    with _lock, _conn() as c:
+        c.execute('UPDATE dr_plans SET last_tested=?, status="tested" WHERE id=?', (now, plan_id))
+        c.commit()
+
+def delete_dr_plan(plan_id: str):
+    with _lock, _conn() as c:
+        c.execute('DELETE FROM dr_plans WHERE id=?', (plan_id,))
+        c.commit()
+
+
+# ── Patch status ──────────────────────────────────────────────────────────────
+
+def get_patch_status(cluster_id: str, node: str) -> Optional[Dict]:
+    with _lock, _conn() as c:
+        r = c.execute('SELECT * FROM patch_status WHERE cluster_id=? AND node=?', (cluster_id, node)).fetchone()
+    return dict(r) if r else None
+
+def save_patch_status(cluster_id: str, node: str, packages: list):
+    with _lock, _conn() as c:
+        c.execute('''
+            INSERT INTO patch_status (cluster_id,node,packages,scanned_at)
+            VALUES (?,?,?,datetime('now'))
+            ON CONFLICT(cluster_id,node) DO UPDATE SET packages=excluded.packages, scanned_at=excluded.scanned_at
+        ''', (cluster_id, node, json.dumps(packages)))
+        c.commit()
+
+def list_patch_status(cluster_id: str) -> List[Dict]:
+    with _lock, _conn() as c:
+        rows = c.execute('SELECT * FROM patch_status WHERE cluster_id=? ORDER BY node', (cluster_id,)).fetchall()
+    return [dict(r) for r in rows]
+
+
+# ── CRUD alert_rules_cfg (règles d'alerte configurables) ──────────────────────
+# Préfixe `_cfg` pour ne pas masquer save_alert_rule/load_alert_rules/delete_alert_rule
+# (déjà définis plus haut pour la table `alert_rules` utilisée par l'évaluateur de fond).
+
+def list_alert_rules_cfg() -> List[Dict]:
+    with _lock, _conn() as c:
+        rows = c.execute('SELECT * FROM alert_rules_cfg ORDER BY created_at').fetchall()
+    return [dict(r) for r in rows]
+
+def get_alert_rule_cfg(rule_id: str) -> Optional[Dict]:
+    with _lock, _conn() as c:
+        r = c.execute('SELECT * FROM alert_rules_cfg WHERE id=?', (rule_id,)).fetchone()
+    return dict(r) if r else None
+
+def save_alert_rule_cfg(data: Dict) -> Dict:
+    import uuid
+    rid = data.get('id') or str(uuid.uuid4())
+    with _lock, _conn() as c:
+        c.execute('''
+            INSERT INTO alert_rules_cfg (id,name,metric,operator,threshold,scope,target,cluster_id,enabled,created_at)
+            VALUES (?,?,?,?,?,?,?,?,?,?)
+            ON CONFLICT(id) DO UPDATE SET
+              name=excluded.name, metric=excluded.metric, operator=excluded.operator,
+              threshold=excluded.threshold, scope=excluded.scope, target=excluded.target,
+              cluster_id=excluded.cluster_id, enabled=excluded.enabled
+        ''', (rid, data.get('name',''), data.get('metric','cpu'),
+              data.get('operator','gt'), float(data.get('threshold',0)),
+              data.get('scope','vm'), data.get('target',''),
+              data.get('cluster_id',''), int(data.get('enabled',1)),
+              data.get('created_at') or __import__('datetime').datetime.utcnow().isoformat()))
+        c.commit()
+        r = c.execute('SELECT * FROM alert_rules_cfg WHERE id=?', (rid,)).fetchone()
+    return dict(r)
+
+def delete_alert_rule_cfg(rule_id: str):
+    with _lock, _conn() as c:
+        c.execute('DELETE FROM alert_rules_cfg WHERE id=?', (rule_id,))
         c.commit()

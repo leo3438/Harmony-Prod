@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { TerminalSquare, Send, X, Wifi, WifiOff } from 'lucide-react'
+import { TerminalSquare, Send, X, Wifi, WifiOff, Copy, ClipboardPaste, Check } from 'lucide-react'
 
 const INPUT = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
 
@@ -9,7 +9,10 @@ interface TerminalLine {
   type: 'output' | 'input' | 'info' | 'error'
 }
 
-const WS_URL = (import.meta.env.VITE_WS_BASE_URL ?? 'ws://localhost:8000') + '/api/terminal/ssh'
+// Par défaut : même origine que le frontend (le proxy Vite/prod relaie /api vers le backend).
+const WS_BASE = import.meta.env.VITE_WS_BASE_URL
+  ?? `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}`
+const WS_URL = WS_BASE + '/api/terminal/ssh'
 
 let lineId = 0
 const nextId = () => ++lineId
@@ -26,9 +29,11 @@ export default function Terminal() {
     { id: nextId(), text: 'Entrez les informations de connexion et cliquez sur Connecter.', type: 'info' },
   ])
   const [input,     setInput]     = useState('')
+  const [copied,    setCopied]    = useState(false)
 
   const wsRef      = useRef<WebSocket | null>(null)
   const outputRef  = useRef<HTMLDivElement>(null)
+  const demoRef    = useRef(false)
 
   const addLine = useCallback((text: string, type: TerminalLine['type'] = 'output') => {
     setLines(prev => [...prev, { id: nextId(), text, type }])
@@ -65,13 +70,14 @@ export default function Terminal() {
       ws.onerror = () => {
         addLine('Erreur WebSocket — vérifiez que le backend est en cours d\'exécution.', 'error')
         addLine('Mode démo activé (simulation locale).', 'info')
-        setConnected(false)
         setConnecting(false)
+        demoRef.current = true
         // Demo: simulate a connection
         simulateDemo()
       }
 
       ws.onclose = () => {
+        if (demoRef.current) return  // en mode démo, la fermeture du WS ne doit pas couper la session
         setConnected(false)
         addLine('Connexion fermée.', 'info')
       }
@@ -93,6 +99,7 @@ export default function Terminal() {
   }
 
   const disconnect = () => {
+    demoRef.current = false
     wsRef.current?.close()
     wsRef.current = null
     setConnected(false)
@@ -137,6 +144,50 @@ export default function Terminal() {
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') sendCommand()
+  }
+
+  // ── Copier / Coller ────────────────────────────────────────────────────────
+  // Envoie un bloc multi-lignes au shell (exécution ligne par ligne, comme un vrai terminal).
+  const pasteIntoTerminal = (raw: string) => {
+    const text = raw.replace(/\r\n?/g, '\n')
+    const cmds = text.split('\n')
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
+      cmds.forEach(l => { if (l.length) addLine(`$ ${l}`, 'input') })
+      wsRef.current.send(text.endsWith('\n') ? text : text + '\n')   // le shell distant exécute chaque ligne
+    } else {
+      addLine(`# Collage de ${cmds.filter(c => c.trim()).length} commande(s) — connectez-vous en SSH pour exécuter`, 'info')
+      cmds.forEach(l => { if (l.trim()) addLine(`$ ${l}`, 'input') })
+    }
+    setInput('')
+  }
+
+  // Paste clavier (Ctrl+V) : mono-ligne = comportement natif ; multi-lignes = exécution
+  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const text = e.clipboardData.getData('text')
+    if (!text.includes('\n')) return  // une seule ligne : on laisse l'input gérer nativement
+    e.preventDefault()
+    pasteIntoTerminal(text)
+  }
+
+  // Bouton Coller : lit le presse-papier via l'API (utile si Ctrl+V est bloqué par le focus)
+  const pasteFromClipboard = async () => {
+    try {
+      const text = await navigator.clipboard.readText()
+      if (!text) return
+      if (text.includes('\n')) pasteIntoTerminal(text)
+      else setInput(prev => prev + text)
+    } catch {
+      addLine("Presse-papier inaccessible — autorisez l'accès dans le navigateur (cadenas → Presse-papiers).", 'error')
+    }
+  }
+
+  // Bouton Copier : copie toute la sortie du terminal
+  const copyOutput = async () => {
+    try {
+      await navigator.clipboard.writeText(lines.map(l => l.text).join('\n'))
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1500)
+    } catch { /* ignore */ }
   }
 
   const lineColor: Record<TerminalLine['type'], string> = {
@@ -232,8 +283,13 @@ export default function Terminal() {
             <span className="text-xs text-gray-500 ml-2">
               {connected ? `${username}@${host}` : 'terminal'}
             </span>
+            <button onClick={copyOutput} title="Copier toute la sortie"
+              className="ml-auto text-gray-600 hover:text-armony-400 transition-colors flex items-center gap-1">
+              {copied ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
+              <span className="text-[10px]">{copied ? 'Copié' : 'Copier'}</span>
+            </button>
             {connected && (
-              <button onClick={disconnect} className="ml-auto text-gray-600 hover:text-red-400 transition-colors">
+              <button onClick={disconnect} title="Déconnecter" className="text-gray-600 hover:text-red-400 transition-colors">
                 <X size={14} />
               </button>
             )}
@@ -256,11 +312,16 @@ export default function Terminal() {
                 value={input}
                 onChange={e => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
+                onPaste={handlePaste}
                 autoFocus
-                placeholder="tapez une commande…"
+                placeholder="tapez ou collez une commande… (Ctrl+V supporte le multi-lignes)"
                 className="flex-1 bg-transparent text-xs text-gray-200 focus:outline-none font-mono placeholder-gray-700"
               />
-              <button onClick={sendCommand} className="text-gray-500 hover:text-armony-400 transition-colors">
+              <button onClick={pasteFromClipboard} title="Coller depuis le presse-papier"
+                className="text-gray-500 hover:text-armony-400 transition-colors">
+                <ClipboardPaste size={14} />
+              </button>
+              <button onClick={sendCommand} title="Envoyer" className="text-gray-500 hover:text-armony-400 transition-colors">
                 <Send size={14} />
               </button>
             </div>

@@ -3,7 +3,8 @@ import api from './client'
 export interface ArmonyUser {
   id: number
   username: string
-  role: 'admin' | 'viewer'
+  role: 'admin' | 'viewer' | 'client'
+  client_id?: string
   created_at: string
 }
 

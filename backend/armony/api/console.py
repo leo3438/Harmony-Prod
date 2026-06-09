@@ -76,38 +76,108 @@ def _build_novnc_html(cluster_id: str, vm_type: str, vmid: int,
       border:1px solid rgba(167,139,250,.3);backdrop-filter:blur(4px)
     }}
     #status.err{{color:#f87171;border-color:rgba(248,113,113,.3)}}
+    #toolbar{{
+      position:fixed;top:8px;right:8px;z-index:110;display:flex;gap:6px;
+      background:rgba(15,15,26,.85);padding:5px;border-radius:12px;
+      border:1px solid rgba(167,139,250,.25);backdrop-filter:blur(4px);
+      opacity:.35;transition:opacity .2s
+    }}
+    #toolbar:hover{{opacity:1}}
+    #toolbar button{{
+      background:rgba(99,102,241,.15);color:#c7d2fe;border:1px solid rgba(99,102,241,.3);
+      border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer;
+      display:flex;align-items:center;gap:5px;transition:background .15s
+    }}
+    #toolbar button:hover{{background:rgba(99,102,241,.35);color:#fff}}
+    #toast{{
+      position:fixed;bottom:16px;left:50%;transform:translateX(-50%);
+      background:rgba(15,15,26,.95);color:#e5e7eb;padding:8px 18px;
+      border-radius:12px;font-size:12px;z-index:120;opacity:0;
+      transition:opacity .25s;border:1px solid rgba(99,102,241,.3);pointer-events:none
+    }}
+    #toast.show{{opacity:1}}
+    #toast.err{{color:#f87171;border-color:rgba(248,113,113,.4)}}
   </style>
 </head>
 <body>
   <div id="status">Connexion à la console…</div>
+  <div id="toolbar">
+    <button id="btnPaste" title="Coller le presse-papier local dans la VM (Ctrl+Shift+V)">📋 Coller</button>
+    <button id="btnCad"   title="Envoyer Ctrl+Alt+Suppr">⎈ Ctrl+Alt+Del</button>
+    <button id="btnFs"    title="Plein écran">⛶ Plein écran</button>
+  </div>
+  <div id="toast"></div>
   <div id="screen"></div>
   <script type="module">
     import RFB from 'https://cdn.jsdelivr.net/npm/@novnc/novnc@1.4.0/core/rfb.js';
     const status   = document.getElementById('status');
+    const toastEl  = document.getElementById('toast');
     const wsUrl    = {json.dumps(ws_url)};
     const vncPassword = {json.dumps(ticket)};
+    let rfb = null;
+    let toastTimer = null;
+
+    function toast(msg, isErr) {{
+      toastEl.textContent = msg;
+      toastEl.className = 'show' + (isErr ? ' err' : '');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {{ toastEl.className = ''; }}, 2600);
+    }}
+
+    // Coller : presse-papier LOCAL → VM (puis l'utilisateur fait Ctrl+V dans la VM)
+    async function pasteToVM() {{
+      if (!rfb) return;
+      try {{
+        const text = await navigator.clipboard.readText();
+        if (!text) {{ toast('Presse-papier local vide'); return; }}
+        rfb.clipboardPasteFrom(text);
+        toast('Presse-papier envoyé à la VM — faites Ctrl+V dans la VM');
+      }} catch(e) {{
+        toast("Presse-papier inaccessible — autorisez l'accès (cadenas du navigateur)", true);
+      }}
+    }}
+
     console.log('[noVNC] wsUrl =', wsUrl);
     try {{
-      const rfb = new RFB(document.getElementById('screen'), wsUrl, {{ wsProtocols: [] }});
+      rfb = new RFB(document.getElementById('screen'), wsUrl, {{ wsProtocols: [] }});
       rfb.scaleViewport    = true;
       rfb.resizeSession    = true;
       rfb.qualityLevel     = 8;
       rfb.compressionLevel = 2;
+      rfb.focusOnClick     = true;
       rfb.addEventListener('connect', () => {{
         console.log('[noVNC] Connected!');
         status.style.display = 'none';
       }});
       rfb.addEventListener('disconnect', (e) => {{
         const reason = e.detail?.reason || '';
-        const clean  = e.detail?.clean  ?? false;
-        console.warn('[noVNC] Disconnected — reason:', reason, 'clean:', clean);
+        console.warn('[noVNC] Disconnected — reason:', reason);
         status.style.display = '';
         status.className     = 'err';
         status.textContent   = 'Déconnecté' + (reason ? ' : ' + reason : '');
       }});
       rfb.addEventListener('credentialsrequired', () => {{
-        console.warn('[noVNC] Credentials required — sending VNC ticket as password');
         rfb.sendCredentials({{ password: vncPassword }});
+      }});
+      // Copier : presse-papier de la VM → presse-papier LOCAL
+      rfb.addEventListener('clipboard', (e) => {{
+        const text = e.detail?.text || '';
+        if (!text) return;
+        navigator.clipboard.writeText(text)
+          .then(() => toast('Presse-papier de la VM copié localement'))
+          .catch(() => {{}});
+      }});
+
+      // Boutons
+      document.getElementById('btnPaste').addEventListener('click', pasteToVM);
+      document.getElementById('btnCad').addEventListener('click', () => {{ rfb.sendCtrlAltDel(); toast('Ctrl+Alt+Del envoyé'); }});
+      document.getElementById('btnFs').addEventListener('click', () => {{
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{{}});
+        else document.exitFullscreen().catch(()=>{{}});
+      }});
+      // Raccourci Ctrl+Shift+V → coller dans la VM
+      window.addEventListener('keydown', (e) => {{
+        if (e.ctrlKey && e.shiftKey && (e.key === 'V' || e.key === 'v')) {{ e.preventDefault(); pasteToVM(); }}
       }});
     }} catch(err) {{
       console.error('[noVNC] Init error:', err);

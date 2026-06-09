@@ -49,4 +49,32 @@ from .store import (
     save_change_freeze, list_change_freezes, get_active_freeze, delete_change_freeze,
     # OIDC
     get_oidc_config, save_oidc_config,
+    # Clients (multi-tenant)
+    list_clients, get_client, save_client, delete_client,
+    get_client_resources, assign_resource_to_client, unassign_resource, get_vm_client,
+    # Portail client
+    get_client_user, upsert_client_credentials, delete_client_credentials,
+    # Rapports planifiés
+    list_report_configs, get_report_config, save_report_config, delete_report_config,
+    update_report_last_run, save_report_history, list_report_history, get_report_content,
+    # SMTP
+    get_smtp_config, save_smtp_config,
+    # Notes VM
+    list_vm_notes, add_vm_note, delete_vm_note,
+    # SLA
+    add_sla_event, list_sla_events, list_all_sla_events,
+    # SSL certs
+    list_ssl_certs, get_ssl_cert, save_ssl_cert, delete_ssl_cert,
+    # Config drift
+    save_config_snapshot, list_config_snapshots, list_all_snapshots_latest, delete_config_snapshot,
+    # SSH keys
+    list_ssh_keys, save_ssh_key, delete_ssh_key,
+    # Runbooks
+    list_runbooks, get_runbook, save_runbook, delete_runbook,
+    # DR plans
+    list_dr_plans, get_dr_plan, save_dr_plan, update_dr_plan_tested, delete_dr_plan,
+    # Patch status
+    get_patch_status, save_patch_status, list_patch_status,
+    # Règles d'alerte configurables (alert_rules_cfg)
+    list_alert_rules_cfg, get_alert_rule_cfg, save_alert_rule_cfg, delete_alert_rule_cfg,
 )

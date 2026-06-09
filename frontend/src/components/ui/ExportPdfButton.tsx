@@ -1,0 +1,47 @@
+import { useState } from 'react'
+import { FileDown, Loader2 } from 'lucide-react'
+import api from '../../api/client'
+
+interface Props {
+  endpoint: string          // ex: '/sysadmin-report/pdf'
+  params?: Record<string, string>
+  filename?: string
+  label?: string
+  className?: string
+}
+
+export function ExportPdfButton({ endpoint, params, filename = 'report.pdf', label = 'Export PDF', className = '' }: Props) {
+  const [loading, setLoading] = useState(false)
+
+  const download = async () => {
+    setLoading(true)
+    try {
+      const res = await api.get(endpoint, {
+        params,
+        responseType: 'blob',
+      })
+      const url = URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }))
+      const a = document.createElement('a')
+      a.href = url
+      a.download = filename
+      a.click()
+      URL.revokeObjectURL(url)
+    } catch (e) {
+      console.error('PDF export failed', e)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <button
+      onClick={download}
+      disabled={loading}
+      className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-colors disabled:opacity-50 ${className}`}
+      style={{ border: '1px solid rgba(99,102,241,0.3)', color: '#818cf8' }}
+    >
+      {loading ? <Loader2 size={13} className="animate-spin" /> : <FileDown size={13} />}
+      {label}
+    </button>
+  )
+}

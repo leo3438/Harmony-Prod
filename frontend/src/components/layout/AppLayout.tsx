@@ -4,11 +4,19 @@ import { Menu } from 'lucide-react'
 import { Sidebar } from './Sidebar'
 import { ToastContainer } from '../ui/ToastContainer'
 import { CommandPalette } from '../ui/CommandPalette'
+import { OnboardingWizard } from '../onboarding/OnboardingWizard'
 import { useAppStore } from '../../store/appStore'
+import { useAutoNotifications } from '../../hooks/useAutoNotifications'
 
 export function AppLayout() {
   const setCommandPaletteOpen = useAppStore(s => s.setCommandPaletteOpen)
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [showOnboarding, setShowOnboarding] = useState(
+    () => !localStorage.getItem('armony-onboarding-done')
+  )
+
+  // Surveillance automatique SSL / patches / SLA
+  useAutoNotifications()
 
   // ⌘K / Ctrl+K pour ouvrir la palette
   useEffect(() => {
@@ -71,6 +79,7 @@ export function AppLayout() {
       </div>
       <ToastContainer />
       <CommandPalette />
+      {showOnboarding && <OnboardingWizard onClose={() => setShowOnboarding(false)} />}
     </div>
   )
 }

@@ -16,6 +16,7 @@ import type { ZammadTicket } from '../api/zammad'
 import { getClusterHealth } from '../api/healthScore'
 import type { ClusterHealth } from '../api/healthScore'
 import { HealthScoreBadge } from '../components/dashboard/HealthScoreBadge'
+import { SysadminWidget } from '../components/dashboard/SysadminWidget'
 
 const DEMO_ALERTS = [
   { id: 1, msg: 'CPU pve02 > 90%', severity: 'critical', time: 'Il y a 5 min' },
@@ -236,6 +237,11 @@ export default function Dashboard() {
               <NavLink to="/provision" className="flex items-center gap-2 text-xs text-gray-300 hover:text-armony-400 transition-colors p-1.5 rounded hover:bg-white/5">
                 <Server size={12} /> Provisionner
               </NavLink>
+            </div>
+
+            {/* Sysadmin */}
+            <div className="sm:col-span-2 lg:col-span-1">
+              <SysadminWidget />
             </div>
 
             {/* Tickets Zammad */}

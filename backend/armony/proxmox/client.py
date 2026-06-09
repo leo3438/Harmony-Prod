@@ -150,6 +150,23 @@ class ProxmoxClient(BaseHypervisorClient):
                 msg = resp.text[:300]
             raise PveApiError(resp.status_code, str(msg))
 
+    # ── Alias publics ─────────────────────────────────────────────────────────
+    # Plusieurs blueprints (health_score, hw_health, config_drift, log_aggregation,
+    # restore_wizard, process_monitor…) appellent client.get()/post() directement.
+    # On expose des alias publics vers les méthodes privées pour éviter
+    # AttributeError → fallback démo systématique.
+    def get(self, path: str, params: Dict = None) -> Any:
+        return self._get(path, params)
+
+    def post(self, path: str, data: Dict = None) -> Any:
+        return self._post(path, data)
+
+    def put(self, path: str, data: Dict = None) -> Any:
+        return self._put(path, data)
+
+    def delete(self, path: str) -> Any:
+        return self._delete(path)
+
     # ── API PVE ───────────────────────────────────────────────────────────────
 
     def version(self) -> Dict:

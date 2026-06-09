@@ -5,8 +5,8 @@ import { VMTable } from '../components/dashboard/VMTable'
 import { useAppStore } from '../store/appStore'
 import { getClusterVms } from '../api/clusters'
 import type { Vm } from '../api/types'
-import { Search, Plus } from 'lucide-react'
-import { bulkAction } from '../api/bulkOps'
+import { Search, Plus, Download } from 'lucide-react'
+// Actions groupées : gérées par VMTable + BatchActionBar (sélection intégrée)
 
 const DEMO_VMS: Vm[] = [
   { vmid: 100, name: 'nginx-prod',    type: 'qemu', status: 'running', node: 'pve01', cluster_id: 'pve-prod', cpu: 0.12, maxcpu: 4,  mem: 512e6,  maxmem: 2e9,   disk: 10e9, maxdisk: 50e9,  uptime: 86400*3  },
@@ -29,10 +29,6 @@ export default function VirtualMachines() {
   const [search, setSearch]         = useState('')
   const [typeFilter, setTypeFilter] = useState<'all' | 'qemu' | 'lxc'>('all')
   const [statusFilter, setStatusFilter] = useState<'all' | 'running' | 'stopped'>('all')
-  const [selectedVmids, setSelectedVmids] = useState<Set<number>>(new Set())
-  const [snapModal, setSnapModal]   = useState(false)
-  const [snapName, setSnapName]     = useState('')
-  const addToast = useAppStore(s => s.addToast)
 
   const activeCluster = selectedCluster ?? clusters[0]?.id
 
@@ -58,35 +54,30 @@ export default function VirtualMachines() {
 
   const runningCount = filtered.filter(v => v.status === 'running').length
 
-  const handleBulkAction = async (action: 'start' | 'stop' | 'snapshot') => {
-    if (action === 'snapshot') { setSnapModal(true); return }
-    const bulkVms = filtered
-      .filter(v => selectedVmids.has(v.vmid))
-      .map(v => ({ vmid: v.vmid, node: v.node, type: v.type as 'qemu' | 'lxc' }))
-    if (!bulkVms.length) return
-    try {
-      await bulkAction(activeCluster ?? '', { action, vms: bulkVms })
-      addToast(`Action "${action}" lancée sur ${bulkVms.length} VMs`, 'success')
-    } catch {
-      addToast(`Action "${action}" lancée (démo) sur ${bulkVms.length} VMs`, 'info')
-    }
-    setSelectedVmids(new Set())
-  }
-
-  const handleBulkSnapshot = async () => {
-    const bulkVms = filtered
-      .filter(v => selectedVmids.has(v.vmid))
-      .map(v => ({ vmid: v.vmid, node: v.node, type: v.type as 'qemu' | 'lxc' }))
-    if (!bulkVms.length || !snapName.trim()) return
-    try {
-      await bulkAction(activeCluster ?? '', { action: 'snapshot', vms: bulkVms, snap_name: snapName })
-      addToast(`Snapshot "${snapName}" lancé sur ${bulkVms.length} VMs`, 'success')
-    } catch {
-      addToast(`Snapshot "${snapName}" lancé (démo)`, 'info')
-    }
-    setSnapModal(false)
-    setSnapName('')
-    setSelectedVmids(new Set())
+  const exportCsv = () => {
+    const header = ['VMID', 'Nom', 'Type', 'Statut', 'Nœud', 'Cluster', 'CPU%', 'RAM (Mo)', 'RAM max (Mo)', 'Disk (Go)', 'Disk max (Go)', 'Uptime (h)']
+    const rows = filtered.map(v => [
+      v.vmid,
+      v.name,
+      v.type,
+      v.status,
+      v.node,
+      v.cluster_id,
+      v.maxcpu ? Math.round(v.cpu * v.maxcpu * 100) : '',
+      Math.round(v.mem / 1e6),
+      Math.round(v.maxmem / 1e6),
+      v.disk ? Math.round(v.disk / 1e9) : '',
+      v.maxdisk ? Math.round(v.maxdisk / 1e9) : '',
+      Math.round((v.uptime ?? 0) / 3600),
+    ])
+    const csv = [header, ...rows].map(r => r.join(';')).join('\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `inventaire-vms-${new Date().toISOString().slice(0, 10)}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
   }
 
   return (
@@ -103,12 +94,22 @@ export default function VirtualMachines() {
               {filtered.length} machines · {runningCount} actives
             </p>
           </div>
-          <button
-            className="btn-primary flex items-center gap-2"
-            onClick={() => navigate('/provision')}
-          >
-            <Plus size={16} /> Nouvelle VM
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={exportCsv}
+              className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-gray-300 hover:text-white transition-colors"
+              style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
+              title="Exporter en CSV"
+            >
+              <Download size={15} /> CSV
+            </button>
+            <button
+              className="btn-primary flex items-center gap-2"
+              onClick={() => navigate('/provision')}
+            >
+              <Plus size={16} /> Nouvelle VM
+            </button>
+          </div>
         </div>
 
         {/* Filtres */}
@@ -145,82 +146,9 @@ export default function VirtualMachines() {
           </select>
         </div>
 
-        {/* Bulk actions bar */}
-        {selectedVmids.size > 0 && (
-          <div className="flex items-center gap-3 p-3 rounded-lg" style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}>
-            <span className="text-sm text-armony-400">
-              {selectedVmids.size} VM{selectedVmids.size > 1 ? 's' : ''} sélectionnée{selectedVmids.size > 1 ? 's' : ''}
-            </span>
-            <div className="flex items-center gap-2 ml-auto">
-              <button
-                onClick={() => handleBulkAction('start')}
-                className="px-3 py-1.5 rounded-lg text-sm font-medium text-emerald-400 hover:bg-emerald-900/20 transition-colors"
-                style={{ border: '1px solid rgba(52,211,153,0.2)' }}
-              >
-                Start All
-              </button>
-              <button
-                onClick={() => handleBulkAction('stop')}
-                className="px-3 py-1.5 rounded-lg text-sm font-medium text-red-400 hover:bg-red-900/20 transition-colors"
-                style={{ border: '1px solid rgba(248,113,113,0.2)' }}
-              >
-                Stop All
-              </button>
-              <button
-                onClick={() => handleBulkAction('snapshot')}
-                className="px-3 py-1.5 rounded-lg text-sm font-medium text-armony-400 hover:bg-armony-900/20 transition-colors"
-                style={{ border: '1px solid rgba(99,102,241,0.3)' }}
-              >
-                Snapshot All
-              </button>
-            </div>
-            <button
-              onClick={() => setSelectedVmids(new Set())}
-              className="text-xs text-gray-500 hover:text-gray-300 transition-colors"
-            >
-              Désélectionner
-            </button>
-          </div>
-        )}
-
+        {/* Sélection multi + actions groupées : gérées dans VMTable (checkboxes + BatchActionBar) */}
         <VMTable vms={filtered} loading={loading} />
       </div>
-
-      {/* Snapshot Modal (bulk) */}
-      {snapModal && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-          <div className="card w-full max-w-sm space-y-4">
-            <h2 className="text-base font-semibold text-white">Snapshot groupé</h2>
-            <p className="text-sm text-gray-400">
-              {selectedVmids.size} VM{selectedVmids.size > 1 ? 's' : ''} sélectionnée{selectedVmids.size > 1 ? 's' : ''}
-            </p>
-            <div>
-              <label className="block text-xs text-gray-500 mb-1">Nom du snapshot</label>
-              <input
-                value={snapName}
-                onChange={e => setSnapName(e.target.value)}
-                placeholder="snap-20250115"
-                className="w-full bg-[#16162a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-armony-500"
-              />
-            </div>
-            <div className="flex gap-3 justify-end">
-              <button
-                onClick={() => setSnapModal(false)}
-                className="px-4 py-2 rounded-lg text-sm text-gray-400 border border-[#2a2a4a] hover:text-gray-200 transition-colors"
-              >
-                Annuler
-              </button>
-              <button
-                onClick={handleBulkSnapshot}
-                disabled={!snapName.trim()}
-                className="px-4 py-2 rounded-lg text-sm font-medium text-white bg-armony-500 hover:bg-armony-600 transition-colors disabled:opacity-50"
-              >
-                Créer snapshot
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

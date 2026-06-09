@@ -51,7 +51,12 @@ export default function Login() {
     try {
       const resp = await login(username, password)
       setAuth(resp.token, resp.user)
-      navigate(from, { replace: true })
+      // Redirection portail client si rôle client
+      if (resp.user.role === 'client') {
+        navigate('/portal', { replace: true })
+      } else {
+        navigate(from, { replace: true })
+      }
     } catch (err: unknown) {
       // Vérifier si le backend indique que le TOTP est requis
       const axiosErr = err as { response?: { data?: { totp_required?: boolean; error?: string } } }

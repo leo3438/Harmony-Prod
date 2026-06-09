@@ -65,6 +65,32 @@ from .terraform       import bp as terraform_bp
 from .vm_yaml         import bp as vm_yaml_bp
 from .assistant       import bp as assistant_bp
 from .rolling_update  import bp as rolling_update_bp
+from .vm_notes          import bp as vm_notes_bp
+from .sla               import bp as sla_bp
+from .patch_manager     import bp as patch_manager_bp
+from .ssl_certs         import bp as ssl_certs_bp
+from .config_drift      import bp as config_drift_bp
+from .ssh_key_inventory import bp as ssh_key_inventory_bp
+from .runbooks_api      import bp as runbooks_bp
+from .dr_plans          import bp as dr_plans_bp
+from .hw_health         import bp as hw_health_bp
+from .restore_wizard    import bp as restore_wizard_bp
+from .log_aggregation   import bp as log_aggregation_bp
+from .sysadmin_report   import bp as sysadmin_report_bp
+from .health_deps       import bp as health_deps_bp
+from .alert_rules       import bp as alert_rules_bp
+from .systemd_services  import bp as systemd_bp
+from .process_monitor   import bp as processes_bp
+from .package_inventory import bp as packages_bp
+from .unix_users        import bp as unix_users_bp
+from .cron_manager      import bp as cron_manager_bp
+from .port_scanner      import bp as port_scanner_bp
+from .backup_verify     import bp as backup_verify_bp
+from .cmdb              import bp as cmdb_bp
+from .change_log        import bp as change_log_bp
+from .clients           import bp as clients_bp
+from .portal          import creds_bp as client_creds_bp, portal_bp
+from .client_reports  import bp as client_reports_bp, smtp_bp
 
 
 def register_blueprints(app: Flask):
@@ -144,4 +170,33 @@ def register_blueprints(app: Flask):
     # Phase 8 blueprints
     app.register_blueprint(assistant_bp)
     app.register_blueprint(rolling_update_bp)
+    # Clients (multi-tenant) + portail + rapports
+    app.register_blueprint(vm_notes_bp)
+    app.register_blueprint(sla_bp)
+    app.register_blueprint(patch_manager_bp)
+    app.register_blueprint(ssl_certs_bp)
+    app.register_blueprint(config_drift_bp)
+    app.register_blueprint(ssh_key_inventory_bp)
+    app.register_blueprint(runbooks_bp)
+    app.register_blueprint(dr_plans_bp)
+    app.register_blueprint(hw_health_bp)
+    app.register_blueprint(restore_wizard_bp)
+    app.register_blueprint(log_aggregation_bp)
+    app.register_blueprint(sysadmin_report_bp)
+    app.register_blueprint(health_deps_bp)
+    app.register_blueprint(alert_rules_bp)
+    app.register_blueprint(systemd_bp)
+    app.register_blueprint(processes_bp)
+    app.register_blueprint(packages_bp)
+    app.register_blueprint(unix_users_bp)
+    app.register_blueprint(cron_manager_bp)
+    app.register_blueprint(port_scanner_bp)
+    app.register_blueprint(backup_verify_bp)
+    app.register_blueprint(cmdb_bp)
+    app.register_blueprint(change_log_bp)
+    app.register_blueprint(clients_bp)
+    app.register_blueprint(client_creds_bp)
+    app.register_blueprint(portal_bp)
+    app.register_blueprint(client_reports_bp)
+    app.register_blueprint(smtp_bp)
     # Note : terminal_bp et ws_metrics sont initialisés via init_*(app) dans app.py (flask-sock)

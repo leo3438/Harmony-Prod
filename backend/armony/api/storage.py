@@ -37,14 +37,17 @@ def list_storages(cluster_id):
         return err
 
     try:
-        pve_nodes = [n['node'] for n in (client.nodes() or [])]
+        all_nodes = client.nodes() or []
+        pve_nodes = [n['node'] for n in all_nodes]
+        # Bug #4 : ne boucler que sur les nœuds online (offline → timeout 15s)
+        online_nodes = [n['node'] for n in all_nodes if n.get('status') == 'online']
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
     seen_shared: set[str] = set()
     result = []
 
-    for node in pve_nodes:
+    for node in online_nodes:
         try:
             pools = client.node_storage(node)
         except Exception as e:

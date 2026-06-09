@@ -51,6 +51,10 @@ def create_app() -> Flask:
     from armony.scheduler import runner as sched
     sched.start()
 
+    # Démarrer le scheduler de rapports clients
+    from armony.reports import scheduler as report_sched
+    report_sched.start()
+
     # Démarrer l'exécuteur de migrations inter-hyperviseur
     from armony.migration import executor as migration_exec
     migration_exec.start()

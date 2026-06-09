@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import {
   X, Monitor, ExternalLink, Loader2, Maximize2, Minimize2,
-  AlertTriangle, RefreshCw, Keyboard, Copy, Check, CheckCircle2
+  AlertTriangle, RefreshCw, Keyboard, Copy, Check
 } from 'lucide-react'
 import { createConsole } from '../../api/console'
 import type { ConsoleTicket } from '../../api/console'
@@ -67,7 +67,7 @@ export function ConsoleModal({ vm, onClose }: Props) {
     }
   }
 
-  useEffect(() => { fetchTicket(true) }, [vm.vmid])
+  useEffect(() => { fetchTicket(false) }, [vm.vmid])  // console affichée en iframe intégrée, pas de nouvel onglet auto
 
   const openExternal = () => {
     const url = ticket?.novnc_url ?? ticket?.console_url
@@ -229,38 +229,35 @@ export function ConsoleModal({ vm, onClose }: Props) {
             </div>
           ) : ticket ? (
             <>
-              {/* Statut ouverture */}
-              <div
-                className="flex-1 flex flex-col items-center justify-center gap-5 rounded-xl"
-                style={{ backgroundColor: '#0a0a14', border: '1px solid #2a2a4a' }}
-              >
-                {opened ? (
-                  <>
-                    <CheckCircle2 size={48} className="text-emerald-400" />
-                    <div className="text-center">
-                      <p className="text-sm font-semibold text-white mb-1">Console ouverte</p>
-                      <p className="text-xs text-gray-400 max-w-xs">
-                        La console noVNC a été ouverte dans un nouvel onglet.
-                        Si le popup a été bloqué, cliquez sur le bouton ci-dessous.
-                      </p>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <Monitor size={48} className="text-gray-600" />
-                    <p className="text-xs text-gray-500">Ticket généré — cliquez pour ouvrir la console</p>
-                  </>
-                )}
-
-                <button
-                  onClick={openExternal}
-                  className="flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium text-white transition-colors"
-                  style={{ backgroundColor: '#6366f1' }}
+              {/* Console noVNC intégrée (iframe) — le copier-coller fonctionne via le panneau de la page noVNC */}
+              {(ticket.novnc_url && ticket.ticket !== 'DEMO_TICKET') ? (
+                <iframe
+                  title="Console noVNC"
+                  src={ticket.novnc_url}
+                  className="flex-1 w-full rounded-xl"
+                  style={{ backgroundColor: '#000', border: '1px solid #2a2a4a', minHeight: 320 }}
+                  allow="clipboard-read; clipboard-write; fullscreen"
+                />
+              ) : (
+                <div
+                  className="flex-1 flex flex-col items-center justify-center gap-4 rounded-xl"
+                  style={{ backgroundColor: '#0a0a14', border: '1px solid #2a2a4a' }}
                 >
-                  <ExternalLink size={14} />
-                  {opened ? 'Rouvrir la console' : 'Ouvrir la console'}
-                </button>
-              </div>
+                  <Monitor size={48} className="text-gray-600" />
+                  <p className="text-xs text-gray-500 text-center max-w-xs">
+                    {ticket.ticket === 'DEMO_TICKET'
+                      ? 'Mode démo — aucun cluster connecté. La console live nécessite un Proxmox accessible.'
+                      : 'Ticket généré — ouvrez la console dans un onglet.'}
+                  </p>
+                  <button
+                    onClick={openExternal}
+                    className="flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium text-white transition-colors"
+                    style={{ backgroundColor: '#6366f1' }}
+                  >
+                    <ExternalLink size={14} /> Ouvrir dans un onglet
+                  </button>
+                </div>
+              )}
 
               {/* Infos de connexion */}
               <div className="grid grid-cols-2 gap-3 flex-shrink-0 sm:grid-cols-4">

@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { Plus, Trash2, RefreshCw, ShieldCheck, ShieldOff, QrCode, KeyRound, ExternalLink } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { Plus, Trash2, RefreshCw, ShieldCheck, ShieldOff, QrCode, KeyRound, ExternalLink, Mail, Eye, EyeOff } from 'lucide-react'
+import { getSmtpConfig, saveSmtpConfig, testSmtp } from '../api/clientReports'
 import { useNavigate } from 'react-router-dom'
 import api from '../api/client'
 import { HypervisorBadge } from '../components/ui/HypervisorBadge'
@@ -180,6 +181,126 @@ const DEMO_HYPERVISORS: Array<{ name: string; host: string; status: string; type
   { name: 'Docker Swarm',  host: '192.168.3.10', status: 'connected',    type: 'docker',  port: 2376 },
 ]
 
+function SmtpSection() {
+  const [host, setHost]         = useState('')
+  const [port, setPort]         = useState(587)
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
+  const [fromAddr, setFromAddr] = useState('')
+  const [useTls, setUseTls]     = useState(true)
+  const [showPw, setShowPw]     = useState(false)
+  const [testEmail, setTestEmail] = useState('')
+  const [saving, setSaving]     = useState(false)
+  const [testing, setTesting]   = useState(false)
+  const [msg, setMsg]           = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
+
+  useEffect(() => {
+    getSmtpConfig().then(cfg => {
+      setHost(cfg.host || '')
+      setPort(cfg.port || 587)
+      setUsername(cfg.username || '')
+      setFromAddr(cfg.from_addr || '')
+      setUseTls(Boolean(cfg.use_tls))
+    }).catch(() => {})
+  }, [])
+
+  const handleSave = async () => {
+    setSaving(true); setMsg(null)
+    try {
+      await saveSmtpConfig({ host, port, username, password: password || undefined, from_addr: fromAddr, use_tls: useTls })
+      setPassword('')
+      setMsg({ type: 'ok', text: 'Configuration SMTP sauvegardée.' })
+    } catch {
+      setMsg({ type: 'err', text: 'Erreur lors de la sauvegarde.' })
+    } finally { setSaving(false) }
+  }
+
+  const handleTest = async () => {
+    if (!testEmail) return
+    setTesting(true); setMsg(null)
+    try {
+      await testSmtp(testEmail)
+      setMsg({ type: 'ok', text: `Email de test envoyé à ${testEmail}.` })
+    } catch (e: unknown) {
+      const err = e as { response?: { data?: { error?: string } } }
+      setMsg({ type: 'err', text: err?.response?.data?.error || 'Envoi échoué.' })
+    } finally { setTesting(false) }
+  }
+
+  return (
+    <section className="card space-y-4">
+      <div className="flex items-center gap-2">
+        <Mail size={16} className="text-indigo-400" />
+        <h2 className="font-semibold text-white">Configuration SMTP</h2>
+      </div>
+      <p className="text-xs text-gray-500">Utilisé pour l'envoi automatique des rapports clients par email.</p>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className="text-xs text-gray-400 mb-1 block">Serveur SMTP</label>
+          <input className="w-full rounded px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500 border border-gray-600 bg-gray-700"
+            value={host} onChange={e => setHost(e.target.value)} placeholder="smtp.gmail.com" />
+        </div>
+        <div>
+          <label className="text-xs text-gray-400 mb-1 block">Port</label>
+          <input className="w-full rounded px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500 border border-gray-600 bg-gray-700"
+            type="number" value={port} onChange={e => setPort(Number(e.target.value))} placeholder="587" />
+        </div>
+        <div>
+          <label className="text-xs text-gray-400 mb-1 block">Identifiant</label>
+          <input className="w-full rounded px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500 border border-gray-600 bg-gray-700"
+            value={username} onChange={e => setUsername(e.target.value)} placeholder="user@exemple.fr" />
+        </div>
+        <div>
+          <label className="text-xs text-gray-400 mb-1 block">Mot de passe</label>
+          <div className="relative">
+            <input className="w-full rounded px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500 border border-gray-600 bg-gray-700 pr-9"
+              type={showPw ? 'text' : 'password'} value={password}
+              onChange={e => setPassword(e.target.value)} placeholder="Laisser vide pour conserver" />
+            <button type="button" onClick={() => setShowPw(p => !p)}
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300">
+              {showPw ? <EyeOff size={14} /> : <Eye size={14} />}
+            </button>
+          </div>
+        </div>
+        <div className="col-span-2">
+          <label className="text-xs text-gray-400 mb-1 block">Adresse expéditeur</label>
+          <input className="w-full rounded px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500 border border-gray-600 bg-gray-700"
+            value={fromAddr} onChange={e => setFromAddr(e.target.value)} placeholder="armony@mondomaine.fr" />
+        </div>
+      </div>
+
+      <label className="flex items-center gap-2 cursor-pointer text-sm text-gray-300">
+        <input type="checkbox" checked={useTls} onChange={e => setUseTls(e.target.checked)} className="rounded" />
+        Utiliser STARTTLS (recommandé pour le port 587)
+      </label>
+
+      <div className="flex items-center gap-2">
+        <button onClick={handleSave} disabled={saving}
+          className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded text-sm font-medium transition-colors disabled:opacity-50">
+          {saving ? 'Sauvegarde…' : 'Sauvegarder'}
+        </button>
+      </div>
+
+      <div className="border-t border-gray-700 pt-4">
+        <p className="text-xs text-gray-400 mb-2 font-medium">Tester la configuration</p>
+        <div className="flex gap-2">
+          <input className="flex-1 rounded px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500 border border-gray-600 bg-gray-700"
+            value={testEmail} onChange={e => setTestEmail(e.target.value)} placeholder="destinataire@test.fr" type="email" />
+          <button onClick={handleTest} disabled={testing || !testEmail}
+            className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded text-sm transition-colors disabled:opacity-50">
+            {testing ? 'Envoi…' : 'Tester'}
+          </button>
+        </div>
+      </div>
+
+      {msg && (
+        <p className={`text-sm ${msg.type === 'ok' ? 'text-green-400' : 'text-red-400'}`}>{msg.text}</p>
+      )}
+    </section>
+  )
+}
+
 export default function Settings() {
   const navigate = useNavigate()
   return (
@@ -280,6 +401,9 @@ export default function Settings() {
             Gestion multi-cluster Proxmox VE · migration inter-serveur · métriques historiques · topologie React Flow
           </p>
         </section>
+
+        {/* SMTP */}
+        <SmtpSection />
 
         {/* 2FA */}
         <TwoFASection />
