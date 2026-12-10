@@ -6,11 +6,12 @@ import { countActiveAlerts } from '../../api/alerts'
 
 interface Props {
   title: string
+  subtitle?: string
   onRefresh?: () => void
   loading?: boolean
 }
 
-export function Header({ title, onRefresh, loading }: Props) {
+export function Header({ title, subtitle, onRefresh, loading }: Props) {
   const { clusters, selectedCluster, setSelectedCluster, setCommandPaletteOpen } = useAppStore()
   const navigate = useNavigate()
   const [alertCount, setAlertCount] = useState(0)
@@ -30,7 +31,10 @@ export function Header({ title, onRefresh, loading }: Props) {
       className="flex items-center justify-between px-6 py-3 backdrop-blur"
       style={{ borderBottom: '1px solid #2a2a4a', backgroundColor: 'rgba(13,13,24,0.7)' }}
     >
-      <h1 className="text-lg font-semibold text-white">{title}</h1>
+      <div>
+        <h1 className="text-lg font-semibold text-white">{title}</h1>
+        {subtitle && <p className="text-xs text-gray-500">{subtitle}</p>}
+      </div>
 
       <div className="flex items-center gap-3">
         {/* Bouton recherche globale */}

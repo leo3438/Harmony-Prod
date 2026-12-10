@@ -33,7 +33,7 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [ ] 1.18 🔴 👤 Définir la vraie `HARMONY_SECRET_KEY` au prochain démarrage sur la vraie base, et la sauvegarder
 
 ## Étape 2 — Build et déploiement
-- [ ] 2.1 🔴 Corriger les 16 erreurs TypeScript
+- [x] 2.1 🔴 Corriger les 16 erreurs TypeScript
 - [ ] 2.2 🟠 Corriger les 6 vulnérabilités npm
 - [ ] 2.3 🟠 Docker : ajouter `.dockerignore`, activer l'authentification, valider le lancement complet
 - [ ] 2.4 🟠 Nginx : WebSocket sous `/api/` (terminal, VNC)

@@ -66,10 +66,10 @@ export default function BackupVerify() {
     setVerifying(key)
     try {
       await api.post('/backup-verify/verify', { volid, vm_name })
-      addToast({ id: Date.now().toString(), message: `Vérification lancée pour ${vm_name}`, type: 'success' })
+      addToast(`Vérification lancée pour ${vm_name}`, 'success')
       load()
     } catch {
-      addToast({ id: Date.now().toString(), message: 'Erreur lors de la vérification', type: 'error' })
+      addToast('Erreur lors de la vérification', 'error')
     } finally {
       setVerifying(null)
     }

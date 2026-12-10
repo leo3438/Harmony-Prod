@@ -93,10 +93,10 @@ export default function ChangeLog() {
     try {
       const { data } = await api.post<Change>('/changes', form)
       setChanges(prev => [data, ...prev])
-      addToast({ id: Date.now().toString(), message: 'Changement enregistré', type: 'success' })
+      addToast('Changement enregistré', 'success')
       setModal(false); setForm(EMPTY_FORM)
     } catch {
-      addToast({ id: Date.now().toString(), message: 'Erreur lors de l\'enregistrement', type: 'error' })
+      addToast('Erreur lors de l\'enregistrement', 'error')
     }
   }
 
@@ -104,9 +104,9 @@ export default function ChangeLog() {
     try {
       await api.delete(`/changes/${id}`)
       setChanges(prev => prev.filter(c => c.id !== id))
-      addToast({ id: Date.now().toString(), message: 'Changement supprimé', type: 'success' })
+      addToast('Changement supprimé', 'success')
     } catch {
-      addToast({ id: Date.now().toString(), message: 'Erreur suppression', type: 'error' })
+      addToast('Erreur suppression', 'error')
     }
   }
 

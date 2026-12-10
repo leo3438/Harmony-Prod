@@ -103,10 +103,10 @@ export default function Cmdb() {
         setEntries(prev => [...prev, data])
         setSelected(data)
       }
-      addToast({ id: Date.now().toString(), message: 'Fiche CMDB sauvegardée', type: 'success' })
+      addToast('Fiche CMDB sauvegardée', 'success')
       setEditing(false)
     } catch {
-      addToast({ id: Date.now().toString(), message: 'Erreur lors de la sauvegarde', type: 'error' })
+      addToast('Erreur lors de la sauvegarde', 'error')
     }
   }
 
@@ -116,9 +116,9 @@ export default function Cmdb() {
       await api.delete(`/cmdb/${e.id}`)
       setEntries(prev => prev.filter(x => x.id !== e.id))
       if (selected?.id === e.id) { setSelected(null); setEditing(false) }
-      addToast({ id: Date.now().toString(), message: 'Fiche supprimée', type: 'success' })
+      addToast('Fiche supprimée', 'success')
     } catch {
-      addToast({ id: Date.now().toString(), message: 'Erreur suppression', type: 'error' })
+      addToast('Erreur suppression', 'error')
     }
   }
 

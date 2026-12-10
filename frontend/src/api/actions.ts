@@ -17,6 +17,7 @@ export interface VmStatusResult {
   disk?: number
   maxdisk?: number
   maxcpu?: number
+  cpus?: number
 }
 
 /**

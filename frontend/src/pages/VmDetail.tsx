@@ -17,6 +17,7 @@ import { listVmSchedules, createVmSchedule, deleteVmSchedule, toggleVmSchedule }
 import type { VmSchedule } from '../api/vmSchedules'
 import { useAppStore } from '../store/appStore'
 import { vmAction, getVmStatus } from '../api/actions'
+import { mergeVmStatus } from '../utils/vmStatus'
 import type { VmAction } from '../api/actions'
 import { fetchVmRrd } from '../api/rrd'
 import type { RrdPoint, Timeframe } from '../api/rrd'
@@ -274,23 +275,7 @@ export default function VmDetail() {
         vmidNum,
         node
       )
-      setVm(prev => ({
-        ...(prev ?? DEMO_VM),
-        vmid: vmidNum,
-        cluster_id: clusterId,
-        type: vmType,
-        node: node || prev?.node || 'unknown',
-        // use real name from Proxmox status response when available
-        name: status.name ?? prev?.name ?? DEMO_VM.name,
-        status: status.status as Vm['status'],
-        cpu: status.cpu ?? prev?.cpu ?? 0,
-        mem: status.mem ?? prev?.mem ?? 0,
-        maxmem: status.maxmem ?? prev?.maxmem,
-        disk: status.disk ?? prev?.disk,
-        maxdisk: status.maxdisk ?? prev?.maxdisk,
-        maxcpu: status.maxcpu ?? prev?.maxcpu,
-        uptime: status.uptime ?? prev?.uptime ?? 0,
-      }))
+      setVm(prev => mergeVmStatus(prev, { vmid: vmidNum, cluster_id: clusterId, type: vmType, node }, status))
     } catch {
       if (!vm) {
         setVm({ ...DEMO_VM, vmid: vmidNum, cluster_id: clusterId ?? 'demo', type: vmType ?? 'qemu', node: node || 'pve01' })
