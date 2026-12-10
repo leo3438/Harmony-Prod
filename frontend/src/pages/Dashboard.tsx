@@ -148,7 +148,7 @@ export default function Dashboard() {
             {/* Santé du cluster */}
             <div className="card space-y-2">
               <div className="flex items-center gap-2 mb-1">
-                <Activity size={14} className="text-armony-400" />
+                <Activity size={14} className="text-harmony-400" />
                 <span className="text-xs font-semibold text-white">Santé du cluster</span>
               </div>
               {clusterHealth ? (
@@ -181,7 +181,7 @@ export default function Dashboard() {
             {/* Top CPU */}
             <div className="card space-y-2">
               <div className="flex items-center gap-2 mb-1">
-                <Cpu size={14} className="text-armony-400" />
+                <Cpu size={14} className="text-harmony-400" />
                 <span className="text-xs font-semibold text-white">Top CPU</span>
               </div>
               {[...vms].sort((a, b) => (b.cpu ?? 0) - (a.cpu ?? 0)).slice(0, 5).map(v => (
@@ -228,13 +228,13 @@ export default function Dashboard() {
                 <Server size={14} className="text-emerald-400" />
                 <span className="text-xs font-semibold text-white">Actions rapides</span>
               </div>
-              <NavLink to="/scheduler" className="flex items-center gap-2 text-xs text-gray-300 hover:text-armony-400 transition-colors p-1.5 rounded hover:bg-white/5">
+              <NavLink to="/scheduler" className="flex items-center gap-2 text-xs text-gray-300 hover:text-harmony-400 transition-colors p-1.5 rounded hover:bg-white/5">
                 <CalendarClock size={12} /> Planificateur
               </NavLink>
-              <NavLink to="/terminal" className="flex items-center gap-2 text-xs text-gray-300 hover:text-armony-400 transition-colors p-1.5 rounded hover:bg-white/5">
+              <NavLink to="/terminal" className="flex items-center gap-2 text-xs text-gray-300 hover:text-harmony-400 transition-colors p-1.5 rounded hover:bg-white/5">
                 <TerminalIcon size={12} /> Terminal
               </NavLink>
-              <NavLink to="/provision" className="flex items-center gap-2 text-xs text-gray-300 hover:text-armony-400 transition-colors p-1.5 rounded hover:bg-white/5">
+              <NavLink to="/provision" className="flex items-center gap-2 text-xs text-gray-300 hover:text-harmony-400 transition-colors p-1.5 rounded hover:bg-white/5">
                 <Server size={12} /> Provisionner
               </NavLink>
             </div>

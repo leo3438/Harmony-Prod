@@ -32,7 +32,7 @@ export default function LiveMigration() {
   const [migrating, setMigrating] = useState(false)
   const [lastUpid, setLastUpid] = useState('')
 
-  const selectCls = "bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-armony-500"
+  const selectCls = "bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-harmony-500"
 
   const handleCheck = async () => {
     setChecking(true)
@@ -124,14 +124,14 @@ export default function LiveMigration() {
               value={storageTarget}
               onChange={e => setStorageTarget(e.target.value)}
               placeholder="ex: local-lvm"
-              className="w-full bg-[#16162a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-armony-500"
+              className="w-full bg-[#16162a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-harmony-500"
             />
           </div>
 
           <label className="flex items-center gap-3 cursor-pointer">
             <div
               onClick={() => setOnline(v => !v)}
-              className={`relative w-10 h-5 rounded-full transition-colors ${online ? 'bg-armony-500' : 'bg-gray-700'}`}
+              className={`relative w-10 h-5 rounded-full transition-colors ${online ? 'bg-harmony-500' : 'bg-gray-700'}`}
             >
               <div className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform ${online ? 'translate-x-5' : ''}`} />
             </div>
@@ -144,7 +144,7 @@ export default function LiveMigration() {
               {checking ? 'Vérification…' : 'Vérifier'}
             </button>
             <button onClick={handleMigrate} disabled={migrating}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white bg-armony-500 hover:bg-armony-600 transition-colors disabled:opacity-50">
+              className="flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white bg-harmony-500 hover:bg-harmony-600 transition-colors disabled:opacity-50">
               <Zap size={14} />
               {migrating ? 'Migration…' : 'Migrer'}
             </button>

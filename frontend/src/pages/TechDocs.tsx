@@ -28,7 +28,7 @@ function H2({ children }: { children: React.ReactNode }) {
   return <h2 className="text-lg font-bold text-white mb-4 flex items-center gap-2">{children}</h2>
 }
 function H3({ children }: { children: React.ReactNode }) {
-  return <h3 className="text-sm font-semibold text-armony-300 mb-2 mt-5">{children}</h3>
+  return <h3 className="text-sm font-semibold text-harmony-300 mb-2 mt-5">{children}</h3>
 }
 function P({ children }: { children: React.ReactNode }) {
   return <p className="text-sm text-gray-400 leading-relaxed mb-3">{children}</p>
@@ -68,7 +68,7 @@ function Table({ headers, rows }: { headers: string[]; rows: string[][] }) {
             <tr key={i} style={{ borderBottom: '1px solid rgba(42,42,74,0.5)' }} className="hover:bg-white/5 transition-colors">
               {row.map((cell, j) => (
                 <td key={j} className="px-4 py-2.5 text-xs text-gray-300">
-                  {cell.startsWith('`') ? <code className="text-armony-300 bg-armony-500/10 px-1.5 py-0.5 rounded font-mono">{cell.slice(1,-1)}</code> : cell}
+                  {cell.startsWith('`') ? <code className="text-harmony-300 bg-harmony-500/10 px-1.5 py-0.5 rounded font-mono">{cell.slice(1,-1)}</code> : cell}
                 </td>
               ))}
             </tr>
@@ -92,8 +92,8 @@ function Badge({ children, color = '#6366f1' }: { children: React.ReactNode; col
 function SectionOverview() {
   return (
     <div>
-      <H2><BookOpen size={18} className="text-armony-400" /> Vue d'ensemble</H2>
-      <P>ArmonyProx est une plateforme web de gestion multi-cluster Proxmox VE conçue pour les équipes sysadmin. Elle centralise la supervision, l'automatisation et la documentation des infrastructures virtualisées.</P>
+      <H2><BookOpen size={18} className="text-harmony-400" /> Vue d'ensemble</H2>
+      <P>Harmony est une plateforme web de gestion multi-cluster Proxmox VE conçue pour les équipes sysadmin. Elle centralise la supervision, l'automatisation et la documentation des infrastructures virtualisées.</P>
       <div className="grid grid-cols-2 gap-3 mb-5">
         {[
           { icon: Server,   label: '93 endpoints REST',       sub: 'Backend Flask' },
@@ -102,7 +102,7 @@ function SectionOverview() {
           { icon: Package,  label: '50+ fonctionnalités',     sub: 'Sysadmin complètes' },
         ].map(({ icon: Icon, label, sub }) => (
           <div key={label} className="rounded-xl p-4 flex items-center gap-3" style={CARD}>
-            <Icon size={20} className="text-armony-400 flex-shrink-0" />
+            <Icon size={20} className="text-harmony-400 flex-shrink-0" />
             <div>
               <p className="text-sm font-semibold text-white">{label}</p>
               <p className="text-xs text-gray-500">{sub}</p>
@@ -131,7 +131,7 @@ function SectionOverview() {
 function SectionArch() {
   return (
     <div>
-      <H2><Layers size={18} className="text-armony-400" /> Architecture</H2>
+      <H2><Layers size={18} className="text-harmony-400" /> Architecture</H2>
       <CodeBlock lang="architecture" code={`
 ┌─────────────────────────────────────────────┐
 │              NAVIGATEUR                     │
@@ -146,7 +146,7 @@ function SectionArch() {
 │  JWT Bearer · TOTP 2FA · Fernet AES-256     │
 └────────┬──────────────────────┬─────────────┘
          │ API Proxmox VE       │ SQLite
-         │ HTTPS :8006          │ armony.db
+         │ HTTPS :8006          │ harmony.db
 ┌────────▼────────┐   ┌─────────▼──────────────┐
 │  Clusters PVE   │   │  27 tables             │
 │  (N clusters)   │   │  users/certs/runbooks  │
@@ -161,7 +161,7 @@ function SectionArch() {
           'Les credentials sont chiffrés AES-256 (Fernet) avant stockage',
         ].map((s, i) => (
           <li key={i} className="flex items-start gap-2">
-            <span className="text-armony-400 font-mono text-xs mt-0.5 flex-shrink-0">{i+1}.</span>
+            <span className="text-harmony-400 font-mono text-xs mt-0.5 flex-shrink-0">{i+1}.</span>
             <span>{s}</span>
           </li>
         ))}
@@ -173,7 +173,7 @@ function SectionArch() {
 function SectionStack() {
   return (
     <div>
-      <H2><Code2 size={18} className="text-armony-400" /> Stack technique</H2>
+      <H2><Code2 size={18} className="text-harmony-400" /> Stack technique</H2>
       <H3>Frontend</H3>
       <Table
         headers={['Technologie', 'Version', 'Rôle']}
@@ -213,11 +213,11 @@ function SectionStack() {
 function SectionBackend() {
   return (
     <div>
-      <H2><Server size={18} className="text-armony-400" /> Backend</H2>
+      <H2><Server size={18} className="text-harmony-400" /> Backend</H2>
       <H3>Démarrage</H3>
       <CodeBlock lang="bash" code={`cd backend
 pip install -r requirements.txt
-python -m flask --app armony.app run --port 5000`} />
+python -m flask --app harmony.app run --port 5000`} />
       <H3>Organisation des blueprints (93 fichiers)</H3>
       {[
         { cat: 'Infrastructure Proxmox', color: '#6366f1', items: ['clusters', 'nodes', 'metrics', 'actions', 'migration', 'crossmigration', 'live_migration', 'snapshots', 'backups', 'tasks', 'rrd'] },
@@ -241,7 +241,7 @@ python -m flask --app armony.app run --port 5000`} />
 function SectionFrontend() {
   return (
     <div>
-      <H2><Globe2 size={18} className="text-armony-400" /> Frontend</H2>
+      <H2><Globe2 size={18} className="text-harmony-400" /> Frontend</H2>
       <H3>Démarrage</H3>
       <CodeBlock lang="bash" code={`cd frontend
 npm install
@@ -257,7 +257,7 @@ npm run build    # Production → dist/`} />
   commandPaletteOpen: boolean  // ⌘K palette
 }
 
-// authStore.ts — persisté dans localStorage 'armony-auth'
+// authStore.ts — persisté dans localStorage 'harmony-auth'
 {
   user: { username: string, role: 'admin'|'operator'|'viewer' } | null
   token: string | null
@@ -298,8 +298,8 @@ npm run build    # Production → dist/`} />
 function SectionDatabase() {
   return (
     <div>
-      <H2><Database size={18} className="text-armony-400" /> Base de données</H2>
-      <P>SQLite — fichier <code className="text-armony-300 bg-armony-500/10 px-1 rounded font-mono text-xs">backend/armony.db</code> créé automatiquement au premier lancement. 27 tables.</P>
+      <H2><Database size={18} className="text-harmony-400" /> Base de données</H2>
+      <P>SQLite — fichier <code className="text-harmony-300 bg-harmony-500/10 px-1 rounded font-mono text-xs">backend/harmony.db</code> créé automatiquement au premier lancement. 27 tables.</P>
       <H3>Tables principales</H3>
       <Table
         headers={['Table', 'Contenu']}
@@ -330,7 +330,7 @@ function SectionDatabase() {
 function SectionSecurity() {
   return (
     <div>
-      <H2><Shield size={18} className="text-armony-400" /> Auth & Sécurité</H2>
+      <H2><Shield size={18} className="text-harmony-400" /> Auth & Sécurité</H2>
       <H3>Authentification admin</H3>
       <CodeBlock lang="http" code={`POST /api/auth/login
 Content-Type: application/json
@@ -382,7 +382,7 @@ function SectionFeatures() {
   ]
   return (
     <div>
-      <H2><Package size={18} className="text-armony-400" /> Fonctionnalités — 50+ features</H2>
+      <H2><Package size={18} className="text-harmony-400" /> Fonctionnalités — 50+ features</H2>
       <div className="space-y-4">
         {groups.map(({ icon: Icon, color, label, items }) => (
           <div key={label} className="rounded-xl p-4" style={CARD}>
@@ -409,8 +409,8 @@ function SectionFeatures() {
 function SectionApi() {
   return (
     <div>
-      <H2><Zap size={18} className="text-armony-400" /> API Reference</H2>
-      <P>Toutes les routes nécessitent <code className="text-armony-300 bg-armony-500/10 px-1 rounded font-mono text-xs">Authorization: Bearer &lt;token&gt;</code> sauf <code className="text-armony-300 bg-armony-500/10 px-1 rounded font-mono text-xs">/api/auth/login</code>.</P>
+      <H2><Zap size={18} className="text-harmony-400" /> API Reference</H2>
+      <P>Toutes les routes nécessitent <code className="text-harmony-300 bg-harmony-500/10 px-1 rounded font-mono text-xs">Authorization: Bearer &lt;token&gt;</code> sauf <code className="text-harmony-300 bg-harmony-500/10 px-1 rounded font-mono text-xs">/api/auth/login</code>.</P>
       <H3>Authentification</H3>
       <CodeBlock lang="http" code={`POST /api/auth/login  { "username": "admin", "password": "admin" }
 → { "token": "...", "user": { "username": "admin", "role": "admin" } }`} />
@@ -441,7 +441,7 @@ GET  /api/sysadmin-report/pdf        # → application/pdf`} />
 ws://localhost:5000/api/ws/metrics/<cluster>       # Métriques live
 ws://localhost:5000/api/logstream/<cluster>/<node> # Logs live`} />
       <div className="rounded-xl p-4" style={{ backgroundColor: '#6366f110', border: '1px solid #6366f130' }}>
-        <p className="text-xs text-armony-300">💡 Documentation complète avec exemples interactifs disponible sur <strong>/api-docs</strong></p>
+        <p className="text-xs text-harmony-300">💡 Documentation complète avec exemples interactifs disponible sur <strong>/api-docs</strong></p>
       </div>
     </div>
   )
@@ -450,19 +450,19 @@ ws://localhost:5000/api/logstream/<cluster>/<node> # Logs live`} />
 function SectionDeploy() {
   return (
     <div>
-      <H2><Wrench size={18} className="text-armony-400" /> Déploiement</H2>
+      <H2><Wrench size={18} className="text-harmony-400" /> Déploiement</H2>
       <H3>Développement</H3>
       <CodeBlock lang="bash" code={`# Terminal 1 — Backend
 cd backend && pip install -r requirements.txt
-python -m flask --app armony.app run --port 5000 --debug
+python -m flask --app harmony.app run --port 5000 --debug
 
 # Terminal 2 — Frontend
 cd frontend && npm install && npm run dev
 # → http://localhost:5173`} />
       <H3>Variables d'environnement backend</H3>
       <CodeBlock lang="bash" code={`FLASK_SECRET_KEY=<clé-secrète-forte>   # Signature JWT
-ARMONY_DB_PATH=/data/armony.db         # Chemin SQLite
-ARMONY_ENCRYPT_KEY=<fernet-key>        # Chiffrement credentials
+HARMONY_DB_PATH=/data/harmony.db         # Chemin SQLite
+HARMONY_ENCRYPT_KEY=<fernet-key>        # Chiffrement credentials
 
 # Générer les clés :
 python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
@@ -473,14 +473,14 @@ cd frontend && npm run build   # → dist/
 
 # Backend Gunicorn
 pip install gunicorn
-gunicorn -w 4 --bind 0.0.0.0:5000 "armony.app:app"`} />
+gunicorn -w 4 --bind 0.0.0.0:5000 "harmony.app:app"`} />
       <CodeBlock lang="nginx" code={`server {
   listen 443 ssl;
-  server_name armony.example.com;
+  server_name harmony.example.com;
 
   # Frontend (statique)
   location / {
-    root /var/www/armony/dist;
+    root /var/www/harmony/dist;
     try_files $uri $uri/ /index.html;
   }
 
@@ -498,7 +498,7 @@ gunicorn -w 4 --bind 0.0.0.0:5000 "armony.app:app"`} />
   }
 }`} />
       <H3>Mode démo (sans Proxmox)</H3>
-      <P>ArmonyProx fonctionne sans cluster connecté — chaque endpoint retourne des données démo réalistes. Credentials démo : <code className="text-armony-300 font-mono text-xs">admin / admin</code></P>
+      <P>Harmony fonctionne sans cluster connecté — chaque endpoint retourne des données démo réalistes. Credentials démo : <code className="text-harmony-300 font-mono text-xs">admin / admin</code></P>
     </div>
   )
 }
@@ -529,23 +529,23 @@ export default function TechDocs() {
           style={{ backgroundColor: '#0d0d18', borderColor: '#2a2a4a' }}>
           <div className="px-2 mb-3">
             <div className="flex items-center gap-2 mb-1">
-              <FileText size={14} className="text-armony-400" />
-              <span className="text-xs font-semibold text-white">ArmonyProx</span>
+              <FileText size={14} className="text-harmony-400" />
+              <span className="text-xs font-semibold text-white">Harmony</span>
             </div>
             <p className="text-[10px] text-gray-600">v1.0.0 — Documentation technique</p>
           </div>
           {SECTIONS.map(({ id, label, icon: Icon }) => (
             <button key={id} onClick={() => setActive(id)}
               className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-colors text-left ${
-                active === id ? 'bg-armony-500/20 text-armony-300' : 'text-gray-500 hover:text-gray-300 hover:bg-white/5'
+                active === id ? 'bg-harmony-500/20 text-harmony-300' : 'text-gray-500 hover:text-gray-300 hover:bg-white/5'
               }`}>
               <Icon size={13} className="flex-shrink-0" />
               <span className="flex-1">{label}</span>
-              {active === id && <ChevronRight size={11} className="text-armony-400" />}
+              {active === id && <ChevronRight size={11} className="text-harmony-400" />}
             </button>
           ))}
           <div className="mt-auto pt-4 px-2 border-t" style={{ borderColor: '#2a2a4a' }}>
-            <a href="/api-docs" className="flex items-center gap-2 text-xs text-armony-400 hover:text-armony-300 transition-colors">
+            <a href="/api-docs" className="flex items-center gap-2 text-xs text-harmony-400 hover:text-harmony-300 transition-colors">
               <Terminal size={12} /> API interactive →
             </a>
           </div>

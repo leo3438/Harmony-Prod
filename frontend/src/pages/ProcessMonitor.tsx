@@ -57,7 +57,7 @@ function StateChip({ state }: { state: string }) {
 
 function CpuBar({ value }: { value: number }) {
   const pct = Math.min(100, value)
-  const color = pct > 80 ? 'bg-red-500' : pct > 50 ? 'bg-yellow-500' : 'bg-armony-500'
+  const color = pct > 80 ? 'bg-red-500' : pct > 50 ? 'bg-yellow-500' : 'bg-harmony-500'
   return (
     <div className="flex items-center gap-2">
       <div className="w-16 h-1.5 bg-[#2a2a4a] rounded-full overflow-hidden">
@@ -134,8 +134,8 @@ export default function ProcessMonitor() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-armony-500/20 flex items-center justify-center">
-            <Cpu size={18} className="text-armony-400" />
+          <div className="w-9 h-9 rounded-lg bg-harmony-500/20 flex items-center justify-center">
+            <Cpu size={18} className="text-harmony-400" />
           </div>
           <div>
             <h1 className="text-xl font-bold text-white">Process Monitor</h1>
@@ -155,7 +155,7 @@ export default function ProcessMonitor() {
             key={n}
             onClick={() => setSelectedNode(n)}
             className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 ${
-              selectedNode === n ? 'bg-armony-500 text-white' : 'bg-[#2a2a4a] text-gray-300 hover:bg-[#3a3a5a]'
+              selectedNode === n ? 'bg-harmony-500 text-white' : 'bg-[#2a2a4a] text-gray-300 hover:bg-[#3a3a5a]'
             }`}
           >
             <Server size={13} />{n}
@@ -169,7 +169,7 @@ export default function ProcessMonitor() {
           <div key={p.pid} className="card p-4 border border-[#2a2a4a]">
             <div className="flex items-center justify-between mb-1">
               <span className="text-xs text-gray-400">#{i + 1} CPU</span>
-              <span className="text-xs font-bold text-armony-400">{p.cpu.toFixed(1)}%</span>
+              <span className="text-xs font-bold text-harmony-400">{p.cpu.toFixed(1)}%</span>
             </div>
             <div className="font-medium text-white text-sm truncate">{p.name}</div>
             <div className="text-xs text-gray-500 font-mono">PID {p.pid}</div>
@@ -186,7 +186,7 @@ export default function ProcessMonitor() {
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Rechercher par nom, user, commande…"
-            className="w-full bg-[#0f0f1a] border border-[#2a2a4a] rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:border-armony-500"
+            className="w-full bg-[#0f0f1a] border border-[#2a2a4a] rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:border-harmony-500"
           />
         </div>
         <div className="flex gap-1">
@@ -195,7 +195,7 @@ export default function ProcessMonitor() {
               key={s}
               onClick={() => setSortBy(s)}
               className={`px-3 py-2 rounded-lg text-xs font-medium uppercase transition-colors ${
-                sortBy === s ? 'bg-armony-500 text-white' : 'bg-[#2a2a4a] text-gray-300 hover:bg-[#3a3a5a]'
+                sortBy === s ? 'bg-harmony-500 text-white' : 'bg-[#2a2a4a] text-gray-300 hover:bg-[#3a3a5a]'
               }`}
             >
               {s === 'cpu' ? <Cpu size={13} /> : <MemoryStick size={13} />}

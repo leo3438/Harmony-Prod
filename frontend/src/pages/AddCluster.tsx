@@ -88,7 +88,7 @@ function TextInput({
       value={value}
       onChange={e => onChange(e.target.value)}
       placeholder={placeholder}
-      className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-armony-500"
+      className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
       style={INPUT_STYLE}
     />
   )
@@ -102,7 +102,7 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: 
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${checked ? 'bg-armony-500' : 'bg-gray-700'}`}
+        className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${checked ? 'bg-harmony-500' : 'bg-gray-700'}`}
       >
         <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${checked ? 'translate-x-4' : 'translate-x-1'}`} />
       </button>
@@ -275,7 +275,7 @@ export default function AddCluster() {
                       onChange={e => set('ssh_key', e.target.value)}
                       placeholder="-----BEGIN OPENSSH PRIVATE KEY-----..."
                       rows={4}
-                      className="w-full text-gray-200 text-xs font-mono rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-armony-500 resize-none"
+                      className="w-full text-gray-200 text-xs font-mono rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500 resize-none"
                       style={INPUT_STYLE}
                     />
                   </Field>

@@ -99,7 +99,7 @@ export default function AlertRules() {
             <div className="space-y-1.5">
               {triggered.map((t, i) => (
                 <div key={i} className="flex items-center justify-between rounded-lg px-3 py-2 text-sm" style={{ backgroundColor: '#1a1a2e' }}>
-                  <span className="text-gray-200">{t.rule.name} <span className="text-gray-500">·</span> <span className="text-armony-300">{t.vm_name}</span></span>
+                  <span className="text-gray-200">{t.rule.name} <span className="text-gray-500">·</span> <span className="text-harmony-300">{t.vm_name}</span></span>
                   <span className="font-mono text-orange-400">{METRIC_LABEL[t.rule.metric]} = {t.current_value} ({t.rule.operator === 'gt' ? '>' : '<'} {t.rule.threshold})</span>
                 </div>
               ))}
@@ -130,7 +130,7 @@ export default function AlertRules() {
                   <td className="px-4 py-3 text-gray-400">{METRIC_LABEL[rule.metric] ?? rule.metric}</td>
                   <td className="px-4 py-3 font-mono text-xs text-gray-300">{rule.operator === 'gt' ? '>' : '<'} {rule.threshold}%</td>
                   <td className="px-4 py-3">
-                    <span className="text-xs px-2 py-0.5 rounded text-armony-300" style={{ backgroundColor: '#6366f120' }}>{SCOPE_LABEL[rule.scope] ?? rule.scope}</span>
+                    <span className="text-xs px-2 py-0.5 rounded text-harmony-300" style={{ backgroundColor: '#6366f120' }}>{SCOPE_LABEL[rule.scope] ?? rule.scope}</span>
                   </td>
                   <td className="px-4 py-3 text-gray-500 text-xs font-mono">{rule.target || 'tous'}</td>
                   <td className="px-4 py-3">
@@ -159,7 +159,7 @@ export default function AlertRules() {
               <label className="text-xs text-gray-400 block mb-1">Nom</label>
               <input value={form.name ?? ''} onChange={e => setForm(p => ({ ...p, name: e.target.value }))}
                 placeholder="CPU VM critique"
-                className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-armony-500" style={INPUT} />
+                className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-harmony-500" style={INPUT} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -179,7 +179,7 @@ export default function AlertRules() {
               <div>
                 <label className="text-xs text-gray-400 block mb-1">Seuil (%)</label>
                 <input type="number" value={form.threshold ?? 90} onChange={e => setForm(p => ({ ...p, threshold: Number(e.target.value) }))}
-                  className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-armony-500" style={INPUT} />
+                  className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-harmony-500" style={INPUT} />
               </div>
               <div>
                 <label className="text-xs text-gray-400 block mb-1">Portée</label>
@@ -193,7 +193,7 @@ export default function AlertRules() {
               <label className="text-xs text-gray-400 block mb-1">Cible (VMID / nom de nœud, vide = tous)</label>
               <input value={form.target ?? ''} onChange={e => setForm(p => ({ ...p, target: e.target.value }))}
                 placeholder="laisser vide pour tout"
-                className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-armony-500" style={INPUT} />
+                className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-harmony-500" style={INPUT} />
             </div>
             <div className="flex gap-3 pt-2">
               <button onClick={save} className="flex-1 btn-primary">Créer</button>

@@ -127,8 +127,8 @@ export function FirewallDrawer({ vm, onClose }: Props) {
     }
   }
 
-  const sel = 'w-full text-gray-200 text-sm rounded-lg px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-armony-500'
-  const inp = 'w-full text-gray-200 text-sm rounded-lg px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-armony-500'
+  const sel = 'w-full text-gray-200 text-sm rounded-lg px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-harmony-500'
+  const inp = 'w-full text-gray-200 text-sm rounded-lg px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-harmony-500'
   const sty = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
 
   return createPortal(
@@ -144,7 +144,7 @@ export function FirewallDrawer({ vm, onClose }: Props) {
              style={{ borderBottom: '1px solid #2a2a4a' }}>
           <div>
             <div className="flex items-center gap-2">
-              <Shield size={16} className="text-armony-400" />
+              <Shield size={16} className="text-harmony-400" />
               <h2 className="font-semibold text-white text-sm">Firewall</h2>
             </div>
             <p className="text-xs text-gray-500 mt-0.5">
@@ -218,7 +218,7 @@ export function FirewallDrawer({ vm, onClose }: Props) {
                 </p>
                 <button
                   onClick={() => setShowAdd(a => !a)}
-                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-armony-400 hover:bg-armony-900/20 transition-colors"
+                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-harmony-400 hover:bg-harmony-900/20 transition-colors"
                 >
                   {showAdd ? <ChevronUp size={12} /> : <Plus size={12} />}
                   {showAdd ? 'Annuler' : 'Ajouter règle'}

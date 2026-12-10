@@ -1,6 +1,6 @@
 {
-  "name": "ArmonyProx",
-  "short_name": "ArmonyProx",
+  "name": "Harmony",
+  "short_name": "Harmony",
   "description": "Gestion multi-cluster Proxmox",
   "start_url": "/",
   "display": "standalone",

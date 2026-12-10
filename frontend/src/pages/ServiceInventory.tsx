@@ -148,12 +148,12 @@ export default function ServiceInventory() {
                   >
                     <td className="px-4 py-2.5">
                       <div className="flex items-center gap-2">
-                        <Server size={12} className="text-armony-400 flex-shrink-0" />
+                        <Server size={12} className="text-harmony-400 flex-shrink-0" />
                         <span className="text-xs font-medium text-gray-200">#{d.vmid}</span>
                       </div>
                     </td>
                     <td className="px-4 py-2.5 text-gray-400 text-xs font-mono">{d.cluster_id}</td>
-                    <td className="px-4 py-2.5 text-armony-300 text-xs font-mono">{d.ssh_host}</td>
+                    <td className="px-4 py-2.5 text-harmony-300 text-xs font-mono">{d.ssh_host}</td>
                     <td className="px-4 py-2.5 text-gray-300 text-xs">{parseOsName(d.os_info)}</td>
                     <td className="px-4 py-2.5">
                       <span className={clsx(

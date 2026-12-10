@@ -44,7 +44,7 @@ export default function SlaOverview() {
             <p className="text-sm text-gray-400 mt-0.5">Suivi de la disponibilité des VMs</p>
           </div>
           <select value={days} onChange={e => setDays(Number(e.target.value))}
-            className="text-sm text-gray-200 rounded-lg px-3 py-2 outline-none focus:ring-1 focus:ring-armony-500"
+            className="text-sm text-gray-200 rounded-lg px-3 py-2 outline-none focus:ring-1 focus:ring-harmony-500"
             style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}>
             <option value={7}>7 jours</option>
             <option value={30}>30 jours</option>

@@ -104,8 +104,8 @@ export default function SystemdServices() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-armony-500/20 flex items-center justify-center">
-            <Activity size={18} className="text-armony-400" />
+          <div className="w-9 h-9 rounded-lg bg-harmony-500/20 flex items-center justify-center">
+            <Activity size={18} className="text-harmony-400" />
           </div>
           <div>
             <h1 className="text-xl font-bold text-white">Services systemd</h1>
@@ -126,7 +126,7 @@ export default function SystemdServices() {
             onClick={() => setSelectedNode(n)}
             className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 ${
               selectedNode === n
-                ? 'bg-armony-500 text-white'
+                ? 'bg-harmony-500 text-white'
                 : 'bg-[#2a2a4a] text-gray-300 hover:bg-[#3a3a5a]'
             }`}
           >
@@ -158,7 +158,7 @@ export default function SystemdServices() {
             key={f}
             onClick={() => setFilter(f)}
             className={`px-3 py-1 rounded text-xs font-medium capitalize transition-colors ${
-              filter === f ? 'bg-armony-500 text-white' : 'bg-[#2a2a4a] text-gray-300 hover:bg-[#3a3a5a]'
+              filter === f ? 'bg-harmony-500 text-white' : 'bg-[#2a2a4a] text-gray-300 hover:bg-[#3a3a5a]'
             }`}
           >
             {f === 'all' ? 'Tous' : f}

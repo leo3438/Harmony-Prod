@@ -158,21 +158,21 @@ export default function Capacity() {
       {/* Header */}
       <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
         <div className="flex items-center gap-3">
-          <TrendingUp size={20} className="text-armony-400" />
+          <TrendingUp size={20} className="text-harmony-400" />
           <h1 className="text-lg font-semibold text-white">Capacity Planning</h1>
         </div>
         <div className="flex gap-3">
           <select
             value={clusterId}
             onChange={e => setClusterId(e.target.value)}
-            className="bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-armony-500"
+            className="bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-harmony-500"
           >
             {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
           <select
             value={node}
             onChange={e => setNode(e.target.value)}
-            className="bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-armony-500"
+            className="bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-harmony-500"
           >
             {['pve01','pve02','pve03'].map(n => <option key={n} value={n}>{n}</option>)}
           </select>
@@ -183,7 +183,7 @@ export default function Capacity() {
                 onClick={() => setTimeframe(t)}
                 className={`px-3 py-1.5 text-sm transition-colors ${
                   timeframe === t
-                    ? 'bg-armony-500 text-white'
+                    ? 'bg-harmony-500 text-white'
                     : 'bg-[#1a1a2e] text-gray-400 hover:text-gray-200'
                 }`}
               >

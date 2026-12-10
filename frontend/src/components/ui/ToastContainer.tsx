@@ -23,9 +23,9 @@ const TOAST_STYLES: Record<ToastType, { bar: string; icon: React.ReactNode; text
     text: 'text-yellow-300',
   },
   info: {
-    bar:  'border-l-4 border-armony-500',
-    icon: <Info size={16} className="text-armony-400 flex-shrink-0" />,
-    text: 'text-armony-300',
+    bar:  'border-l-4 border-harmony-500',
+    icon: <Info size={16} className="text-harmony-400 flex-shrink-0" />,
+    text: 'text-harmony-300',
   },
 }
 

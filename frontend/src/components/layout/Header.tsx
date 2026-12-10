@@ -51,7 +51,7 @@ export function Header({ title, onRefresh, loading }: Props) {
           <select
             value={selectedCluster ?? ''}
             onChange={e => setSelectedCluster(e.target.value || null)}
-            className="text-gray-200 text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-armony-500"
+            className="text-gray-200 text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-harmony-500"
             style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
           >
             <option value="">Tous les clusters</option>

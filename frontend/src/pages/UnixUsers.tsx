@@ -79,8 +79,8 @@ export default function UnixUsers() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-armony-500/20 flex items-center justify-center">
-            <Users size={18} className="text-armony-400" />
+          <div className="w-9 h-9 rounded-lg bg-harmony-500/20 flex items-center justify-center">
+            <Users size={18} className="text-harmony-400" />
           </div>
           <div>
             <h1 className="text-xl font-bold text-white">Utilisateurs Unix</h1>
@@ -100,7 +100,7 @@ export default function UnixUsers() {
             key={n}
             onClick={() => setSelectedNode(n)}
             className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 ${
-              selectedNode === n ? 'bg-armony-500 text-white' : 'bg-[#2a2a4a] text-gray-300 hover:bg-[#3a3a5a]'
+              selectedNode === n ? 'bg-harmony-500 text-white' : 'bg-[#2a2a4a] text-gray-300 hover:bg-[#3a3a5a]'
             }`}
           >
             <Server size={13} />{n}
@@ -112,7 +112,7 @@ export default function UnixUsers() {
       <div className="grid grid-cols-4 gap-4">
         <div className="card p-4 border border-[#2a2a4a]">
           <div className="flex items-center gap-2 mb-1">
-            <UserCheck size={16} className="text-armony-400" />
+            <UserCheck size={16} className="text-harmony-400" />
             <div className="text-2xl font-bold text-white">{total}</div>
           </div>
           <div className="text-xs text-gray-400">Total utilisateurs</div>

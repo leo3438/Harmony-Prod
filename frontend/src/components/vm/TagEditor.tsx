@@ -8,7 +8,7 @@ import clsx from 'clsx'
 
 // Tag color palette (cycles)
 const TAG_COLORS = [
-  'bg-armony-600/60 text-armony-200',
+  'bg-harmony-600/60 text-harmony-200',
   'bg-blue-700/60 text-blue-200',
   'bg-emerald-700/60 text-emerald-200',
   'bg-orange-700/60 text-orange-200',
@@ -101,7 +101,7 @@ export function TagEditor({ vm, onClose, onSaved }: Props) {
         <div className="flex items-center justify-between px-5 py-4"
              style={{ borderBottom: '1px solid #2a2a4a' }}>
           <div className="flex items-center gap-2">
-            <Tag size={16} className="text-armony-400" />
+            <Tag size={16} className="text-harmony-400" />
             <span className="font-semibold text-white text-sm">Tags</span>
             <span className="text-gray-500 text-xs">— {vm.name} #{vm.vmid}</span>
           </div>
@@ -114,7 +114,7 @@ export function TagEditor({ vm, onClose, onSaved }: Props) {
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
           {loading ? (
             <div className="flex justify-center py-10">
-              <Loader2 size={22} className="animate-spin text-armony-400" />
+              <Loader2 size={22} className="animate-spin text-harmony-400" />
             </div>
           ) : (
             <>
@@ -149,13 +149,13 @@ export function TagEditor({ vm, onClose, onSaved }: Props) {
                   onChange={e => setInput(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder="Nouveau tag…"
-                  className="flex-1 text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-armony-500"
+                  className="flex-1 text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
                   style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
                 />
                 <button
                   onClick={() => addTag(input)}
                   disabled={!input.trim()}
-                  className="px-3 py-2 rounded-lg text-armony-400 hover:text-white transition-colors"
+                  className="px-3 py-2 rounded-lg text-harmony-400 hover:text-white transition-colors"
                   style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
                 >
                   <Plus size={14} />

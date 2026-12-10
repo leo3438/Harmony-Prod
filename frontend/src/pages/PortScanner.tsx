@@ -133,7 +133,7 @@ export default function PortScanner() {
         {/* KPIs */}
         <div className="grid grid-cols-3 gap-4">
           <div style={CARD} className="rounded-xl p-4 flex items-center gap-3">
-            <Wifi size={22} className="text-armony-400" />
+            <Wifi size={22} className="text-harmony-400" />
             <div>
               <p className="text-2xl font-bold text-white">{openPorts}</p>
               <p className="text-xs text-gray-400">Ports ouverts</p>

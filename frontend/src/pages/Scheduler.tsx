@@ -44,7 +44,7 @@ const ACTION_LABELS: Record<ScheduleAction, string> = {
 }
 const ACTION_COLORS: Record<ScheduleAction, string> = {
   start: 'text-emerald-400', stop: 'text-red-400', reboot: 'text-yellow-400',
-  shutdown: 'text-orange-400', snapshot: 'text-armony-400', backup: 'text-blue-400',
+  shutdown: 'text-orange-400', snapshot: 'text-harmony-400', backup: 'text-blue-400',
 }
 
 function fmtDate(s?: string | null) {
@@ -57,7 +57,7 @@ function DayBadge({ day, active }: { day: number; active: boolean }) {
   return (
     <span className={clsx(
       'text-[10px] font-medium w-7 h-5 flex items-center justify-center rounded',
-      active ? 'bg-armony-600/70 text-white' : 'bg-[#1a1a2e] text-gray-600'
+      active ? 'bg-harmony-600/70 text-white' : 'bg-[#1a1a2e] text-gray-600'
     )}>
       {DAY_LABELS[day]}
     </span>
@@ -107,7 +107,7 @@ function ScheduleForm({ clusters, onSave, onCancel }: FormProps) {
     } finally { setSaving(false) }
   }
 
-  const inputCls = "w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-armony-500"
+  const inputCls = "w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
   const inputStyle = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
 
   return (
@@ -182,7 +182,7 @@ function ScheduleForm({ clusters, onSave, onCancel }: FormProps) {
                 className={clsx(
                   'text-[11px] font-medium w-9 h-7 rounded transition-colors',
                   days.has(d)
-                    ? 'bg-armony-600 text-white'
+                    ? 'bg-harmony-600 text-white'
                     : 'text-gray-500 hover:text-gray-300'
                 )}
                 style={!days.has(d) ? { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' } : {}}
@@ -193,17 +193,17 @@ function ScheduleForm({ clusters, onSave, onCancel }: FormProps) {
             <button
               type="button"
               onClick={() => setDays(new Set([1,2,3,4,5]))}
-              className="text-[11px] text-armony-400 hover:underline px-1"
+              className="text-[11px] text-harmony-400 hover:underline px-1"
             >Sem</button>
             <button
               type="button"
               onClick={() => setDays(new Set([0,6]))}
-              className="text-[11px] text-armony-400 hover:underline px-1"
+              className="text-[11px] text-harmony-400 hover:underline px-1"
             >WE</button>
             <button
               type="button"
               onClick={() => setDays(new Set(ALL_DAYS))}
-              className="text-[11px] text-armony-400 hover:underline px-1"
+              className="text-[11px] text-harmony-400 hover:underline px-1"
             >Tous</button>
           </div>
         </div>
@@ -332,7 +332,7 @@ export default function Scheduler() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-semibold text-white flex items-center gap-2">
-            <CalendarClock size={20} className="text-armony-400" />
+            <CalendarClock size={20} className="text-harmony-400" />
             Planificateur
           </h1>
           <p className="text-sm text-gray-500 mt-0.5">
@@ -420,7 +420,7 @@ export default function Scheduler() {
                     <button onClick={() => handleToggle(s)} title={s.enabled ? 'Désactiver' : 'Activer'}
                             className="p-1 rounded text-gray-500">
                       {s.enabled
-                        ? <ToggleRight size={18} className="text-armony-400" />
+                        ? <ToggleRight size={18} className="text-harmony-400" />
                         : <ToggleLeft size={18} />
                       }
                     </button>

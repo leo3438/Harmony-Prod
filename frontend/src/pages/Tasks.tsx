@@ -63,7 +63,7 @@ function taskStatusKind(task: PveTask): 'ok' | 'error' | 'running' | 'unknown' {
 function StatusIcon({ kind, size = 14 }: { kind: string; size?: number }) {
   if (kind === 'ok')      return <CheckCircle2 size={size} className="text-emerald-400 flex-shrink-0" />
   if (kind === 'error')   return <XCircle      size={size} className="text-red-400 flex-shrink-0" />
-  if (kind === 'running') return <Loader2      size={size} className="text-armony-400 animate-spin flex-shrink-0" />
+  if (kind === 'running') return <Loader2      size={size} className="text-harmony-400 animate-spin flex-shrink-0" />
   return <Circle size={size} className="text-gray-500 flex-shrink-0" />
 }
 
@@ -178,7 +178,7 @@ function LogViewer({
             <p className="text-[11px] text-gray-500">
               {task.node} · {fmtDate(task.starttime)}
               {task.endtime && <span> · {fmtDuration(task.starttime, task.endtime)}</span>}
-              {isRunning && <span className="text-armony-400 ml-1">· en cours…</span>}
+              {isRunning && <span className="text-harmony-400 ml-1">· en cours…</span>}
             </p>
           </div>
         </div>
@@ -186,7 +186,7 @@ function LogViewer({
           <label className="flex items-center gap-1 text-xs text-gray-500 cursor-pointer select-none">
             <input type="checkbox" checked={autoScroll}
                    onChange={e => setAutoScroll(e.target.checked)}
-                   className="accent-armony-500" />
+                   className="accent-harmony-500" />
             auto-scroll
           </label>
           <button onClick={onClose} className="text-gray-500 hover:text-gray-300 text-xs px-2 py-1 rounded"
@@ -224,7 +224,7 @@ function LogViewer({
         <div className="flex items-center justify-between pt-2 text-[11px] text-gray-600">
           <span>{lines.length} ligne{lines.length > 1 ? 's' : ''}</span>
           {exitStatus && (
-            <span className={finalKind === 'ok' ? 'text-emerald-400' : finalKind === 'error' ? 'text-red-400' : 'text-armony-400'}>
+            <span className={finalKind === 'ok' ? 'text-emerald-400' : finalKind === 'error' ? 'text-red-400' : 'text-harmony-400'}>
               {exitStatus}
             </span>
           )}
@@ -300,11 +300,11 @@ export default function Tasks() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-semibold text-white flex items-center gap-2">
-            <ScrollText size={20} className="text-armony-400" />
+            <ScrollText size={20} className="text-harmony-400" />
             Logs &amp; Tâches
           </h1>
           <p className="text-sm text-gray-500 mt-0.5">
-            {runningCount > 0 && <span className="text-armony-400">{runningCount} en cours · </span>}
+            {runningCount > 0 && <span className="text-harmony-400">{runningCount} en cours · </span>}
             {errorCount > 0 && <span className="text-red-400">{errorCount} en erreur · </span>}
             {tasks.length} tâches
           </p>
@@ -312,13 +312,13 @@ export default function Tasks() {
         <div className="flex items-center gap-2">
           {clusters.length > 1 && (
             <select value={clusterId} onChange={e => setClusterId(e.target.value)}
-                    className="text-sm text-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-armony-500"
+                    className="text-sm text-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-harmony-500"
                     style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}>
               {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           )}
           <select value={node} onChange={e => setNode(e.target.value)}
-                  className="text-sm text-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-armony-500"
+                  className="text-sm text-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-harmony-500"
                   style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}>
             {allNodes.map(n => <option key={n} value={n}>{n}</option>)}
           </select>
@@ -346,7 +346,7 @@ export default function Tasks() {
             <button key={s} onClick={() => setFilterStatus(s)}
                     className={clsx(
                       'px-2.5 py-1 rounded text-xs font-medium transition-colors',
-                      filterStatus === s ? 'bg-armony-600 text-white' : 'text-gray-400 hover:text-gray-200'
+                      filterStatus === s ? 'bg-harmony-600 text-white' : 'text-gray-400 hover:text-gray-200'
                     )}>
               {s === 'all' ? 'Tous' : s === 'running' ? 'En cours' : s === 'ok' ? 'OK' : 'Erreur'}
             </button>
@@ -355,7 +355,7 @@ export default function Tasks() {
 
         {/* Filtre type */}
         <select value={filterType} onChange={e => setFilterType(e.target.value)}
-                className="text-xs text-gray-300 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-armony-500"
+                className="text-xs text-gray-300 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-harmony-500"
                 style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}>
           <option value="all">Tous les types</option>
           {types.filter(t => t !== 'all').map(t => (
@@ -389,7 +389,7 @@ export default function Tasks() {
                   className={clsx(
                     'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors text-left',
                     isActive
-                      ? 'bg-armony-600/20 border border-armony-500/30'
+                      ? 'bg-harmony-600/20 border border-harmony-500/30'
                       : 'hover:bg-[#1a1a2e]'
                   )}
                 >

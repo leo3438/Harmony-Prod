@@ -103,7 +103,7 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
 
   // ── Styles ────────────────────────────────────────────────────────────────
 
-  const inputCls = 'w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-armony-500'
+  const inputCls = 'w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500'
   const inputStyle = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
 
   return createPortal(
@@ -122,14 +122,14 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
              style={{ borderBottom: '1px solid #2a2a4a' }}>
           <div>
             <div className="flex items-center gap-2">
-              <Copy size={16} className="text-armony-400" />
+              <Copy size={16} className="text-harmony-400" />
               <h2 className="font-semibold text-white text-sm">Cloner</h2>
             </div>
             <p className="text-xs text-gray-500 mt-0.5">
               {vm.name} <span className="text-gray-600">·</span> #{vm.vmid}
               <span className="text-gray-600"> · </span>{vm.node}
               <span className="text-gray-600"> · </span>
-              <span className={clsx('font-mono', vm.type === 'qemu' ? 'text-blue-400' : 'text-armony-400')}>
+              <span className={clsx('font-mono', vm.type === 'qemu' ? 'text-blue-400' : 'text-harmony-400')}>
                 {vm.type === 'qemu' ? 'VM' : 'LXC'}
               </span>
             </p>
@@ -153,7 +153,7 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
                 </p>
                 <p className="text-xs text-gray-500 mt-2">
                   Le clone peut prendre plusieurs minutes selon la taille du disque.
-                  Suivez la progression dans <span className="text-armony-400">Logs &amp; Taches</span>.
+                  Suivez la progression dans <span className="text-harmony-400">Logs &amp; Taches</span>.
                 </p>
               </div>
               <button onClick={onClose} className="btn-primary px-6 py-2">
@@ -186,7 +186,7 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
                   </div>
                   <div>
                     <span className="text-gray-500">Type :</span>
-                    <span className={clsx('ml-1 font-mono', vm.type === 'qemu' ? 'text-blue-400' : 'text-armony-400')}>
+                    <span className={clsx('ml-1 font-mono', vm.type === 'qemu' ? 'text-blue-400' : 'text-harmony-400')}>
                       {vm.type === 'qemu' ? 'QEMU' : 'LXC'}
                     </span>
                   </div>
@@ -321,7 +321,7 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
                 {/* Info durée */}
                 <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg text-xs"
                      style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
-                  <Info size={12} className="text-armony-400 flex-shrink-0 mt-0.5" />
+                  <Info size={12} className="text-harmony-400 flex-shrink-0 mt-0.5" />
                   <p className="text-gray-400">
                     {full
                       ? 'Le clone complet copie integralement le disque — peut prendre plusieurs minutes.'

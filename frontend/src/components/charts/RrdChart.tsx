@@ -170,7 +170,7 @@ export function RrdChart({ clusterId, node, vmType, vmid, title }: RrdChartProps
                 className={clsx(
                   'px-2.5 py-1 text-xs transition-colors',
                   tf === t.value
-                    ? 'bg-armony-500/30 text-armony-300'
+                    ? 'bg-harmony-500/30 text-harmony-300'
                     : 'text-gray-500 hover:text-gray-300'
                 )}
                 style={{ backgroundColor: tf === t.value ? undefined : '#0f0f1a' }}
@@ -270,7 +270,7 @@ export function RrdModal({ clusterId, node, vmType, vmid, name, onClose }: RrdMo
           <div className="flex items-center justify-between px-5 py-4"
                style={{ borderBottom: '1px solid #2a2a4a' }}>
             <div className="flex items-center gap-2.5">
-              <Activity size={16} className="text-armony-400" />
+              <Activity size={16} className="text-harmony-400" />
               <div>
                 <p className="text-sm font-semibold text-white">Métriques RRD</p>
                 <p className="text-xs text-gray-500">{name} · {node}</p>

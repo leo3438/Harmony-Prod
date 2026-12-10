@@ -77,7 +77,7 @@ export default function AnsibleRunner() {
     setTab('jobs')
   }
 
-  const inputCls = "w-full bg-[#16162a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-armony-500"
+  const inputCls = "w-full bg-[#16162a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-harmony-500"
 
   return (
     <div className="p-6 space-y-6">
@@ -96,7 +96,7 @@ export default function AnsibleRunner() {
       <div className="flex gap-1 p-1 rounded-lg w-fit" style={{ backgroundColor: '#0d0d18' }}>
         {(['playbooks', 'jobs'] as const).map(t => (
           <button key={t} onClick={() => setTab(t)}
-            className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${tab === t ? 'bg-armony-500 text-white' : 'text-gray-400 hover:text-gray-200'}`}>
+            className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${tab === t ? 'bg-harmony-500 text-white' : 'text-gray-400 hover:text-gray-200'}`}>
             {t === 'playbooks' ? `Playbooks (${playbooks.length})` : `Jobs (${jobs.length})`}
           </button>
         ))}
@@ -106,7 +106,7 @@ export default function AnsibleRunner() {
         <div className="space-y-4">
           <div className="flex justify-end">
             <button onClick={() => setShowNew(v => !v)}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white bg-armony-500 hover:bg-armony-600 transition-colors">
+              className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white bg-harmony-500 hover:bg-harmony-600 transition-colors">
               <Plus size={14} />
               Nouveau playbook
             </button>
@@ -127,7 +127,7 @@ export default function AnsibleRunner() {
               <div className="flex gap-3">
                 <button onClick={() => setShowNew(false)} className="px-4 py-2 rounded-lg text-sm text-gray-400 border border-[#2a2a4a] hover:text-gray-200 transition-colors">Annuler</button>
                 <button onClick={handleSave} disabled={saving || !newName.trim()}
-                  className="px-4 py-2 rounded-lg text-sm font-medium text-white bg-armony-500 hover:bg-armony-600 transition-colors disabled:opacity-50">
+                  className="px-4 py-2 rounded-lg text-sm font-medium text-white bg-harmony-500 hover:bg-harmony-600 transition-colors disabled:opacity-50">
                   {saving ? 'Sauvegarde…' : 'Sauvegarder'}
                 </button>
               </div>
@@ -171,7 +171,7 @@ export default function AnsibleRunner() {
               <div key={j.id} className="card space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    {j.status === 'running' && <Loader2 size={14} className="animate-spin text-armony-400" />}
+                    {j.status === 'running' && <Loader2 size={14} className="animate-spin text-harmony-400" />}
                     {j.status === 'success' && <span className="badge-running">OK</span>}
                     {j.status === 'error' && <span className="badge-error">Erreur</span>}
                     <span className="text-sm text-white">{pb?.name ?? j.playbook_id}</span>
@@ -203,7 +203,7 @@ export default function AnsibleRunner() {
               <label className="block text-xs text-gray-500 mb-1">Hôtes (IP ou groupe Ansible)</label>
               <input value={runHosts} onChange={e => setRunHosts(e.target.value)}
                 placeholder="192.168.1.10 ou webservers"
-                className="w-full bg-[#16162a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-armony-500" />
+                className="w-full bg-[#16162a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-harmony-500" />
             </div>
             <div className="flex gap-3 justify-end">
               <button onClick={() => setRunModal(null)} className="px-4 py-2 rounded-lg text-sm text-gray-400 border border-[#2a2a4a] hover:text-gray-200 transition-colors">Annuler</button>

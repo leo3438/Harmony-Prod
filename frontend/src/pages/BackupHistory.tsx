@@ -70,7 +70,7 @@ function RestoreModal({ backup, clusterId, node, onClose, onDone }: RestoreModal
             value={targetVmid}
             onChange={e => setTargetVmid(e.target.value)}
             placeholder={`${backup.vmid} (même VMID)`}
-            className="w-full bg-[#16162a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-armony-500"
+            className="w-full bg-[#16162a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-harmony-500"
           />
           <p className="text-xs text-gray-500 mt-1">Laisser vide pour restaurer sur le même VMID</p>
         </div>
@@ -79,7 +79,7 @@ function RestoreModal({ backup, clusterId, node, onClose, onDone }: RestoreModal
             Annuler
           </button>
           <button onClick={handleRestore} disabled={loading}
-            className="px-4 py-2 rounded-lg text-sm font-medium text-white bg-armony-500 hover:bg-armony-600 transition-colors disabled:opacity-50">
+            className="px-4 py-2 rounded-lg text-sm font-medium text-white bg-harmony-500 hover:bg-harmony-600 transition-colors disabled:opacity-50">
             {loading ? 'Lancement…' : 'Restaurer'}
           </button>
         </div>
@@ -108,7 +108,7 @@ export default function BackupHistory() {
 
   useEffect(() => { load() }, [clusterId, node, storage])
 
-  const selectCls = "bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-armony-500"
+  const selectCls = "bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-harmony-500"
 
   return (
     <div className="p-6 space-y-6">
@@ -117,7 +117,7 @@ export default function BackupHistory() {
           <h1 className="text-2xl font-bold text-white">Historique des Backups</h1>
           <p className="text-sm text-gray-400 mt-1">Consultez et restaurez les sauvegardes Proxmox</p>
         </div>
-        <button onClick={load} className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white bg-armony-500 hover:bg-armony-600 transition-colors">
+        <button onClick={load} className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white bg-harmony-500 hover:bg-harmony-600 transition-colors">
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
           Actualiser
         </button>
@@ -166,7 +166,7 @@ export default function BackupHistory() {
                 <td className="px-4 py-3 text-gray-500 text-xs">{b.notes ?? '—'}</td>
                 <td className="px-4 py-3">
                   <button onClick={() => setRestoreTarget(b)}
-                    className="flex items-center gap-1.5 text-xs text-armony-400 hover:text-armony-300 transition-colors">
+                    className="flex items-center gap-1.5 text-xs text-harmony-400 hover:text-harmony-300 transition-colors">
                     <Download size={13} />
                     Restaurer
                   </button>

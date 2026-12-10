@@ -205,7 +205,7 @@ function TerminalPane({ paneId, nodes, onClose }: TerminalPaneProps) {
         {!connected && !connecting && (
           <button
             onClick={connect}
-            className="text-xs px-2 py-0.5 rounded text-armony-400 hover:text-armony-300 transition-colors"
+            className="text-xs px-2 py-0.5 rounded text-harmony-400 hover:text-harmony-300 transition-colors"
             style={{ border: '1px solid #2a2a4a' }}
           >
             <Wifi size={12} className="inline mr-1" />
@@ -257,7 +257,7 @@ function TerminalPane({ paneId, nodes, onClose }: TerminalPaneProps) {
             fontFamily: 'ui-monospace, SFMono-Regular, "Cascadia Code", monospace',
           }}
         >
-          <span className="text-xs text-armony-400">$</span>
+          <span className="text-xs text-harmony-400">$</span>
           <input
             value={input}
             onChange={e => setInput(e.target.value)}
@@ -266,7 +266,7 @@ function TerminalPane({ paneId, nodes, onClose }: TerminalPaneProps) {
             placeholder="commande… (Ctrl+V multi-lignes)"
             className="flex-1 bg-transparent text-xs text-gray-200 focus:outline-none placeholder-gray-700"
           />
-          <button onClick={sendCommand} className="text-gray-500 hover:text-armony-400 transition-colors">
+          <button onClick={sendCommand} className="text-gray-500 hover:text-harmony-400 transition-colors">
             <Send size={12} />
           </button>
         </div>
@@ -325,7 +325,7 @@ export default function MultiTerminal() {
     <div className="flex flex-col h-full" style={{ backgroundColor: '#0f0f1a' }}>
       {/* Header */}
       <div className="flex items-center gap-3 px-6 py-4 flex-shrink-0" style={{ borderBottom: '1px solid #2a2a4a' }}>
-        <Columns size={20} className="text-armony-400" />
+        <Columns size={20} className="text-harmony-400" />
         <h1 className="text-lg font-semibold text-white">Terminal Multi-Fenêtres</h1>
 
         {/* Layout selector */}

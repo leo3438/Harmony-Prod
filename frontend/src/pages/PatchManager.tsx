@@ -82,7 +82,7 @@ export default function PatchManager() {
                   <span className="text-xs text-gray-500">{node.packages.length} mise{node.packages.length > 1 ? 's' : ''} à jour</span>
                 </div>
                 <button onClick={() => handleScan(node.node)} disabled={scanning === node.node}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-armony-400 hover:bg-armony-900/20 transition-colors disabled:opacity-50"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-harmony-400 hover:bg-harmony-900/20 transition-colors disabled:opacity-50"
                   style={{ border: '1px solid rgba(99,102,241,0.3)' }}>
                   {scanning === node.node ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />}
                   Scanner

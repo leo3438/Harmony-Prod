@@ -86,7 +86,7 @@ export default function DrPlan() {
           <div className="flex-1 overflow-y-auto py-2 space-y-1 px-2">
             {plans.map(p => (
               <button key={p.id} onClick={() => { setSelected(p); setEditing(false) }}
-                className={`w-full text-left rounded-lg px-3 py-2.5 transition-colors ${selected?.id === p.id ? 'bg-armony-500/20' : 'hover:bg-[#1a1a2e]'}`}>
+                className={`w-full text-left rounded-lg px-3 py-2.5 transition-colors ${selected?.id === p.id ? 'bg-harmony-500/20' : 'hover:bg-[#1a1a2e]'}`}>
                 <div className="flex items-center gap-2 mb-1">
                   <span className="text-[10px] px-1.5 py-0.5 rounded font-medium"
                     style={{ color: PRIORITY_COLOR[p.priority] ?? '#f59e0b', backgroundColor: `${PRIORITY_COLOR[p.priority] ?? '#f59e0b'}20` }}>
@@ -120,17 +120,17 @@ export default function DrPlan() {
                 <div className="col-span-2">
                   <label className="text-xs text-gray-400 block mb-1">Nom du plan</label>
                   <input value={form.name ?? ''} onChange={e => setForm(p => ({ ...p, name: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-armony-500" style={INPUT} />
+                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-harmony-500" style={INPUT} />
                 </div>
                 <div>
                   <label className="text-xs text-gray-400 block mb-1">RTO (minutes)</label>
                   <input type="number" value={form.rto_minutes ?? 60} onChange={e => setForm(p => ({ ...p, rto_minutes: Number(e.target.value) }))}
-                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-armony-500" style={INPUT} />
+                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-harmony-500" style={INPUT} />
                 </div>
                 <div>
                   <label className="text-xs text-gray-400 block mb-1">RPO (minutes)</label>
                   <input type="number" value={form.rpo_minutes ?? 30} onChange={e => setForm(p => ({ ...p, rpo_minutes: Number(e.target.value) }))}
-                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-armony-500" style={INPUT} />
+                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-harmony-500" style={INPUT} />
                 </div>
                 <div>
                   <label className="text-xs text-gray-400 block mb-1">Priorité</label>
@@ -142,23 +142,23 @@ export default function DrPlan() {
                 <div>
                   <label className="text-xs text-gray-400 block mb-1">Responsable</label>
                   <input value={form.responsible ?? ''} onChange={e => setForm(p => ({ ...p, responsible: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-armony-500" style={INPUT} />
+                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-harmony-500" style={INPUT} />
                 </div>
                 <div className="col-span-2">
                   <label className="text-xs text-gray-400 block mb-1">VMs concernées (séparées par virgule)</label>
                   <input value={form.vm_names ?? ''} onChange={e => setForm(p => ({ ...p, vm_names: e.target.value }))}
                     placeholder="nginx-prod, db-master, api-gateway"
-                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-armony-500" style={INPUT} />
+                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-harmony-500" style={INPUT} />
                 </div>
                 <div className="col-span-2">
                   <label className="text-xs text-gray-400 block mb-1">Description</label>
                   <input value={form.description ?? ''} onChange={e => setForm(p => ({ ...p, description: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-armony-500" style={INPUT} />
+                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-harmony-500" style={INPUT} />
                 </div>
                 <div className="col-span-2">
                   <label className="text-xs text-gray-400 block mb-1">Étapes de reprise</label>
                   <textarea rows={12} value={form.steps ?? ''} onChange={e => setForm(p => ({ ...p, steps: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 font-mono outline-none focus:ring-1 focus:ring-armony-500 resize-none" style={INPUT} />
+                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 font-mono outline-none focus:ring-1 focus:ring-harmony-500 resize-none" style={INPUT} />
                 </div>
               </div>
             </div>
@@ -192,7 +192,7 @@ export default function DrPlan() {
                     <Play size={11} /> {testing === selected.id ? 'Test...' : 'Tester'}
                   </button>
                   <button onClick={() => openEdit(selected)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-armony-400 hover:bg-armony-900/20 transition-colors"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-harmony-400 hover:bg-harmony-900/20 transition-colors"
                     style={{ border: '1px solid rgba(99,102,241,0.3)' }}>
                     <Edit2 size={12} /> Modifier
                   </button>
@@ -206,11 +206,11 @@ export default function DrPlan() {
 
               <div className="grid grid-cols-3 gap-4">
                 <div className="rounded-xl p-4" style={CARD}>
-                  <div className="flex items-center gap-2 mb-1"><Clock size={13} className="text-armony-400" /><span className="text-xs text-gray-400">RTO</span></div>
+                  <div className="flex items-center gap-2 mb-1"><Clock size={13} className="text-harmony-400" /><span className="text-xs text-gray-400">RTO</span></div>
                   <p className="text-2xl font-bold text-white">{selected.rto_minutes}<span className="text-sm text-gray-500 ml-1">min</span></p>
                 </div>
                 <div className="rounded-xl p-4" style={CARD}>
-                  <div className="flex items-center gap-2 mb-1"><Shield size={13} className="text-armony-400" /><span className="text-xs text-gray-400">RPO</span></div>
+                  <div className="flex items-center gap-2 mb-1"><Shield size={13} className="text-harmony-400" /><span className="text-xs text-gray-400">RPO</span></div>
                   <p className="text-2xl font-bold text-white">{selected.rpo_minutes}<span className="text-sm text-gray-500 ml-1">min</span></p>
                 </div>
                 <div className="rounded-xl p-4" style={CARD}>
@@ -224,7 +224,7 @@ export default function DrPlan() {
                   <p className="text-xs text-gray-400 mb-2">VMs concernées</p>
                   <div className="flex flex-wrap gap-2">
                     {selected.vm_names.split(',').filter(Boolean).map(v => (
-                      <span key={v} className="text-xs px-2 py-0.5 rounded text-armony-300" style={{ backgroundColor: '#6366f120', border: '1px solid #6366f130' }}>
+                      <span key={v} className="text-xs px-2 py-0.5 rounded text-harmony-300" style={{ backgroundColor: '#6366f120', border: '1px solid #6366f130' }}>
                         {v.trim()}
                       </span>
                     ))}

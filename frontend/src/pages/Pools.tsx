@@ -232,7 +232,7 @@ export default function Pools() {
           : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {pools.map(pool => (
-                <div key={pool.poolid} className="card hover:border-armony-400/40 transition-colors cursor-default space-y-3">
+                <div key={pool.poolid} className="card hover:border-harmony-400/40 transition-colors cursor-default space-y-3">
                   <div className="flex items-start justify-between">
                     <div>
                       <h3 className="font-semibold text-white">{pool.poolid}</h3>
@@ -249,7 +249,7 @@ export default function Pools() {
                   </div>
                   <button
                     onClick={() => setDetailPool(pool)}
-                    className="w-full text-sm py-1.5 rounded-lg text-armony-400 hover:bg-armony-500/10 transition-colors"
+                    className="w-full text-sm py-1.5 rounded-lg text-harmony-400 hover:bg-harmony-500/10 transition-colors"
                     style={{ border: '1px solid #3a3a6a' }}
                   >
                     Voir les membres

@@ -105,7 +105,7 @@ function EndpointRow({ ep }: { ep: Endpoint }) {
                 <tbody>
                   {ep.params.map(p => (
                     <tr key={p.name} style={{ borderBottom: '1px solid rgba(42,42,74,0.5)' }}>
-                      <td className="py-1.5 pr-3 font-mono text-armony-300">{p.name}</td>
+                      <td className="py-1.5 pr-3 font-mono text-harmony-300">{p.name}</td>
                       <td className="py-1.5 pr-3 text-gray-500">{p.type}</td>
                       <td className="py-1.5 pr-3 text-gray-400">{p.desc}</td>
                       <td className="py-1.5">{p.required ? <span className="text-red-400">requis</span> : <span className="text-gray-600">optionnel</span>}</td>
@@ -156,7 +156,7 @@ export default function ApiDocs() {
   const [copied, setCopied] = useState(false)
 
   const generateToken = () => {
-    const t = 'armony-' + Array.from(crypto.getRandomValues(new Uint8Array(24)))
+    const t = 'harmony-' + Array.from(crypto.getRandomValues(new Uint8Array(24)))
       .map(b => b.toString(16).padStart(2, '0')).join('')
     setToken(t)
     addToast('Token généré — conservez-le en lieu sûr !', 'success')
@@ -178,19 +178,19 @@ export default function ApiDocs() {
         <div>
           <h1 className="text-2xl font-bold text-white">Documentation API</h1>
           <p className="text-sm text-gray-400 mt-0.5">
-            API REST ArmonyProx · Base URL : <code className="text-armony-300 font-mono">http://localhost:5000</code>
+            API REST Harmony · Base URL : <code className="text-harmony-300 font-mono">http://localhost:5000</code>
           </p>
         </div>
 
         {/* Auth */}
         <div className="rounded-xl p-5 space-y-3" style={CARD}>
           <div className="flex items-center gap-2">
-            <Lock size={14} className="text-armony-400" />
+            <Lock size={14} className="text-harmony-400" />
             <span className="text-sm font-semibold text-white">Authentification</span>
           </div>
           <p className="text-xs text-gray-400">
-            Toutes les requêtes doivent inclure le header <code className="text-armony-300">Authorization: Bearer &lt;token&gt;</code>.
-            Le token de démo est <code className="text-armony-300">demo-token</code>.
+            Toutes les requêtes doivent inclure le header <code className="text-harmony-300">Authorization: Bearer &lt;token&gt;</code>.
+            Le token de démo est <code className="text-harmony-300">demo-token</code>.
           </p>
           <div className="flex items-center gap-3">
             <input readOnly value={token || 'demo-token'} className="flex-1 px-3 py-2 rounded-lg text-xs font-mono text-gray-300 outline-none" style={INPUT} />
@@ -218,7 +218,7 @@ export default function ApiDocs() {
           <div className="w-44 flex-shrink-0 space-y-1">
             {TAGS.map(tag => (
               <button key={tag} onClick={() => setActiveTag(tag)}
-                className={`w-full text-left px-3 py-2 rounded-lg text-xs transition-colors ${activeTag === tag ? 'bg-armony-500/20 text-armony-300' : 'text-gray-500 hover:text-gray-300 hover:bg-white/5'}`}>
+                className={`w-full text-left px-3 py-2 rounded-lg text-xs transition-colors ${activeTag === tag ? 'bg-harmony-500/20 text-harmony-300' : 'text-gray-500 hover:text-gray-300 hover:bg-white/5'}`}>
                 <Globe size={11} className="inline mr-2" />
                 {tag}
                 <span className="ml-auto float-right text-gray-600">

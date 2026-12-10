@@ -111,7 +111,7 @@ export default function HypervisorOverview() {
             { label: 'VMs / Containers', value: totalVms, icon: <Box size={16} /> },
           ].map(stat => (
             <div key={stat.label} className="card flex items-center gap-3">
-              <span className="text-armony-400">{stat.icon}</span>
+              <span className="text-harmony-400">{stat.icon}</span>
               <div>
                 <p className="text-xl font-bold text-white">{stat.value}</p>
                 <p className="text-xs text-gray-500">{stat.label}</p>

@@ -182,7 +182,7 @@ export default function Templates() {
           : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
               {filtered.map(tmpl => (
-                <div key={tmpl.volid} className="card flex flex-col gap-3 hover:border-armony-400/40 transition-colors">
+                <div key={tmpl.volid} className="card flex flex-col gap-3 hover:border-harmony-400/40 transition-colors">
                   <div className="flex items-start gap-3">
                     <div className="p-2 rounded-lg flex-shrink-0" style={{
                       backgroundColor: tmpl.content_type === 'iso' ? '#6366f122' : '#10b98122',

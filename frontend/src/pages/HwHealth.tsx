@@ -97,7 +97,7 @@ export default function HwHealth() {
               <div className="px-5 py-4 border-b" style={{ borderColor: '#2a2a4a' }}>
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
-                    <Cpu size={16} className="text-armony-400" />
+                    <Cpu size={16} className="text-harmony-400" />
                     <span className="font-semibold text-white text-lg">{node.node}</span>
                   </div>
                   <div className="flex items-center gap-3 text-xs text-gray-400">

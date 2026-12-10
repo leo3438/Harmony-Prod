@@ -40,7 +40,7 @@ export default function Reports() {
     window.open(url, '_blank')
   }
 
-  const selectCls = "bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-armony-500"
+  const selectCls = "bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-harmony-500"
 
   const columns = reportType === 'vms'
     ? ['vmid', 'name', 'type', 'status', 'node', 'cpu', 'mem', 'disk', 'uptime']
@@ -62,7 +62,7 @@ export default function Reports() {
             Télécharger CSV
           </button>
           <button onClick={handleRefresh}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white bg-armony-500 hover:bg-armony-600 transition-colors">
+            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white bg-harmony-500 hover:bg-harmony-600 transition-colors">
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
             Actualiser
           </button>

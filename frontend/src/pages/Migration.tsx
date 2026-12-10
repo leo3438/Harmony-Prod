@@ -19,7 +19,7 @@ export default function Migration() {
 
   const STATUS_COLOR: Record<string, string> = {
     pending: 'text-yellow-400',
-    running: 'text-armony-400',
+    running: 'text-harmony-400',
     success: 'text-emerald-400',
     error:   'text-red-400',
   }
@@ -58,7 +58,7 @@ export default function Migration() {
                         className={clsx('h-full rounded-full',
                           j.status === 'error' ? 'bg-red-500' :
                           j.status === 'success' ? 'bg-emerald-500' :
-                          'bg-armony-500'
+                          'bg-harmony-500'
                         )}
                         style={{ width: `${j.progress}%` }}
                       />

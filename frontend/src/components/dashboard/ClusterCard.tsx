@@ -20,8 +20,8 @@ export function ClusterCard({ cluster, onClick, selected }: Props) {
     <button
       onClick={onClick}
       className={clsx(
-        'card text-left w-full transition-all hover:border-armony-500/60',
-        selected && 'border-armony-500 ring-1 ring-armony-500/50'
+        'card text-left w-full transition-all hover:border-harmony-500/60',
+        selected && 'border-harmony-500 ring-1 ring-harmony-500/50'
       )}
     >
       <div className="flex items-start justify-between mb-3">

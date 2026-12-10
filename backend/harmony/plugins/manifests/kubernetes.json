@@ -1,0 +1,16 @@
+{
+  "id": "plugin-kubernetes",
+  "name": "Kubernetes",
+  "version": "1.0.0",
+  "category": "containers",
+  "description": "Gérer les clusters Kubernetes hébergés sur Proxmox : pods, déploiements, services.",
+  "author": "Harmony",
+  "icon": "layers",
+  "color": "#2563eb",
+  "requires_python": ["kubernetes"],
+  "routes_prefix": "/api/kubernetes",
+  "hooks": [],
+  "settings_schema": [
+    {"key": "kubeconfig", "label": "Kubeconfig (base64)", "type": "secret", "required": false}
+  ]
+}

@@ -160,8 +160,8 @@ export default function CronManager() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-armony-500/20 flex items-center justify-center">
-            <CalendarClock size={18} className="text-armony-400" />
+          <div className="w-9 h-9 rounded-lg bg-harmony-500/20 flex items-center justify-center">
+            <CalendarClock size={18} className="text-harmony-400" />
           </div>
           <div>
             <h1 className="text-xl font-bold text-white">Cron Manager</h1>
@@ -185,7 +185,7 @@ export default function CronManager() {
             key={n}
             onClick={() => setSelectedNode(n)}
             className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 ${
-              selectedNode === n ? 'bg-armony-500 text-white' : 'bg-[#2a2a4a] text-gray-300 hover:bg-[#3a3a5a]'
+              selectedNode === n ? 'bg-harmony-500 text-white' : 'bg-[#2a2a4a] text-gray-300 hover:bg-[#3a3a5a]'
             }`}
           >
             {n !== 'all' && <Server size={13} />}
@@ -230,7 +230,7 @@ export default function CronManager() {
               {filtered.map(cron => (
                 <tr key={cron.id} className={`border-b border-[#2a2a4a]/50 transition-colors hover:bg-white/[0.02] ${!cron.enabled ? 'opacity-60' : ''}`}>
                   <td className="px-4 py-2.5">
-                    <span className="font-mono text-xs text-armony-300 bg-armony-500/10 px-2 py-1 rounded">
+                    <span className="font-mono text-xs text-harmony-300 bg-harmony-500/10 px-2 py-1 rounded">
                       {cron.schedule}
                     </span>
                   </td>
@@ -243,8 +243,8 @@ export default function CronManager() {
                   <td className="px-4 py-2.5 text-xs text-gray-400">{cron.last_run ?? '—'}</td>
                   <td className="px-4 py-2.5 text-xs text-gray-400">{cron.next_run ?? '—'}</td>
                   <td className="px-4 py-2.5 text-center">
-                    <button onClick={() => toggleEnabled(cron)} className="text-gray-400 hover:text-armony-400 transition-colors">
-                      {cron.enabled ? <CheckSquare size={15} className="text-armony-400" /> : <Square size={15} />}
+                    <button onClick={() => toggleEnabled(cron)} className="text-gray-400 hover:text-harmony-400 transition-colors">
+                      {cron.enabled ? <CheckSquare size={15} className="text-harmony-400" /> : <Square size={15} />}
                     </button>
                   </td>
                   <td className="px-4 py-2.5">
@@ -290,7 +290,7 @@ export default function CronManager() {
           <div className="bg-[#16162a] border border-[#2a2a4a] rounded-xl p-6 w-[520px] shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-5">
               <div className="flex items-center gap-2">
-                <Clock size={17} className="text-armony-400" />
+                <Clock size={17} className="text-harmony-400" />
                 <h2 className="text-base font-bold text-white">{editId ? 'Modifier le cron' : 'Nouveau cron'}</h2>
               </div>
               <button onClick={() => setModal(false)} className="text-gray-500 hover:text-white transition-colors"><X size={18} /></button>
@@ -306,7 +306,7 @@ export default function CronManager() {
                       key={h.expr}
                       type="button"
                       onClick={() => setForm(f => ({ ...f, schedule: h.expr }))}
-                      className="text-[10px] px-2 py-0.5 rounded bg-[#2a2a4a] hover:bg-armony-500/30 text-gray-300 hover:text-armony-300 transition-colors font-mono"
+                      className="text-[10px] px-2 py-0.5 rounded bg-[#2a2a4a] hover:bg-harmony-500/30 text-gray-300 hover:text-harmony-300 transition-colors font-mono"
                     >
                       {h.expr} <span className="text-gray-500 font-sans">= {h.label}</span>
                     </button>
@@ -317,7 +317,7 @@ export default function CronManager() {
                   value={form.schedule ?? ''}
                   onChange={e => setForm(f => ({ ...f, schedule: e.target.value }))}
                   placeholder="*/5 * * * *"
-                  className="w-full bg-[#0f0f1a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-white font-mono placeholder:text-gray-600 focus:outline-none focus:border-armony-500"
+                  className="w-full bg-[#0f0f1a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-white font-mono placeholder:text-gray-600 focus:outline-none focus:border-harmony-500"
                 />
               </div>
 
@@ -329,7 +329,7 @@ export default function CronManager() {
                   value={form.command ?? ''}
                   onChange={e => setForm(f => ({ ...f, command: e.target.value }))}
                   placeholder="/usr/local/bin/script.sh"
-                  className="w-full bg-[#0f0f1a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-white font-mono placeholder:text-gray-600 focus:outline-none focus:border-armony-500"
+                  className="w-full bg-[#0f0f1a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-white font-mono placeholder:text-gray-600 focus:outline-none focus:border-harmony-500"
                 />
               </div>
 
@@ -341,7 +341,7 @@ export default function CronManager() {
                   value={form.desc ?? ''}
                   onChange={e => setForm(f => ({ ...f, desc: e.target.value }))}
                   placeholder="Description courte…"
-                  className="w-full bg-[#0f0f1a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-white placeholder:text-gray-600 focus:outline-none focus:border-armony-500"
+                  className="w-full bg-[#0f0f1a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-white placeholder:text-gray-600 focus:outline-none focus:border-harmony-500"
                 />
               </div>
 
@@ -354,7 +354,7 @@ export default function CronManager() {
                     value={form.user ?? ''}
                     onChange={e => setForm(f => ({ ...f, user: e.target.value }))}
                     placeholder="root"
-                    className="w-full bg-[#0f0f1a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-white placeholder:text-gray-600 focus:outline-none focus:border-armony-500"
+                    className="w-full bg-[#0f0f1a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-white placeholder:text-gray-600 focus:outline-none focus:border-harmony-500"
                   />
                 </div>
                 <div>
@@ -362,7 +362,7 @@ export default function CronManager() {
                   <select
                     value={form.node ?? 'pve01'}
                     onChange={e => setForm(f => ({ ...f, node: e.target.value }))}
-                    className="w-full bg-[#0f0f1a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-armony-500"
+                    className="w-full bg-[#0f0f1a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-harmony-500"
                   >
                     <option value="pve01">pve01</option>
                     <option value="pve02">pve02</option>
@@ -374,7 +374,7 @@ export default function CronManager() {
               <label className="flex items-center gap-3 cursor-pointer">
                 <div
                   onClick={() => setForm(f => ({ ...f, enabled: !f.enabled }))}
-                  className={`w-10 h-5 rounded-full transition-colors relative ${form.enabled ? 'bg-armony-500' : 'bg-[#2a2a4a]'}`}
+                  className={`w-10 h-5 rounded-full transition-colors relative ${form.enabled ? 'bg-harmony-500' : 'bg-[#2a2a4a]'}`}
                 >
                   <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${form.enabled ? 'left-5' : 'left-0.5'}`} />
                 </div>

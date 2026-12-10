@@ -172,7 +172,7 @@ export default function UsersPage() {
     }
   }
 
-  const inputCls   = 'w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-armony-500'
+  const inputCls   = 'w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500'
   const inputStyle = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
 
   return (
@@ -250,7 +250,7 @@ export default function UsersPage() {
             <label className="flex items-center gap-2 cursor-pointer text-sm text-gray-300">
               <input type="checkbox" checked={newUser.enable}
                      onChange={e => setNewUser(u => ({ ...u, enable: e.target.checked }))}
-                     className="accent-armony-500" />
+                     className="accent-harmony-500" />
               Compte actif
             </label>
             <div className="ml-auto flex gap-2">
@@ -303,7 +303,7 @@ export default function UsersPage() {
                style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
                onClick={e => e.stopPropagation()}>
             <div className="flex items-center gap-2">
-              <Lock size={16} className="text-armony-400" />
+              <Lock size={16} className="text-harmony-400" />
               <h3 className="text-sm font-semibold text-white">Changer le mot de passe</h3>
             </div>
             <p className="text-xs text-gray-500">{pwdTarget}</p>
@@ -339,7 +339,7 @@ export default function UsersPage() {
                style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
                onClick={e => e.stopPropagation()}>
             <div className="flex items-center gap-2">
-              <Key size={16} className="text-armony-400" />
+              <Key size={16} className="text-harmony-400" />
               <h3 className="text-sm font-semibold text-white">Créer un token API</h3>
             </div>
             <p className="text-xs text-gray-500">{tokenTarget}</p>
@@ -412,7 +412,7 @@ export default function UsersPage() {
                     <td className="py-1.5 font-mono text-gray-400">{a.path}</td>
                     <td className="py-1.5 text-gray-300">{a.ugid}</td>
                     <td className="py-1.5">
-                      <span className="px-1.5 py-0.5 rounded text-[11px] bg-armony-900/30 text-armony-300 font-mono">
+                      <span className="px-1.5 py-0.5 rounded text-[11px] bg-harmony-900/30 text-harmony-300 font-mono">
                         {a.roleid}
                       </span>
                     </td>
@@ -434,7 +434,7 @@ export default function UsersPage() {
         <div className="flex flex-wrap gap-2">
           {roles.map(r => (
             <span key={r.roleid}
-                  className="px-2.5 py-1 rounded-lg text-xs font-mono bg-armony-900/20 text-armony-300"
+                  className="px-2.5 py-1 rounded-lg text-xs font-mono bg-harmony-900/20 text-harmony-300"
                   style={{ border: '1px solid rgba(99,102,241,0.2)' }}>
               {r.roleid}
             </span>
@@ -464,7 +464,7 @@ function UserRow({ user, onDelete, onChangePwd, onAddToken, onDeleteToken }: {
 
         <div className={clsx(
           'w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 text-xs font-bold',
-          user.enable ? 'bg-armony-500/20 text-armony-300' : 'bg-gray-800 text-gray-600'
+          user.enable ? 'bg-harmony-500/20 text-harmony-300' : 'bg-gray-800 text-gray-600'
         )}>
           {user.userid[0].toUpperCase()}
         </div>
@@ -495,7 +495,7 @@ function UserRow({ user, onDelete, onChangePwd, onAddToken, onDeleteToken }: {
         {/* Actions */}
         <div className="flex items-center gap-1">
           <button onClick={onAddToken} title="Créer token"
-                  className="p-1.5 rounded text-gray-500 hover:text-armony-400 hover:bg-armony-900/20 transition-colors">
+                  className="p-1.5 rounded text-gray-500 hover:text-harmony-400 hover:bg-harmony-900/20 transition-colors">
             <Key size={13} />
           </button>
           <button onClick={onChangePwd} title="Changer mot de passe"
@@ -524,7 +524,7 @@ function UserRow({ user, onDelete, onChangePwd, onAddToken, onDeleteToken }: {
           {user.tokens!.map(t => (
             <div key={t.tokenid} className="flex items-center gap-3 px-3 py-2 rounded-lg"
                  style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
-              <Key size={12} className="text-armony-400 flex-shrink-0" />
+              <Key size={12} className="text-harmony-400 flex-shrink-0" />
               <code className="text-xs font-mono text-gray-300 flex-1">
                 {user.userid}!{t.tokenid}
               </code>

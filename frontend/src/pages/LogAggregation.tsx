@@ -17,7 +17,7 @@ function LogLine({ entry }: { entry: LogEntry }) {
   return (
     <div className="flex items-start gap-3 py-1 px-3 hover:bg-white/5 group font-mono text-xs">
       <span className="text-gray-600 flex-shrink-0 w-36 truncate">{new Date(entry.timestamp).toLocaleTimeString('fr-FR', { hour12: false })}</span>
-      <span className="flex-shrink-0 w-20 truncate text-armony-300">{entry.vm_name || entry.source}</span>
+      <span className="flex-shrink-0 w-20 truncate text-harmony-300">{entry.vm_name || entry.source}</span>
       <Circle size={6} className="flex-shrink-0 mt-1" style={{ color, fill: color }} />
       <span className="flex-shrink-0 w-12" style={{ color }}>{entry.level?.toUpperCase()}</span>
       <span className="text-gray-300 break-all">{entry.message}</span>
@@ -79,7 +79,7 @@ export default function LogAggregation() {
             <h1 className="text-2xl font-bold text-white">Agrégation de Logs</h1>
             <p className="text-sm text-gray-400 mt-0.5">{filtered.length} entrées · mise à jour toutes les 10s</p>
           </div>
-          <button onClick={exportLogs} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm text-armony-400 hover:bg-armony-900/20 transition-colors"
+          <button onClick={exportLogs} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm text-harmony-400 hover:bg-harmony-900/20 transition-colors"
             style={{ border: '1px solid rgba(99,102,241,0.3)' }}>
             <Download size={13} /> Exporter
           </button>
@@ -90,7 +90,7 @@ export default function LogAggregation() {
           <div className="relative">
             <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
             <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Filtrer les logs…"
-              className="pl-8 pr-3 py-1.5 text-xs text-gray-200 rounded-lg outline-none focus:ring-1 focus:ring-armony-500 w-52" style={INPUT} />
+              className="pl-8 pr-3 py-1.5 text-xs text-gray-200 rounded-lg outline-none focus:ring-1 focus:ring-harmony-500 w-52" style={INPUT} />
           </div>
           <div className="flex items-center gap-1">
             <Filter size={13} className="text-gray-500" />

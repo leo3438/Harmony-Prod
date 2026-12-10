@@ -177,14 +177,14 @@ export function BackupDrawer({ vm, onClose }: Props) {
         <div className="flex items-start justify-between px-5 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
           <div>
             <div className="flex items-center gap-2">
-              <HardDrive size={16} className="text-armony-400" />
+              <HardDrive size={16} className="text-harmony-400" />
               <h2 className="font-semibold text-white text-sm">Backups</h2>
             </div>
             <p className="text-xs text-gray-500 mt-0.5">
               {vm.name} <span className="text-gray-600">·</span> #{vm.vmid}
               <span className="text-gray-600"> · </span>{vm.node}
               <span className="text-gray-600"> · </span>
-              <span className={clsx('font-mono', vm.type === 'qemu' ? 'text-blue-400' : 'text-armony-400')}>
+              <span className={clsx('font-mono', vm.type === 'qemu' ? 'text-blue-400' : 'text-harmony-400')}>
                 {vm.type === 'qemu' ? 'VM' : 'LXC'}
               </span>
             </p>
@@ -248,7 +248,7 @@ export function BackupDrawer({ vm, onClose }: Props) {
                               {fmtSize(bk.size)}
                             </span>
                             {bk._storage && (
-                              <span className="flex items-center gap-1 text-[11px] text-armony-500">
+                              <span className="flex items-center gap-1 text-[11px] text-harmony-500">
                                 <Database size={10} />
                                 {bk._storage}
                               </span>
@@ -259,7 +259,7 @@ export function BackupDrawer({ vm, onClose }: Props) {
                         {/* Boutons action */}
                         <div className="flex items-center gap-1 flex-shrink-0">
                           {isActing ? (
-                            <Loader2 size={14} className="animate-spin text-armony-400 mx-1" />
+                            <Loader2 size={14} className="animate-spin text-harmony-400 mx-1" />
                           ) : (
                             <>
                               <button
@@ -364,7 +364,7 @@ export function BackupDrawer({ vm, onClose }: Props) {
                   <select
                     value={storage}
                     onChange={e => setStorage(e.target.value)}
-                    className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-armony-500"
+                    className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
                     style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
                   >
                     {storages.map(s => (
@@ -384,7 +384,7 @@ export function BackupDrawer({ vm, onClose }: Props) {
                   <select
                     value={compress}
                     onChange={e => setCompress(e.target.value as typeof compress)}
-                    className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-armony-500"
+                    className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
                     style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
                   >
                     <option value="zstd">zstd (rapide)</option>
@@ -398,7 +398,7 @@ export function BackupDrawer({ vm, onClose }: Props) {
                   <select
                     value={mode}
                     onChange={e => setMode(e.target.value as typeof mode)}
-                    className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-armony-500"
+                    className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
                     style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
                   >
                     <option value="snapshot">snapshot</option>
@@ -415,7 +415,7 @@ export function BackupDrawer({ vm, onClose }: Props) {
                   value={notes}
                   onChange={e => setNotes(e.target.value)}
                   placeholder="ex: Avant mise a jour kernel"
-                  className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-armony-500"
+                  className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
                   style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
                 />
               </div>

@@ -144,7 +144,7 @@ const PLUGIN_NAV: PluginNavItem[] = [
 
 // ─── Composant ───────────────────────────────────────────────────────────────
 
-const STORAGE_KEY = 'armony-sidebar-groups'
+const STORAGE_KEY = 'harmony-sidebar-groups'
 
 function loadGroupState(): Record<string, boolean> {
   try {
@@ -194,7 +194,7 @@ export function Sidebar({ onMobileClose, isMobileOpen }: SidebarProps) {
     clsx(
       'flex items-center gap-3 px-2 py-1.5 rounded-lg text-sm transition-colors',
       isActive
-        ? 'bg-armony-500/20 text-armony-400'
+        ? 'bg-harmony-500/20 text-harmony-400'
         : 'text-gray-400 hover:bg-[#1a1a2e] hover:text-gray-200'
     )
 
@@ -213,12 +213,12 @@ export function Sidebar({ onMobileClose, isMobileOpen }: SidebarProps) {
     >
       {/* Logo */}
       <div className="flex items-center gap-2 px-3 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
-        <div className="w-8 h-8 rounded-lg bg-armony-500 flex items-center justify-center flex-shrink-0">
+        <div className="w-8 h-8 rounded-lg bg-harmony-500 flex items-center justify-center flex-shrink-0">
           <span className="text-white text-xs font-bold">AP</span>
         </div>
         {expanded && (
           <span className="font-semibold text-white text-sm leading-tight flex-1">
-            Armony<span className="text-armony-400">Prox</span>
+            Harmony
           </span>
         )}
         {isMobileOpen && onMobileClose && (
@@ -317,8 +317,8 @@ export function Sidebar({ onMobileClose, isMobileOpen }: SidebarProps) {
                   {/* Plugins du groupe activés */}
                   {extraPlugins.map(({ to, icon: Icon, label }) => (
                     <NavLink key={to} to={to} onClick={() => onMobileClose?.()} className={navLinkClass}>
-                      <Icon size={16} className="flex-shrink-0 text-armony-400/70" />
-                      {expanded && <span className="text-armony-300/80">{label}</span>}
+                      <Icon size={16} className="flex-shrink-0 text-harmony-400/70" />
+                      {expanded && <span className="text-harmony-300/80">{label}</span>}
                     </NavLink>
                   ))}
                 </div>
@@ -330,8 +330,8 @@ export function Sidebar({ onMobileClose, isMobileOpen }: SidebarProps) {
         {/* Plugins sans groupe assigné */}
         {PLUGIN_NAV.filter(p => !p.group && isEnabled(p.pluginId)).map(({ to, icon: Icon, label }) => (
           <NavLink key={to} to={to} onClick={() => onMobileClose?.()} className={navLinkClass}>
-            <Icon size={16} className="flex-shrink-0 text-armony-400/70" />
-            {expanded && <span className="text-armony-300/80">{label}</span>}
+            <Icon size={16} className="flex-shrink-0 text-harmony-400/70" />
+            {expanded && <span className="text-harmony-300/80">{label}</span>}
           </NavLink>
         ))}
       </nav>
@@ -341,7 +341,7 @@ export function Sidebar({ onMobileClose, isMobileOpen }: SidebarProps) {
         <div className="px-2 pb-2" style={{ borderTop: '1px solid #2a2a4a' }}>
           {expanded ? (
             <div className="flex items-center gap-2 px-2 py-2">
-              <div className="w-6 h-6 rounded-full bg-armony-600 flex items-center justify-center flex-shrink-0">
+              <div className="w-6 h-6 rounded-full bg-harmony-600 flex items-center justify-center flex-shrink-0">
                 <span className="text-[10px] text-white font-bold">{user.username[0].toUpperCase()}</span>
               </div>
               <span className="text-xs text-gray-400 flex-1 truncate">{user.username}</span>

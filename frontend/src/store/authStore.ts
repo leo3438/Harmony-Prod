@@ -1,11 +1,11 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { ArmonyUser } from '../api/auth'
+import type { HarmonyUser } from '../api/auth'
 
 interface AuthState {
   token: string | null
-  user: ArmonyUser | null
-  setAuth: (token: string, user: ArmonyUser) => void
+  user: HarmonyUser | null
+  setAuth: (token: string, user: HarmonyUser) => void
   clearAuth: () => void
 }
 
@@ -17,6 +17,6 @@ export const useAuthStore = create<AuthState>()(
       setAuth: (token, user) => set({ token, user }),
       clearAuth: () => set({ token: null, user: null }),
     }),
-    { name: 'armony-auth' }
+    { name: 'harmony-auth' }
   )
 )

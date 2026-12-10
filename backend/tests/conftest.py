@@ -1,15 +1,15 @@
 # -*- coding: utf-8 -*-
 """
-Configuration pytest partagée pour les smoke tests du backend ArmonyProx.
+Configuration pytest partagée pour les smoke tests du backend Harmony.
 
 Objectif : exercer les blueprints Flask en mode démo/fallback, SANS aucun
 accès réseau réel vers un cluster Proxmox et SANS toucher la base de données
-de production (``./data/armony.db``).
+de production (``./data/harmony.db``).
 
 Stratégie :
-- On pointe ``ARMONY_DATA_DIR`` vers un répertoire temporaire AVANT tout import
-  d'``armony`` afin que ``store.init()`` crée une base SQLite jetable.
-- On désactive l'auth (``ARMONY_AUTH_ENABLED`` non défini) pour que les
+- On pointe ``HARMONY_DATA_DIR`` vers un répertoire temporaire AVANT tout import
+  d'``harmony`` afin que ``store.init()`` crée une base SQLite jetable.
+- On désactive l'auth (``HARMONY_AUTH_ENABLED`` non défini) pour que les
   endpoints répondent sans token.
 - On construit une application Flask « légère » : init DB + enregistrement des
   blueprints + route ``/api/health``. On n'appelle volontairement PAS la
@@ -27,22 +27,22 @@ from pathlib import Path
 
 import pytest
 
-# --- Rendre le package ``armony`` importable -------------------------------
-# Ce fichier vit dans ``<backend>/tests/`` ; le package ``armony`` est dans
-# ``<backend>/armony``. On ajoute ``<backend>`` au sys.path pour pouvoir lancer
+# --- Rendre le package ``harmony`` importable -------------------------------
+# Ce fichier vit dans ``<backend>/tests/`` ; le package ``harmony`` est dans
+# ``<backend>/harmony``. On ajoute ``<backend>`` au sys.path pour pouvoir lancer
 # pytest depuis n'importe quel répertoire (racine du repo ou ``backend/``).
 _BACKEND_DIR = Path(__file__).resolve().parent.parent
 if str(_BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(_BACKEND_DIR))
 
-# --- Variables d'environnement de test (définies avant import d'armony) ----
+# --- Variables d'environnement de test (définies avant import d'harmony) ----
 # Répertoire DB temporaire : jamais la base de prod.
-_TMP_DATA_DIR = tempfile.mkdtemp(prefix="armony-test-data-")
-os.environ["ARMONY_DATA_DIR"] = _TMP_DATA_DIR
+_TMP_DATA_DIR = tempfile.mkdtemp(prefix="harmony-test-data-")
+os.environ["HARMONY_DATA_DIR"] = _TMP_DATA_DIR
 # Clé de dev déterministe pour Fernet (évite l'avertissement / instabilité).
-os.environ.setdefault("ARMONY_SECRET_KEY", "armony-test-secret-key-not-for-prod")
+os.environ.setdefault("HARMONY_SECRET_KEY", "harmony-test-secret-key-not-for-prod")
 # Auth désactivée : pas de middleware bloquant, pas de création d'admin.
-os.environ.pop("ARMONY_AUTH_ENABLED", None)
+os.environ.pop("HARMONY_AUTH_ENABLED", None)
 # Pas d'origine CORS particulière.
 os.environ.setdefault("CORS_ORIGINS", "")
 
@@ -55,14 +55,14 @@ def _build_test_app():
     """
     from flask import Flask, jsonify
 
-    from armony import db
-    from armony.api import register_blueprints
+    from harmony import db
+    from harmony.api import register_blueprints
 
-    app = Flask("armony_test")
+    app = Flask("harmony_test")
     app.config.update(TESTING=True)
 
     # Base SQLite jetable dans le répertoire temporaire (crée les tables).
-    db.init(os.environ["ARMONY_DATA_DIR"])
+    db.init(os.environ["HARMONY_DATA_DIR"])
 
     # Mêmes blueprints qu'en production.
     register_blueprints(app)

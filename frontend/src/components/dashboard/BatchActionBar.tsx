@@ -64,7 +64,7 @@ function ResultsModal({
           <div className="flex items-center justify-between px-5 py-4"
                style={{ borderBottom: '1px solid #2a2a4a' }}>
             <div className="flex items-center gap-2">
-              <Zap size={16} className="text-armony-400" />
+              <Zap size={16} className="text-harmony-400" />
               <h2 className="text-sm font-semibold text-white">
                 {ACTION_LABEL[action]} en masse
               </h2>
@@ -84,7 +84,7 @@ function ResultsModal({
                 <span>{Math.round((done / results.length) * 100)}%</span>
               </div>
               <div className="w-full h-1.5 rounded-full" style={{ backgroundColor: '#2a2a4a' }}>
-                <div className="h-1.5 rounded-full bg-armony-500 transition-all duration-300"
+                <div className="h-1.5 rounded-full bg-harmony-500 transition-all duration-300"
                      style={{ width: `${(done / results.length) * 100}%` }} />
               </div>
             </div>
@@ -97,7 +97,7 @@ function ResultsModal({
                    className="flex items-center gap-3 px-3 py-2 rounded-lg"
                    style={{ backgroundColor: '#1a1a2e' }}>
                 <div className="flex-shrink-0">
-                  {r.status === 'pending' && <Loader2 size={13} className="animate-spin text-armony-400" />}
+                  {r.status === 'pending' && <Loader2 size={13} className="animate-spin text-harmony-400" />}
                   {r.status === 'success' && <CheckCircle2 size={13} className="text-emerald-400" />}
                   {r.status === 'error'   && <XCircle      size={13} className="text-red-400" />}
                 </div>
@@ -212,7 +212,7 @@ export function BatchActionBar({ selectedVms, onClear, onRefresh }: Props) {
         >
           {/* Sélection */}
           <div className="flex items-center gap-2 pr-3" style={{ borderRight: '1px solid #2a2a4a' }}>
-            <div className="w-5 h-5 rounded bg-armony-600 flex items-center justify-center">
+            <div className="w-5 h-5 rounded bg-harmony-600 flex items-center justify-center">
               <span className="text-[10px] font-bold text-white">{selectedVms.length}</span>
             </div>
             <span className="text-xs text-gray-300 whitespace-nowrap">

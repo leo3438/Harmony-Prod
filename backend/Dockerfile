@@ -1,6 +1,6 @@
 FROM python:3.11-slim
 
-LABEL org.opencontainers.image.title="ArmonyProx"
+LABEL org.opencontainers.image.title="Harmony"
 LABEL org.opencontainers.image.description="Gestionnaire multi-cluster Proxmox VE"
 LABEL org.opencontainers.image.licenses="MIT"
 

@@ -12,7 +12,7 @@ import { fr } from 'date-fns/locale'
 const DEMO_ENTRIES: AuditEntry[] = [
   { id: 1, ts: new Date(Date.now()-60000).toISOString(),   method: 'POST', path: '/api/clusters/pve-prod/vms/qemu/100/actions/reboot', status: 200, duration_ms: 312, ip: '192.168.1.5',  user_agent: 'Mozilla/5.0', body_summary: '' },
   { id: 2, ts: new Date(Date.now()-300000).toISOString(),  method: 'PUT',  path: '/api/clusters/pve-prod/vms/qemu/100/config', status: 200, duration_ms: 154, ip: '192.168.1.5',  user_agent: 'Mozilla/5.0', body_summary: 'cores=4' },
-  { id: 3, ts: new Date(Date.now()-900000).toISOString(),  method: 'POST', path: '/api/clusters/pve-prod/vms/lxc/200/snapshots', status: 200, duration_ms: 891, ip: '192.168.1.10', user_agent: 'ArmonyProx/1.0', body_summary: 'snapname=hebdo' },
+  { id: 3, ts: new Date(Date.now()-900000).toISOString(),  method: 'POST', path: '/api/clusters/pve-prod/vms/lxc/200/snapshots', status: 200, duration_ms: 891, ip: '192.168.1.10', user_agent: 'Harmony/1.0', body_summary: 'snapname=hebdo' },
   { id: 4, ts: new Date(Date.now()-3600000).toISOString(), method: 'DELETE', path: '/api/clusters/pve-dev/alerts/rules/r5', status: 200, duration_ms: 48, ip: '192.168.1.5', user_agent: 'Mozilla/5.0', body_summary: '' },
   { id: 5, ts: new Date(Date.now()-7200000).toISOString(), method: 'POST', path: '/api/auth/login', status: 200, duration_ms: 22, ip: '192.168.1.5', user_agent: 'Mozilla/5.0', body_summary: 'username=admin' },
 ]
@@ -99,7 +99,7 @@ export default function Audit() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-semibold text-white flex items-center gap-2">
-            <ScrollText size={20} className="text-armony-400" />
+            <ScrollText size={20} className="text-harmony-400" />
             Journal d'audit
           </h1>
           <p className="text-sm text-gray-500 mt-0.5">
@@ -130,7 +130,7 @@ export default function Audit() {
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Filtrer par chemin, IP, contenu…"
-            className="w-full text-sm text-gray-200 rounded-lg pl-8 pr-3 py-2 focus:outline-none focus:ring-1 focus:ring-armony-500"
+            className="w-full text-sm text-gray-200 rounded-lg pl-8 pr-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
             style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
           />
         </div>
@@ -143,7 +143,7 @@ export default function Audit() {
               className={clsx(
                 'text-xs px-2.5 py-1.5 rounded font-mono transition-colors',
                 methodFilter === m
-                  ? 'bg-armony-600 text-white'
+                  ? 'bg-harmony-600 text-white'
                   : 'text-gray-400 hover:text-gray-200'
               )}
               style={methodFilter !== m ? { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' } : {}}
@@ -216,7 +216,7 @@ export default function Audit() {
                             <div><span className="text-gray-500">User-Agent : </span>{e.user_agent}</div>
                             {e.body_summary && (
                               <div><span className="text-gray-500">Corps : </span>
-                                <code className="font-mono text-armony-300">{e.body_summary}</code>
+                                <code className="font-mono text-harmony-300">{e.body_summary}</code>
                               </div>
                             )}
                           </td>

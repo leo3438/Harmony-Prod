@@ -17,7 +17,7 @@ const QUICK_PROMPTS = [
 
 const WELCOME: ChatMessage = {
   role: 'assistant',
-  content: 'Bonjour ! Je suis votre assistant ArmonyProx. Comment puis-je vous aider ?',
+  content: 'Bonjour ! Je suis votre assistant Harmony. Comment puis-je vous aider ?',
 }
 
 export default function Assistant() {
@@ -80,7 +80,7 @@ export default function Assistant() {
     <div className="flex flex-col h-full" style={{ backgroundColor: '#0f0f1a' }}>
       {/* Header */}
       <div className="flex items-center gap-3 px-6 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
-        <Bot size={20} className="text-armony-400" />
+        <Bot size={20} className="text-harmony-400" />
         <h1 className="text-lg font-semibold text-white">Assistant IA</h1>
         <span
           className="ml-2 px-2 py-0.5 rounded-full text-xs font-medium"
@@ -153,8 +153,8 @@ export default function Assistant() {
                 className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
               >
                 {msg.role === 'assistant' && (
-                  <div className="w-7 h-7 rounded-full bg-armony-500/20 flex items-center justify-center flex-shrink-0 mr-2 mt-0.5">
-                    <Bot size={14} className="text-armony-400" />
+                  <div className="w-7 h-7 rounded-full bg-harmony-500/20 flex items-center justify-center flex-shrink-0 mr-2 mt-0.5">
+                    <Bot size={14} className="text-harmony-400" />
                   </div>
                 )}
                 <div
@@ -175,16 +175,16 @@ export default function Assistant() {
             {/* Typing indicator */}
             {loading && (
               <div className="flex justify-start">
-                <div className="w-7 h-7 rounded-full bg-armony-500/20 flex items-center justify-center flex-shrink-0 mr-2 mt-0.5">
-                  <Bot size={14} className="text-armony-400" />
+                <div className="w-7 h-7 rounded-full bg-harmony-500/20 flex items-center justify-center flex-shrink-0 mr-2 mt-0.5">
+                  <Bot size={14} className="text-harmony-400" />
                 </div>
                 <div
                   className="rounded-2xl px-4 py-3 flex items-center gap-1.5"
                   style={CARD}
                 >
-                  <span className="w-2 h-2 rounded-full bg-armony-400 animate-bounce" style={{ animationDelay: '0ms' }} />
-                  <span className="w-2 h-2 rounded-full bg-armony-400 animate-bounce" style={{ animationDelay: '150ms' }} />
-                  <span className="w-2 h-2 rounded-full bg-armony-400 animate-bounce" style={{ animationDelay: '300ms' }} />
+                  <span className="w-2 h-2 rounded-full bg-harmony-400 animate-bounce" style={{ animationDelay: '0ms' }} />
+                  <span className="w-2 h-2 rounded-full bg-harmony-400 animate-bounce" style={{ animationDelay: '150ms' }} />
+                  <span className="w-2 h-2 rounded-full bg-harmony-400 animate-bounce" style={{ animationDelay: '300ms' }} />
                 </div>
               </div>
             )}
@@ -215,7 +215,7 @@ export default function Assistant() {
               <button
                 onClick={() => sendMessage(input)}
                 disabled={loading || !input.trim()}
-                className="flex-shrink-0 p-1.5 rounded-lg text-armony-400 hover:text-armony-300 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                className="flex-shrink-0 p-1.5 rounded-lg text-harmony-400 hover:text-harmony-300 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
               >
                 <Send size={16} />
               </button>

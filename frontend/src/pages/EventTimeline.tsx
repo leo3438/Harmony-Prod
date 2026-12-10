@@ -82,7 +82,7 @@ export default function EventTimeline() {
       {/* Header */}
       <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
         <div className="flex items-center gap-3">
-          <Clock size={20} className="text-armony-400" />
+          <Clock size={20} className="text-harmony-400" />
           <h1 className="text-lg font-semibold text-white">Timeline des événements</h1>
         </div>
         <button
@@ -105,7 +105,7 @@ export default function EventTimeline() {
               onClick={() => setFilter(f)}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                 filter === f
-                  ? 'bg-armony-500/20 text-armony-400 border border-armony-500/40'
+                  ? 'bg-harmony-500/20 text-harmony-400 border border-harmony-500/40'
                   : 'text-gray-400 hover:text-white hover:bg-white/5 border border-transparent'
               }`}
             >
@@ -124,7 +124,7 @@ export default function EventTimeline() {
               onClick={() => setPeriod(p)}
               className={`px-3 py-1.5 rounded-lg text-xs transition-colors ${
                 period === p
-                  ? 'bg-armony-500/20 text-armony-400 border border-armony-500/40'
+                  ? 'bg-harmony-500/20 text-harmony-400 border border-harmony-500/40'
                   : 'text-gray-400 hover:text-white hover:bg-white/5 border border-transparent'
               }`}
             >

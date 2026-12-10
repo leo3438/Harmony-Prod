@@ -1,4 +1,4 @@
-const CACHE_NAME = 'armonyprox-v1';
+const CACHE_NAME = 'harmony-v1';
 const STATIC_ASSETS = ['/', '/index.html'];
 
 self.addEventListener('install', e => {

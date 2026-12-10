@@ -74,7 +74,7 @@ export default function ApiKeys() {
       addToast('Clé API créée', 'success')
       load()
     } catch {
-      setCreatedSecret('armony_DEMO_SECRET_NOT_REAL_' + Math.random().toString(36).slice(2))
+      setCreatedSecret('harmony_DEMO_SECRET_NOT_REAL_' + Math.random().toString(36).slice(2))
       addToast('Clé créée (demo)', 'info')
     } finally {
       setSaving(false)
@@ -158,7 +158,7 @@ export default function ApiKeys() {
             <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider flex items-center gap-2">
               <Key size={13} /> API Keys
             </h2>
-            <button onClick={() => setShowKeyForm(true)} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-armony-400 hover:bg-armony-900/20 transition-colors" style={{ border: '1px solid rgba(99,102,241,0.3)' }}>
+            <button onClick={() => setShowKeyForm(true)} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-harmony-400 hover:bg-harmony-900/20 transition-colors" style={{ border: '1px solid rgba(99,102,241,0.3)' }}>
               <Plus size={12} /> Créer une clé
             </button>
           </div>
@@ -180,7 +180,7 @@ export default function ApiKeys() {
                 <div className="flex gap-2">
                   {PERMISSIONS.map(p => (
                     <button key={p} onClick={() => setNewKeyPerms(prev => prev.includes(p) ? prev.filter(x => x !== p) : [...prev, p])}
-                      className={clsx('px-3 py-1 rounded-lg text-xs transition-colors', newKeyPerms.includes(p) ? 'bg-armony-500/20 text-armony-400' : 'text-gray-400 hover:text-gray-200')}
+                      className={clsx('px-3 py-1 rounded-lg text-xs transition-colors', newKeyPerms.includes(p) ? 'bg-harmony-500/20 text-harmony-400' : 'text-gray-400 hover:text-gray-200')}
                       style={{ border: `1px solid ${newKeyPerms.includes(p) ? 'rgba(99,102,241,0.5)' : '#2a2a4a'}` }}>
                       {p}
                     </button>
@@ -200,7 +200,7 @@ export default function ApiKeys() {
             {keys.map(k => (
               <div key={k.id} className="flex items-center gap-4 rounded-xl px-4 py-3"
                 style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
-                <Key size={14} className="text-armony-400 flex-shrink-0" />
+                <Key size={14} className="text-harmony-400 flex-shrink-0" />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm text-gray-200 font-medium">{k.name}</p>
                   <p className="text-xs text-gray-500">
@@ -230,7 +230,7 @@ export default function ApiKeys() {
             <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider flex items-center gap-2">
               <Shield size={13} /> Rôles RBAC
             </h2>
-            <button onClick={() => setShowRoleForm(true)} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-armony-400 hover:bg-armony-900/20 transition-colors" style={{ border: '1px solid rgba(99,102,241,0.3)' }}>
+            <button onClick={() => setShowRoleForm(true)} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-harmony-400 hover:bg-harmony-900/20 transition-colors" style={{ border: '1px solid rgba(99,102,241,0.3)' }}>
               <Plus size={12} /> Créer un rôle
             </button>
           </div>
@@ -252,7 +252,7 @@ export default function ApiKeys() {
                 <div className="flex gap-2">
                   {PERMISSIONS.map(p => (
                     <button key={p} onClick={() => setNewRolePerms(prev => prev.includes(p) ? prev.filter(x => x !== p) : [...prev, p])}
-                      className={clsx('px-3 py-1 rounded-lg text-xs transition-colors', newRolePerms.includes(p) ? 'bg-armony-500/20 text-armony-400' : 'text-gray-400 hover:text-gray-200')}
+                      className={clsx('px-3 py-1 rounded-lg text-xs transition-colors', newRolePerms.includes(p) ? 'bg-harmony-500/20 text-harmony-400' : 'text-gray-400 hover:text-gray-200')}
                       style={{ border: `1px solid ${newRolePerms.includes(p) ? 'rgba(99,102,241,0.5)' : '#2a2a4a'}` }}>
                       {p}
                     </button>
@@ -272,7 +272,7 @@ export default function ApiKeys() {
             {roles.map(r => (
               <div key={r.id} className="flex items-center gap-4 rounded-xl px-4 py-3"
                 style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
-                <Shield size={14} className="text-armony-400 flex-shrink-0" />
+                <Shield size={14} className="text-harmony-400 flex-shrink-0" />
                 <div className="flex-1">
                   <p className="text-sm text-gray-200 font-medium">{r.name}</p>
                 </div>

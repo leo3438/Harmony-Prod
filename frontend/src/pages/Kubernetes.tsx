@@ -141,7 +141,7 @@ export default function Kubernetes() {
           </select>
           <button
             onClick={() => setShowForm(true)}
-            className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-armony-400 hover:bg-armony-900/20 transition-colors"
+            className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-harmony-400 hover:bg-harmony-900/20 transition-colors"
             style={{ border: '1px solid rgba(99,102,241,0.3)' }}
           >
             <Plus size={14} /> Déclarer un cluster K8s
@@ -179,7 +179,7 @@ export default function Kubernetes() {
           {k8sClusters.map(k => (
             <div key={k.id} className={clsx(
               'flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer transition-colors',
-              selectedK8s === k.id ? 'bg-armony-500/20 text-armony-400' : 'text-gray-400 hover:bg-white/5'
+              selectedK8s === k.id ? 'bg-harmony-500/20 text-harmony-400' : 'text-gray-400 hover:bg-white/5'
             )}
               style={{ border: `1px solid ${selectedK8s === k.id ? 'rgba(99,102,241,0.5)' : '#2a2a4a'}` }}
               onClick={() => setSelectedK8s(k.id)}
@@ -202,7 +202,7 @@ export default function Kubernetes() {
             <div className="flex rounded-lg overflow-hidden" style={{ border: '1px solid #2a2a4a', width: 'fit-content' }}>
               {(['nodes', 'pods'] as const).map(v => (
                 <button key={v} onClick={() => setActiveView(v)}
-                  className={clsx('px-4 py-2 text-sm transition-colors', activeView === v ? 'bg-armony-500/30 text-armony-300' : 'text-gray-500 hover:text-gray-300')}
+                  className={clsx('px-4 py-2 text-sm transition-colors', activeView === v ? 'bg-harmony-500/30 text-harmony-300' : 'text-gray-500 hover:text-gray-300')}
                   style={{ backgroundColor: activeView === v ? undefined : '#0f0f1a' }}
                 >
                   {v === 'nodes' ? 'Noeuds' : 'Pods'}
@@ -227,7 +227,7 @@ export default function Kubernetes() {
                         style={{ borderBottom: '1px solid rgba(42,42,74,0.4)' }}>
                         <td className="px-4 py-3 font-mono text-gray-200">{n.name}</td>
                         <td className="px-4 py-3">
-                          <span className={clsx('text-xs px-2 py-0.5 rounded-full', n.role === 'control-plane' ? 'bg-armony-900/50 text-armony-400' : 'bg-gray-900/50 text-gray-400')}>
+                          <span className={clsx('text-xs px-2 py-0.5 rounded-full', n.role === 'control-plane' ? 'bg-harmony-900/50 text-harmony-400' : 'bg-gray-900/50 text-gray-400')}>
                             {n.role}
                           </span>
                         </td>

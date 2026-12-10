@@ -13,7 +13,7 @@ interface NotificationChannel {
 }
 
 const DEMO_CHANNELS: NotificationChannel[] = [
-  { id: 'ch1', type: 'email',    config: { to: 'admin@example.com', from: 'armony@example.com', host: 'smtp.example.com' }, enabled: 1 },
+  { id: 'ch1', type: 'email',    config: { to: 'admin@example.com', from: 'harmony@example.com', host: 'smtp.example.com' }, enabled: 1 },
   { id: 'ch2', type: 'telegram', config: { bot_token: '***', chat_id: '-100123456789' }, enabled: 1 },
   { id: 'ch3', type: 'slack',    config: { webhook_url: '***' }, enabled: 0 },
 ]
@@ -104,7 +104,7 @@ export default function NotificationSettings() {
 
   const emailFields: FieldDef[] = [
     { key: 'to',       label: 'Destinataire', placeholder: 'admin@example.com' },
-    { key: 'from',     label: 'Expéditeur',   placeholder: 'armony@example.com' },
+    { key: 'from',     label: 'Expéditeur',   placeholder: 'harmony@example.com' },
     { key: 'host',     label: 'Serveur SMTP',  placeholder: 'smtp.example.com' },
     { key: 'port',     label: 'Port',          placeholder: '587' },
     { key: 'username', label: "Nom d'utilisateur", placeholder: '' },
@@ -130,11 +130,11 @@ export default function NotificationSettings() {
         {/* Header + Add button */}
         <div className="flex items-center justify-between">
           <p className="text-sm text-gray-400">
-            Configurez des canaux de notification pour recevoir des alertes ArmonyProx.
+            Configurez des canaux de notification pour recevoir des alertes Harmony.
           </p>
           <button
             onClick={() => setShowForm(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-armony-400 hover:bg-armony-900/20 transition-colors"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-harmony-400 hover:bg-harmony-900/20 transition-colors"
             style={{ border: '1px solid rgba(99,102,241,0.3)' }}
           >
             <Plus size={14} /> Ajouter un canal
@@ -145,7 +145,7 @@ export default function NotificationSettings() {
         {showForm && (
           <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
             <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-              <Bell size={14} className="text-armony-400" /> Nouveau canal de notification
+              <Bell size={14} className="text-harmony-400" /> Nouveau canal de notification
             </h3>
 
             <div>
@@ -158,7 +158,7 @@ export default function NotificationSettings() {
                     className={clsx(
                       'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors',
                       newType === t
-                        ? 'bg-armony-500/20 text-armony-400 border-armony-500/50'
+                        ? 'bg-harmony-500/20 text-harmony-400 border-harmony-500/50'
                         : 'text-gray-400 hover:text-gray-200',
                     )}
                     style={{ border: `1px solid ${newType === t ? 'rgba(99,102,241,0.5)' : '#2a2a4a'}` }}

@@ -137,7 +137,7 @@ export default function VmFirewallPage() {
             </div>
           </div>
           <div style={CARD} className="rounded-xl p-4 flex items-center gap-3">
-            <ShieldCheck size={22} className="text-armony-400" />
+            <ShieldCheck size={22} className="text-harmony-400" />
             <div>
               <p className="text-2xl font-bold text-white">{rules.length}</p>
               <p className="text-xs text-gray-400">Total règles</p>

@@ -146,7 +146,7 @@ export default function NodeHealth() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
                 <div className="flex items-center gap-2">
-                  <Cpu size={16} className="text-armony-400" />
+                  <Cpu size={16} className="text-harmony-400" />
                   <h2 className="text-sm font-semibold text-white">CPU</h2>
                 </div>
                 <div className="space-y-2">
@@ -268,7 +268,7 @@ export default function NodeHealth() {
                     {data.network.map(iface => (
                       <tr key={iface.iface} className="hover:bg-white/5 transition-colors"
                         style={{ borderBottom: '1px solid rgba(42,42,74,0.4)' }}>
-                        <td className="px-4 py-2.5 font-mono text-armony-300">{iface.iface}</td>
+                        <td className="px-4 py-2.5 font-mono text-harmony-300">{iface.iface}</td>
                         <td className="px-4 py-2.5 text-gray-400">{iface.type}</td>
                         <td className="px-4 py-2.5 font-mono text-gray-200">{iface.address || '—'}</td>
                         <td className="px-4 py-2.5 font-mono text-gray-400">{iface.netmask || '—'}</td>

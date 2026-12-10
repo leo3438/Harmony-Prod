@@ -83,7 +83,7 @@ export default function TotpSetup() {
   return (
     <div className="flex flex-col h-full">
       <div className="flex items-center gap-3 px-6 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
-        <ShieldCheck size={20} className="text-armony-400" />
+        <ShieldCheck size={20} className="text-harmony-400" />
         <h1 className="text-lg font-semibold text-white">Authentification à deux facteurs</h1>
       </div>
 
@@ -129,7 +129,7 @@ export default function TotpSetup() {
           <div className="space-y-5">
             <div className="card space-y-4">
               <h2 className="text-white font-semibold flex items-center gap-2">
-                <QrCode size={16} className="text-armony-400" />
+                <QrCode size={16} className="text-harmony-400" />
                 Configurer votre application d'authentification
               </h2>
 
@@ -165,10 +165,10 @@ export default function TotpSetup() {
                   className="flex items-center gap-2 rounded-lg px-3 py-2"
                   style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
                 >
-                  <code className="text-xs text-armony-300 font-mono flex-1 break-all">{setupData.secret}</code>
+                  <code className="text-xs text-harmony-300 font-mono flex-1 break-all">{setupData.secret}</code>
                   <button
                     onClick={() => handleCopy(setupData.secret)}
-                    className="text-gray-500 hover:text-armony-400 transition-colors flex-shrink-0"
+                    className="text-gray-500 hover:text-harmony-400 transition-colors flex-shrink-0"
                     title="Copier"
                   >
                     {copied ? <CheckCircle size={14} className="text-emerald-400" /> : <Copy size={14} />}
@@ -191,7 +191,7 @@ export default function TotpSetup() {
                 value={confirmCode}
                 onChange={e => setConfirmCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 placeholder="123456"
-                className="w-32 text-center text-lg font-mono text-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-armony-500"
+                className="w-32 text-center text-lg font-mono text-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-harmony-500"
                 style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
               />
               <div className="flex gap-3">

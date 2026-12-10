@@ -114,7 +114,7 @@ function StorageCard({
               {pool.type}
             </span>
             {pool._shared && (
-              <span title="Stockage partagé" className="text-armony-400">
+              <span title="Stockage partagé" className="text-harmony-400">
                 <Share2 size={12} />
               </span>
             )}
@@ -292,7 +292,7 @@ export default function Storage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-semibold text-white flex items-center gap-2">
-            <Database size={20} className="text-armony-400" />
+            <Database size={20} className="text-harmony-400" />
             Stockage
           </h1>
           <p className="text-sm text-gray-500 mt-0.5">
@@ -305,7 +305,7 @@ export default function Storage() {
             <select
               value={clusterId}
               onChange={e => setClusterId(e.target.value)}
-              className="text-sm text-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-armony-500"
+              className="text-sm text-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-harmony-500"
               style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
             >
               {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -324,7 +324,7 @@ export default function Storage() {
       {!loading && totalCapacity > 0 && (
         <div className="grid grid-cols-3 gap-4">
           {[
-            { label: 'Capacité totale', value: fmtBytes(totalCapacity), color: 'text-armony-400' },
+            { label: 'Capacité totale', value: fmtBytes(totalCapacity), color: 'text-harmony-400' },
             { label: 'Utilisé',         value: fmtBytes(totalUsed),     color: globalPct >= 80 ? 'text-red-400' : 'text-yellow-400' },
             { label: 'Disponible',      value: fmtBytes(totalAvail),    color: 'text-emerald-400' },
           ].map(({ label, value, color }) => (
@@ -346,7 +346,7 @@ export default function Storage() {
           <Bar pct={globalPct} />
           <div className="flex gap-4 text-[11px] text-gray-500">
             <span className="flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-armony-500 inline-block" />
+              <span className="w-2 h-2 rounded-full bg-harmony-500 inline-block" />
               Utilisé : {fmtBytes(totalUsed)}
             </span>
             <span className="flex items-center gap-1">
@@ -367,7 +367,7 @@ export default function Storage() {
               className={clsx(
                 'px-3 py-1 rounded-lg text-xs font-medium transition-colors',
                 filterType === t
-                  ? 'bg-armony-600 text-white'
+                  ? 'bg-harmony-600 text-white'
                   : 'text-gray-400 hover:text-gray-200'
               )}
               style={filterType !== t ? { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' } : {}}

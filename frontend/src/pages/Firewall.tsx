@@ -206,7 +206,7 @@ function VmFwRow({ vm, clusterId, onOpen }: { vm: Vm; clusterId: string; onOpen:
       <span className="text-xs font-mono text-gray-600">#{vm.vmid}</span>
       <span className={clsx(
         'text-xs font-mono px-1.5 py-0.5 rounded',
-        vm.type === 'qemu' ? 'bg-blue-900/40 text-blue-400' : 'bg-armony-900/40 text-armony-400'
+        vm.type === 'qemu' ? 'bg-blue-900/40 text-blue-400' : 'bg-harmony-900/40 text-harmony-400'
       )}>
         {vm.type === 'qemu' ? 'VM' : 'LXC'}
       </span>

@@ -10,7 +10,7 @@ export interface StoragePool {
   active?:  number        // 0|1
   enabled?: number        // 0|1
   shared?:  number        // 0|1
-  _node:    string        // noeud source (annoté par l'API Armony)
+  _node:    string        // noeud source (annoté par l'API Harmony)
   _shared:  boolean
 }
 

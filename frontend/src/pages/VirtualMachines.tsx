@@ -120,14 +120,14 @@ export default function VirtualMachines() {
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="Rechercher…"
-              className="pl-9 pr-3 py-2 text-gray-200 text-sm rounded-lg focus:outline-none focus:ring-1 focus:ring-armony-500 w-52"
+              className="pl-9 pr-3 py-2 text-gray-200 text-sm rounded-lg focus:outline-none focus:ring-1 focus:ring-harmony-500 w-52"
               style={INPUT_STYLE}
             />
           </div>
           <select
             value={typeFilter}
             onChange={e => setTypeFilter(e.target.value as 'all' | 'qemu' | 'lxc')}
-            className="text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-armony-500"
+            className="text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
             style={INPUT_STYLE}
           >
             <option value="all">Tous types</option>
@@ -137,7 +137,7 @@ export default function VirtualMachines() {
           <select
             value={statusFilter}
             onChange={e => setStatusFilter(e.target.value as 'all' | 'running' | 'stopped')}
-            className="text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-armony-500"
+            className="text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
             style={INPUT_STYLE}
           >
             <option value="all">Tous statuts</option>

@@ -95,7 +95,7 @@ export default function SslCerts() {
             <div key={cert.id} className="rounded-xl p-4 space-y-3" style={CARD}>
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-2">
-                  <Shield size={16} className="text-armony-400 flex-shrink-0 mt-0.5" />
+                  <Shield size={16} className="text-harmony-400 flex-shrink-0 mt-0.5" />
                   <div>
                     <p className="text-sm font-semibold text-white">{cert.name}</p>
                     <p className="text-xs text-gray-500 font-mono">{cert.domain}</p>
@@ -111,7 +111,7 @@ export default function SslCerts() {
               </div>
               <div className="flex gap-2 pt-1">
                 <button onClick={() => { setEditing(cert); setModal(true) }}
-                  className="flex items-center gap-1 px-2 py-1 rounded text-xs text-armony-400 hover:bg-armony-900/20 transition-colors"
+                  className="flex items-center gap-1 px-2 py-1 rounded text-xs text-harmony-400 hover:bg-harmony-900/20 transition-colors"
                   style={{ border: '1px solid rgba(99,102,241,0.3)' }}>
                   <Edit2 size={11} /> Modifier
                 </button>
@@ -154,7 +154,7 @@ export default function SslCerts() {
                 <input type={type || 'text'} placeholder={placeholder}
                   value={(editing as Record<string, string>)[key] ?? ''}
                   onChange={e => setEditing(prev => ({ ...prev, [key]: e.target.value }))}
-                  className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-armony-500"
+                  className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-harmony-500"
                   style={INPUT} />
               </div>
             ))}

@@ -334,7 +334,7 @@ function WizardStep1({
       <div className="space-y-1">
         <label className="text-xs text-gray-400">Cluster source</label>
         <select
-          className="w-full bg-[#0d1117] border border-gray-700 rounded px-3 py-2 text-sm text-gray-200 focus:outline-none focus:border-armony-400"
+          className="w-full bg-[#0d1117] border border-gray-700 rounded px-3 py-2 text-sm text-gray-200 focus:outline-none focus:border-harmony-400"
           value={state.source_cluster}
           onChange={e => {
             const c = clusters.find(cl => cl.id === e.target.value)
@@ -361,7 +361,7 @@ function WizardStep1({
         <input
           type="text"
           placeholder="ex: vm-42, ubuntu-web, 100"
-          className="w-full bg-[#0d1117] border border-gray-700 rounded px-3 py-2 text-sm text-gray-200 focus:outline-none focus:border-armony-400"
+          className="w-full bg-[#0d1117] border border-gray-700 rounded px-3 py-2 text-sm text-gray-200 focus:outline-none focus:border-harmony-400"
           value={state.source_vmid}
           onChange={e => onChange({ source_vmid: e.target.value })}
         />
@@ -372,7 +372,7 @@ function WizardStep1({
         <input
           type="text"
           placeholder="ex: esxi-01, kvm-host-01"
-          className="w-full bg-[#0d1117] border border-gray-700 rounded px-3 py-2 text-sm text-gray-200 focus:outline-none focus:border-armony-400"
+          className="w-full bg-[#0d1117] border border-gray-700 rounded px-3 py-2 text-sm text-gray-200 focus:outline-none focus:border-harmony-400"
           value={state.source_node}
           onChange={e => onChange({ source_node: e.target.value })}
         />
@@ -409,7 +409,7 @@ function WizardStep2({
       <div className="space-y-1">
         <label className="text-xs text-gray-400">Cluster cible (Proxmox / KVM)</label>
         <select
-          className="w-full bg-[#0d1117] border border-gray-700 rounded px-3 py-2 text-sm text-gray-200 focus:outline-none focus:border-armony-400"
+          className="w-full bg-[#0d1117] border border-gray-700 rounded px-3 py-2 text-sm text-gray-200 focus:outline-none focus:border-harmony-400"
           value={state.target_cluster}
           onChange={e => onChange({ target_cluster: e.target.value })}
         >
@@ -427,7 +427,7 @@ function WizardStep2({
           <label className="text-xs text-gray-400">Nouveau VMID</label>
           <input
             type="number"
-            className="w-full bg-[#0d1117] border border-gray-700 rounded px-3 py-2 text-sm text-gray-200 focus:outline-none focus:border-armony-400"
+            className="w-full bg-[#0d1117] border border-gray-700 rounded px-3 py-2 text-sm text-gray-200 focus:outline-none focus:border-harmony-400"
             value={state.target_vmid}
             onChange={e => onChange({ target_vmid: e.target.value })}
           />
@@ -437,7 +437,7 @@ function WizardStep2({
           <input
             type="text"
             placeholder="pve"
-            className="w-full bg-[#0d1117] border border-gray-700 rounded px-3 py-2 text-sm text-gray-200 focus:outline-none focus:border-armony-400"
+            className="w-full bg-[#0d1117] border border-gray-700 rounded px-3 py-2 text-sm text-gray-200 focus:outline-none focus:border-harmony-400"
             value={state.target_node}
             onChange={e => onChange({ target_node: e.target.value })}
           />
@@ -449,7 +449,7 @@ function WizardStep2({
         <input
           type="text"
           placeholder="local-lvm"
-          className="w-full bg-[#0d1117] border border-gray-700 rounded px-3 py-2 text-sm text-gray-200 focus:outline-none focus:border-armony-400"
+          className="w-full bg-[#0d1117] border border-gray-700 rounded px-3 py-2 text-sm text-gray-200 focus:outline-none focus:border-harmony-400"
           value={state.target_storage}
           onChange={e => onChange({ target_storage: e.target.value })}
         />
@@ -484,7 +484,7 @@ function WizardStep3({
           <label className="text-xs text-gray-400">Mapping réseau</label>
           <button
             onClick={addMapping}
-            className="flex items-center gap-1 text-xs text-armony-400 hover:text-armony-300"
+            className="flex items-center gap-1 text-xs text-harmony-400 hover:text-harmony-300"
           >
             <Plus size={12} /> Ajouter interface
           </button>
@@ -495,7 +495,7 @@ function WizardStep3({
             <input
               type="text"
               placeholder="net0, vSwitch0, br0..."
-              className="flex-1 bg-[#0d1117] border border-gray-700 rounded px-2 py-1.5 text-xs text-gray-200 focus:outline-none focus:border-armony-400"
+              className="flex-1 bg-[#0d1117] border border-gray-700 rounded px-2 py-1.5 text-xs text-gray-200 focus:outline-none focus:border-harmony-400"
               value={row.src}
               onChange={e => updateMapping(i, 'src', e.target.value)}
             />
@@ -503,7 +503,7 @@ function WizardStep3({
             <input
               type="text"
               placeholder="vmbr0"
-              className="flex-1 bg-[#0d1117] border border-gray-700 rounded px-2 py-1.5 text-xs text-gray-200 focus:outline-none focus:border-armony-400"
+              className="flex-1 bg-[#0d1117] border border-gray-700 rounded px-2 py-1.5 text-xs text-gray-200 focus:outline-none focus:border-harmony-400"
               value={row.dst}
               onChange={e => updateMapping(i, 'dst', e.target.value)}
             />
@@ -525,7 +525,7 @@ function WizardStep3({
             checked={state.start_after}
             onChange={e => onChange({ start_after: e.target.checked })}
           />
-          <div className="w-9 h-5 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-armony-500" />
+          <div className="w-9 h-5 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-harmony-500" />
         </label>
         <span className="text-sm text-gray-300">Démarrer la VM après migration</span>
       </div>
@@ -726,7 +726,7 @@ export default function CrossMigration() {
     <div className="flex flex-col h-full p-6 space-y-4" style={{ color: '#e2e8f0' }}>
       {/* Header */}
       <div className="flex items-center gap-3">
-        <Shuffle size={22} className="text-armony-400" />
+        <Shuffle size={22} className="text-harmony-400" />
         <div>
           <h1 className="text-lg font-bold text-white">Migration inter-hyperviseur</h1>
           <p className="text-xs text-gray-500">VMware, KVM, XCP-ng → Proxmox et inversement</p>
@@ -744,7 +744,7 @@ export default function CrossMigration() {
             onClick={() => setTab(t.id)}
             className={`px-4 py-1.5 rounded text-sm font-medium transition-colors ${
               tab === t.id
-                ? 'bg-armony-500/20 text-armony-400'
+                ? 'bg-harmony-500/20 text-harmony-400'
                 : 'text-gray-400 hover:text-gray-200'
             }`}
           >
@@ -779,7 +779,7 @@ export default function CrossMigration() {
                         i < wizardStep
                           ? 'bg-green-500 text-white'
                           : i === wizardStep
-                          ? 'bg-armony-500 text-white'
+                          ? 'bg-harmony-500 text-white'
                           : 'bg-gray-700 text-gray-400'
                       }`}
                     >

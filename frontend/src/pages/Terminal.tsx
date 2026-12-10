@@ -25,7 +25,7 @@ export default function Terminal() {
   const [connected, setConnected] = useState(false)
   const [connecting, setConnecting] = useState(false)
   const [lines,     setLines]     = useState<TerminalLine[]>([
-    { id: nextId(), text: 'ArmonyProx — Terminal SSH', type: 'info' },
+    { id: nextId(), text: 'Harmony — Terminal SSH', type: 'info' },
     { id: nextId(), text: 'Entrez les informations de connexion et cliquez sur Connecter.', type: 'info' },
   ])
   const [input,     setInput]     = useState('')
@@ -284,7 +284,7 @@ export default function Terminal() {
               {connected ? `${username}@${host}` : 'terminal'}
             </span>
             <button onClick={copyOutput} title="Copier toute la sortie"
-              className="ml-auto text-gray-600 hover:text-armony-400 transition-colors flex items-center gap-1">
+              className="ml-auto text-gray-600 hover:text-harmony-400 transition-colors flex items-center gap-1">
               {copied ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
               <span className="text-[10px]">{copied ? 'Copié' : 'Copier'}</span>
             </button>
@@ -307,7 +307,7 @@ export default function Terminal() {
           {/* Input */}
           {connected && (
             <div className="flex items-center gap-2 px-4 py-3" style={{ borderTop: '1px solid #1a1a2e' }}>
-              <span className="text-xs text-armony-400 font-mono">$</span>
+              <span className="text-xs text-harmony-400 font-mono">$</span>
               <input
                 value={input}
                 onChange={e => setInput(e.target.value)}
@@ -318,10 +318,10 @@ export default function Terminal() {
                 className="flex-1 bg-transparent text-xs text-gray-200 focus:outline-none font-mono placeholder-gray-700"
               />
               <button onClick={pasteFromClipboard} title="Coller depuis le presse-papier"
-                className="text-gray-500 hover:text-armony-400 transition-colors">
+                className="text-gray-500 hover:text-harmony-400 transition-colors">
                 <ClipboardPaste size={14} />
               </button>
-              <button onClick={sendCommand} title="Envoyer" className="text-gray-500 hover:text-armony-400 transition-colors">
+              <button onClick={sendCommand} title="Envoyer" className="text-gray-500 hover:text-harmony-400 transition-colors">
                 <Send size={14} />
               </button>
             </div>

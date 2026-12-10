@@ -183,11 +183,11 @@ export function CommandPalette() {
                 )}
                 <button data-idx={idx} onClick={() => executeResult(result)} onMouseEnter={() => setActiveIdx(idx)}
                   className={clsx('w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors text-sm',
-                    isActive ? 'bg-armony-500/15' : 'hover:bg-[#1a1a2e]')}>
+                    isActive ? 'bg-harmony-500/15' : 'hover:bg-[#1a1a2e]')}>
 
                   {result.kind === 'page' && (
                     <>
-                      <span className={clsx('flex-shrink-0', isActive ? 'text-armony-400' : 'text-gray-500')}>{result.entry.icon}</span>
+                      <span className={clsx('flex-shrink-0', isActive ? 'text-harmony-400' : 'text-gray-500')}>{result.entry.icon}</span>
                       <span className="flex-1 min-w-0">
                         <span className={clsx('block font-medium', isActive ? 'text-white' : 'text-gray-200')}>{result.entry.label}</span>
                         <span className="block text-xs text-gray-500 truncate">{result.entry.sub}</span>
@@ -197,7 +197,7 @@ export function CommandPalette() {
 
                   {result.kind === 'vm' && (
                     <>
-                      <span className={clsx('flex-shrink-0', result.vm.type === 'qemu' ? 'text-blue-400' : 'text-armony-400')}><Box size={15} /></span>
+                      <span className={clsx('flex-shrink-0', result.vm.type === 'qemu' ? 'text-blue-400' : 'text-harmony-400')}><Box size={15} /></span>
                       <span className="flex-1 min-w-0">
                         <span className={clsx('block font-medium', isActive ? 'text-white' : 'text-gray-200')}>{result.vm.name}</span>
                         <span className="flex items-center gap-2 text-xs text-gray-500 mt-0.5">
@@ -212,7 +212,7 @@ export function CommandPalette() {
 
                   {result.kind === 'ssl' && (
                     <>
-                      <Shield size={15} className={clsx('flex-shrink-0', isActive ? 'text-armony-400' : 'text-gray-500')} />
+                      <Shield size={15} className={clsx('flex-shrink-0', isActive ? 'text-harmony-400' : 'text-gray-500')} />
                       <span className="flex-1 min-w-0">
                         <span className={clsx('block font-medium', isActive ? 'text-white' : 'text-gray-200')}>{result.cert.name}</span>
                         <span className="text-xs text-gray-500">{result.cert.domain}</span>
@@ -225,7 +225,7 @@ export function CommandPalette() {
 
                   {result.kind === 'ssh' && (
                     <>
-                      <Key size={15} className={clsx('flex-shrink-0', isActive ? 'text-armony-400' : 'text-gray-500')} />
+                      <Key size={15} className={clsx('flex-shrink-0', isActive ? 'text-harmony-400' : 'text-gray-500')} />
                       <span className="flex-1 min-w-0">
                         <span className={clsx('block font-medium', isActive ? 'text-white' : 'text-gray-200')}>{result.key.name}</span>
                         <span className="text-xs text-gray-500">{result.key.username} · {result.key.vm_name || '—'}</span>
@@ -235,7 +235,7 @@ export function CommandPalette() {
 
                   {result.kind === 'runbook' && (
                     <>
-                      <BookOpen size={15} className={clsx('flex-shrink-0', isActive ? 'text-armony-400' : 'text-gray-500')} />
+                      <BookOpen size={15} className={clsx('flex-shrink-0', isActive ? 'text-harmony-400' : 'text-gray-500')} />
                       <span className="flex-1 min-w-0">
                         <span className={clsx('block font-medium', isActive ? 'text-white' : 'text-gray-200')}>{result.rb.title}</span>
                         <span className="text-xs text-gray-500">{result.rb.category} · {result.rb.tags}</span>
@@ -245,7 +245,7 @@ export function CommandPalette() {
 
                   {result.kind === 'dr' && (
                     <>
-                      <Shield size={15} className={clsx('flex-shrink-0', isActive ? 'text-armony-400' : 'text-gray-500')} />
+                      <Shield size={15} className={clsx('flex-shrink-0', isActive ? 'text-harmony-400' : 'text-gray-500')} />
                       <span className="flex-1 min-w-0">
                         <span className={clsx('block font-medium', isActive ? 'text-white' : 'text-gray-200')}>{result.plan.name}</span>
                         <span className="text-xs text-gray-500">RTO {result.plan.rto_minutes}min · {result.plan.priority}</span>

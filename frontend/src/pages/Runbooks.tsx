@@ -82,14 +82,14 @@ export default function Runbooks() {
             <div className="relative">
               <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
               <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher…"
-                className="w-full pl-8 pr-3 py-1.5 text-xs text-gray-200 rounded-lg outline-none focus:ring-1 focus:ring-armony-500"
+                className="w-full pl-8 pr-3 py-1.5 text-xs text-gray-200 rounded-lg outline-none focus:ring-1 focus:ring-harmony-500"
                 style={INPUT} />
             </div>
           </div>
           <div className="flex-1 overflow-y-auto py-2 space-y-1 px-2">
             {filtered.map(rb => (
               <button key={rb.id} onClick={() => { setSelected(rb); setEditing(false) }}
-                className={`w-full text-left rounded-lg px-3 py-2.5 transition-colors ${selected?.id === rb.id ? 'bg-armony-500/20' : 'hover:bg-[#1a1a2e]'}`}>
+                className={`w-full text-left rounded-lg px-3 py-2.5 transition-colors ${selected?.id === rb.id ? 'bg-harmony-500/20' : 'hover:bg-[#1a1a2e]'}`}>
                 <div className="flex items-center gap-2 mb-1">
                   <span className="text-[10px] px-1.5 py-0.5 rounded font-medium"
                     style={{ color: CAT_COLOR[rb.category] ?? '#6366f1', backgroundColor: `${CAT_COLOR[rb.category] ?? '#6366f1'}20` }}>
@@ -124,7 +124,7 @@ export default function Runbooks() {
                 <div className="col-span-2">
                   <label className="text-xs text-gray-400 block mb-1">Titre</label>
                   <input value={form.title ?? ''} onChange={e => setForm(p => ({ ...p, title: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-armony-500" style={INPUT} />
+                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-harmony-500" style={INPUT} />
                 </div>
                 <div>
                   <label className="text-xs text-gray-400 block mb-1">Catégorie</label>
@@ -137,17 +137,17 @@ export default function Runbooks() {
                   <label className="text-xs text-gray-400 block mb-1">Tags (séparés par virgule)</label>
                   <input value={form.tags ?? ''} onChange={e => setForm(p => ({ ...p, tags: e.target.value }))}
                     placeholder="maintenance,node,reboot"
-                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-armony-500" style={INPUT} />
+                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-harmony-500" style={INPUT} />
                 </div>
                 <div className="col-span-2">
                   <label className="text-xs text-gray-400 block mb-1">Description courte</label>
                   <input value={form.description ?? ''} onChange={e => setForm(p => ({ ...p, description: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-armony-500" style={INPUT} />
+                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-harmony-500" style={INPUT} />
                 </div>
                 <div className="col-span-2">
                   <label className="text-xs text-gray-400 block mb-1">Contenu (Markdown)</label>
                   <textarea rows={18} value={form.content ?? ''} onChange={e => setForm(p => ({ ...p, content: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 font-mono outline-none focus:ring-1 focus:ring-armony-500 resize-none"
+                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 font-mono outline-none focus:ring-1 focus:ring-harmony-500 resize-none"
                     style={INPUT} />
                 </div>
               </div>
@@ -172,7 +172,7 @@ export default function Runbooks() {
                 </div>
                 <div className="flex gap-2 flex-shrink-0">
                   <button onClick={() => openEdit(selected)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-armony-400 hover:bg-armony-900/20 transition-colors"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-harmony-400 hover:bg-harmony-900/20 transition-colors"
                     style={{ border: '1px solid rgba(99,102,241,0.3)' }}>
                     <Edit2 size={12} /> Modifier
                   </button>

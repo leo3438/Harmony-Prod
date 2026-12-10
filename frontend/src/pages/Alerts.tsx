@@ -91,7 +91,7 @@ function RuleForm({ initial, clusters, onSave, onCancel }: RuleFormProps) {
     }
   }
 
-  const inputCls = "w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-armony-500"
+  const inputCls = "w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
   const inputStyle = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
 
   return (
@@ -273,7 +273,7 @@ export default function Alerts() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-semibold text-white flex items-center gap-2">
-            <Bell size={20} className="text-armony-400" />
+            <Bell size={20} className="text-harmony-400" />
             Alertes
           </h1>
           <p className="text-sm text-gray-500 mt-0.5">
@@ -303,7 +303,7 @@ export default function Alerts() {
                 className={clsx(
                   'px-3 py-1.5 rounded text-xs font-medium transition-colors',
                   tab === t
-                    ? 'bg-armony-600 text-white'
+                    ? 'bg-harmony-600 text-white'
                     : 'text-gray-400 hover:text-gray-200'
                 )}
               >
@@ -439,7 +439,7 @@ export default function Alerts() {
                         {rule.cluster_id}
                         {rule.node && <span> · {rule.node}</span>}
                         {rule.webhook_url && (
-                          <span className="ml-1 text-armony-500">· webhook {rule.webhook_type}</span>
+                          <span className="ml-1 text-harmony-500">· webhook {rule.webhook_type}</span>
                         )}
                       </p>
                     </div>
@@ -450,7 +450,7 @@ export default function Alerts() {
                         className="p-1 rounded text-gray-500 hover:text-gray-200"
                       >
                         {rule.enabled
-                          ? <ToggleRight size={18} className="text-armony-400" />
+                          ? <ToggleRight size={18} className="text-harmony-400" />
                           : <ToggleLeft size={18} />
                         }
                       </button>

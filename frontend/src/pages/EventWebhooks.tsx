@@ -147,19 +147,19 @@ export default function EventWebhooks() {
       events: f.events.includes(ev) ? f.events.filter(e => e !== ev) : [...f.events, ev],
     }))
 
-  const inputCls = "w-full bg-[#16162a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-armony-500"
+  const inputCls = "w-full bg-[#16162a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-harmony-500"
 
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
       <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
         <div className="flex items-center gap-3">
-          <Bell size={20} className="text-armony-400" />
+          <Bell size={20} className="text-harmony-400" />
           <h1 className="text-lg font-semibold text-white">Webhooks Événements</h1>
         </div>
         <button
           onClick={() => setShowForm(v => !v)}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white bg-armony-500 hover:bg-armony-600 transition-colors"
+          className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white bg-harmony-500 hover:bg-harmony-600 transition-colors"
         >
           <Plus size={16} />
           Nouveau webhook
@@ -203,7 +203,7 @@ export default function EventWebhooks() {
                       type="checkbox"
                       checked={form.events.includes(ev)}
                       onChange={() => toggleEvent(ev)}
-                      className="accent-armony-500"
+                      className="accent-harmony-500"
                     />
                     <span className="text-xs text-gray-300 font-mono">{ev}</span>
                   </label>
@@ -221,7 +221,7 @@ export default function EventWebhooks() {
               <button
                 onClick={handleCreate}
                 disabled={saving || !form.name || !form.url}
-                className="px-4 py-2 rounded-lg text-sm font-medium text-white bg-armony-500 hover:bg-armony-600 transition-colors disabled:opacity-50"
+                className="px-4 py-2 rounded-lg text-sm font-medium text-white bg-harmony-500 hover:bg-harmony-600 transition-colors disabled:opacity-50"
               >
                 {saving ? 'Création…' : 'Créer'}
               </button>
@@ -275,7 +275,7 @@ export default function EventWebhooks() {
                     onClick={() => handleTest(wh.id)}
                     disabled={testingId === wh.id}
                     title="Tester"
-                    className="p-1.5 rounded text-gray-500 hover:text-armony-400 transition-colors disabled:opacity-50"
+                    className="p-1.5 rounded text-gray-500 hover:text-harmony-400 transition-colors disabled:opacity-50"
                   >
                     <PlayCircle size={15} className={testingId === wh.id ? 'animate-spin' : ''} />
                   </button>

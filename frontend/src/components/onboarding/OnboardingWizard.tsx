@@ -6,11 +6,11 @@ const CARD = { backgroundColor: '#16162a', border: '1px solid #2a2a4a' }
 const INPUT = { backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }
 
 const STEPS = [
-  { icon: Rocket,   title: 'Bienvenue sur ArmonyProx',       sub: 'La plateforme de gestion multi-cluster Proxmox' },
+  { icon: Rocket,   title: 'Bienvenue sur Harmony',       sub: 'La plateforme de gestion multi-cluster Proxmox' },
   { icon: Server,   title: 'Connecter un cluster Proxmox',   sub: 'Ajoutez votre premier hyperviseur' },
   { icon: Mail,     title: 'Configurer les notifications',   sub: 'Recevez les alertes par email' },
   { icon: BookOpen, title: 'Créer votre premier runbook',    sub: 'Documentez vos procédures opérationnelles' },
-  { icon: Shield,   title: 'Tour rapide des fonctionnalités',sub: "Découvrez ce qu'ArmonyProx peut faire" },
+  { icon: Shield,   title: 'Tour rapide des fonctionnalités',sub: "Découvrez ce qu'Harmony peut faire" },
   { icon: CheckCircle, title: 'Vous êtes prêt !',           sub: 'Tout est configuré, bonne gestion !' },
 ]
 
@@ -38,7 +38,7 @@ export function OnboardingWizard({ onClose }: Props) {
   const StepIcon = STEPS[step].icon
 
   const finish = () => {
-    localStorage.setItem('armony-onboarding-done', '1')
+    localStorage.setItem('harmony-onboarding-done', '1')
     onClose()
     navigate('/')
   }
@@ -48,11 +48,11 @@ export function OnboardingWizard({ onClose }: Props) {
       case 0:
         return (
           <div className="space-y-4 text-center">
-            <div className="w-20 h-20 rounded-2xl bg-armony-500/20 flex items-center justify-center mx-auto">
-              <Rocket size={40} className="text-armony-400" />
+            <div className="w-20 h-20 rounded-2xl bg-harmony-500/20 flex items-center justify-center mx-auto">
+              <Rocket size={40} className="text-harmony-400" />
             </div>
             <p className="text-gray-300 text-sm leading-relaxed max-w-sm mx-auto">
-              ArmonyProx est votre tableau de bord unifié pour gérer plusieurs clusters Proxmox,
+              Harmony est votre tableau de bord unifié pour gérer plusieurs clusters Proxmox,
               surveiller la santé de vos VMs et automatiser vos opérations sysadmin.
             </p>
             <div className="grid grid-cols-2 gap-2 text-left mt-4">
@@ -87,7 +87,7 @@ export function OnboardingWizard({ onClose }: Props) {
                   placeholder={placeholder}
                   value={(clusterForm as Record<string, string>)[key]}
                   onChange={e => setClusterForm(p => ({ ...p, [key]: e.target.value }))}
-                  className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-armony-500"
+                  className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-harmony-500"
                   style={INPUT}
                 />
               </div>
@@ -104,7 +104,7 @@ export function OnboardingWizard({ onClose }: Props) {
               { key: 'port', label: 'Port', placeholder: '587' },
               { key: 'user', label: 'Utilisateur', placeholder: 'user@gmail.com' },
               { key: 'password', label: 'Mot de passe / App password', placeholder: '••••••••', type: 'password' },
-              { key: 'from', label: 'Expéditeur', placeholder: 'armony@mondomaine.com' },
+              { key: 'from', label: 'Expéditeur', placeholder: 'harmony@mondomaine.com' },
             ].map(({ key, label, placeholder, type }) => (
               <div key={key}>
                 <label className="text-xs text-gray-400 block mb-1">{label}</label>
@@ -113,7 +113,7 @@ export function OnboardingWizard({ onClose }: Props) {
                   placeholder={placeholder}
                   value={(smtpForm as Record<string, string>)[key]}
                   onChange={e => setSmtpForm(p => ({ ...p, [key]: e.target.value }))}
-                  className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-armony-500"
+                  className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-harmony-500"
                   style={INPUT}
                 />
               </div>
@@ -130,7 +130,7 @@ export function OnboardingWizard({ onClose }: Props) {
               <input
                 value={runbookTitle}
                 onChange={e => setRunbookTitle(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-armony-500"
+                className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-harmony-500"
                 style={INPUT}
               />
             </div>
@@ -178,7 +178,7 @@ Décrire quand ce runbook s'applique.
               <CheckCircle size={40} className="text-emerald-400" />
             </div>
             <p className="text-gray-300 text-sm leading-relaxed">
-              Votre espace ArmonyProx est prêt. Vous pouvez maintenant gérer vos clusters, surveiller vos VMs et automatiser vos opérations.
+              Votre espace Harmony est prêt. Vous pouvez maintenant gérer vos clusters, surveiller vos VMs et automatiser vos opérations.
             </p>
             <div className="space-y-2 text-left">
               {[
@@ -209,8 +209,8 @@ Décrire quand ce runbook s'applique.
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b" style={{ borderColor: '#2a2a4a', backgroundColor: '#0d0d18' }}>
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-armony-500/20 flex items-center justify-center">
-              <StepIcon size={16} className="text-armony-400" />
+            <div className="w-8 h-8 rounded-lg bg-harmony-500/20 flex items-center justify-center">
+              <StepIcon size={16} className="text-harmony-400" />
             </div>
             <div>
               <p className="text-sm font-semibold text-white">{STEPS[step].title}</p>
@@ -224,7 +224,7 @@ Décrire quand ce runbook s'applique.
 
         {/* Progress bar */}
         <div className="h-1 w-full" style={{ backgroundColor: '#2a2a4a' }}>
-          <div className="h-full bg-armony-500 transition-all duration-300"
+          <div className="h-full bg-harmony-500 transition-all duration-300"
             style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
         </div>
 

@@ -1,5 +1,5 @@
-"""ArmonyProx — gunicorn/production entry point."""
-from armony.app import create_app
+"""Harmony — gunicorn/production entry point."""
+from harmony.app import create_app
 
 app = create_app()
 

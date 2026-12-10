@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Smoke tests du backend ArmonyProx.
+Smoke tests du backend Harmony.
 
 Ces tests vérifient que :
 - le package et l'enregistrement des blueprints s'importent sans erreur ;
@@ -21,7 +21,7 @@ import pytest
 # --------------------------------------------------------------------------
 def test_app_imports():
     """Importer la fonction d'enregistrement des blueprints sans erreur."""
-    from armony.api import register_blueprints
+    from harmony.api import register_blueprints
 
     assert callable(register_blueprints)
 

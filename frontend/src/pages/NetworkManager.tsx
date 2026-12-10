@@ -181,7 +181,7 @@ export default function NetworkManager() {
                 <div key={iface.key} className="rounded-lg px-4 py-3" style={INPUT}>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <span className="font-mono text-armony-400 font-bold text-sm">{iface.key}</span>
+                      <span className="font-mono text-harmony-400 font-bold text-sm">{iface.key}</span>
                       <span className="text-xs text-gray-400">{iface.model}</span>
                       <span className="text-xs font-mono text-gray-300">{iface.mac}</span>
                     </div>

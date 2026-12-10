@@ -176,7 +176,7 @@ export default function IPAM() {
                       {entry.conflict && <AlertTriangle size={10} className="text-red-400 inline ml-1" />}
                     </td>
                     <td className="px-4 py-2.5 text-gray-400 text-xs font-mono">{entry.node}</td>
-                    <td className="px-4 py-2.5 font-mono text-armony-300 text-xs">{entry.ip || <span className="text-gray-600">—</span>}</td>
+                    <td className="px-4 py-2.5 font-mono text-harmony-300 text-xs">{entry.ip || <span className="text-gray-600">—</span>}</td>
                     <td className="px-4 py-2.5 font-mono text-gray-400 text-xs">{entry.mac || '—'}</td>
                     <td className="px-4 py-2.5 text-gray-400 text-xs">{entry.bridge || '—'}</td>
                     <td className="px-4 py-2.5 text-gray-500 text-xs font-mono">{entry.iface}</td>
@@ -191,7 +191,7 @@ export default function IPAM() {
                           <button
                             onClick={() => handlePing(entry.ip, i)}
                             disabled={pingLoading[entry.ip] ?? false}
-                            className="text-gray-500 hover:text-armony-400 transition-colors text-[10px]"
+                            className="text-gray-500 hover:text-harmony-400 transition-colors text-[10px]"
                           >
                             {pingLoading[entry.ip] ? '...' : 'Ping'}
                           </button>
@@ -212,7 +212,7 @@ export default function IPAM() {
         <section>
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Réservations manuelles</h2>
-            <button onClick={() => setShowResForm(true)} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-armony-400 hover:bg-armony-900/20 transition-colors" style={{ border: '1px solid rgba(99,102,241,0.3)' }}>
+            <button onClick={() => setShowResForm(true)} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-harmony-400 hover:bg-harmony-900/20 transition-colors" style={{ border: '1px solid rgba(99,102,241,0.3)' }}>
               <Plus size={12} /> Réserver une IP
             </button>
           </div>
@@ -259,7 +259,7 @@ export default function IPAM() {
                 <tbody>
                   {reservations.map(r => (
                     <tr key={r.id} className="hover:bg-white/5" style={{ borderBottom: '1px solid rgba(42,42,74,0.4)' }}>
-                      <td className="px-4 py-2.5 font-mono text-armony-300 text-xs">{r.ip}</td>
+                      <td className="px-4 py-2.5 font-mono text-harmony-300 text-xs">{r.ip}</td>
                       <td className="px-4 py-2.5 text-gray-300 text-xs">{r.label || '—'}</td>
                       <td className="px-4 py-2.5 text-gray-400 text-xs font-mono">{r.vm_id || '—'}</td>
                       <td className="px-4 py-2.5 text-right">

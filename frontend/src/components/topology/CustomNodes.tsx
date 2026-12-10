@@ -12,7 +12,7 @@ interface TopoNodeData {
 }
 
 const KIND_CONFIG: Record<NodeKind, { color: string; icon: React.ReactNode; bg: string }> = {
-  cluster:  { color: 'text-armony-400',  bg: 'bg-armony-900/40 border-armony-700',    icon: <Server size={14} /> },
+  cluster:  { color: 'text-harmony-400',  bg: 'bg-harmony-900/40 border-harmony-700',    icon: <Server size={14} /> },
   node:     { color: 'text-blue-400',    bg: 'bg-blue-900/30 border-blue-700',         icon: <Server size={14} /> },
   bridge:   { color: 'text-cyan-400',    bg: 'bg-cyan-900/30 border-cyan-700',         icon: <Network size={14} /> },
   bond:     { color: 'text-teal-400',    bg: 'bg-teal-900/30 border-teal-700',         icon: <Link2 size={14} /> },

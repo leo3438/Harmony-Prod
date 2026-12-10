@@ -60,7 +60,7 @@ export default function SshKeyInventory() {
         <div className="relative">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher…"
-            className="pl-9 pr-3 py-2 text-sm text-gray-200 rounded-lg outline-none focus:ring-1 focus:ring-armony-500 w-64"
+            className="pl-9 pr-3 py-2 text-sm text-gray-200 rounded-lg outline-none focus:ring-1 focus:ring-harmony-500 w-64"
             style={INPUT} />
         </div>
 
@@ -79,7 +79,7 @@ export default function SshKeyInventory() {
                   className="hover:bg-white/5 transition-colors group">
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2">
-                      <Key size={14} className="text-armony-400" />
+                      <Key size={14} className="text-harmony-400" />
                       <span className="text-gray-200 font-medium">{key.name}</span>
                     </div>
                   </td>
@@ -98,7 +98,7 @@ export default function SshKeyInventory() {
                   <td className="px-4 py-3 text-gray-500 text-xs">{key.notes || '—'}</td>
                   <td className="px-4 py-3">
                     <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button onClick={() => copy(key.public_key)} className="text-gray-500 hover:text-armony-400">
+                      <button onClick={() => copy(key.public_key)} className="text-gray-500 hover:text-harmony-400">
                         <Copy size={13} />
                       </button>
                       <button onClick={() => del(key.id)} className="text-gray-500 hover:text-red-400">
@@ -134,7 +134,7 @@ export default function SshKeyInventory() {
                 <input placeholder={placeholder}
                   value={(form as Record<string, string>)[key] ?? ''}
                   onChange={e => setForm(prev => ({ ...prev, [key]: e.target.value }))}
-                  className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-armony-500"
+                  className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-harmony-500"
                   style={INPUT} />
               </div>
             ))}
@@ -143,7 +143,7 @@ export default function SshKeyInventory() {
               <textarea rows={4} placeholder="ssh-ed25519 AAAA..."
                 value={form.public_key ?? ''}
                 onChange={e => setForm(prev => ({ ...prev, public_key: e.target.value }))}
-                className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 font-mono outline-none focus:ring-1 focus:ring-armony-500 resize-none"
+                className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 font-mono outline-none focus:ring-1 focus:ring-harmony-500 resize-none"
                 style={INPUT} />
             </div>
             <div className="flex gap-3 pt-2">

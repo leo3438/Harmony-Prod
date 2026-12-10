@@ -67,7 +67,7 @@ const ACTIONS_BY_STATUS: Record<string, ActionDef[]> = {
 function VmTypeBadge({ type }: { type: string }) {
   const cfg: Record<string, { label: string; cls: string }> = {
     qemu:   { label: 'VM',        cls: 'bg-blue-900/50 text-blue-300' },
-    lxc:    { label: 'LXC',       cls: 'bg-armony-900/50 text-armony-300' },
+    lxc:    { label: 'LXC',       cls: 'bg-harmony-900/50 text-harmony-300' },
     docker: { label: 'Container', cls: 'bg-cyan-900/50 text-cyan-300' },
     ec2:    { label: 'EC2',       cls: 'bg-orange-900/50 text-orange-300' },
     vmware: { label: 'VM',        cls: 'bg-sky-900/50 text-sky-300' },
@@ -170,8 +170,8 @@ export function VMTable({ vms, loading, onRefresh }: Props) {
       <div className="card overflow-x-auto">
         {/* Hint sélection */}
         {someSelected && (
-          <p className="text-xs text-armony-400 mb-3 flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-armony-400 inline-block" />
+          <p className="text-xs text-harmony-400 mb-3 flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-harmony-400 inline-block" />
             {selected.size} VM{selected.size > 1 ? 's' : ''} sélectionnée{selected.size > 1 ? 's' : ''} — utilisez la barre en bas pour agir
           </p>
         )}
@@ -185,7 +185,7 @@ export function VMTable({ vms, loading, onRefresh }: Props) {
                   checked={allSelected}
                   ref={el => { if (el) el.indeterminate = someSelected && !allSelected }}
                   onChange={toggleSelectAll}
-                  className="accent-armony-500 cursor-pointer"
+                  className="accent-harmony-500 cursor-pointer"
                   title="Tout sélectionner"
                 />
               </th>
@@ -217,7 +217,7 @@ export function VMTable({ vms, loading, onRefresh }: Props) {
                   className={clsx(
                     'table-row-hover transition-colors',
                     isSelected
-                      ? 'bg-armony-900/20'
+                      ? 'bg-harmony-900/20'
                       : ''
                   )}
                   style={{ borderBottom: '1px solid rgba(42,42,74,0.4)' }}
@@ -228,7 +228,7 @@ export function VMTable({ vms, loading, onRefresh }: Props) {
                       type="checkbox"
                       checked={isSelected}
                       onChange={() => toggleSelect(key)}
-                      className="accent-armony-500 cursor-pointer"
+                      className="accent-harmony-500 cursor-pointer"
                       onClick={e => e.stopPropagation()}
                     />
                   </td>
@@ -239,7 +239,7 @@ export function VMTable({ vms, loading, onRefresh }: Props) {
                   <td className="py-2.5 font-medium">
                     <button
                       onClick={() => navigate(toDetail(vm))}
-                      className="text-white hover:text-armony-400 transition-colors flex items-center gap-1.5 group"
+                      className="text-white hover:text-harmony-400 transition-colors flex items-center gap-1.5 group"
                     >
                       {vm.name}
                       <ExternalLink size={11} className="opacity-0 group-hover:opacity-60 transition-opacity" />
@@ -267,7 +267,7 @@ export function VMTable({ vms, loading, onRefresh }: Props) {
                   <td className="py-2">
                     <div className="flex items-center justify-end gap-0.5">
                       {isLoading ? (
-                        <Loader2 size={14} className="animate-spin text-armony-400 mx-2" />
+                        <Loader2 size={14} className="animate-spin text-harmony-400 mx-2" />
                       ) : (
                         actions.map(a => (
                           <button
@@ -287,7 +287,7 @@ export function VMTable({ vms, loading, onRefresh }: Props) {
                         onClick={() => setSnapshotVm(vm)}
                         title="Snapshots"
                         disabled={isLoading}
-                        className="p-1 rounded text-gray-500 hover:text-armony-400 hover:bg-[#1a1a2e] transition-colors"
+                        className="p-1 rounded text-gray-500 hover:text-harmony-400 hover:bg-[#1a1a2e] transition-colors"
                       >
                         <Camera size={13} />
                       </button>
@@ -297,7 +297,7 @@ export function VMTable({ vms, loading, onRefresh }: Props) {
                         onClick={() => setBackupVm(vm)}
                         title="Backups"
                         disabled={isLoading}
-                        className="p-1 rounded text-gray-500 hover:text-armony-400 hover:bg-[#1a1a2e] transition-colors"
+                        className="p-1 rounded text-gray-500 hover:text-harmony-400 hover:bg-[#1a1a2e] transition-colors"
                       >
                         <HardDrive size={13} />
                       </button>
@@ -306,7 +306,7 @@ export function VMTable({ vms, loading, onRefresh }: Props) {
                       <button
                         onClick={() => navigate(toDetail(vm))}
                         title="Voir détails"
-                        className="p-1 rounded text-gray-600 hover:text-armony-400 hover:bg-armony-900/20 transition-colors"
+                        className="p-1 rounded text-gray-600 hover:text-harmony-400 hover:bg-harmony-900/20 transition-colors"
                       >
                         <ChevronRight size={14} />
                       </button>

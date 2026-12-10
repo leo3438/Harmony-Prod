@@ -222,7 +222,7 @@ export default function RollingUpdate() {
     return (
       <div className="flex flex-col h-full" style={{ backgroundColor: '#0f0f1a' }}>
         <div className="flex items-center gap-3 px-6 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
-          <RefreshCw size={20} className="text-armony-400" />
+          <RefreshCw size={20} className="text-harmony-400" />
           <h1 className="text-lg font-semibold text-white">Rolling Update</h1>
           <span
             className="ml-2 px-2 py-0.5 rounded-full text-xs"
@@ -249,7 +249,7 @@ export default function RollingUpdate() {
             {!isRunning && (
               <button
                 onClick={handleReset}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-armony-400 hover:text-armony-300 transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-harmony-400 hover:text-harmony-300 transition-colors"
                 style={INPUT_STYLE}
               >
                 <RefreshCw size={14} />
@@ -313,7 +313,7 @@ export default function RollingUpdate() {
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: '#0f0f1a' }}>
       <div className="flex items-center gap-3 px-6 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
-        <RefreshCw size={20} className="text-armony-400" />
+        <RefreshCw size={20} className="text-harmony-400" />
         <h1 className="text-lg font-semibold text-white">Rolling Update</h1>
       </div>
 
@@ -347,7 +347,7 @@ export default function RollingUpdate() {
                     value={a}
                     checked={action === a}
                     onChange={() => setAction(a)}
-                    className="accent-armony-500"
+                    className="accent-harmony-500"
                   />
                   <span className="text-sm text-gray-300">
                     {a === 'reboot' ? 'Redémarrage' : a === 'snapshot' ? 'Snapshot' : 'Commande SSH'}
@@ -378,7 +378,7 @@ export default function RollingUpdate() {
                     type="checkbox"
                     checked={selectedVms.has(vm.vmid)}
                     onChange={() => toggleVm(vm.vmid)}
-                    className="accent-armony-500"
+                    className="accent-harmony-500"
                   />
                   <span className="text-sm text-gray-300 flex-1">{vm.name}</span>
                   <span className="text-xs text-gray-500">VM {vm.vmid}</span>
@@ -399,7 +399,7 @@ export default function RollingUpdate() {
                 type="range" min={1} max={3} step={1}
                 value={maxConcurrent}
                 onChange={e => setMaxConcurrent(Number(e.target.value))}
-                className="w-full accent-armony-500"
+                className="w-full accent-harmony-500"
               />
               <div className="flex justify-between text-xs text-gray-600 mt-1">
                 <span>1</span><span>2</span><span>3</span>

@@ -1,0 +1,14 @@
+{
+  "id": "plugin-gpu",
+  "name": "GPU Passthrough",
+  "version": "1.0.0",
+  "category": "hardware",
+  "description": "Gérer le passthrough PCI/GPU sur les VMs QEMU : liste des devices, assignation.",
+  "author": "Harmony",
+  "icon": "cpu",
+  "color": "#7c3aed",
+  "requires_python": [],
+  "routes_prefix": "/api/clusters/*/nodes/*/pci",
+  "hooks": [],
+  "settings_schema": []
+}

@@ -54,7 +54,7 @@ export function SysadminWidget() {
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b" style={{ borderColor: '#2a2a4a', backgroundColor: '#0f0f1a' }}>
         <div className="flex items-center gap-2">
-          <Shield size={14} className="text-armony-400" />
+          <Shield size={14} className="text-harmony-400" />
           <span className="text-xs font-semibold text-white">Sysadmin</span>
         </div>
         <div className="flex items-center gap-1.5">

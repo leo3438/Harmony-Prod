@@ -221,8 +221,8 @@ function StepBar({ current }: { current: Step }) {
           <div
             className={clsx(
               'text-xs font-medium px-2 py-1 rounded flex-1 text-center',
-              i < idx  ? 'bg-armony-900/60 text-armony-400' :
-              i === idx ? 'bg-armony-500 text-white' :
+              i < idx  ? 'bg-harmony-900/60 text-harmony-400' :
+              i === idx ? 'bg-harmony-500 text-white' :
                           'text-gray-500'
             )}
             style={i > idx ? { backgroundColor: '#1a1a2e' } : undefined}
@@ -252,7 +252,7 @@ function Select({ value, onChange, children, placeholder }: {
     <select
       value={value}
       onChange={e => onChange(e.target.value)}
-      className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-armony-500"
+      className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
       style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
     >
       {placeholder && <option value="">{placeholder}</option>}
@@ -280,7 +280,7 @@ function StepSource({ form, set, clusters, onNext }: {
           value={form.src_node}
           onChange={e => set({ src_node: e.target.value })}
           placeholder="ex: pve01"
-          className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-armony-500"
+          className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
             style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
         />
       </Field>
@@ -297,7 +297,7 @@ function StepSource({ form, set, clusters, onNext }: {
             value={form.vmid ?? ''}
             onChange={e => set({ vmid: e.target.value ? parseInt(e.target.value) : null })}
             placeholder="ex: 100"
-            className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-armony-500"
+            className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
             style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
           />
         </Field>
@@ -364,7 +364,7 @@ function StepOptions({ form, set, onBack, onNext }: {
           type="checkbox"
           checked={form.online}
           onChange={e => set({ online: e.target.checked })}
-          className="w-4 h-4 accent-armony-500"
+          className="w-4 h-4 accent-harmony-500"
         />
         <div>
           <p className="text-sm text-white font-medium">Migration en ligne (live)</p>
@@ -376,7 +376,7 @@ function StepOptions({ form, set, onBack, onNext }: {
           type="checkbox"
           checked={form.delete_source}
           onChange={e => set({ delete_source: e.target.checked })}
-          className="w-4 h-4 accent-armony-500"
+          className="w-4 h-4 accent-harmony-500"
         />
         <div>
           <p className="text-sm text-white font-medium">Supprimer la source après migration</p>
@@ -389,7 +389,7 @@ function StepOptions({ form, set, onBack, onNext }: {
           value={form.bwlimit ?? ''}
           onChange={e => set({ bwlimit: e.target.value ? parseInt(e.target.value) : null })}
           placeholder="Ex: 100 (0 = illimité)"
-          className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-armony-500"
+          className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
             style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
         />
       </Field>

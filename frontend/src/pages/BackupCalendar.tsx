@@ -73,7 +73,7 @@ export default function BackupCalendar() {
       {/* Header */}
       <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
         <div className="flex items-center gap-3">
-          <CalendarDays size={20} className="text-armony-400" />
+          <CalendarDays size={20} className="text-harmony-400" />
           <h1 className="text-lg font-semibold text-white">Calendrier des backups</h1>
         </div>
 
@@ -81,7 +81,7 @@ export default function BackupCalendar() {
         <select
           value={selectedCluster}
           onChange={e => setSelectedCluster(e.target.value)}
-          className="text-sm text-gray-300 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-armony-500"
+          className="text-sm text-gray-300 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-harmony-500"
           style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
         >
           <option value="">Tous les clusters</option>
@@ -156,13 +156,13 @@ export default function BackupCalendar() {
                       onClick={() => isValid && setSelectedDay(isSelected ? null : dateStr)}
                       className={`min-h-[56px] p-1 transition-colors ${
                         isValid ? 'cursor-pointer hover:bg-white/5' : ''
-                      } ${isSelected ? 'bg-armony-900/30' : ''}`}
+                      } ${isSelected ? 'bg-harmony-900/30' : ''}`}
                       style={{ borderRight: (i + 1) % 7 !== 0 ? '1px solid #2a2a4a' : 'none', borderBottom: '1px solid #2a2a4a' }}
                     >
                       {isValid && (
                         <>
                           <div className={`text-xs font-medium mb-1 w-5 h-5 flex items-center justify-center rounded-full ${
-                            isToday ? 'bg-armony-500 text-white' : 'text-gray-400'
+                            isToday ? 'bg-harmony-500 text-white' : 'text-gray-400'
                           }`}>
                             {dayNum}
                           </div>

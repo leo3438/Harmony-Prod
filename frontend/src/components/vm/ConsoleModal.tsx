@@ -115,13 +115,13 @@ export function ConsoleModal({ vm, onClose }: Props) {
           style={{ borderBottom: '1px solid #2a2a4a' }}
         >
           <div className="flex items-center gap-3 min-w-0">
-            <Monitor size={16} className="text-armony-400 flex-shrink-0" />
+            <Monitor size={16} className="text-harmony-400 flex-shrink-0" />
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h2 className="font-semibold text-white text-sm">Console</h2>
                 <span className={clsx(
                   'text-[11px] font-mono px-1.5 py-0.5 rounded',
-                  vm.type === 'qemu' ? 'bg-blue-900/50 text-blue-300' : 'bg-armony-900/50 text-armony-300'
+                  vm.type === 'qemu' ? 'bg-blue-900/50 text-blue-300' : 'bg-harmony-900/50 text-harmony-300'
                 )}>
                   {vm.type === 'qemu' ? 'noVNC' : 'VNC'}
                 </span>
@@ -140,7 +140,7 @@ export function ConsoleModal({ vm, onClose }: Props) {
               title="Raccourcis clavier"
               className={clsx(
                 'p-1.5 rounded-lg transition-colors',
-                showShortcuts ? 'text-armony-400 bg-armony-900/20' : 'text-gray-500 hover:text-gray-300 hover:bg-[#1a1a2e]'
+                showShortcuts ? 'text-harmony-400 bg-harmony-900/20' : 'text-gray-500 hover:text-gray-300 hover:bg-[#1a1a2e]'
               )}
             >
               <Keyboard size={14} />
@@ -159,7 +159,7 @@ export function ConsoleModal({ vm, onClose }: Props) {
             <button
               onClick={openExternal}
               title="Ouvrir dans un nouvel onglet"
-              className="p-1.5 rounded-lg text-gray-500 hover:text-armony-400 hover:bg-[#1a1a2e]"
+              className="p-1.5 rounded-lg text-gray-500 hover:text-harmony-400 hover:bg-[#1a1a2e]"
             >
               <ExternalLink size={14} />
             </button>
@@ -224,7 +224,7 @@ export function ConsoleModal({ vm, onClose }: Props) {
 
           {loading ? (
             <div className="flex-1 flex items-center justify-center gap-3 text-gray-500">
-              <Loader2 size={20} className="animate-spin text-armony-400" />
+              <Loader2 size={20} className="animate-spin text-harmony-400" />
               <span className="text-sm">Création du ticket console…</span>
             </div>
           ) : ticket ? (

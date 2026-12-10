@@ -77,7 +77,7 @@ export function BulkCloneDrawer({ vm, onClose, onDone }: Props) {
     }
   }
 
-  const inputCls = "w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-armony-500"
+  const inputCls = "w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
   const inputStyle = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
 
   const allDone = jobs.length > 0 && jobs.every(j => j.status === 'done' || j.status === 'error')
@@ -91,7 +91,7 @@ export function BulkCloneDrawer({ vm, onClose, onDone }: Props) {
         <div className="flex items-center justify-between px-5 py-4"
              style={{ borderBottom: '1px solid #2a2a4a' }}>
           <div className="flex items-center gap-2">
-            <Copy size={16} className="text-armony-400" />
+            <Copy size={16} className="text-harmony-400" />
             <span className="font-semibold text-white text-sm">Clone en masse</span>
             <span className="text-gray-500 text-xs">— {vm.name} #{vm.vmid}</span>
           </div>
@@ -159,7 +159,7 @@ export function BulkCloneDrawer({ vm, onClose, onDone }: Props) {
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input type="checkbox" checked={fullClone}
                          onChange={e => setFullClone(e.target.checked)}
-                         className="accent-armony-500 w-4 h-4" />
+                         className="accent-harmony-500 w-4 h-4" />
                   <span className="text-sm text-gray-300">Clone complet (linked si non coché)</span>
                 </label>
               </div>
@@ -191,7 +191,7 @@ export function BulkCloneDrawer({ vm, onClose, onDone }: Props) {
                      style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
                   <div className="w-4 flex-shrink-0">
                     {job.status === 'pending' && <span className="text-gray-600 text-xs">○</span>}
-                    {job.status === 'running' && <Loader2 size={14} className="animate-spin text-armony-400" />}
+                    {job.status === 'running' && <Loader2 size={14} className="animate-spin text-harmony-400" />}
                     {job.status === 'done'    && <span className="text-emerald-400 text-xs">✓</span>}
                     {job.status === 'error'   && <span className="text-red-400 text-xs">✗</span>}
                   </div>

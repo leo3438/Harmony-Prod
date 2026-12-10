@@ -141,7 +141,7 @@ export function SnapshotDrawer({ vm, onClose }: Props) {
         <div className="flex items-start justify-between px-5 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
           <div>
             <div className="flex items-center gap-2">
-              <Camera size={16} className="text-armony-400" />
+              <Camera size={16} className="text-harmony-400" />
               <h2 className="font-semibold text-white text-sm">Snapshots</h2>
             </div>
             <p className="text-xs text-gray-500 mt-0.5">
@@ -150,7 +150,7 @@ export function SnapshotDrawer({ vm, onClose }: Props) {
               <span className="text-gray-600"> · </span>
               <span className={clsx(
                 'font-mono',
-                vm.type === 'qemu' ? 'text-blue-400' : 'text-armony-400'
+                vm.type === 'qemu' ? 'text-blue-400' : 'text-harmony-400'
               )}>
                 {vm.type === 'qemu' ? 'VM' : 'LXC'}
               </span>
@@ -220,7 +220,7 @@ export function SnapshotDrawer({ vm, onClose }: Props) {
                         {/* Boutons action */}
                         <div className="flex items-center gap-1 flex-shrink-0">
                           {isActing ? (
-                            <Loader2 size={14} className="animate-spin text-armony-400 mx-1" />
+                            <Loader2 size={14} className="animate-spin text-harmony-400 mx-1" />
                           ) : (
                             <>
                               <button
@@ -287,7 +287,7 @@ export function SnapshotDrawer({ vm, onClose }: Props) {
                   value={name}
                   onChange={e => { setName(e.target.value); setNameError('') }}
                   placeholder="ex: snap-avant-mise-a-jour"
-                  className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-armony-500"
+                  className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
                   style={{ backgroundColor: '#1a1a2e', border: `1px solid ${nameError ? '#991b1b' : '#2a2a4a'}` }}
                 />
                 {nameError && (
@@ -301,7 +301,7 @@ export function SnapshotDrawer({ vm, onClose }: Props) {
                   value={desc}
                   onChange={e => setDesc(e.target.value)}
                   placeholder="ex: Avant migration vers cluster dev"
-                  className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-armony-500"
+                  className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
                   style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
                 />
               </div>
@@ -313,7 +313,7 @@ export function SnapshotDrawer({ vm, onClose }: Props) {
                     type="checkbox"
                     checked={vmstate}
                     onChange={e => setVmstate(e.target.checked)}
-                    className="mt-0.5 w-4 h-4 accent-armony-500"
+                    className="mt-0.5 w-4 h-4 accent-harmony-500"
                   />
                   <div>
                     <p className="text-sm text-white font-medium">Inclure l'état RAM</p>

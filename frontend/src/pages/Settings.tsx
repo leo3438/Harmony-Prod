@@ -27,7 +27,7 @@ function TwoFASection() {
       setStep('setup')
     } catch {
       // Demo fallback
-      setQrUri('otpauth://totp/ArmonyProx:demo@armony.local?secret=JBSWY3DPEHPK3PXP&issuer=ArmonyProx')
+      setQrUri('otpauth://totp/Harmony:demo@harmony.local?secret=JBSWY3DPEHPK3PXP&issuer=Harmony')
       setStep('setup')
     } finally {
       setLoading(false)
@@ -266,7 +266,7 @@ function SmtpSection() {
         <div className="col-span-2">
           <label className="text-xs text-gray-400 mb-1 block">Adresse expéditeur</label>
           <input className="w-full rounded px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500 border border-gray-600 bg-gray-700"
-            value={fromAddr} onChange={e => setFromAddr(e.target.value)} placeholder="armony@mondomaine.fr" />
+            value={fromAddr} onChange={e => setFromAddr(e.target.value)} placeholder="harmony@mondomaine.fr" />
         </div>
       </div>
 
@@ -351,7 +351,7 @@ export default function Settings() {
           </div>
           <button
             onClick={() => navigate('/hypervisor-overview')}
-            className="flex items-center gap-1.5 text-xs text-armony-400 hover:text-armony-300 transition-colors"
+            className="flex items-center gap-1.5 text-xs text-harmony-400 hover:text-harmony-300 transition-colors"
           >
             <ExternalLink size={12} /> Vue d'ensemble multi-hyperviseur
           </button>
@@ -394,8 +394,8 @@ export default function Settings() {
         <section className="card space-y-2">
           <h2 className="font-semibold text-white">À propos</h2>
           <p className="text-sm text-gray-400">
-            <strong className="text-white">ArmonyProx</strong> v0.1.0 — Licence{' '}
-            <span className="text-armony-400">MIT</span>
+            <strong className="text-white">Harmony</strong> v0.1.0 — Licence{' '}
+            <span className="text-harmony-400">MIT</span>
           </p>
           <p className="text-xs text-gray-500">
             Gestion multi-cluster Proxmox VE · migration inter-serveur · métriques historiques · topologie React Flow

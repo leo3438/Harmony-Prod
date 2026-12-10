@@ -55,7 +55,7 @@ function ToggleSwitch({ checked, disabled, onChange, title }: { checked: boolean
       title={title}
       className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none ${
         disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
-      } ${checked ? 'bg-armony-500' : 'bg-gray-700'}`}
+      } ${checked ? 'bg-harmony-500' : 'bg-gray-700'}`}
     >
       <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-4.5' : 'translate-x-1'}`} style={{ transform: checked ? 'translateX(18px)' : 'translateX(2px)' }} />
     </button>
@@ -124,7 +124,7 @@ function SettingsModal({ plugin, onClose, onSaved }: SettingsModalProps) {
               value={String(val ?? '')}
               onChange={e => setValues(v => ({ ...v, [field.key]: e.target.value }))}
               placeholder={field.placeholder || ''}
-              className="w-full bg-[#0d0d18] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-white pr-10 focus:outline-none focus:border-armony-500"
+              className="w-full bg-[#0d0d18] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-white pr-10 focus:outline-none focus:border-harmony-500"
             />
             <button
               type="button"
@@ -145,7 +145,7 @@ function SettingsModal({ plugin, onClose, onSaved }: SettingsModalProps) {
             type="number"
             value={Number(val ?? 0)}
             onChange={e => setValues(v => ({ ...v, [field.key]: Number(e.target.value) }))}
-            className="w-full bg-[#0d0d18] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-armony-500"
+            className="w-full bg-[#0d0d18] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-harmony-500"
           />
         </div>
       )
@@ -159,7 +159,7 @@ function SettingsModal({ plugin, onClose, onSaved }: SettingsModalProps) {
           value={String(val ?? '')}
           onChange={e => setValues(v => ({ ...v, [field.key]: e.target.value }))}
           placeholder={field.placeholder || ''}
-          className="w-full bg-[#0d0d18] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-armony-500"
+          className="w-full bg-[#0d0d18] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-harmony-500"
         />
       </div>
     )
@@ -170,7 +170,7 @@ function SettingsModal({ plugin, onClose, onSaved }: SettingsModalProps) {
       <div className="card w-full max-w-md space-y-4 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold text-white flex items-center gap-2">
-            <Settings size={16} className="text-armony-400" />
+            <Settings size={16} className="text-harmony-400" />
             Configurer {plugin.name}
           </h2>
           <button onClick={onClose} className="text-gray-500 hover:text-gray-200 transition-colors">
@@ -190,7 +190,7 @@ function SettingsModal({ plugin, onClose, onSaved }: SettingsModalProps) {
           <button onClick={onClose} className="px-4 py-2 rounded-lg text-sm text-gray-400 border border-[#2a2a4a] hover:bg-white/5 transition-colors">
             Annuler
           </button>
-          <button onClick={handleSave} disabled={saving} className="px-4 py-2 rounded-lg text-sm font-medium text-white bg-armony-500 hover:bg-armony-600 transition-colors disabled:opacity-50">
+          <button onClick={handleSave} disabled={saving} className="px-4 py-2 rounded-lg text-sm font-medium text-white bg-harmony-500 hover:bg-harmony-600 transition-colors disabled:opacity-50">
             {saving ? 'Sauvegarde…' : 'Sauvegarder'}
           </button>
         </div>
@@ -267,7 +267,7 @@ export default function PluginMarketplace() {
           onClick={() => setActiveCategory('all')}
           className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors ${
             activeCategory === 'all'
-              ? 'bg-armony-500/20 text-armony-300 border-armony-500/50'
+              ? 'bg-harmony-500/20 text-harmony-300 border-harmony-500/50'
               : 'bg-transparent text-gray-400 border-[#2a2a4a] hover:border-gray-500'
           }`}
         >
@@ -279,7 +279,7 @@ export default function PluginMarketplace() {
             onClick={() => setActiveCategory(cat)}
             className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors ${
               activeCategory === cat
-                ? 'bg-armony-500/20 text-armony-300 border-armony-500/50'
+                ? 'bg-harmony-500/20 text-harmony-300 border-harmony-500/50'
                 : 'bg-transparent text-gray-400 border-[#2a2a4a] hover:border-gray-500'
             }`}
           >
@@ -303,7 +303,7 @@ export default function PluginMarketplace() {
               : plugin.enabled ? 'Désactiver le plugin' : 'Activer le plugin'
 
             return (
-              <div key={plugin.id} className={`card flex flex-col gap-3 ${plugin.enabled ? 'border border-armony-500/30' : ''}`}>
+              <div key={plugin.id} className={`card flex flex-col gap-3 ${plugin.enabled ? 'border border-harmony-500/30' : ''}`}>
                 {/* En-tête */}
                 <div className="flex items-start gap-3">
                   <div

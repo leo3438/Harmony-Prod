@@ -95,8 +95,8 @@ export default function PackageInventory() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-armony-500/20 flex items-center justify-center">
-            <Package size={18} className="text-armony-400" />
+          <div className="w-9 h-9 rounded-lg bg-harmony-500/20 flex items-center justify-center">
+            <Package size={18} className="text-harmony-400" />
           </div>
           <div>
             <h1 className="text-xl font-bold text-white">Inventaire Packages</h1>
@@ -116,7 +116,7 @@ export default function PackageInventory() {
             key={n}
             onClick={() => setSelectedNode(n)}
             className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 ${
-              selectedNode === n ? 'bg-armony-500 text-white' : 'bg-[#2a2a4a] text-gray-300 hover:bg-[#3a3a5a]'
+              selectedNode === n ? 'bg-harmony-500 text-white' : 'bg-[#2a2a4a] text-gray-300 hover:bg-[#3a3a5a]'
             }`}
           >
             <Server size={13} />{n}
@@ -155,13 +155,13 @@ export default function PackageInventory() {
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Rechercher un package ou une section…"
-            className="w-full bg-[#0f0f1a] border border-[#2a2a4a] rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:border-armony-500"
+            className="w-full bg-[#0f0f1a] border border-[#2a2a4a] rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:border-harmony-500"
           />
         </div>
         <label className="flex items-center gap-2 cursor-pointer select-none">
           <div
             onClick={() => setShowUpgradesOnly(v => !v)}
-            className={`w-10 h-5 rounded-full transition-colors relative ${showUpgradesOnly ? 'bg-armony-500' : 'bg-[#2a2a4a]'}`}
+            className={`w-10 h-5 rounded-full transition-colors relative ${showUpgradesOnly ? 'bg-harmony-500' : 'bg-[#2a2a4a]'}`}
           >
             <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${showUpgradesOnly ? 'left-5' : 'left-0.5'}`} />
           </div>

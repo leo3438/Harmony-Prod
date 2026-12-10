@@ -118,7 +118,7 @@ export default function LogViewer() {
           <div className="flex rounded-lg overflow-hidden ml-2" style={{ border: '1px solid #2a2a4a' }}>
             {(['ALL', 'INFO', 'WARN', 'ERROR'] as const).map(l => (
               <button key={l} onClick={() => setFilterLevel(l)}
-                className={clsx('px-3 py-1.5 text-xs transition-colors', filterLevel === l ? 'bg-armony-500/30 text-armony-300' : 'text-gray-500 hover:text-gray-300')}
+                className={clsx('px-3 py-1.5 text-xs transition-colors', filterLevel === l ? 'bg-harmony-500/30 text-harmony-300' : 'text-gray-500 hover:text-gray-300')}
                 style={{ backgroundColor: filterLevel === l ? undefined : '#0f0f1a' }}>
                 {l}
               </button>
@@ -167,7 +167,7 @@ export default function LogViewer() {
               type="checkbox"
               checked={autoScroll}
               onChange={e => setAutoScroll(e.target.checked)}
-              className="accent-armony-500"
+              className="accent-harmony-500"
             />
             Auto-scroll
           </label>

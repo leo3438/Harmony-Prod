@@ -100,11 +100,11 @@ export default function Login() {
       >
         <div className="w-full max-w-sm">
           <div className="text-center mb-8">
-            <div className="w-14 h-14 rounded-2xl bg-armony-600 flex items-center justify-center mx-auto mb-4">
+            <div className="w-14 h-14 rounded-2xl bg-harmony-600 flex items-center justify-center mx-auto mb-4">
               <ShieldCheck className="text-white" size={24} />
             </div>
             <h1 className="text-2xl font-bold text-white">
-              Vérification <span className="text-armony-400">2FA</span>
+              Vérification <span className="text-harmony-400">2FA</span>
             </h1>
             <p className="text-sm text-gray-500 mt-1">Entrez le code de votre application</p>
           </div>
@@ -125,7 +125,7 @@ export default function Login() {
                   onChange={e => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   placeholder="123456"
                   autoFocus
-                  className="w-full text-center text-2xl font-mono tracking-widest text-gray-200 rounded-lg px-3 py-3 focus:outline-none focus:ring-2 focus:ring-armony-500"
+                  className="w-full text-center text-2xl font-mono tracking-widest text-gray-200 rounded-lg px-3 py-3 focus:outline-none focus:ring-2 focus:ring-harmony-500"
                   style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
                 />
               </div>
@@ -167,11 +167,11 @@ export default function Login() {
       <div className="w-full max-w-sm">
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="w-14 h-14 rounded-2xl bg-armony-600 flex items-center justify-center mx-auto mb-4">
+          <div className="w-14 h-14 rounded-2xl bg-harmony-600 flex items-center justify-center mx-auto mb-4">
             <span className="text-white text-xl font-bold">AP</span>
           </div>
           <h1 className="text-2xl font-bold text-white">
-            Armony<span className="text-armony-400">Prox</span>
+            Harmony
           </h1>
           <p className="text-sm text-gray-500 mt-1">Tableau de bord Proxmox</p>
         </div>
@@ -191,7 +191,7 @@ export default function Login() {
                 placeholder="admin"
                 autoComplete="username"
                 autoFocus
-                className="w-full text-gray-200 text-sm rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-armony-500"
+                className="w-full text-gray-200 text-sm rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-harmony-500"
                 style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
               />
             </div>
@@ -204,7 +204,7 @@ export default function Login() {
                   onChange={e => setPassword(e.target.value)}
                   placeholder="••••••••"
                   autoComplete="current-password"
-                  className="w-full text-gray-200 text-sm rounded-lg px-3 py-2.5 pr-10 focus:outline-none focus:ring-2 focus:ring-armony-500"
+                  className="w-full text-gray-200 text-sm rounded-lg px-3 py-2.5 pr-10 focus:outline-none focus:ring-2 focus:ring-harmony-500"
                   style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
                 />
                 <button
@@ -254,7 +254,7 @@ export default function Login() {
         )}
 
         <p className="text-center text-xs text-gray-600 mt-6">
-          ArmonyProx — interface Proxmox multi-cluster
+          Harmony — interface Proxmox multi-cluster
         </p>
       </div>
     </div>

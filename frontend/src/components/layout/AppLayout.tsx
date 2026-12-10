@@ -12,7 +12,7 @@ export function AppLayout() {
   const setCommandPaletteOpen = useAppStore(s => s.setCommandPaletteOpen)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [showOnboarding, setShowOnboarding] = useState(
-    () => !localStorage.getItem('armony-onboarding-done')
+    () => !localStorage.getItem('harmony-onboarding-done')
   )
 
   // Surveillance automatique SSL / patches / SLA
@@ -69,7 +69,7 @@ export function AppLayout() {
             <Menu size={22} />
           </button>
           <span className="ml-3 font-semibold text-sm text-white">
-            Armony<span className="text-armony-400">Prox</span>
+            Harmony
           </span>
         </div>
 

@@ -20,7 +20,7 @@ export interface ZammadTicket {
 }
 
 const DEMO_CONFIG: ZammadConfig = {
-  url: '', group_name: 'Users', customer_email: 'armony@local',
+  url: '', group_name: 'Users', customer_email: 'harmony@local',
   enabled: false, auto_alert: true, auto_maintenance: true,
 }
 

@@ -76,7 +76,7 @@ export function ConfigDrawer({ vm, onClose, onSaved }: Props) {
     }
   }
 
-  const inputCls   = 'w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-armony-500'
+  const inputCls   = 'w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500'
   const inputStyle = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
   const label      = (icon: React.ReactNode, text: string) => (
     <label className="flex items-center gap-1.5 text-xs text-gray-400 mb-1">
@@ -97,13 +97,13 @@ export function ConfigDrawer({ vm, onClose, onSaved }: Props) {
              style={{ borderBottom: '1px solid #2a2a4a' }}>
           <div>
             <div className="flex items-center gap-2">
-              <Settings2 size={16} className="text-armony-400" />
+              <Settings2 size={16} className="text-harmony-400" />
               <h2 className="font-semibold text-white text-sm">Configuration</h2>
             </div>
             <p className="text-xs text-gray-500 mt-0.5">
               {vm.name} · #{vm.vmid}
               <span className="text-gray-600"> · </span>
-              <span className={clsx('font-mono', isQemu ? 'text-blue-400' : 'text-armony-400')}>
+              <span className={clsx('font-mono', isQemu ? 'text-blue-400' : 'text-harmony-400')}>
                 {isQemu ? 'VM' : 'LXC'}
               </span>
             </p>
@@ -183,7 +183,7 @@ export function ConfigDrawer({ vm, onClose, onSaved }: Props) {
                     onClick={() => setOnboot(o => !o)}
                     className={clsx(
                       'w-9 h-5 rounded-full transition-colors relative flex-shrink-0',
-                      onboot ? 'bg-armony-500' : 'bg-gray-700'
+                      onboot ? 'bg-harmony-500' : 'bg-gray-700'
                     )}
                   >
                     <span className={clsx(
@@ -192,7 +192,7 @@ export function ConfigDrawer({ vm, onClose, onSaved }: Props) {
                     )} />
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <Power size={12} className={onboot ? 'text-armony-400' : 'text-gray-500'} />
+                    <Power size={12} className={onboot ? 'text-harmony-400' : 'text-gray-500'} />
                     <span className="text-sm text-gray-300">Démarrage automatique</span>
                   </div>
                 </label>

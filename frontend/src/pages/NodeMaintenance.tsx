@@ -196,7 +196,7 @@ export default function NodeMaintenance() {
                     <span className="text-white font-medium">{migratedCount}/{totalCount} VMs</span>
                   </div>
                   <div className="h-2 rounded-full bg-gray-800 overflow-hidden">
-                    <div className="h-full rounded-full bg-armony-500 transition-all" style={{ width: `${progress}%` }} />
+                    <div className="h-full rounded-full bg-harmony-500 transition-all" style={{ width: `${progress}%` }} />
                   </div>
                   <div className="space-y-2 mt-3">
                     {activeMaint.vm_migrations.map(m => (
@@ -287,7 +287,7 @@ export default function NodeMaintenance() {
                         ...p,
                         target_nodes: e.target.checked ? [...p.target_nodes, n] : p.target_nodes.filter(x => x !== n)
                       }))}
-                      className="w-3.5 h-3.5 accent-armony-500"
+                      className="w-3.5 h-3.5 accent-harmony-500"
                     />
                     <span className="text-sm text-gray-300 font-mono">{n}</span>
                   </label>

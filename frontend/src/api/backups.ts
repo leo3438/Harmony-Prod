@@ -7,7 +7,7 @@ export interface Backup {
   format: string       // "pbs-vm", "vma.zst", "tar.zst", ...
   notes?: string
   vmid?: number
-  _storage?: string    // annotée par l'API Armony (storage source)
+  _storage?: string    // annotée par l'API Harmony (storage source)
 }
 
 export interface BackupStorage {

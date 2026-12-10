@@ -121,7 +121,7 @@ function ProgressBar({ value, max, color = '#6366f1' }: { value: number; max: nu
 function VmTypeBadge({ type }: { type: string }) {
   const cfg: Record<string, { label: string; cls: string }> = {
     qemu:   { label: 'QEMU', cls: 'bg-blue-900/50 text-blue-300' },
-    lxc:    { label: 'LXC',  cls: 'bg-armony-900/50 text-armony-300' },
+    lxc:    { label: 'LXC',  cls: 'bg-harmony-900/50 text-harmony-300' },
   }
   const c = cfg[type] ?? { label: type.toUpperCase(), cls: 'bg-gray-900/50 text-gray-300' }
   return <span className={`text-xs font-mono px-1.5 py-0.5 rounded ${c.cls}`}>{c.label}</span>
@@ -670,7 +670,7 @@ export default function VmDetail() {
   if (loading && !vm) {
     return (
       <div className="flex items-center justify-center h-full gap-3 text-gray-500">
-        <Loader2 size={20} className="animate-spin text-armony-400" />
+        <Loader2 size={20} className="animate-spin text-harmony-400" />
         <span className="text-sm">Chargement…</span>
       </div>
     )
@@ -711,7 +711,7 @@ export default function VmDetail() {
           {/* Action buttons */}
           <div className="flex items-center gap-1.5 flex-shrink-0">
             {actionLoading ? (
-              <Loader2 size={16} className="animate-spin text-armony-400 mx-2" />
+              <Loader2 size={16} className="animate-spin text-harmony-400 mx-2" />
             ) : (
               <>
                 {currentVm.status === 'stopped' && (
@@ -754,7 +754,7 @@ export default function VmDetail() {
               className={clsx(
                 'flex items-center gap-1.5 px-4 py-3 text-sm font-medium transition-colors border-b-2 -mb-px whitespace-nowrap',
                 activeTab === tab.id
-                  ? 'border-armony-500 text-armony-400'
+                  ? 'border-harmony-500 text-harmony-400'
                   : 'border-transparent text-gray-500 hover:text-gray-300'
               )}
             >
@@ -828,7 +828,7 @@ export default function VmDetail() {
                   <Tag size={12} className="text-gray-500 mt-0.5 flex-shrink-0" />
                   <div className="flex flex-wrap gap-1.5">
                     {currentVm.tags.split(';').filter(Boolean).map(tag => (
-                      <span key={tag} className="text-xs px-2 py-0.5 rounded-full text-armony-300"
+                      <span key={tag} className="text-xs px-2 py-0.5 rounded-full text-harmony-300"
                         style={{ backgroundColor: 'rgba(99,102,241,0.15)', border: '1px solid rgba(99,102,241,0.3)' }}>
                         {tag}
                       </span>
@@ -907,7 +907,7 @@ export default function VmDetail() {
                     onClick={() => setRrdTf(tf)}
                     className={clsx(
                       'px-3 py-1.5 text-xs transition-colors',
-                      rrdTf === tf ? 'bg-armony-500/30 text-armony-300' : 'text-gray-500 hover:text-gray-300'
+                      rrdTf === tf ? 'bg-harmony-500/30 text-harmony-300' : 'text-gray-500 hover:text-gray-300'
                     )}
                     style={{ backgroundColor: rrdTf === tf ? undefined : '#0f0f1a' }}
                   >
@@ -938,7 +938,7 @@ export default function VmDetail() {
               <h2 className="text-sm font-semibold text-white">Disques</h2>
               <button
                 onClick={() => setDiskOpen(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-armony-400 hover:bg-armony-900/20 transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-harmony-400 hover:bg-harmony-900/20 transition-colors"
                 style={{ border: '1px solid rgba(99,102,241,0.3)' }}
               >
                 <Disc size={13} /> Gérer les disques
@@ -966,7 +966,7 @@ export default function VmDetail() {
               <h2 className="text-sm font-semibold text-white">Snapshots</h2>
               <button
                 onClick={() => setSnapshotOpen(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-armony-400 hover:bg-armony-900/20 transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-harmony-400 hover:bg-harmony-900/20 transition-colors"
                 style={{ border: '1px solid rgba(99,102,241,0.3)' }}
               >
                 <Camera size={13} /> Gérer les snapshots
@@ -994,7 +994,7 @@ export default function VmDetail() {
               <h2 className="text-sm font-semibold text-white">Backups</h2>
               <button
                 onClick={() => setBackupOpen(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-armony-400 hover:bg-armony-900/20 transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-harmony-400 hover:bg-harmony-900/20 transition-colors"
                 style={{ border: '1px solid rgba(99,102,241,0.3)' }}
               >
                 <HardDrive size={13} /> Gérer les backups
@@ -1037,7 +1037,7 @@ export default function VmDetail() {
                     <div key={iface} className="rounded-xl px-5 py-4"
                       style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
                       <div className="flex items-center gap-2 mb-3">
-                        <Network size={14} className="text-armony-400" />
+                        <Network size={14} className="text-harmony-400" />
                         <span className="text-sm font-mono text-white">{iface}</span>
                         {parts.bridge && (
                           <span className="text-xs px-1.5 py-0.5 rounded text-blue-300"
@@ -1080,7 +1080,7 @@ export default function VmDetail() {
               <h2 className="text-sm font-semibold text-white">Configuration</h2>
               <button
                 onClick={() => setConfigOpen(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-armony-400 hover:bg-armony-900/20 transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-harmony-400 hover:bg-harmony-900/20 transition-colors"
                 style={{ border: '1px solid rgba(99,102,241,0.3)' }}
               >
                 <Settings2 size={13} /> Éditer la configuration
@@ -1219,7 +1219,7 @@ export default function VmDetail() {
               <h2 className="text-sm font-semibold text-white">Actions planifiées</h2>
               <button
                 onClick={() => setShowSchedForm(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-armony-400 hover:bg-armony-900/20 transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-harmony-400 hover:bg-harmony-900/20 transition-colors"
                 style={{ border: '1px solid rgba(99,102,241,0.3)' }}
               >
                 <Clock size={13} /> Ajouter un schedule
@@ -1281,7 +1281,7 @@ export default function VmDetail() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-medium text-gray-200">{s.action}</span>
-                        <span className="font-mono text-xs text-armony-400 px-2 py-0.5 rounded"
+                        <span className="font-mono text-xs text-harmony-400 px-2 py-0.5 rounded"
                           style={{ backgroundColor: 'rgba(99,102,241,0.15)' }}>
                           {s.cron_expr}
                         </span>
@@ -1316,7 +1316,7 @@ export default function VmDetail() {
                 <button
                   onClick={handleRunDiscovery}
                   disabled={discLoading}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-armony-400 hover:bg-armony-900/20 transition-colors disabled:opacity-50"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-harmony-400 hover:bg-harmony-900/20 transition-colors disabled:opacity-50"
                   style={{ border: '1px solid rgba(99,102,241,0.3)' }}
                 >
                   {discLoading ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
@@ -1351,7 +1351,7 @@ export default function VmDetail() {
                 <button
                   onClick={handleRunDiscovery}
                   disabled={discLoading || !sshCredDisc.host}
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-armony-600 hover:bg-armony-500 text-white transition-colors disabled:opacity-50"
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-harmony-600 hover:bg-harmony-500 text-white transition-colors disabled:opacity-50"
                 >
                   {discLoading ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />}
                   Lancer le scan
@@ -1503,7 +1503,7 @@ export default function VmDetail() {
               <button
                 onClick={handleRunPostInstall}
                 disabled={piRunning || !piSelectedScript}
-                className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-armony-600 hover:bg-armony-500 text-white transition-colors disabled:opacity-50"
+                className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-harmony-600 hover:bg-harmony-500 text-white transition-colors disabled:opacity-50"
               >
                 {piRunning ? <Loader2 size={14} className="animate-spin" /> : <Terminal size={14} />}
                 Exécuter
@@ -1656,7 +1656,7 @@ export default function VmDetail() {
             {/* Copilot suggestions */}
             <div className="mt-4 rounded-xl p-4" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
               <div className="flex items-center gap-2 mb-3">
-                <Sparkles size={14} className="text-armony-400" />
+                <Sparkles size={14} className="text-harmony-400" />
                 <span className="text-sm font-medium text-white">Suggestions KB</span>
                 <span className="text-xs text-gray-500">— tickets similaires résolus</span>
               </div>
@@ -1670,7 +1670,7 @@ export default function VmDetail() {
                     <div key={s.id} className="rounded-lg p-3 cursor-pointer hover:bg-white/5 transition-colors"
                          style={{ border: '1px solid rgba(99,102,241,0.2)' }}>
                       <div className="flex items-center justify-between mb-1">
-                        <span className="text-xs font-medium text-armony-300">{String(s.metadata?.title ?? s.id)}</span>
+                        <span className="text-xs font-medium text-harmony-300">{String(s.metadata?.title ?? s.id)}</span>
                         <span className="text-[10px] text-gray-500">{Math.round(s.score * 100)}% similaire</span>
                       </div>
                       <p className="text-xs text-gray-400 line-clamp-2">{s.content.slice(0, 150)}</p>
@@ -1690,7 +1690,7 @@ export default function VmDetail() {
                   style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
                 />
                 <button onClick={handleKbSearch}
-                  className="px-3 py-2 rounded-lg text-xs text-armony-400 hover:bg-armony-900/20 transition-colors"
+                  className="px-3 py-2 rounded-lg text-xs text-harmony-400 hover:bg-harmony-900/20 transition-colors"
                   style={{ border: '1px solid rgba(99,102,241,0.3)' }}>
                   Chercher
                 </button>
@@ -1708,7 +1708,7 @@ export default function VmDetail() {
                 <button
                   onClick={loadPfData}
                   disabled={pfLoading}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-armony-400 hover:bg-armony-900/20 transition-colors"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-harmony-400 hover:bg-harmony-900/20 transition-colors"
                   style={{ border: '1px solid rgba(99,102,241,0.3)' }}
                 >
                   {pfLoading ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
@@ -1743,7 +1743,7 @@ export default function VmDetail() {
                 <button
                   onClick={handlePfConnect}
                   disabled={pfConnecting}
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-armony-600 hover:bg-armony-500 text-white transition-colors disabled:opacity-50"
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-harmony-600 hover:bg-harmony-500 text-white transition-colors disabled:opacity-50"
                 >
                   {pfConnecting ? <Loader2 size={14} className="animate-spin" /> : <ShieldCheck size={14} />}
                   Connecter
@@ -1790,7 +1790,7 @@ export default function VmDetail() {
                           <td className="px-4 py-2 font-mono text-gray-200">{iface.name}</td>
                           <td className="px-4 py-2 text-gray-300">{iface.descr}</td>
                           <td className="px-4 py-2 text-gray-400">{iface.type.toUpperCase()}</td>
-                          <td className="px-4 py-2 font-mono text-armony-300">{iface.ipaddr}/{iface.subnet}</td>
+                          <td className="px-4 py-2 font-mono text-harmony-300">{iface.ipaddr}/{iface.subnet}</td>
                           <td className="px-4 py-2">
                             <span className={clsx('text-[10px] px-1.5 py-0.5 rounded-full',
                               iface.status === 'up' ? 'text-emerald-400 bg-emerald-900/20' : 'text-red-400 bg-red-900/20'
@@ -1810,7 +1810,7 @@ export default function VmDetail() {
                     <span className="text-xs font-semibold text-gray-500 uppercase">Règles Firewall ({pfRules.length})</span>
                     <button
                       onClick={() => setPfShowRuleForm(p => !p)}
-                      className="flex items-center gap-1 text-xs text-armony-400 hover:text-armony-300"
+                      className="flex items-center gap-1 text-xs text-harmony-400 hover:text-harmony-300"
                     >
                       <Plus size={11} /> Ajouter
                     </button>
@@ -1896,7 +1896,7 @@ export default function VmDetail() {
                       <tbody>
                         {pfLeases.map((l, i) => (
                           <tr key={i} className="hover:bg-white/5" style={{ borderBottom: '1px solid rgba(42,42,74,0.3)' }}>
-                            <td className="px-4 py-2 font-mono text-armony-300">{l.ip}</td>
+                            <td className="px-4 py-2 font-mono text-harmony-300">{l.ip}</td>
                             <td className="px-4 py-2 font-mono text-gray-400">{l.mac}</td>
                             <td className="px-4 py-2 text-gray-300">{l.hostname}</td>
                             <td className="px-4 py-2 text-gray-500">{l.ends}</td>
@@ -1927,7 +1927,7 @@ export default function VmDetail() {
                           return (
                             <tr key={i} className="hover:bg-white/5" style={{ borderBottom: '1px solid rgba(42,42,74,0.3)' }}>
                               <td className="px-4 py-2 font-mono text-gray-200">{route.destination}</td>
-                              <td className="px-4 py-2 font-mono text-armony-300">{route.gateway}</td>
+                              <td className="px-4 py-2 font-mono text-harmony-300">{route.gateway}</td>
                               <td className="px-4 py-2 text-gray-400">{route.interface}</td>
                             </tr>
                           )
@@ -1952,7 +1952,7 @@ export default function VmDetail() {
                 onChange={e => setNoteBody(e.target.value)}
                 placeholder="Ajouter une note (incident, maintenance, todo…)"
                 rows={3}
-                className="w-full bg-[#0f0f1a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-200 resize-none outline-none focus:ring-1 focus:ring-armony-500"
+                className="w-full bg-[#0f0f1a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-200 resize-none outline-none focus:ring-1 focus:ring-harmony-500"
               />
               <div className="flex justify-end">
                 <button
@@ -1970,7 +1970,7 @@ export default function VmDetail() {
                       setNoteSending(false)
                     }
                   }}
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-armony-600 text-white hover:bg-armony-500 disabled:opacity-40 transition-colors"
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-harmony-600 text-white hover:bg-harmony-500 disabled:opacity-40 transition-colors"
                 >
                   {noteSending ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}
                   Ajouter
@@ -1990,10 +1990,10 @@ export default function VmDetail() {
                   <div key={note.id} className="rounded-xl px-4 py-3 group relative"
                     style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
                     <div className="flex items-center gap-2 mb-1">
-                      <div className="w-5 h-5 rounded-full bg-armony-600 flex items-center justify-center">
+                      <div className="w-5 h-5 rounded-full bg-harmony-600 flex items-center justify-center">
                         <span className="text-[9px] text-white font-bold">{note.author[0].toUpperCase()}</span>
                       </div>
-                      <span className="text-xs font-medium text-armony-300">{note.author}</span>
+                      <span className="text-xs font-medium text-harmony-300">{note.author}</span>
                       <span className="text-xs text-gray-500 ml-auto">
                         {new Date(note.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}
                       </span>
@@ -2031,7 +2031,7 @@ export default function VmDetail() {
                 <a
                   href={screenshotUrl}
                   download={`${currentVm.name}-screenshot.png`}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-armony-400 hover:bg-armony-900/20 transition-colors"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-harmony-400 hover:bg-harmony-900/20 transition-colors"
                   style={{ border: '1px solid rgba(99,102,241,0.3)' }}
                 >
                   <Download size={12} /> Télécharger

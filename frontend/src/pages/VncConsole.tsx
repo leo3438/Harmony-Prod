@@ -39,8 +39,8 @@ export default function VncConsole() {
     }
   }
 
-  const selectCls = "bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-armony-500"
-  const inputCls = "w-full bg-[#16162a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-armony-500"
+  const selectCls = "bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-harmony-500"
+  const inputCls = "w-full bg-[#16162a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-harmony-500"
 
   return (
     <div className="p-6 space-y-6">
@@ -84,7 +84,7 @@ export default function VncConsole() {
           </div>
 
           <button onClick={handleOpen} disabled={loading || !vmid}
-            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium text-white bg-armony-500 hover:bg-armony-600 transition-colors disabled:opacity-50">
+            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium text-white bg-harmony-500 hover:bg-harmony-600 transition-colors disabled:opacity-50">
             <MonitorPlay size={16} />
             {loading ? 'Connexion…' : 'Ouvrir la console VNC'}
           </button>
@@ -93,7 +93,7 @@ export default function VncConsole() {
             <div className="p-3 rounded-lg bg-emerald-900/20 border border-emerald-800/50 space-y-2">
               <p className="text-xs text-emerald-400">Console ouverte dans un nouvel onglet</p>
               <a href={consoleUrl} target="_blank" rel="noreferrer"
-                className="flex items-center gap-2 text-xs text-armony-400 hover:text-armony-300 transition-colors">
+                className="flex items-center gap-2 text-xs text-harmony-400 hover:text-harmony-300 transition-colors">
                 <ExternalLink size={12} />
                 <span className="font-mono truncate">{consoleUrl}</span>
               </a>

@@ -120,7 +120,7 @@ export default function CostEstimator() {
             <h2 className="text-sm font-semibold text-white flex items-center gap-2">
               <DollarSign size={15} className="text-yellow-400" /> Tarification
             </h2>
-            <button onClick={saveConfig} disabled={configLoading} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-armony-400 hover:bg-armony-900/20 transition-colors" style={{ border: '1px solid rgba(99,102,241,0.3)' }}>
+            <button onClick={saveConfig} disabled={configLoading} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-harmony-400 hover:bg-harmony-900/20 transition-colors" style={{ border: '1px solid rgba(99,102,241,0.3)' }}>
               <Save size={12} /> {configLoading ? 'Sauvegarde...' : 'Sauvegarder'}
             </button>
           </div>

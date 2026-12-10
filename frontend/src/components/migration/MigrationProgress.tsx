@@ -23,7 +23,7 @@ export function MigrationProgress({ job, form }: Props) {
     <div className="card space-y-5">
       <div className="flex items-center gap-3">
         {job.status === 'running' || job.status === 'pending'
-          ? <Loader2 size={22} className="text-armony-400 animate-spin" />
+          ? <Loader2 size={22} className="text-harmony-400 animate-spin" />
           : job.status === 'success'
           ? <CheckCircle size={22} className="text-emerald-400" />
           : <XCircle size={22} className="text-red-400" />
@@ -41,7 +41,7 @@ export function MigrationProgress({ job, form }: Props) {
 
       {/* Route */}
       <div className="rounded-lg px-4 py-3 flex items-center gap-3 text-sm" style={{ backgroundColor: '#1a1a2e' }}>
-        <span className="text-armony-400 font-medium">{form.src_cluster}</span>
+        <span className="text-harmony-400 font-medium">{form.src_cluster}</span>
         <span className="text-gray-600">→</span>
         <span className="text-blue-400 font-medium">{form.dst_cluster}</span>
         <span className="ml-auto text-gray-500 font-mono">{form.vm_type}/{form.vmid}</span>
@@ -59,7 +59,7 @@ export function MigrationProgress({ job, form }: Props) {
               'h-full rounded-full transition-all duration-500',
               job.status === 'error'   ? 'bg-red-500' :
               job.status === 'success' ? 'bg-emerald-500' :
-                                         'bg-armony-500'
+                                         'bg-harmony-500'
             )}
             style={{ width: `${job.progress}%` }}
           />

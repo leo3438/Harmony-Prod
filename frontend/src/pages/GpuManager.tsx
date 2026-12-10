@@ -82,7 +82,7 @@ export default function GpuManager() {
     setAssignments(a => a.filter(x => !(x.vmid === vmid && x.slot === slot)))
   }
 
-  const selectCls = "bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-armony-500"
+  const selectCls = "bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-harmony-500"
 
   return (
     <div className="p-6 space-y-6">
@@ -129,7 +129,7 @@ export default function GpuManager() {
                   <td className="px-4 py-3 text-gray-500 text-xs">{d.class}</td>
                   <td className="px-4 py-3">
                     <button onClick={() => setAssignModal({ device: d })}
-                      className="flex items-center gap-1.5 text-xs text-armony-400 hover:text-armony-300 transition-colors">
+                      className="flex items-center gap-1.5 text-xs text-harmony-400 hover:text-harmony-300 transition-colors">
                       <Plus size={13} />
                       Assigner
                     </button>
@@ -191,7 +191,7 @@ export default function GpuManager() {
             <div>
               <label className="block text-xs text-gray-500 mb-1">VM</label>
               <select value={assignVmid} onChange={e => setAssignVmid(parseInt(e.target.value))}
-                className="w-full bg-[#16162a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-armony-500">
+                className="w-full bg-[#16162a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-harmony-500">
                 {DEMO_VMS.map(v => <option key={v.vmid} value={v.vmid}>{v.vmid} — {v.name}</option>)}
               </select>
             </div>
@@ -199,18 +199,18 @@ export default function GpuManager() {
             <div>
               <label className="block text-xs text-gray-500 mb-1">Slot</label>
               <select value={assignSlot} onChange={e => setAssignSlot(e.target.value)}
-                className="w-full bg-[#16162a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-armony-500">
+                className="w-full bg-[#16162a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-harmony-500">
                 {Array.from({ length: 10 }, (_, i) => `hostpci${i}`).map(s => <option key={s} value={s}>{s}</option>)}
               </select>
             </div>
 
             <div className="flex gap-6">
               <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" checked={assignPcie} onChange={e => setAssignPcie(e.target.checked)} className="accent-armony-500" />
+                <input type="checkbox" checked={assignPcie} onChange={e => setAssignPcie(e.target.checked)} className="accent-harmony-500" />
                 <span className="text-sm text-gray-300">PCIe</span>
               </label>
               <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" checked={assignRombar} onChange={e => setAssignRombar(e.target.checked)} className="accent-armony-500" />
+                <input type="checkbox" checked={assignRombar} onChange={e => setAssignRombar(e.target.checked)} className="accent-harmony-500" />
                 <span className="text-sm text-gray-300">ROM-Bar</span>
               </label>
             </div>
@@ -220,7 +220,7 @@ export default function GpuManager() {
                 Annuler
               </button>
               <button onClick={handleAssign}
-                className="px-4 py-2 rounded-lg text-sm font-medium text-white bg-armony-500 hover:bg-armony-600 transition-colors">
+                className="px-4 py-2 rounded-lg text-sm font-medium text-white bg-harmony-500 hover:bg-harmony-600 transition-colors">
                 Assigner
               </button>
             </div>

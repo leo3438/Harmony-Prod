@@ -65,8 +65,8 @@ export default function SdnManager() {
     setVnets(v => v.filter((x: any) => x.vnet !== vnetId))
   }
 
-  const selectCls = "bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-armony-500"
-  const inputCls = "w-full bg-[#16162a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-armony-500"
+  const selectCls = "bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-harmony-500"
+  const inputCls = "w-full bg-[#16162a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-harmony-500"
 
   return (
     <div className="p-6 space-y-6">
@@ -89,7 +89,7 @@ export default function SdnManager() {
       <div className="flex gap-1 p-1 rounded-lg w-fit" style={{ backgroundColor: '#0d0d18' }}>
         {(['zones', 'vnets'] as const).map(t => (
           <button key={t} onClick={() => setTab(t)}
-            className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${tab === t ? 'bg-armony-500 text-white' : 'text-gray-400 hover:text-gray-200'}`}>
+            className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${tab === t ? 'bg-harmony-500 text-white' : 'text-gray-400 hover:text-gray-200'}`}>
             {t === 'zones' ? 'Zones' : 'VNets'}
           </button>
         ))}
@@ -128,7 +128,7 @@ export default function SdnManager() {
         <div className="space-y-4">
           <div className="flex justify-end">
             <button onClick={() => setShowCreate(v => !v)}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white bg-armony-500 hover:bg-armony-600 transition-colors">
+              className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white bg-harmony-500 hover:bg-harmony-600 transition-colors">
               <Plus size={14} />
               Nouveau VNet
             </button>
@@ -159,7 +159,7 @@ export default function SdnManager() {
               <div className="flex gap-3">
                 <button onClick={() => setShowCreate(false)} className="px-4 py-2 rounded-lg text-sm text-gray-400 border border-[#2a2a4a] hover:text-gray-200 transition-colors">Annuler</button>
                 <button onClick={handleCreate} disabled={!form.vnet || !form.zone}
-                  className="px-4 py-2 rounded-lg text-sm font-medium text-white bg-armony-500 hover:bg-armony-600 transition-colors disabled:opacity-50">
+                  className="px-4 py-2 rounded-lg text-sm font-medium text-white bg-harmony-500 hover:bg-harmony-600 transition-colors disabled:opacity-50">
                   Créer
                 </button>
               </div>

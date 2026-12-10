@@ -139,7 +139,7 @@ export default function ConfigDrift() {
               <Camera size={14} /> {snapping ? 'Snapshot...' : 'Prendre un snapshot'}
             </button>
             <button onClick={() => { setCompareMode(m => !m); setCompareA(null); setCompareB(null) }}
-              className={`w-full flex items-center justify-center gap-2 text-sm py-1.5 rounded-lg transition-colors ${compareMode ? 'bg-armony-500/30 text-armony-300' : 'text-gray-400 hover:text-gray-200'}`}
+              className={`w-full flex items-center justify-center gap-2 text-sm py-1.5 rounded-lg transition-colors ${compareMode ? 'bg-harmony-500/30 text-harmony-300' : 'text-gray-400 hover:text-gray-200'}`}
               style={{ border: '1px solid rgba(99,102,241,0.3)' }}>
               <Columns size={13} /> {compareMode ? 'Annuler comparaison' : 'Comparer 2 snapshots'}
             </button>
@@ -147,8 +147,8 @@ export default function ConfigDrift() {
           {compareMode && (
             <div className="p-3 border-b text-xs space-y-1" style={{ borderColor: '#2a2a4a', backgroundColor: '#0a0a14' }}>
               <p className="text-gray-500">Sélectionnez 2 snapshots à comparer :</p>
-              <p className="text-armony-400">A : {compareA?.vm_name ?? '—'}</p>
-              <p className="text-armony-300">B : {compareB?.vm_name ?? '—'}</p>
+              <p className="text-harmony-400">A : {compareA?.vm_name ?? '—'}</p>
+              <p className="text-harmony-300">B : {compareB?.vm_name ?? '—'}</p>
             </div>
           )}
           <div className="p-3 border-b flex gap-3 text-xs" style={{ borderColor: '#2a2a4a' }}>
@@ -168,9 +168,9 @@ export default function ConfigDrift() {
               return (
               <button key={snap.id} onClick={handleClick}
                 className={`w-full text-left rounded-lg px-3 py-2.5 transition-colors ${
-                  isA ? 'bg-armony-500/30 ring-1 ring-armony-400' :
+                  isA ? 'bg-harmony-500/30 ring-1 ring-harmony-400' :
                   isB ? 'bg-blue-500/20 ring-1 ring-blue-400' :
-                  selected?.id === snap.id && !compareMode ? 'bg-armony-500/20' : 'hover:bg-[#1a1a2e]'
+                  selected?.id === snap.id && !compareMode ? 'bg-harmony-500/20' : 'hover:bg-[#1a1a2e]'
                 }`}>
                 <div className="flex items-center gap-2 mb-1">
                   {snap.has_drift
@@ -192,7 +192,7 @@ export default function ConfigDrift() {
           {compareMode && compareA && compareB ? (
             <div className="p-6 max-w-4xl space-y-4">
               <div className="flex items-center gap-3">
-                <Columns size={18} className="text-armony-400" />
+                <Columns size={18} className="text-harmony-400" />
                 <h1 className="text-xl font-bold text-white">Comparaison de snapshots</h1>
               </div>
               <SnapCompare a={compareA} b={compareB} />
@@ -200,14 +200,14 @@ export default function ConfigDrift() {
           ) : compareMode && compareA && !compareB ? (
             <div className="flex items-center justify-center h-full">
               <div className="text-center">
-                <Columns size={40} className="mx-auto mb-4 text-armony-400/40" />
+                <Columns size={40} className="mx-auto mb-4 text-harmony-400/40" />
                 <p className="text-gray-400">Sélectionnez un deuxième snapshot à comparer</p>
               </div>
             </div>
           ) : compareMode && !compareA ? (
             <div className="flex items-center justify-center h-full">
               <div className="text-center">
-                <Columns size={40} className="mx-auto mb-4 text-armony-400/40" />
+                <Columns size={40} className="mx-auto mb-4 text-harmony-400/40" />
                 <p className="text-gray-400">Sélectionnez le premier snapshot</p>
                 <p className="text-xs text-gray-600 mt-1">puis un second pour comparer leurs configurations</p>
               </div>

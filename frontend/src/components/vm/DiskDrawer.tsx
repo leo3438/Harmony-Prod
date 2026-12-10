@@ -59,7 +59,7 @@ export function DiskDrawer({ vm, onClose }: Props) {
     }
   }
 
-  const inputCls = "text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-armony-500 w-28"
+  const inputCls = "text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500 w-28"
   const inputStyle = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
 
   const content = (
@@ -75,7 +75,7 @@ export function DiskDrawer({ vm, onClose }: Props) {
         <div className="flex items-center justify-between px-5 py-4"
              style={{ borderBottom: '1px solid #2a2a4a' }}>
           <div className="flex items-center gap-2">
-            <HardDrive size={16} className="text-armony-400" />
+            <HardDrive size={16} className="text-harmony-400" />
             <span className="font-semibold text-white text-sm">Disques</span>
             <span className="text-gray-500 text-xs">— {vm.name} #{vm.vmid}</span>
           </div>
@@ -88,7 +88,7 @@ export function DiskDrawer({ vm, onClose }: Props) {
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
           {loading ? (
             <div className="flex items-center justify-center py-12">
-              <Loader2 size={22} className="animate-spin text-armony-400" />
+              <Loader2 size={22} className="animate-spin text-harmony-400" />
             </div>
           ) : disks.length === 0 ? (
             <p className="text-sm text-gray-500 text-center py-8">Aucun disque trouvé</p>

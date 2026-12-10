@@ -1,4 +1,4 @@
-# ArmonyProx
+# Harmony
 
 Dashboard multi-cluster Proxmox (et multi-hyperviseur) — React + Flask.
 
@@ -6,8 +6,8 @@ Dashboard multi-cluster Proxmox (et multi-hyperviseur) — React + Flask.
 
 ### Docker Compose (recommandé)
 ```bash
-git clone <repo> && cd armonyprox
-cp .env.example .env   # éditer ARMONY_ADMIN_PASSWORD et SECRET_KEY
+git clone <repo> && cd harmony
+cp .env.example .env   # éditer HARMONY_ADMIN_PASSWORD et SECRET_KEY
 docker compose up -d
 ```
 Accès : http://localhost:3000
@@ -17,7 +17,7 @@ Accès : http://localhost:3000
 # Backend
 cd backend
 pip install -r requirements.txt
-ARMONY_AUTH_ENABLED=true python main.py &
+HARMONY_AUTH_ENABLED=true python main.py &
 
 # Frontend
 cd frontend
@@ -28,10 +28,10 @@ npm install && npm run build
 ### Variables d'environnement
 | Variable | Défaut | Description |
 |---|---|---|
-| ARMONY_DATA_DIR | ./data | Répertoire SQLite |
-| ARMONY_AUTH_ENABLED | false | Activer l'authentification |
-| ARMONY_ADMIN_PASSWORD | armony | Mot de passe admin initial |
-| ARMONY_SECRET_KEY | (dev key) | Clé Fernet pour chiffrement credentials |
+| HARMONY_DATA_DIR | ./data | Répertoire SQLite |
+| HARMONY_AUTH_ENABLED | false | Activer l'authentification |
+| HARMONY_ADMIN_PASSWORD | harmony | Mot de passe admin initial |
+| HARMONY_SECRET_KEY | (dev key) | Clé Fernet pour chiffrement credentials |
 | CORS_ORIGINS | * | Origines autorisées |
 | BACKEND_PORT | 5000 | Port exposé backend |
 | FRONTEND_PORT | 3000 | Port exposé frontend |

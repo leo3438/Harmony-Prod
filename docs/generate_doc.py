@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Génère la documentation PDF d'ArmonyProx (équipe technique + utilisateurs)."""
+"""Génère la documentation PDF d'Harmony (équipe technique + utilisateurs)."""
 import datetime
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
@@ -11,7 +11,7 @@ from reportlab.platypus import (
     PageBreak, HRFlowable, ListFlowable, ListItem,
 )
 
-OUT = "ArmonyProx-Documentation.pdf"
+OUT = "Harmony-Documentation.pdf"
 
 # ── Palette ───────────────────────────────────────────────────────────────────
 PURPLE  = colors.HexColor("#6366f1")
@@ -93,7 +93,7 @@ def table(data, col_widths, header=True):
 # PAGE DE TITRE
 # ════════════════════════════════════════════════════════════════════════════
 story.append(Spacer(1, 70))
-band = Table([[Paragraph('<font color="white"><b>ArmonyProx</b></font>',
+band = Table([[Paragraph('<font color="white"><b>Harmony</b></font>',
               ParagraphStyle("t", fontSize=34, alignment=TA_CENTER, leading=40))]],
              colWidths=[170*mm], rowHeights=[34*mm])
 band.setStyle(TableStyle([
@@ -143,11 +143,11 @@ story.append(PageBreak())
 # ════════════════════════════════════════════════════════════════════════════
 h1("1. Présentation")
 rule()
-p("<b>ArmonyProx</b> est un tableau de bord web qui centralise la supervision et "
+p("<b>Harmony</b> est un tableau de bord web qui centralise la supervision et "
   "l'administration de plusieurs clusters <b>Proxmox VE</b> depuis une seule interface. "
   "Il s'adresse aux administrateurs systèmes et aux équipes d'infrastructure qui gèrent "
   "des machines virtuelles (QEMU/KVM) et des conteneurs (LXC) au quotidien.")
-p("Au-delà de la gestion classique des VM, ArmonyProx ajoute une couche d'outils "
+p("Au-delà de la gestion classique des VM, Harmony ajoute une couche d'outils "
   "« sysadmin » qui interrogent réellement les nœuds via SSH (services systemd, processus, "
   "paquets, comptes Unix, tâches cron, ports ouverts, santé matérielle), un moteur "
   "d'alertes, un système de runbooks et de plans de reprise (DR), ainsi qu'un mode "
@@ -178,7 +178,7 @@ table([
 # ════════════════════════════════════════════════════════════════════════════
 h1("2. Architecture &amp; stack technique")
 rule()
-p("ArmonyProx suit une architecture classique <b>frontend / backend</b>. Le frontend "
+p("Harmony suit une architecture classique <b>frontend / backend</b>. Le frontend "
   "(navigateur) ne parle jamais directement à Proxmox : toutes les requêtes transitent "
   "par le backend, qui détient les credentials chiffrés et relaie vers l'API Proxmox VE "
   "(HTTPS port 8006) ou vers les nœuds en SSH.")
@@ -199,8 +199,8 @@ table([
 h2("Modèle de sécurité")
 bullets([
     "Les mots de passe / tokens des clusters sont chiffrés en base avec une clé Fernet "
-    "(variable <font face='Courier'>ARMONY_SECRET_KEY</font>).",
-    "L'authentification (activable via <font face='Courier'>ARMONY_AUTH_ENABLED</font>) "
+    "(variable <font face='Courier'>HARMONY_SECRET_KEY</font>).",
+    "L'authentification (activable via <font face='Courier'>HARMONY_AUTH_ENABLED</font>) "
     "protège l'accès à l'interface ; jeton Bearer côté API.",
     "2FA TOTP et SSO OIDC disponibles pour renforcer l'accès.",
     "Le backend est le seul à connaître les secrets ; le navigateur ne reçoit jamais les "
@@ -213,15 +213,15 @@ bullets([
 h1("3. Installation &amp; déploiement")
 rule()
 h2("Option A — Docker Compose (recommandé)")
-code("git clone &lt;repo&gt; &amp;&amp; cd armonyprox\n"
-     "cp .env.example .env      # éditer ARMONY_ADMIN_PASSWORD et ARMONY_SECRET_KEY\n"
+code("git clone &lt;repo&gt; &amp;&amp; cd harmony\n"
+     "cp .env.example .env      # éditer HARMONY_ADMIN_PASSWORD et HARMONY_SECRET_KEY\n"
      "docker compose up -d\n"
      "# Accès : http://localhost:3000")
 h2("Option B — Installation manuelle")
 h3("Backend")
 code("cd backend\n"
      "pip install -r requirements.txt\n"
-     "ARMONY_AUTH_ENABLED=true python main.py      # écoute sur le port 5000")
+     "HARMONY_AUTH_ENABLED=true python main.py      # écoute sur le port 5000")
 h3("Frontend")
 code("cd frontend\n"
      "npm install\n"
@@ -230,18 +230,18 @@ code("cd frontend\n"
 h2("Variables d'environnement")
 table([
     ["Variable", "Défaut", "Description"],
-    ["ARMONY_DATA_DIR", "./data", "Répertoire de la base SQLite"],
-    ["ARMONY_AUTH_ENABLED", "false", "Active l'authentification"],
-    ["ARMONY_ADMIN_PASSWORD", "armony", "Mot de passe admin initial"],
-    ["ARMONY_SECRET_KEY", "(clé dev)", "Clé Fernet — chiffrement des credentials"],
+    ["HARMONY_DATA_DIR", "./data", "Répertoire de la base SQLite"],
+    ["HARMONY_AUTH_ENABLED", "false", "Active l'authentification"],
+    ["HARMONY_ADMIN_PASSWORD", "harmony", "Mot de passe admin initial"],
+    ["HARMONY_SECRET_KEY", "(clé dev)", "Clé Fernet — chiffrement des credentials"],
     ["CORS_ORIGINS", "*", "Origines autorisées (CORS)"],
     ["BACKEND_PORT", "5000", "Port du backend"],
     ["FRONTEND_PORT", "3000", "Port du frontend"],
     ["LOG_LEVEL", "INFO", "Niveau de journalisation"],
 ], [52*mm, 28*mm, 85*mm])
-note("En production, définissez impérativement <font face='Courier'>ARMONY_SECRET_KEY</font> "
-     "(clé stable) et <font face='Courier'>ARMONY_ADMIN_PASSWORD</font>, et activez "
-     "<font face='Courier'>ARMONY_AUTH_ENABLED=true</font>.")
+note("En production, définissez impérativement <font face='Courier'>HARMONY_SECRET_KEY</font> "
+     "(clé stable) et <font face='Courier'>HARMONY_ADMIN_PASSWORD</font>, et activez "
+     "<font face='Courier'>HARMONY_AUTH_ENABLED=true</font>.")
 h2("Dépendances optionnelles")
 table([
     ["Dépendance", "Active…", "Si absente"],
@@ -428,16 +428,16 @@ bullets([
 ])
 h2("Bonnes pratiques")
 bullets([
-    "Sauvegarder le répertoire <font face='Courier'>ARMONY_DATA_DIR</font> (base SQLite : "
+    "Sauvegarder le répertoire <font face='Courier'>HARMONY_DATA_DIR</font> (base SQLite : "
     "clusters, runbooks, plans DR, règles, clients…).",
     "Utiliser des <b>tokens API</b> Proxmox dédiés et révocables plutôt que le mot de passe root.",
-    "Conserver <font face='Courier'>ARMONY_SECRET_KEY</font> hors du dépôt (sinon les "
+    "Conserver <font face='Courier'>HARMONY_SECRET_KEY</font> hors du dépôt (sinon les "
     "credentials chiffrés deviennent illisibles après rotation).",
 ])
 sp(10)
 rule()
 story.append(Paragraph(
-    f"ArmonyProx — Documentation générée le {datetime.date.today().strftime('%d/%m/%Y')}. "
+    f"Harmony — Documentation générée le {datetime.date.today().strftime('%d/%m/%Y')}. "
     "Référence vivante : la page « API Docs » intégrée et le README du dépôt.",
     S["small"]))
 
@@ -446,7 +446,7 @@ def footer(canvas, doc):
     canvas.saveState()
     canvas.setFont("Helvetica", 7.5)
     canvas.setFillColor(GRAY)
-    canvas.drawString(20*mm, 12*mm, "ArmonyProx — Documentation")
+    canvas.drawString(20*mm, 12*mm, "Harmony — Documentation")
     canvas.drawRightString(190*mm, 12*mm, f"Page {doc.page}")
     canvas.setStrokeColor(LIGHT)
     canvas.line(20*mm, 15*mm, 190*mm, 15*mm)
@@ -455,6 +455,6 @@ def footer(canvas, doc):
 doc = SimpleDocTemplate(OUT, pagesize=A4,
                         leftMargin=20*mm, rightMargin=20*mm,
                         topMargin=18*mm, bottomMargin=20*mm,
-                        title="ArmonyProx — Documentation", author="ArmonyProx")
+                        title="Harmony — Documentation", author="Harmony")
 doc.build(story, onFirstPage=footer, onLaterPages=footer)
 print("PDF généré :", OUT)

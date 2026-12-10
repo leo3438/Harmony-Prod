@@ -58,7 +58,7 @@ export default function RestoreWizard() {
             {STEPS.map((s, i) => (
               <div key={s} className="flex items-center gap-2">
                 <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-colors
-                  ${i < step ? 'bg-armony-500 text-white' : i === step ? 'bg-armony-500/30 text-armony-300 border border-armony-500' : 'bg-[#2a2a4a] text-gray-500'}`}>
+                  ${i < step ? 'bg-harmony-500 text-white' : i === step ? 'bg-harmony-500/30 text-harmony-300 border border-harmony-500' : 'bg-[#2a2a4a] text-gray-500'}`}>
                   {i < step ? <CheckCircle size={14} /> : i + 1}
                 </div>
                 <span className={`text-xs ${i === step ? 'text-white' : 'text-gray-500'}`}>{s}</span>
@@ -73,11 +73,11 @@ export default function RestoreWizard() {
               <p className="text-sm text-gray-400">Sélectionnez la sauvegarde à restaurer :</p>
               {backups.map(b => (
                 <button key={b.volid} onClick={() => setSelected(b)}
-                  className={`w-full text-left rounded-xl p-4 transition-colors ${selected?.volid === b.volid ? 'ring-2 ring-armony-500' : ''}`}
+                  className={`w-full text-left rounded-xl p-4 transition-colors ${selected?.volid === b.volid ? 'ring-2 ring-harmony-500' : ''}`}
                   style={CARD}>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <HardDrive size={16} className="text-armony-400" />
+                      <HardDrive size={16} className="text-harmony-400" />
                       <div>
                         <p className="text-sm font-medium text-white">{b.vm_name} <span className="text-gray-500 font-normal">#{b.vmid}</span></p>
                         <p className="text-xs text-gray-500 font-mono mt-0.5">{b.volid}</p>
@@ -118,18 +118,18 @@ export default function RestoreWizard() {
                   <label className="text-xs text-gray-400 block mb-1">VMID cible (laisser vide = même)</label>
                   <input value={target.vmid} onChange={e => setTarget(p => ({ ...p, vmid: e.target.value }))}
                     placeholder={String(selected.vmid)}
-                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-armony-500" style={INPUT} />
+                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-harmony-500" style={INPUT} />
                 </div>
                 <div>
                   <label className="text-xs text-gray-400 block mb-1">Nœud cible (laisser vide = même)</label>
                   <input value={target.node} onChange={e => setTarget(p => ({ ...p, node: e.target.value }))}
                     placeholder={selected.node}
-                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-armony-500" style={INPUT} />
+                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-harmony-500" style={INPUT} />
                 </div>
                 <div>
                   <label className="text-xs text-gray-400 block mb-1">Stockage cible</label>
                   <input value={target.storage} onChange={e => setTarget(p => ({ ...p, storage: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-armony-500" style={INPUT} />
+                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-harmony-500" style={INPUT} />
                 </div>
                 <div className="flex items-center gap-3 pt-5">
                   <input type="checkbox" id="start" checked={target.start_after} onChange={e => setTarget(p => ({ ...p, start_after: e.target.checked }))} />
@@ -193,7 +193,7 @@ export default function RestoreWizard() {
                 </>
               ) : (
                 <>
-                  <Loader2 size={48} className="text-armony-400 animate-spin" />
+                  <Loader2 size={48} className="text-harmony-400 animate-spin" />
                   <p className="text-gray-400">Lancement de la restauration…</p>
                 </>
               )}

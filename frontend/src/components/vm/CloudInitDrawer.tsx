@@ -64,7 +64,7 @@ export function CloudInitDrawer({ vm, onClose }: Props) {
     }
   }
 
-  const inputCls = "w-full bg-[#16162a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-armony-500"
+  const inputCls = "w-full bg-[#16162a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-harmony-500"
   const labelCls = "block text-xs text-gray-500 mb-1"
   const sectionCls = "space-y-3"
 
@@ -75,7 +75,7 @@ export function CloudInitDrawer({ vm, onClose }: Props) {
            style={{ backgroundColor: '#0d0d18', borderLeft: '1px solid #2a2a4a' }}>
         {/* Header */}
         <div className="flex items-center gap-3 px-5 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
-          <Cloud size={18} className="text-armony-400" />
+          <Cloud size={18} className="text-harmony-400" />
           <div className="flex-1">
             <h2 className="text-sm font-semibold text-white">Cloud-init</h2>
             <p className="text-xs text-gray-500">{vm.name} — {vm.node}</p>
@@ -95,7 +95,7 @@ export function CloudInitDrawer({ vm, onClose }: Props) {
             <>
               {/* Identifiants */}
               <div>
-                <h3 className="text-xs font-semibold text-armony-400 uppercase tracking-wider mb-3">Identifiants</h3>
+                <h3 className="text-xs font-semibold text-harmony-400 uppercase tracking-wider mb-3">Identifiants</h3>
                 <div className={sectionCls}>
                   <div>
                     <label className={labelCls}>Utilisateur (ciuser)</label>
@@ -126,7 +126,7 @@ export function CloudInitDrawer({ vm, onClose }: Props) {
 
               {/* SSH Keys */}
               <div>
-                <h3 className="text-xs font-semibold text-armony-400 uppercase tracking-wider mb-3">Clés SSH</h3>
+                <h3 className="text-xs font-semibold text-harmony-400 uppercase tracking-wider mb-3">Clés SSH</h3>
                 <div>
                   <label className={labelCls}>Clés publiques (une par ligne)</label>
                   <textarea
@@ -140,7 +140,7 @@ export function CloudInitDrawer({ vm, onClose }: Props) {
 
               {/* Réseau */}
               <div>
-                <h3 className="text-xs font-semibold text-armony-400 uppercase tracking-wider mb-3">Réseau</h3>
+                <h3 className="text-xs font-semibold text-harmony-400 uppercase tracking-wider mb-3">Réseau</h3>
                 <div className={sectionCls}>
                   <div>
                     <label className={labelCls}>ipconfig0</label>
@@ -157,7 +157,7 @@ export function CloudInitDrawer({ vm, onClose }: Props) {
 
               {/* DNS */}
               <div>
-                <h3 className="text-xs font-semibold text-armony-400 uppercase tracking-wider mb-3">DNS</h3>
+                <h3 className="text-xs font-semibold text-harmony-400 uppercase tracking-wider mb-3">DNS</h3>
                 <div className={sectionCls}>
                   <div>
                     <label className={labelCls}>Serveur(s) DNS (nameserver)</label>
@@ -180,7 +180,7 @@ export function CloudInitDrawer({ vm, onClose }: Props) {
           <button
             onClick={handleRegenerate}
             disabled={saving || loading}
-            className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-gray-300 border border-[#2a2a4a] hover:border-armony-500 hover:text-white transition-colors disabled:opacity-50"
+            className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-gray-300 border border-[#2a2a4a] hover:border-harmony-500 hover:text-white transition-colors disabled:opacity-50"
           >
             <RefreshCw size={14} className={saving ? 'animate-spin' : ''} />
             Régénérer CD
@@ -188,7 +188,7 @@ export function CloudInitDrawer({ vm, onClose }: Props) {
           <button
             onClick={handleSave}
             disabled={saving || loading}
-            className="flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white bg-armony-500 hover:bg-armony-600 transition-colors disabled:opacity-50"
+            className="flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white bg-harmony-500 hover:bg-harmony-600 transition-colors disabled:opacity-50"
           >
             <Save size={14} />
             Sauvegarder

@@ -1,6 +1,6 @@
 import api from './client'
 
-export interface ArmonyUser {
+export interface HarmonyUser {
   id: number
   username: string
   role: 'admin' | 'viewer' | 'client'
@@ -10,7 +10,7 @@ export interface ArmonyUser {
 
 export interface LoginResponse {
   token: string
-  user: ArmonyUser
+  user: HarmonyUser
 }
 
 export const login = (username: string, password: string, totpCode?: string): Promise<LoginResponse> =>
@@ -19,14 +19,14 @@ export const login = (username: string, password: string, totpCode?: string): Pr
 export const logout = (): Promise<void> =>
   api.post('/auth/logout').then(() => undefined)
 
-export const getMe = (): Promise<ArmonyUser> =>
-  api.get<{ user: ArmonyUser }>('/auth/me').then(r => r.data.user)
+export const getMe = (): Promise<HarmonyUser> =>
+  api.get<{ user: HarmonyUser }>('/auth/me').then(r => r.data.user)
 
-export const listUsers = (): Promise<ArmonyUser[]> =>
-  api.get<{ users: ArmonyUser[] }>('/auth/users').then(r => r.data.users)
+export const listUsers = (): Promise<HarmonyUser[]> =>
+  api.get<{ users: HarmonyUser[] }>('/auth/users').then(r => r.data.users)
 
-export const createUser = (username: string, password: string, role: 'admin' | 'viewer' = 'viewer'): Promise<ArmonyUser> =>
-  api.post<{ user: ArmonyUser }>('/auth/users', { username, password, role }).then(r => r.data.user)
+export const createUser = (username: string, password: string, role: 'admin' | 'viewer' = 'viewer'): Promise<HarmonyUser> =>
+  api.post<{ user: HarmonyUser }>('/auth/users', { username, password, role }).then(r => r.data.user)
 
 export const deleteUser = (userId: number): Promise<void> =>
   api.delete(`/auth/users/${userId}`).then(() => undefined)

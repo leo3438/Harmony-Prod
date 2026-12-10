@@ -17,7 +17,7 @@ const TICKET_STATE_COLORS: Record<string, string> = {
 export default function ZammadSettings() {
   const addToast = useAppStore(s => s.addToast)
   const [config, setConfig] = useState<ZammadConfig>({
-    url: '', group_name: 'Users', customer_email: 'armony@local',
+    url: '', group_name: 'Users', customer_email: 'harmony@local',
     enabled: false, auto_alert: true, auto_maintenance: true,
   })
   const [token, setToken] = useState('')
@@ -65,7 +65,7 @@ export default function ZammadSettings() {
     }
   }
 
-  const inputCls = 'w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none bg-[#0f0f1a] border border-[#2a2a4a] focus:border-armony-500'
+  const inputCls = 'w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none bg-[#0f0f1a] border border-[#2a2a4a] focus:border-harmony-500'
 
   return (
     <div className="flex flex-col h-full bg-[#0f0f1a]">
@@ -83,7 +83,7 @@ export default function ZammadSettings() {
               <span className="text-xs text-gray-400">Activé</span>
               <div
                 onClick={() => setConfig(p => ({ ...p, enabled: !p.enabled }))}
-                className={clsx('w-9 h-5 rounded-full transition-colors cursor-pointer relative', config.enabled ? 'bg-armony-500' : 'bg-gray-700')}
+                className={clsx('w-9 h-5 rounded-full transition-colors cursor-pointer relative', config.enabled ? 'bg-harmony-500' : 'bg-gray-700')}
               >
                 <span className={clsx('absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all', config.enabled ? 'left-4' : 'left-0.5')} />
               </div>
@@ -125,7 +125,7 @@ export default function ZammadSettings() {
                 <div
                   onClick={() => setConfig(p => ({ ...p, [key]: !p[key] }))}
                   className={clsx('w-9 h-5 rounded-full transition-colors cursor-pointer relative flex-shrink-0 mt-0.5',
-                    config[key] ? 'bg-armony-500' : 'bg-gray-700')}
+                    config[key] ? 'bg-harmony-500' : 'bg-gray-700')}
                 >
                   <span className={clsx('absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all', config[key] ? 'left-4' : 'left-0.5')} />
                 </div>
@@ -143,7 +143,7 @@ export default function ZammadSettings() {
             </div>
             <div>
               <label className="text-xs text-gray-400 block mb-1">Email client par défaut</label>
-              <input className={inputCls} value={config.customer_email} onChange={e => setConfig(p => ({ ...p, customer_email: e.target.value }))} placeholder="armony@local" />
+              <input className={inputCls} value={config.customer_email} onChange={e => setConfig(p => ({ ...p, customer_email: e.target.value }))} placeholder="harmony@local" />
             </div>
           </div>
         </div>
@@ -159,7 +159,7 @@ export default function ZammadSettings() {
         {/* Tickets ouverts */}
         <div>
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Tickets ouverts (tag: armonyprox)</h2>
+            <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Tickets ouverts (tag: harmony)</h2>
             <button onClick={loadTickets} className="text-xs text-gray-500 hover:text-gray-300 transition-colors">Actualiser</button>
           </div>
           {ticketsLoading ? (

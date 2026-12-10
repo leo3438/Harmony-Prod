@@ -1,4 +1,4 @@
-# ArmonyProx backend — dépendances minimales, sans code tiers propriétaire
+# Harmony backend — dépendances minimales, sans code tiers propriétaire
 
 # Framework web
 flask>=3.0.3

@@ -102,7 +102,7 @@ export default function CredentialVault() {
     }
   }
 
-  const inputCls = 'w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none bg-[#0f0f1a] border border-[#2a2a4a] focus:border-armony-500'
+  const inputCls = 'w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none bg-[#0f0f1a] border border-[#2a2a4a] focus:border-harmony-500'
 
   const typeFields = () => {
     switch (form.type) {
@@ -144,7 +144,7 @@ export default function CredentialVault() {
       {/* Header */}
       <div className="flex-shrink-0 px-6 py-5 flex items-center justify-between" style={{ borderBottom: '1px solid #2a2a4a' }}>
         <div className="flex items-center gap-3">
-          <Key size={20} className="text-armony-400" />
+          <Key size={20} className="text-harmony-400" />
           <h1 className="text-lg font-bold text-white">Coffre-fort de credentials</h1>
           <span className="text-xs text-gray-500 bg-[#1a1a2e] px-2 py-0.5 rounded-full">{creds.length} entrées</span>
         </div>
@@ -205,7 +205,7 @@ export default function CredentialVault() {
                   {c.tags && (
                     <div className="flex flex-wrap gap-1">
                       {c.tags.split(',').filter(Boolean).map(tag => (
-                        <span key={tag} className="text-[10px] px-1.5 py-0.5 rounded text-armony-300" style={{ backgroundColor: 'rgba(99,102,241,0.12)', border: '1px solid rgba(99,102,241,0.2)' }}>
+                        <span key={tag} className="text-[10px] px-1.5 py-0.5 rounded text-harmony-300" style={{ backgroundColor: 'rgba(99,102,241,0.12)', border: '1px solid rgba(99,102,241,0.2)' }}>
                           {tag.trim()}
                         </span>
                       ))}

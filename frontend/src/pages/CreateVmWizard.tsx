@@ -89,7 +89,7 @@ export default function CreateVmWizard() {
         ostemplate: state.template,
         bridge: state.bridge,
         net0_bridge: state.bridge,
-        password: 'armonyprox',
+        password: 'harmony',
       }
       if (state.vmtype === 'qemu') {
         await api.post(`/clusters/${state.cluster_id}/provision/vm`, payload)
@@ -118,12 +118,12 @@ export default function CreateVmWizard() {
               <div className={clsx(
                 'flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold transition-colors',
                 i < step ? 'bg-emerald-500 text-white' :
-                i === step ? 'bg-armony-500 text-white' :
+                i === step ? 'bg-harmony-500 text-white' :
                 'bg-gray-800 text-gray-500'
               )}>
                 {i < step ? <Check size={12} /> : i + 1}
               </div>
-              <span className={clsx('text-xs hidden sm:block', i === step ? 'text-armony-400' : 'text-gray-500')}>{s}</span>
+              <span className={clsx('text-xs hidden sm:block', i === step ? 'text-harmony-400' : 'text-gray-500')}>{s}</span>
               {i < STEPS.length - 1 && <ChevronRight size={14} className="text-gray-700" />}
             </div>
           ))}
@@ -140,10 +140,10 @@ export default function CreateVmWizard() {
                   <button key={t} onClick={() => upd({ vmtype: t })}
                     className={clsx(
                       'flex flex-col items-center gap-3 p-6 rounded-xl transition-colors',
-                      state.vmtype === t ? 'bg-armony-500/20 border-armony-500/50' : 'hover:bg-white/5'
+                      state.vmtype === t ? 'bg-harmony-500/20 border-harmony-500/50' : 'hover:bg-white/5'
                     )}
                     style={{ border: `2px solid ${state.vmtype === t ? 'rgba(99,102,241,0.5)' : '#2a2a4a'}` }}>
-                    {t === 'qemu' ? <Server size={32} className={state.vmtype === t ? 'text-armony-400' : 'text-gray-500'} /> : <Box size={32} className={state.vmtype === t ? 'text-armony-400' : 'text-gray-500'} />}
+                    {t === 'qemu' ? <Server size={32} className={state.vmtype === t ? 'text-harmony-400' : 'text-gray-500'} /> : <Box size={32} className={state.vmtype === t ? 'text-harmony-400' : 'text-gray-500'} />}
                     <div>
                       <p className={clsx('font-semibold text-sm', state.vmtype === t ? 'text-white' : 'text-gray-300')}>{t === 'qemu' ? 'QEMU VM' : 'LXC Container'}</p>
                       <p className="text-xs text-gray-500 mt-0.5">{t === 'qemu' ? 'Machine virtuelle complète' : 'Conteneur léger Linux'}</p>
@@ -171,12 +171,12 @@ export default function CreateVmWizard() {
                   <button key={item.id} onClick={() => upd({ template: item.id })}
                     className={clsx(
                       'w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors text-left',
-                      state.template === item.id ? 'bg-armony-500/20' : 'hover:bg-white/5'
+                      state.template === item.id ? 'bg-harmony-500/20' : 'hover:bg-white/5'
                     )}
                     style={{ border: `1px solid ${state.template === item.id ? 'rgba(99,102,241,0.5)' : '#2a2a4a'}` }}>
-                    <div className={clsx('w-2 h-2 rounded-full', state.template === item.id ? 'bg-armony-500' : 'bg-gray-700')} />
+                    <div className={clsx('w-2 h-2 rounded-full', state.template === item.id ? 'bg-harmony-500' : 'bg-gray-700')} />
                     <span className="text-sm text-gray-200">{item.name}</span>
-                    {state.template === item.id && <Check size={14} className="text-armony-400 ml-auto" />}
+                    {state.template === item.id && <Check size={14} className="text-harmony-400 ml-auto" />}
                   </button>
                 ))}
               </div>
@@ -217,19 +217,19 @@ export default function CreateVmWizard() {
                 <label className="text-xs text-gray-400 block mb-1">CPU: {state.cores} vCPU</label>
                 <input type="range" min={1} max={64} step={1} value={state.cores}
                   onChange={e => upd({ cores: parseInt(e.target.value) })}
-                  className="w-full accent-armony-500" />
+                  className="w-full accent-harmony-500" />
               </div>
               <div>
                 <label className="text-xs text-gray-400 block mb-1">RAM: {state.memory} MB</label>
                 <input type="range" min={512} max={131072} step={512} value={state.memory}
                   onChange={e => upd({ memory: parseInt(e.target.value) })}
-                  className="w-full accent-armony-500" />
+                  className="w-full accent-harmony-500" />
               </div>
               <div>
                 <label className="text-xs text-gray-400 block mb-1">Disque: {state.disk} GB</label>
                 <input type="range" min={5} max={2000} step={5} value={state.disk}
                   onChange={e => upd({ disk: parseInt(e.target.value) })}
-                  className="w-full accent-armony-500" />
+                  className="w-full accent-harmony-500" />
               </div>
             </div>
           )}
@@ -255,7 +255,7 @@ export default function CreateVmWizard() {
                 <div className="flex gap-2">
                   {(['dhcp', 'static'] as const).map(m => (
                     <button key={m} onClick={() => upd({ ipConfig: m })}
-                      className={clsx('px-3 py-1.5 rounded-lg text-xs transition-colors', state.ipConfig === m ? 'bg-armony-500/20 text-armony-400' : 'text-gray-400 hover:text-gray-200')}
+                      className={clsx('px-3 py-1.5 rounded-lg text-xs transition-colors', state.ipConfig === m ? 'bg-harmony-500/20 text-harmony-400' : 'text-gray-400 hover:text-gray-200')}
                       style={{ border: `1px solid ${state.ipConfig === m ? 'rgba(99,102,241,0.5)' : '#2a2a4a'}` }}>
                       {m.toUpperCase()}
                     </button>

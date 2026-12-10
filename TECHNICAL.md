@@ -1,4 +1,4 @@
-# ArmonyProx — Documentation Technique Complète
+# Harmony — Documentation Technique Complète
 
 > Tableau de bord multi-cluster Proxmox avec fonctionnalités sysadmin avancées  
 > Version : 1.0.0 | Stack : React 18 + TypeScript + Flask 3 + SQLite
@@ -25,7 +25,7 @@
 
 ## 1. Vue d'ensemble
 
-ArmonyProx est une plateforme web de gestion multi-cluster Proxmox VE conçue pour les équipes sysadmin. Elle centralise la supervision, l'automatisation et la documentation des infrastructures virtualisées.
+Harmony est une plateforme web de gestion multi-cluster Proxmox VE conçue pour les équipes sysadmin. Elle centralise la supervision, l'automatisation et la documentation des infrastructures virtualisées.
 
 **Cas d'usage principaux :**
 - Gérer plusieurs clusters Proxmox depuis une interface unique
@@ -55,7 +55,7 @@ ArmonyProx est une plateforme web de gestion multi-cluster Proxmox VE conçue po
            │ API Proxmox VE REST           │ SQLite
            │ (HTTPS + token auth)          │ (données locales)
 ┌──────────▼──────────┐         ┌──────────▼──────────────────┐
-│  Cluster Proxmox 1  │  ...    │  armony.db                  │
+│  Cluster Proxmox 1  │  ...    │  harmony.db                  │
 │  Cluster Proxmox 2  │         │  27 tables                  │
 │  Cluster Proxmox N  │         │  (users, certs, runbooks...) │
 └─────────────────────┘         └─────────────────────────────┘
@@ -109,7 +109,7 @@ ArmonyProx est une plateforme web de gestion multi-cluster Proxmox VE conçue po
 ```
 armony-final/
 ├── backend/
-│   ├── armony/
+│   ├── harmony/
 │   │   ├── app.py              # Point d'entrée Flask + init WS
 │   │   ├── api/                # 93 blueprints REST
 │   │   │   ├── __init__.py     # register_blueprints()
@@ -151,7 +151,7 @@ armony-final/
 ```bash
 cd backend
 pip install -r requirements.txt
-python -m flask --app armony.app run --port 5000
+python -m flask --app harmony.app run --port 5000
 ```
 
 ### Blueprints par domaine
@@ -293,7 +293,7 @@ npm run build        # Build production dans dist/
 {
   user: { username: string, role: string } | null
   token: string | null
-  // Persisté dans localStorage clé 'armony-auth'
+  // Persisté dans localStorage clé 'harmony-auth'
 }
 ```
 
@@ -340,7 +340,7 @@ npm run build        # Build production dans dist/
 
 ## 7. Base de données
 
-SQLite — fichier `backend/armony.db` (créé automatiquement au premier lancement).
+SQLite — fichier `backend/harmony.db` (créé automatiquement au premier lancement).
 
 ### Tables principales
 
@@ -636,8 +636,8 @@ ws://localhost:5000/api/logstream/<cluster_id>/<node> # Logs live
 
 ```bash
 FLASK_SECRET_KEY=<clé-secrète-forte>     # Signature JWT (requis en prod)
-ARMONY_DB_PATH=/data/armony.db           # Chemin base SQLite (défaut: ./armony.db)
-ARMONY_ENCRYPT_KEY=<fernet-key>          # Clé chiffrement credentials
+HARMONY_DB_PATH=/data/harmony.db           # Chemin base SQLite (défaut: ./harmony.db)
+HARMONY_ENCRYPT_KEY=<fernet-key>          # Clé chiffrement credentials
 FLASK_ENV=production                     # Mode production
 ```
 
@@ -682,7 +682,7 @@ Via `POST /api/clusters` :
 ```bash
 # Terminal 1 — Backend
 cd backend && pip install -r requirements.txt
-python -m flask --app armony.app run --port 5000 --debug
+python -m flask --app harmony.app run --port 5000 --debug
 
 # Terminal 2 — Frontend
 cd frontend && npm install && npm run dev
@@ -700,7 +700,7 @@ cd frontend && npm run build
 pip install gunicorn
 cd backend
 gunicorn -w 4 -k geventwebsocket.gunicorn.workers.GeventWebSocketWorker \
-  --bind 0.0.0.0:5000 "armony.app:create_app()"
+  --bind 0.0.0.0:5000 "harmony.app:create_app()"
 ```
 
 ### Docker (optionnel)
@@ -713,7 +713,7 @@ COPY backend/requirements.txt .
 RUN pip install -r requirements.txt gunicorn
 COPY backend/ .
 EXPOSE 5000
-CMD ["gunicorn", "-w", "2", "-b", "0.0.0.0:5000", "armony.app:app"]
+CMD ["gunicorn", "-w", "2", "-b", "0.0.0.0:5000", "harmony.app:app"]
 ```
 
 ### Nginx (reverse proxy)
@@ -721,11 +721,11 @@ CMD ["gunicorn", "-w", "2", "-b", "0.0.0.0:5000", "armony.app:app"]
 ```nginx
 server {
   listen 443 ssl;
-  server_name armony.example.com;
+  server_name harmony.example.com;
 
   # Frontend (fichiers statiques)
   location / {
-    root /var/www/armony/dist;
+    root /var/www/harmony/dist;
     try_files $uri $uri/ /index.html;
   }
 
@@ -750,7 +750,7 @@ server {
 
 ## 13. Mode démo
 
-ArmonyProx fonctionne **sans cluster Proxmox connecté**. Chaque endpoint backend retourne des données démo réalistes si aucun cluster n'est accessible.
+Harmony fonctionne **sans cluster Proxmox connecté**. Chaque endpoint backend retourne des données démo réalistes si aucun cluster n'est accessible.
 
 ### Credentials démo
 
@@ -787,4 +787,4 @@ DEMO_CLUSTERS = [
 
 ---
 
-*Documentation générée le 2026-06-02 — ArmonyProx v1.0.0*
+*Documentation générée le 2026-06-02 — Harmony v1.0.0*

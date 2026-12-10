@@ -244,7 +244,7 @@ export default function WireGuard() {
               <div>
                 <div className="flex items-center justify-between mb-3">
                   <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Peers VPN</h2>
-                  <button onClick={() => { setShowAddPeer(true); setNewPeerConfig(null) }} className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg text-armony-400 hover:bg-armony-900/20 transition-colors" style={{ border: '1px solid rgba(99,102,241,0.3)' }}>
+                  <button onClick={() => { setShowAddPeer(true); setNewPeerConfig(null) }} className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg text-harmony-400 hover:bg-harmony-900/20 transition-colors" style={{ border: '1px solid rgba(99,102,241,0.3)' }}>
                     <Plus size={12} /> Ajouter un peer
                   </button>
                 </div>

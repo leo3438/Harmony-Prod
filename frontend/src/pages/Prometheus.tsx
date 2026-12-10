@@ -89,22 +89,22 @@ function Section({ title, children, defaultOpen = true }: {
 // ── Métriques disponibles ─────────────────────────────────────────────────────
 
 const METRICS = [
-  { name: 'armony_vm_cpu_ratio',           type: 'gauge',   desc: 'Ratio CPU VM/LXC (0–1)',           labels: 'cluster, node, vmid, name, type' },
-  { name: 'armony_vm_memory_used_bytes',   type: 'gauge',   desc: 'RAM utilisée VM/LXC (octets)',      labels: 'cluster, node, vmid, name, type' },
-  { name: 'armony_vm_memory_total_bytes',  type: 'gauge',   desc: 'RAM totale VM/LXC (octets)',        labels: 'cluster, node, vmid, name, type' },
-  { name: 'armony_vm_disk_used_bytes',     type: 'gauge',   desc: 'Disque utilisé VM/LXC (octets)',    labels: 'cluster, node, vmid, name, type' },
-  { name: 'armony_vm_disk_total_bytes',    type: 'gauge',   desc: 'Disque total VM/LXC (octets)',      labels: 'cluster, node, vmid, name, type' },
-  { name: 'armony_vm_uptime_seconds',      type: 'counter', desc: 'Uptime VM/LXC (secondes)',          labels: 'cluster, node, vmid, name, type' },
-  { name: 'armony_vm_running',             type: 'gauge',   desc: '1 si VM/LXC en marche',             labels: 'cluster, node, vmid, name, type, status' },
-  { name: 'armony_node_cpu_ratio',         type: 'gauge',   desc: 'Ratio CPU nœud (0–1)',              labels: 'cluster, node' },
-  { name: 'armony_node_memory_used_bytes', type: 'gauge',   desc: 'RAM utilisée nœud (octets)',        labels: 'cluster, node' },
-  { name: 'armony_node_memory_total_bytes',type: 'gauge',   desc: 'RAM totale nœud (octets)',          labels: 'cluster, node' },
-  { name: 'armony_node_uptime_seconds',    type: 'counter', desc: 'Uptime nœud (secondes)',            labels: 'cluster, node' },
-  { name: 'armony_node_online',            type: 'gauge',   desc: '1 si nœud en ligne',                labels: 'cluster, node, status' },
-  { name: 'armony_scrape_success',         type: 'gauge',   desc: '1 si scrape cluster OK',            labels: 'cluster' },
-  { name: 'armony_scrape_duration_seconds',type: 'gauge',   desc: 'Durée du scrape cluster (secondes)',labels: 'cluster' },
-  { name: 'armony_cluster_vms_total',      type: 'gauge',   desc: 'Nombre total de VMs/LXC',           labels: 'cluster' },
-  { name: 'armony_cluster_nodes_total',    type: 'gauge',   desc: 'Nombre total de nœuds',             labels: 'cluster' },
+  { name: 'harmony_vm_cpu_ratio',           type: 'gauge',   desc: 'Ratio CPU VM/LXC (0–1)',           labels: 'cluster, node, vmid, name, type' },
+  { name: 'harmony_vm_memory_used_bytes',   type: 'gauge',   desc: 'RAM utilisée VM/LXC (octets)',      labels: 'cluster, node, vmid, name, type' },
+  { name: 'harmony_vm_memory_total_bytes',  type: 'gauge',   desc: 'RAM totale VM/LXC (octets)',        labels: 'cluster, node, vmid, name, type' },
+  { name: 'harmony_vm_disk_used_bytes',     type: 'gauge',   desc: 'Disque utilisé VM/LXC (octets)',    labels: 'cluster, node, vmid, name, type' },
+  { name: 'harmony_vm_disk_total_bytes',    type: 'gauge',   desc: 'Disque total VM/LXC (octets)',      labels: 'cluster, node, vmid, name, type' },
+  { name: 'harmony_vm_uptime_seconds',      type: 'counter', desc: 'Uptime VM/LXC (secondes)',          labels: 'cluster, node, vmid, name, type' },
+  { name: 'harmony_vm_running',             type: 'gauge',   desc: '1 si VM/LXC en marche',             labels: 'cluster, node, vmid, name, type, status' },
+  { name: 'harmony_node_cpu_ratio',         type: 'gauge',   desc: 'Ratio CPU nœud (0–1)',              labels: 'cluster, node' },
+  { name: 'harmony_node_memory_used_bytes', type: 'gauge',   desc: 'RAM utilisée nœud (octets)',        labels: 'cluster, node' },
+  { name: 'harmony_node_memory_total_bytes',type: 'gauge',   desc: 'RAM totale nœud (octets)',          labels: 'cluster, node' },
+  { name: 'harmony_node_uptime_seconds',    type: 'counter', desc: 'Uptime nœud (secondes)',            labels: 'cluster, node' },
+  { name: 'harmony_node_online',            type: 'gauge',   desc: '1 si nœud en ligne',                labels: 'cluster, node, status' },
+  { name: 'harmony_scrape_success',         type: 'gauge',   desc: '1 si scrape cluster OK',            labels: 'cluster' },
+  { name: 'harmony_scrape_duration_seconds',type: 'gauge',   desc: 'Durée du scrape cluster (secondes)',labels: 'cluster' },
+  { name: 'harmony_cluster_vms_total',      type: 'gauge',   desc: 'Nombre total de VMs/LXC',           labels: 'cluster' },
+  { name: 'harmony_cluster_nodes_total',    type: 'gauge',   desc: 'Nombre total de nœuds',             labels: 'cluster' },
 ]
 
 // ── Page principale ───────────────────────────────────────────────────────────
@@ -148,19 +148,19 @@ export default function Prometheus() {
 
   const promConfig = `# prometheus.yml
 scrape_configs:
-  - job_name: 'armonyprox'
+  - job_name: 'harmony'
     scrape_interval: 30s
     static_configs:
       - targets: ['localhost:5000']
     metrics_path: /metrics`
 
   const grafanaQueries = [
-    { title: 'CPU moyen par cluster',   query: 'avg by (cluster) (armony_vm_cpu_ratio)' },
-    { title: 'RAM utilisée par VM',     query: 'armony_vm_memory_used_bytes / armony_vm_memory_total_bytes' },
-    { title: 'Nombre de VMs actives',   query: 'sum by (cluster) (armony_vm_running)' },
-    { title: 'Nœuds hors ligne',        query: 'sum by (cluster) (armony_node_online == 0)' },
-    { title: 'Uptime nœud (heures)',    query: 'armony_node_uptime_seconds / 3600' },
-    { title: 'Durée scrape cluster',    query: 'armony_scrape_duration_seconds' },
+    { title: 'CPU moyen par cluster',   query: 'avg by (cluster) (harmony_vm_cpu_ratio)' },
+    { title: 'RAM utilisée par VM',     query: 'harmony_vm_memory_used_bytes / harmony_vm_memory_total_bytes' },
+    { title: 'Nombre de VMs actives',   query: 'sum by (cluster) (harmony_vm_running)' },
+    { title: 'Nœuds hors ligne',        query: 'sum by (cluster) (harmony_node_online == 0)' },
+    { title: 'Uptime nœud (heures)',    query: 'harmony_node_uptime_seconds / 3600' },
+    { title: 'Durée scrape cluster',    query: 'harmony_scrape_duration_seconds' },
   ]
 
   return (
@@ -182,7 +182,7 @@ scrape_configs:
       {/* Endpoint URL */}
       <Section title="Endpoint">
         <div className="flex items-center gap-2 p-3 rounded-lg" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
-          <span className="text-xs font-mono text-armony-300 flex-1 truncate">{metricsUrl}</span>
+          <span className="text-xs font-mono text-harmony-300 flex-1 truncate">{metricsUrl}</span>
           <CopyBtn text={metricsUrl} />
           <a href={metricsUrl} target="_blank" rel="noreferrer"
              className="p-1 rounded text-gray-500 hover:text-gray-200 hover:bg-[#1a1a2e] transition-colors">
@@ -190,7 +190,7 @@ scrape_configs:
           </a>
         </div>
         <p className="text-xs text-gray-500 flex items-center gap-1.5">
-          <Info size={11} className="text-armony-400" />
+          <Info size={11} className="text-harmony-400" />
           Le backend doit être accessible depuis Prometheus. En production, exposez le port via nginx ou un reverse proxy.
         </p>
       </Section>
@@ -214,7 +214,7 @@ scrape_configs:
                  style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
               <div className="flex-1 min-w-0">
                 <p className="text-xs text-gray-400 mb-0.5">{q.title}</p>
-                <code className="text-xs font-mono text-armony-300 truncate block">{q.query}</code>
+                <code className="text-xs font-mono text-harmony-300 truncate block">{q.query}</code>
               </div>
               <CopyBtn text={q.query} small />
             </div>
@@ -241,7 +241,7 @@ scrape_configs:
                       borderBottom: i < METRICS.length - 1 ? '1px solid rgba(42,42,74,0.5)' : undefined,
                       backgroundColor: i % 2 === 0 ? 'transparent' : 'rgba(26,26,46,0.3)'
                     }}>
-                  <td className="px-3 py-2 font-mono text-armony-300">{m.name}</td>
+                  <td className="px-3 py-2 font-mono text-harmony-300">{m.name}</td>
                   <td className="px-3 py-2">
                     <span className={clsx(
                       'px-1.5 py-0.5 rounded text-[10px] font-mono',
@@ -279,7 +279,7 @@ scrape_configs:
               type="checkbox"
               checked={autoRefresh}
               onChange={e => setAutoRefresh(e.target.checked)}
-              className="accent-armony-500"
+              className="accent-harmony-500"
             />
             Actualisation auto (5 s)
           </label>
@@ -313,76 +313,76 @@ scrape_configs:
 
 // ── Données démo ──────────────────────────────────────────────────────────────
 
-const DEMO_METRICS = `# HELP armony_info ArmonyProx information
-# TYPE armony_info gauge
-armony_info{version="0.1.0"} 1
+const DEMO_METRICS = `# HELP harmony_info Harmony information
+# TYPE harmony_info gauge
+harmony_info{version="0.1.0"} 1
 
-# HELP armony_clusters_connected Number of connected clusters
-# TYPE armony_clusters_connected gauge
-armony_clusters_connected 2
+# HELP harmony_clusters_connected Number of connected clusters
+# TYPE harmony_clusters_connected gauge
+harmony_clusters_connected 2
 
-# HELP armony_vm_cpu_ratio VM/LXC CPU usage ratio (0-1)
-# TYPE armony_vm_cpu_ratio gauge
-# HELP armony_vm_memory_used_bytes VM/LXC memory used in bytes
-# TYPE armony_vm_memory_used_bytes gauge
-# HELP armony_vm_memory_total_bytes VM/LXC memory total in bytes
-# TYPE armony_vm_memory_total_bytes gauge
-# HELP armony_vm_disk_used_bytes VM/LXC disk used in bytes
-# TYPE armony_vm_disk_used_bytes gauge
-# HELP armony_vm_disk_total_bytes VM/LXC disk total in bytes
-# TYPE armony_vm_disk_total_bytes gauge
-# HELP armony_vm_uptime_seconds VM/LXC uptime in seconds
-# TYPE armony_vm_uptime_seconds counter
-# HELP armony_vm_running 1 if VM/LXC is running, 0 otherwise
-# TYPE armony_vm_running gauge
-armony_vm_cpu_ratio{cluster="pve-prod",node="pve1",vmid="100",name="web-01",type="qemu"} 0.142
-armony_vm_cpu_ratio{cluster="pve-prod",node="pve1",vmid="101",name="db-01",type="qemu"} 0.38
-armony_vm_cpu_ratio{cluster="pve-prod",node="pve2",vmid="200",name="proxy",type="lxc"} 0.05
-armony_vm_memory_used_bytes{cluster="pve-prod",node="pve1",vmid="100",name="web-01",type="qemu"} 1073741824
-armony_vm_memory_used_bytes{cluster="pve-prod",node="pve1",vmid="101",name="db-01",type="qemu"} 3221225472
-armony_vm_memory_used_bytes{cluster="pve-prod",node="pve2",vmid="200",name="proxy",type="lxc"} 268435456
-armony_vm_memory_total_bytes{cluster="pve-prod",node="pve1",vmid="100",name="web-01",type="qemu"} 4294967296
-armony_vm_memory_total_bytes{cluster="pve-prod",node="pve1",vmid="101",name="db-01",type="qemu"} 8589934592
-armony_vm_memory_total_bytes{cluster="pve-prod",node="pve2",vmid="200",name="proxy",type="lxc"} 1073741824
-armony_vm_running{cluster="pve-prod",node="pve1",vmid="100",name="web-01",type="qemu",status="running"} 1
-armony_vm_running{cluster="pve-prod",node="pve1",vmid="101",name="db-01",type="qemu",status="running"} 1
-armony_vm_running{cluster="pve-prod",node="pve2",vmid="200",name="proxy",type="lxc",status="running"} 1
+# HELP harmony_vm_cpu_ratio VM/LXC CPU usage ratio (0-1)
+# TYPE harmony_vm_cpu_ratio gauge
+# HELP harmony_vm_memory_used_bytes VM/LXC memory used in bytes
+# TYPE harmony_vm_memory_used_bytes gauge
+# HELP harmony_vm_memory_total_bytes VM/LXC memory total in bytes
+# TYPE harmony_vm_memory_total_bytes gauge
+# HELP harmony_vm_disk_used_bytes VM/LXC disk used in bytes
+# TYPE harmony_vm_disk_used_bytes gauge
+# HELP harmony_vm_disk_total_bytes VM/LXC disk total in bytes
+# TYPE harmony_vm_disk_total_bytes gauge
+# HELP harmony_vm_uptime_seconds VM/LXC uptime in seconds
+# TYPE harmony_vm_uptime_seconds counter
+# HELP harmony_vm_running 1 if VM/LXC is running, 0 otherwise
+# TYPE harmony_vm_running gauge
+harmony_vm_cpu_ratio{cluster="pve-prod",node="pve1",vmid="100",name="web-01",type="qemu"} 0.142
+harmony_vm_cpu_ratio{cluster="pve-prod",node="pve1",vmid="101",name="db-01",type="qemu"} 0.38
+harmony_vm_cpu_ratio{cluster="pve-prod",node="pve2",vmid="200",name="proxy",type="lxc"} 0.05
+harmony_vm_memory_used_bytes{cluster="pve-prod",node="pve1",vmid="100",name="web-01",type="qemu"} 1073741824
+harmony_vm_memory_used_bytes{cluster="pve-prod",node="pve1",vmid="101",name="db-01",type="qemu"} 3221225472
+harmony_vm_memory_used_bytes{cluster="pve-prod",node="pve2",vmid="200",name="proxy",type="lxc"} 268435456
+harmony_vm_memory_total_bytes{cluster="pve-prod",node="pve1",vmid="100",name="web-01",type="qemu"} 4294967296
+harmony_vm_memory_total_bytes{cluster="pve-prod",node="pve1",vmid="101",name="db-01",type="qemu"} 8589934592
+harmony_vm_memory_total_bytes{cluster="pve-prod",node="pve2",vmid="200",name="proxy",type="lxc"} 1073741824
+harmony_vm_running{cluster="pve-prod",node="pve1",vmid="100",name="web-01",type="qemu",status="running"} 1
+harmony_vm_running{cluster="pve-prod",node="pve1",vmid="101",name="db-01",type="qemu",status="running"} 1
+harmony_vm_running{cluster="pve-prod",node="pve2",vmid="200",name="proxy",type="lxc",status="running"} 1
 
-# HELP armony_node_cpu_ratio Node CPU usage ratio (0-1)
-# TYPE armony_node_cpu_ratio gauge
-# HELP armony_node_memory_used_bytes Node memory used in bytes
-# TYPE armony_node_memory_used_bytes gauge
-# HELP armony_node_memory_total_bytes Node memory total in bytes
-# TYPE armony_node_memory_total_bytes gauge
-# HELP armony_node_uptime_seconds Node uptime in seconds
-# TYPE armony_node_uptime_seconds counter
-# HELP armony_node_online 1 if node is online, 0 otherwise
-# TYPE armony_node_online gauge
-armony_node_cpu_ratio{cluster="pve-prod",node="pve1"} 0.27
-armony_node_cpu_ratio{cluster="pve-prod",node="pve2"} 0.14
-armony_node_memory_used_bytes{cluster="pve-prod",node="pve1"} 17179869184
-armony_node_memory_used_bytes{cluster="pve-prod",node="pve2"} 8589934592
-armony_node_memory_total_bytes{cluster="pve-prod",node="pve1"} 34359738368
-armony_node_memory_total_bytes{cluster="pve-prod",node="pve2"} 34359738368
-armony_node_uptime_seconds{cluster="pve-prod",node="pve1"} 864000
-armony_node_uptime_seconds{cluster="pve-prod",node="pve2"} 432000
-armony_node_online{cluster="pve-prod",node="pve1",status="online"} 1
-armony_node_online{cluster="pve-prod",node="pve2",status="online"} 1
+# HELP harmony_node_cpu_ratio Node CPU usage ratio (0-1)
+# TYPE harmony_node_cpu_ratio gauge
+# HELP harmony_node_memory_used_bytes Node memory used in bytes
+# TYPE harmony_node_memory_used_bytes gauge
+# HELP harmony_node_memory_total_bytes Node memory total in bytes
+# TYPE harmony_node_memory_total_bytes gauge
+# HELP harmony_node_uptime_seconds Node uptime in seconds
+# TYPE harmony_node_uptime_seconds counter
+# HELP harmony_node_online 1 if node is online, 0 otherwise
+# TYPE harmony_node_online gauge
+harmony_node_cpu_ratio{cluster="pve-prod",node="pve1"} 0.27
+harmony_node_cpu_ratio{cluster="pve-prod",node="pve2"} 0.14
+harmony_node_memory_used_bytes{cluster="pve-prod",node="pve1"} 17179869184
+harmony_node_memory_used_bytes{cluster="pve-prod",node="pve2"} 8589934592
+harmony_node_memory_total_bytes{cluster="pve-prod",node="pve1"} 34359738368
+harmony_node_memory_total_bytes{cluster="pve-prod",node="pve2"} 34359738368
+harmony_node_uptime_seconds{cluster="pve-prod",node="pve1"} 864000
+harmony_node_uptime_seconds{cluster="pve-prod",node="pve2"} 432000
+harmony_node_online{cluster="pve-prod",node="pve1",status="online"} 1
+harmony_node_online{cluster="pve-prod",node="pve2",status="online"} 1
 
-# HELP armony_scrape_success 1 if last scrape of cluster succeeded
-# TYPE armony_scrape_success gauge
-# HELP armony_scrape_duration_seconds Duration of last cluster scrape in seconds
-# TYPE armony_scrape_duration_seconds gauge
-# HELP armony_cluster_vms_total Total VMs and LXC per cluster
-# TYPE armony_cluster_vms_total gauge
-# HELP armony_cluster_nodes_total Total nodes per cluster
-# TYPE armony_cluster_nodes_total gauge
-armony_scrape_success{cluster="pve-prod"} 1
-armony_scrape_duration_seconds{cluster="pve-prod"} 0.0842
-armony_cluster_vms_total{cluster="pve-prod"} 3
-armony_cluster_nodes_total{cluster="pve-prod"} 2
+# HELP harmony_scrape_success 1 if last scrape of cluster succeeded
+# TYPE harmony_scrape_success gauge
+# HELP harmony_scrape_duration_seconds Duration of last cluster scrape in seconds
+# TYPE harmony_scrape_duration_seconds gauge
+# HELP harmony_cluster_vms_total Total VMs and LXC per cluster
+# TYPE harmony_cluster_vms_total gauge
+# HELP harmony_cluster_nodes_total Total nodes per cluster
+# TYPE harmony_cluster_nodes_total gauge
+harmony_scrape_success{cluster="pve-prod"} 1
+harmony_scrape_duration_seconds{cluster="pve-prod"} 0.0842
+harmony_cluster_vms_total{cluster="pve-prod"} 3
+harmony_cluster_nodes_total{cluster="pve-prod"} 2
 
-# HELP armony_generation_duration_seconds Total metrics generation duration in seconds
-# TYPE armony_generation_duration_seconds gauge
-armony_generation_duration_seconds 0.0921
+# HELP harmony_generation_duration_seconds Total metrics generation duration in seconds
+# TYPE harmony_generation_duration_seconds gauge
+harmony_generation_duration_seconds 0.0921
 `.trim()

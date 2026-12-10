@@ -109,7 +109,7 @@ export default function PostInstallScripts() {
           </p>
           <button
             onClick={() => setShowModal(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-armony-400 hover:bg-armony-900/20 transition-colors"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-harmony-400 hover:bg-harmony-900/20 transition-colors"
             style={{ border: '1px solid rgba(99,102,241,0.4)' }}
           >
             <Plus size={14} /> Nouveau script
@@ -131,7 +131,7 @@ export default function PostInstallScripts() {
               {scripts.map(s => (
                 <div key={s.id} className="flex items-center gap-4 rounded-xl px-4 py-3"
                   style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
-                  <Terminal size={15} className="text-armony-400 flex-shrink-0" />
+                  <Terminal size={15} className="text-harmony-400 flex-shrink-0" />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-medium text-gray-200">{s.name}</span>
@@ -148,7 +148,7 @@ export default function PostInstallScripts() {
                   </div>
                   <div className="flex items-center gap-2">
                     <button
-                      className="flex items-center gap-1 text-xs px-2 py-1 rounded text-armony-400 hover:bg-armony-900/20 transition-colors"
+                      className="flex items-center gap-1 text-xs px-2 py-1 rounded text-harmony-400 hover:bg-harmony-900/20 transition-colors"
                       style={{ border: '1px solid rgba(99,102,241,0.3)' }}
                       title="Exécuter sur une VM depuis VmDetail > Post-install"
                     >
@@ -219,7 +219,7 @@ export default function PostInstallScripts() {
             onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
               <div className="flex items-center gap-2">
-                <Terminal size={16} className="text-armony-400" />
+                <Terminal size={16} className="text-harmony-400" />
                 <span className="font-semibold text-white text-sm">Nouveau script</span>
               </div>
               <button onClick={() => setShowModal(false)} className="text-gray-500 hover:text-gray-200">
@@ -272,7 +272,7 @@ export default function PostInstallScripts() {
                 <button
                   onClick={handleCreate}
                   disabled={saving}
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-armony-600 hover:bg-armony-500 text-white transition-colors disabled:opacity-50"
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-harmony-600 hover:bg-harmony-500 text-white transition-colors disabled:opacity-50"
                 >
                   {saving ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
                   Créer

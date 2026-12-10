@@ -1,14 +1,14 @@
 /**
  * Surveillance automatique en arrière-plan.
  * Vérifie toutes les 5 min : SSL expirants, patches sécurité, SLA dégradé.
- * Affiche des toasts ArmonyProx sans intervention de l'admin.
+ * Affiche des toasts Harmony sans intervention de l'admin.
  */
 import { useEffect, useRef } from 'react'
 import { useAppStore } from '../store/appStore'
 import { listSslCerts, getSlaOverview, getPatchStatus } from '../api/sysadmin'
 
 const INTERVAL_MS = 5 * 60 * 1000   // 5 minutes
-const STORAGE_KEY  = 'armony-notif-last'
+const STORAGE_KEY  = 'harmony-notif-last'
 
 function daysUntil(d: string) {
   return Math.ceil((new Date(d).getTime() - Date.now()) / 86400000)

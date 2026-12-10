@@ -100,7 +100,7 @@ export default function Nodes() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-semibold text-white flex items-center gap-2">
-            <Server size={20} className="text-armony-400" />
+            <Server size={20} className="text-harmony-400" />
             Noeuds
           </h1>
           <p className="text-sm text-gray-500 mt-0.5">
@@ -116,7 +116,7 @@ export default function Nodes() {
             <select
               value={clusterId}
               onChange={e => setClusterId(e.target.value)}
-              className="text-sm text-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-armony-500"
+              className="text-sm text-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-harmony-500"
               style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
             >
               {clusters.map(c => (
@@ -141,7 +141,7 @@ export default function Nodes() {
       {clusters.length === 1 && (
         <div className="flex items-center gap-2">
           <span className="text-xs text-gray-500">Cluster :</span>
-          <span className="text-xs font-medium text-armony-400">{clusters[0].name}</span>
+          <span className="text-xs font-medium text-harmony-400">{clusters[0].name}</span>
         </div>
       )}
 

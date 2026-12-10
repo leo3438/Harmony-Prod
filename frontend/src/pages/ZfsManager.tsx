@@ -66,7 +66,7 @@ function PoolCard({ pool }: { pool: ZfsPool }) {
   return (
     <div className="card">
       <div className="flex items-start gap-3">
-        <HardDrive size={18} className="text-armony-400 flex-shrink-0 mt-0.5" />
+        <HardDrive size={18} className="text-harmony-400 flex-shrink-0 mt-0.5" />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-3 mb-2">
             <span className="font-mono font-semibold text-white">{pool.name}</span>
@@ -156,21 +156,21 @@ export default function ZfsManager() {
       {/* Header */}
       <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
         <div className="flex items-center gap-3">
-          <HardDrive size={20} className="text-armony-400" />
+          <HardDrive size={20} className="text-harmony-400" />
           <h1 className="text-lg font-semibold text-white">ZFS Manager</h1>
         </div>
         <div className="flex gap-3">
           <select
             value={clusterId}
             onChange={e => setClusterId(e.target.value)}
-            className="bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-armony-500"
+            className="bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-harmony-500"
           >
             {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
           <select
             value={node}
             onChange={e => setNode(e.target.value)}
-            className="bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-armony-500"
+            className="bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-harmony-500"
           >
             {['pve01','pve02','pve03'].map(n => <option key={n} value={n}>{n}</option>)}
           </select>
