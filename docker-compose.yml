@@ -32,6 +32,8 @@ services:
       - HARMONY_OLD_SECRET_KEY=${OLD_SECRET_KEY:-}
       - HARMONY_ADMIN_PASSWORD=${HARMONY_ADMIN_PASSWORD:-}
       - HARMONY_AUTH_ENABLED=true
+      # nginx transmet l'adresse du visiteur (limite des tentatives de connexion)
+      - HARMONY_TRUST_PROXY=true
       - HARMONY_LOG_LEVEL=${LOG_LEVEL:-INFO}
       - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:${FRONTEND_PORT:-3000}}
     networks:

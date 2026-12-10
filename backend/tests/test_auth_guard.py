@@ -11,6 +11,7 @@ from conftest import PASSWORD, bearer
 # visible dans ce test.
 EXPECTED_PUBLIC = {
     'auth.login', 'auth.logout', 'auth.oidc_authorize', 'auth.oidc_callback',
+    'auth.oidc_status', 'auth.oidc_session',
     'health', 'prometheus_metrics',
 }
 WS_HEADERS = {'Upgrade': 'websocket', 'Connection': 'Upgrade'}

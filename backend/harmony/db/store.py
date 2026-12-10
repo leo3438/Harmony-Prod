@@ -499,7 +499,21 @@ def init(data_dir: str = None):
                 client_secret    TEXT DEFAULT '',
                 discovery_url    TEXT DEFAULT '',
                 redirect_uri     TEXT DEFAULT '',
-                button_label     TEXT DEFAULT 'Se connecter avec SSO'
+                button_label     TEXT DEFAULT 'Se connecter avec SSO',
+                allowed_emails   TEXT NOT NULL DEFAULT ''
+            )
+        ''')
+        try:
+            c.execute("ALTER TABLE oidc_config ADD COLUMN allowed_emails TEXT NOT NULL DEFAULT ''")
+        except sqlite3.OperationalError:
+            pass  # colonne déjà présente
+        # Comptes reliés à une identité du fournisseur SSO
+        c.execute('''
+            CREATE TABLE IF NOT EXISTS sso_identities (
+                issuer  TEXT NOT NULL,
+                subject TEXT NOT NULL,
+                user_id TEXT NOT NULL,
+                PRIMARY KEY (issuer, subject)
             )
         ''')
         # ── Rapports planifiés par client ────────────────────────────────────
@@ -1000,6 +1014,22 @@ def get_harmony_user_by_username(username: str) -> Optional[Dict]:
 def delete_harmony_user(uid: str):
     with _lock, _conn() as c:
         c.execute('DELETE FROM harmony_users WHERE id=?', (uid,))
+        c.execute('DELETE FROM sso_identities WHERE user_id=?', (uid,))
+        c.commit()
+
+
+def get_sso_user(issuer: str, subject: str) -> Optional[Dict]:
+    """Compte relié à cette identité SSO."""
+    with _lock, _conn() as c:
+        r = c.execute('SELECT u.* FROM harmony_users u JOIN sso_identities s ON s.user_id = u.id '
+                      'WHERE s.issuer=? AND s.subject=?', (issuer, subject)).fetchone()
+    return dict(r) if r else None
+
+
+def link_sso_user(issuer: str, subject: str, uid: str):
+    with _lock, _conn() as c:
+        c.execute('INSERT OR REPLACE INTO sso_identities (issuer, subject, user_id) VALUES (?,?,?)',
+                  (issuer, subject, uid))
         c.commit()
 
 
@@ -2215,7 +2245,7 @@ def get_oidc_config() -> dict:
             'enabled': 0, 'provider_name': 'custom',
             'client_id': '', 'client_secret': '', 'discovery_url': '',
             'redirect_uri': '',
-            'button_label': 'Se connecter avec SSO',
+            'button_label': 'Se connecter avec SSO', 'allowed_emails': '',
         }
     return dict(r)
 
@@ -2225,13 +2255,14 @@ def save_oidc_config(cfg: dict) -> None:
     with _lock, _conn() as c:
         c.execute('''
             INSERT INTO oidc_config
-              (id, enabled, provider_name, client_id, client_secret, discovery_url, redirect_uri, button_label)
-            VALUES (1,?,?,?,?,?,?,?)
+              (id, enabled, provider_name, client_id, client_secret, discovery_url, redirect_uri, button_label,
+               allowed_emails)
+            VALUES (1,?,?,?,?,?,?,?,?)
             ON CONFLICT(id) DO UPDATE SET
               enabled=excluded.enabled, provider_name=excluded.provider_name,
               client_id=excluded.client_id, client_secret=excluded.client_secret,
               discovery_url=excluded.discovery_url, redirect_uri=excluded.redirect_uri,
-              button_label=excluded.button_label
+              button_label=excluded.button_label, allowed_emails=excluded.allowed_emails
         ''', (
             int(cfg.get('enabled', 0)),
             cfg.get('provider_name', 'custom'),
@@ -2240,6 +2271,7 @@ def save_oidc_config(cfg: dict) -> None:
             cfg.get('discovery_url', ''),
             cfg.get('redirect_uri', ''),
             cfg.get('button_label', 'Se connecter avec SSO'),
+            cfg.get('allowed_emails', ''),
         ))
         c.commit()
 

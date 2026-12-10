@@ -81,6 +81,12 @@ def app():
     return _build_test_app()
 
 
+@pytest.fixture(autouse=True)
+def _fresh_throttle():
+    from harmony.auth.throttle import throttle
+    throttle.reset()
+
+
 @pytest.fixture()
 def client(app):
     """Client de test Flask (un par test)."""

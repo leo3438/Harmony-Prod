@@ -19,14 +19,19 @@ HARMONY_AUTH_ENABLED=false désactive l'authentification.
 
 import logging
 import functools
-from flask import Blueprint, jsonify, request
+import math
+from flask import Blueprint, jsonify, redirect, request
 from harmony import db
 from harmony.auth import manager as auth_mgr
 from harmony.auth.guard import (
     SESSION_COOKIE, auth_enabled as _auth_enabled, bearer_token as _get_bearer_token,
-    request_token, set_session_cookie,
+    request_token, secure_request, set_session_cookie,
+)
+from harmony.auth.oidc_provider import (
+    LOGIN_TTL, TICKET_TTL, SsoError, get_oidc_provider, parse_allowed, seal, unseal,
 )
 from harmony.auth.roles import ASSIGNABLE_ROLES, VIEWER
+from harmony.auth.throttle import client_ip, throttle
 
 logger = logging.getLogger('harmony.api.auth')
 bp = Blueprint('auth', __name__, url_prefix='/api/auth')
@@ -59,6 +64,13 @@ def _safe_user(user: dict) -> dict:
     return {**public, 'has_totp': bool(user.get('totp_secret'))}
 
 
+def _too_many(wait: int):
+    minutes = math.ceil(wait / 60)
+    response = jsonify({'error': f'Trop de tentatives. Réessayez dans {minutes} min.'})
+    response.headers['Retry-After'] = str(wait)
+    return response, 429
+
+
 @bp.route('/login', methods=['POST'])
 def login():
     body = request.get_json(silent=True) or {}
@@ -67,6 +79,11 @@ def login():
 
     if not username or not password:
         return jsonify({'error': 'username et password sont requis'}), 400
+
+    ip = client_ip()
+    if wait := throttle.start(ip, username):
+        logger.warning('[auth] Trop de tentatives : %r depuis %s', username, ip)
+        return _too_many(wait)
 
     # Vérification du mot de passe (authenticate crée la session si OK)
     user = db.get_harmony_user_by_username(username)
@@ -82,6 +99,7 @@ def login():
     if auth_mgr.has_totp(user['id']):
         totp_code = (body.get('totp_code') or '').strip()
         if not totp_code:
+            throttle.forgive(ip, username)  # le mot de passe était bon
             return jsonify({'error': 'Code TOTP requis', 'totp_required': True}), 401
         if not auth_mgr.verify_totp(user['id'], totp_code):
             return jsonify({'error': 'Code TOTP invalide', 'totp_required': True}), 401
@@ -91,6 +109,7 @@ def login():
     if not token:
         return jsonify({'error': 'Identifiants invalides'}), 401
 
+    throttle.succeed(ip, username)
     logger.info(f'[auth] Login réussi: {username}')
     response = jsonify({
         'token': token,
@@ -120,9 +139,17 @@ def change_password():
     current, new = body.get('current_password'), body.get('new_password')
     if not isinstance(current, str) or not isinstance(new, str):
         return jsonify({'error': 'Mots de passe actuel et nouveau requis'}), 400
+    # Une session volée ne doit pas permettre de deviner le mot de passe
+    ip, name = client_ip(), user['username']
+    if wait := throttle.start(ip, name):
+        return _too_many(wait)
     try:
         token = auth_mgr.change_password(user, current, new)
+        throttle.succeed(ip, name)
+    except auth_mgr.WrongPassword as e:
+        return jsonify({'error': str(e)}), 400
     except ValueError as e:
+        throttle.forgive(ip, name)
         return jsonify({'error': str(e)}), 400
     logger.info('[auth] Mot de passe changé : %s', user['username'])
     response = jsonify({'token': token, 'user': _safe_user(user)})
@@ -316,7 +343,6 @@ def totp_disable():
 
 OIDC_DISCOVERY_URLS = {
     'google':    'https://accounts.google.com/.well-known/openid-configuration',
-    'github':    'https://token.actions.githubusercontent.com/.well-known/openid-configuration',
     'keycloak':  'https://{host}/realms/{realm}/.well-known/openid-configuration',
     'authentik': 'https://{host}/application/o/{slug}/.well-known/openid-configuration',
 }
@@ -344,15 +370,26 @@ def oidc_save_config():
     secret = body.get('client_secret', '')
     if secret == '***':
         secret = existing.get('client_secret', '')
+    try:
+        allowed = parse_allowed(body.get('allowed_emails') or '')
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 400
     cfg = {
-        'enabled': int(body.get('enabled', 0)),
+        'enabled': int(bool(body.get('enabled'))),
         'provider_name': body.get('provider_name', 'custom'),
         'client_id': body.get('client_id', ''),
         'client_secret': secret,
         'discovery_url': body.get('discovery_url', ''),
         'redirect_uri': body.get('redirect_uri', ''),
         'button_label': body.get('button_label', 'Se connecter avec SSO'),
+        'allowed_emails': '\n'.join(allowed),
     }
+    if cfg['enabled']:
+        if not all(cfg[k] for k in ('client_id', 'client_secret', 'discovery_url', 'redirect_uri')):
+            return jsonify({'error': 'Pour activer le SSO : Client ID, Client Secret, '
+                                     'Discovery URL et Redirect URI sont requis'}), 400
+        if not allowed:
+            return jsonify({'error': 'Pour activer le SSO, autoriser au moins une adresse'}), 400
     db.save_oidc_config(cfg)
     cfg_safe = dict(cfg)
     if cfg_safe.get('client_secret'):
@@ -381,56 +418,72 @@ def oidc_test():
         return jsonify({'success': False, 'error': str(e)}), 503
 
 
+LOGIN_COOKIE, TICKET_COOKIE = 'harmony_sso_login', 'harmony_sso_ticket'
+SSO_PATH = '/api/auth/oidc'
+
+
+def _sso_cookie(response, name: str, value: str, ttl: int, samesite: str):
+    response.set_cookie(name, value, max_age=ttl, path=SSO_PATH, httponly=True,
+                        samesite=samesite, secure=secure_request())
+
+
+def _sso_failed(error: SsoError):
+    logger.warning('[sso] connexion refusée : %s (%s)', error.code, error)
+    response = redirect(f'/login#sso_error={error.code}')
+    response.delete_cookie(LOGIN_COOKIE, path=SSO_PATH)
+    return response
+
+
+@bp.route('/oidc/status', methods=['GET'])
+def oidc_status():
+    """Ce que la page de connexion doit savoir, sans être connectée."""
+    cfg = db.get_oidc_config()
+    return jsonify({'enabled': get_oidc_provider().is_enabled(), 'button_label': cfg['button_label']})
+
+
 @bp.route('/oidc/authorize', methods=['GET'])
 def oidc_authorize():
-    """Retourne l'URL d'autorisation OIDC pour redirection frontend."""
-    import secrets as _sec
-    from harmony.auth.oidc_provider import get_oidc_provider
-    provider = get_oidc_provider()
-    if not provider.is_enabled():
-        return jsonify({'error': 'OIDC non configuré'}), 503
-    state = _sec.token_urlsafe(16)
+    """Envoie le navigateur chez le fournisseur."""
     try:
-        auth_url = provider.get_auth_url(state)
-        return jsonify({'auth_url': auth_url, 'state': state})
-    except Exception as e:
-        return jsonify({'error': str(e)}), 503
+        provider = get_oidc_provider()
+        if not provider.is_enabled():
+            raise SsoError('unavailable', 'non configuré')
+        url, cookie = provider.start_login()
+    except SsoError as e:
+        return _sso_failed(e)
+    response = redirect(url)
+    # Lax : le retour vient d'un autre site
+    _sso_cookie(response, LOGIN_COOKIE, cookie, LOGIN_TTL, 'Lax')
+    return response
 
 
 @bp.route('/oidc/callback', methods=['GET'])
 def oidc_callback():
-    """Callback OIDC : échange le code et crée une session."""
-    from harmony.auth.oidc_provider import get_oidc_provider
-    from flask import redirect
-    code = request.args.get('code', '')
-    if not code:
-        return redirect('/#oidc_error=missing_code')
-    provider = get_oidc_provider()
-    if not provider.is_enabled():
-        return redirect('/#oidc_error=not_configured')
+    """Retour du fournisseur. Un cookie, et non l'adresse, permet d'obtenir la session."""
     try:
-        user_info = provider.exchange_code(code)
-        if not user_info:
-            return redirect('/#oidc_error=exchange_failed')
-        # Créer ou retrouver l'utilisateur local
-        username = user_info.get('username', '')
-        existing = db.get_harmony_user_by_username(username)
-        if not existing:
-            import uuid
-            from werkzeug.security import generate_password_hash
-            uid = str(uuid.uuid4())
-            db.save_harmony_user(uid, username, generate_password_hash(str(uuid.uuid4())), 'admin')
-            user = db.get_harmony_user(uid)
-        else:
-            user = existing
-        # Créer une session manuellement
-        import secrets as _sec2
-        from datetime import datetime as _dt2, timedelta as _td2, timezone as _tz2
-        token = _sec2.token_urlsafe(32)
-        expires = (_dt2.now(_tz2.utc) + _td2(hours=24)).isoformat()
-        db.save_harmony_session(token, user['id'], expires)
-        logger.info(f'[oidc] Login réussi: {username}')
-        return redirect(f'/#oidc_token={token}')
-    except Exception as e:
-        logger.warning(f'[oidc] callback error: {e}')
-        return redirect(f'/#oidc_error={str(e)}')
+        provider = get_oidc_provider()
+        if not provider.is_enabled():
+            raise SsoError('unavailable', 'non configuré')
+        user = provider.finish_login(request.args, request.cookies.get(LOGIN_COOKIE, ''))
+    except SsoError as e:
+        return _sso_failed(e)
+    response = redirect('/login#sso=ok')
+    response.delete_cookie(LOGIN_COOKIE, path=SSO_PATH)
+    _sso_cookie(response, TICKET_COOKIE, seal('ticket', {'user': user['id']}, TICKET_TTL),
+                TICKET_TTL, 'Strict')
+    return response
+
+
+@bp.route('/oidc/session', methods=['POST'])
+def oidc_session():
+    """Échange le cookie posé au retour du fournisseur contre une session."""
+    ticket = unseal('ticket', request.cookies.get(TICKET_COOKIE, ''))
+    user = db.get_harmony_user(ticket['user']) if ticket else None
+    if not user:
+        return jsonify({'error': 'Connexion SSO expirée, recommencez'}), 401
+    token = auth_mgr.open_session(user['id'])
+    logger.info('[sso] Login réussi : %r', user['username'])
+    response = jsonify({'token': token, 'user': _safe_user(user)})
+    set_session_cookie(response, token)
+    response.delete_cookie(TICKET_COOKIE, path=SSO_PATH)
+    return response

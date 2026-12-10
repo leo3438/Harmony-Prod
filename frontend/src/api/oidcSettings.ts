@@ -1,4 +1,5 @@
 import api from './client'
+import type { LoginResponse } from './auth'
 
 export interface OidcConfig {
   enabled: number
@@ -8,6 +9,8 @@ export interface OidcConfig {
   discovery_url: string
   redirect_uri: string
   button_label: string
+  /** One address (name@domain) or domain (@domain) per line */
+  allowed_emails: string
   discovery_urls?: Record<string, string>
 }
 
@@ -23,5 +26,13 @@ export const testOidcConnection = (discovery_url: string): Promise<{ success: bo
     error: e?.response?.data?.error || 'Connexion impossible',
   }))
 
-export const getOidcAuthorizeUrl = (): Promise<{ auth_url: string; state: string }> =>
-  api.get('/auth/oidc/authorize').then(r => r.data)
+/** What the login page may know before anyone is logged in. */
+export const getOidcStatus = (): Promise<{ enabled: boolean; button_label: string }> =>
+  api.get('/auth/oidc/status').then(r => r.data)
+
+/** Page to open to log in with SSO. */
+export const oidcLoginUrl = () => `${api.defaults.baseURL}/auth/oidc/authorize`
+
+/** Back from the SSO provider: a cookie set on the way gives the session. */
+export const openOidcSession = (): Promise<LoginResponse> =>
+  api.post<LoginResponse>('/auth/oidc/session').then(r => r.data)

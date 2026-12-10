@@ -2,8 +2,19 @@ import { useState, FormEvent, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { Loader2, Lock, Eye, EyeOff, ShieldCheck, ExternalLink } from 'lucide-react'
 import { login } from '../api/auth'
-import { getOidcConfig, getOidcAuthorizeUrl } from '../api/oidcSettings'
+import { getOidcStatus, oidcLoginUrl, openOidcSession } from '../api/oidcSettings'
+import { errorMessage } from '../api/errors'
 import { useAuthStore } from '../store/authStore'
+
+const SSO_ERRORS: Record<string, string> = {
+  unavailable: "Le SSO n'est pas disponible",
+  expired: 'Connexion SSO expirée, recommencez',
+  refused: 'Connexion refusée par le fournisseur SSO',
+  failed: "Le fournisseur SSO n'a pas confirmé votre identité",
+  unverified: "Le fournisseur SSO n'a pas vérifié votre adresse e-mail",
+  not_allowed: "Votre adresse e-mail n'est pas autorisée",
+  account_exists: 'Un compte local porte déjà votre adresse e-mail',
+}
 
 export default function Login() {
   const navigate  = useNavigate()
@@ -28,20 +39,30 @@ export default function Login() {
   const [oidcButtonLabel,  setOidcButtonLabel]  = useState('Se connecter avec SSO')
 
   useEffect(() => {
-    getOidcConfig().then(cfg => {
-      setOidcEnabled(Boolean(cfg.enabled))
-      setOidcButtonLabel(cfg.button_label || 'Se connecter avec SSO')
+    getOidcStatus().then(status => {
+      setOidcEnabled(status.enabled)
+      setOidcButtonLabel(status.button_label || 'Se connecter avec SSO')
     }).catch(() => {})
   }, [])
 
-  const handleOidcLogin = async () => {
-    try {
-      const { auth_url } = await getOidcAuthorizeUrl()
-      window.location.href = auth_url
-    } catch {
-      setError('SSO non disponible')
+  // Back from the SSO provider
+  useEffect(() => {
+    const result = new URLSearchParams(window.location.hash.slice(1))
+    const refused = result.get('sso_error')
+    if (!refused && result.get('sso') !== 'ok') return
+    // Read once: neither a reload nor a second run of this effect starts it again
+    window.history.replaceState(window.history.state, '', window.location.pathname)
+    if (refused) {
+      setError(SSO_ERRORS[refused] ?? 'Connexion SSO impossible')
+      return
     }
-  }
+    openOidcSession()
+      .then(resp => {
+        setAuth(resp.token, resp.user)
+        navigate('/', { replace: true })
+      })
+      .catch(e => setError(errorMessage(e)))
+  }, [navigate, setAuth])
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -67,7 +88,7 @@ export default function Login() {
         setTotpRequired(true)
         setError(null)
       } else {
-        setError('Identifiants invalides')
+        setError(errorMessage(err))
       }
     } finally {
       setLoading(false)
@@ -84,8 +105,8 @@ export default function Login() {
       const resp = await login(username, password, totpCode)
       setAuth(resp.token, resp.user)
       navigate(from, { replace: true })
-    } catch {
-      setError('Code 2FA invalide')
+    } catch (err) {
+      setError(errorMessage(err))
     } finally {
       setTotpLoading(false)
     }
@@ -242,14 +263,14 @@ export default function Login() {
               <span className="text-xs text-gray-600">ou</span>
               <div className="flex-1 h-px bg-gray-800" />
             </div>
-            <button
-              onClick={handleOidcLogin}
+            <a
+              href={oidcLoginUrl()}
               className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium transition-colors"
               style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a', color: '#e2e8f0' }}
             >
               <ExternalLink size={14} />
               {oidcButtonLabel}
-            </button>
+            </a>
           </div>
         )}
 

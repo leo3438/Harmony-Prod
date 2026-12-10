@@ -23,8 +23,10 @@ SESSION_COOKIE = 'harmony_session'
 PUBLIC_ENDPOINTS = frozenset({
     'auth.login',
     'auth.logout',
+    'auth.oidc_status',
     'auth.oidc_authorize',
     'auth.oidc_callback',
+    'auth.oidc_session',
     'health',
     'prometheus_metrics',
 })
@@ -63,12 +65,15 @@ def request_token() -> str:
     return token
 
 
+def secure_request() -> bool:
+    return request.is_secure or request.headers.get('X-Forwarded-Proto') == 'https'
+
+
 def set_session_cookie(response, token: str):
-    secure = request.is_secure or request.headers.get('X-Forwarded-Proto') == 'https'
     response.set_cookie(
         SESSION_COOKIE, token,
         max_age=auth_mgr.TOKEN_TTL_HOURS * 3600,
-        httponly=True, samesite='Strict', secure=secure,
+        httponly=True, samesite='Strict', secure=secure_request(),
     )
 
 

@@ -8,7 +8,6 @@ import { oidcRedirectUri } from '../utils/backend'
 
 const PROVIDERS = [
   { id: 'google',    label: 'Google',    color: '#4285F4', emoji: '🔵', discoveryUrl: 'https://accounts.google.com/.well-known/openid-configuration' },
-  { id: 'github',    label: 'GitHub',    color: '#333',    emoji: '🐙', discoveryUrl: 'https://token.actions.githubusercontent.com/.well-known/openid-configuration' },
   { id: 'keycloak',  label: 'Keycloak',  color: '#d75e21', emoji: '🔑', discoveryUrl: '' },
   { id: 'authentik', label: 'Authentik', color: '#fd4b2d', emoji: '✳️', discoveryUrl: '' },
   { id: 'custom',    label: 'Custom',    color: '#7c3aed', emoji: '⚙️', discoveryUrl: '' },
@@ -23,6 +22,7 @@ export default function OidcSettings() {
     discovery_url: '',
     redirect_uri: oidcRedirectUri(),
     button_label: 'Se connecter avec SSO',
+    allowed_emails: '',
   })
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -77,7 +77,7 @@ export default function OidcSettings() {
     setTimeout(() => setUriCopied(false), 2000)
   }
 
-  const activeProvider = PROVIDERS.find(p => p.id === cfg.provider_name) || PROVIDERS[4]
+  const activeProvider = PROVIDERS.find(p => p.id === cfg.provider_name) || PROVIDERS[PROVIDERS.length - 1]
 
   if (loading) {
     return (
@@ -123,7 +123,7 @@ export default function OidcSettings() {
       {/* Provider selection */}
       <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
         <h2 className="text-sm font-semibold text-gray-300">Provider</h2>
-        <div className="grid grid-cols-5 gap-2">
+        <div className="grid grid-cols-4 gap-2">
           {PROVIDERS.map(p => (
             <button
               key={p.id}
@@ -217,6 +217,22 @@ export default function OidcSettings() {
             </button>
           </div>
           <p className="text-xs text-gray-600 mt-1">À enregistrer dans votre provider OIDC</p>
+        </div>
+
+        <div>
+          <label htmlFor="sso-allowed" className="block text-xs text-gray-400 mb-1.5">Adresses autorisées *</label>
+          <textarea
+            id="sso-allowed"
+            rows={3}
+            value={cfg.allowed_emails}
+            onChange={e => setCfg(c => ({ ...c, allowed_emails: e.target.value }))}
+            placeholder={'prenom@exemple.fr\n@exemple.fr'}
+            className="w-full text-gray-200 text-sm rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-purple-500"
+            style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
+          />
+          <p className="text-xs text-gray-500 mt-1">
+            Une par ligne ; « @exemple.fr » autorise tout le domaine. Les comptes sont créés en lecture seule.
+          </p>
         </div>
 
         <div>

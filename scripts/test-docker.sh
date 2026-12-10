@@ -68,6 +68,15 @@ TOKEN=$(login); [ -n "$TOKEN" ] || fail 'connexion admin'
 echo 'ok : connexion admin'
 expect 'API ouverte une fois connecté' 200 -H "Authorization: Bearer $TOKEN" "$URL/api/clusters"
 
+try_login() { curl -s -m 10 -o /dev/null -w '%{http_code}' -X POST "$URL/api/auth/login" -H 'Content-Type: application/json' -H 'X-Real-IP: 203.0.113.9' -d '{"username":"inconnu","password":"faux"}'; }
+for _ in 1 2 3 4 5; do try_login >/dev/null; done
+[ "$(try_login)" = 429 ] || fail 'tentatives illimitées'
+[ -n "$(login)" ] || fail 'un autre compte est bloqué'
+dc logs backend | grep -q 'Trop de tentatives.*203.0.113.9' && fail 'adresse falsifiable'
+echo 'ok : tentatives de connexion limitées'
+expect 'état du SSO hors connexion' 200 "$URL/api/auth/oidc/status"
+expect 'SSO non configuré' 302 "$URL/api/auth/oidc/authorize"
+
 echo '--- Outils'
 post() { curl -s -m 20 -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$2" "$URL/api$1"; }
 post /ipam/ping '{"ip":"127.0.0.1"}' | grep -q '"alive": *true' || fail 'ping'

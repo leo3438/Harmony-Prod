@@ -14,6 +14,8 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('fetch', e => {
+  // Connexion SSO : le navigateur suit lui-même la redirection, avec ses cookies
+  if (e.request.mode === 'navigate' && e.request.url.includes('/api/')) return;
   // Network first pour les API, cache first pour les assets
   if (e.request.url.includes('/api/')) {
     e.respondWith(fetch(e.request).catch(() => new Response('{"error":"offline"}', {headers:{'Content-Type':'application/json'}})));

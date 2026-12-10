@@ -24,6 +24,10 @@ except ImportError:
 TOKEN_TTL_HOURS = 24
 
 
+class WrongPassword(ValueError):
+    pass
+
+
 def create_user(username: str, password: str, role: str = 'admin') -> str:
     """Crée un utilisateur Harmony. Retourne l'UUID créé."""
     uid = str(uuid.uuid4())
@@ -67,7 +71,7 @@ def change_password(user: dict, current: str, new: str) -> str:
     neuve, dont le token est retourné. ValueError si c'est refusé.
     """
     if not check_password_hash(user['password_hash'], current):
-        raise ValueError('Mot de passe actuel incorrect')
+        raise WrongPassword('Mot de passe actuel incorrect')
     if problem := password_problem(new):
         raise ValueError(f'Nouveau mot de passe refusé : {problem}')
     if new == current:

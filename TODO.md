@@ -21,10 +21,10 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [x] 1.4 🔴 Front : login obligatoire par défaut, retour au login sur erreur 401
 - [x] 1.5 🔴 Refuser de démarrer avec une clé ou un mot de passe par défaut hors développement
 - [x] 1.6 🔴 Rechiffrer les identifiants existants avec une vraie clé (dépend de 1.5)
-- [ ] 1.7 🟠 SSO : vérifier le `state`, ne plus créer d'admin d'office, ne plus passer le token dans l'URL, afficher le bouton SSO hors connexion
+- [x] 1.7 🟠 SSO : vérifier le `state`, ne plus créer d'admin d'office, ne plus passer le token dans l'URL, afficher le bouton SSO hors connexion
 - [x] 1.8 🟠 Supprimer le mot de passe `harmony` des conteneurs créés
 - [ ] 1.9 🟠 Clés API : les vérifier vraiment, ou retirer la page
-- [ ] 1.10 🟠 Limiter les tentatives de connexion
+- [x] 1.10 🟠 Limiter les tentatives de connexion
 - [ ] 1.11 🟠 Vérifier l'identité des serveurs SSH et les certificats TLS
 - [ ] 1.12 🟡 Protéger `/metrics`
 - [x] 1.13 🔴 Journal d'audit : masquer tous les secrets (`ssh_password`, `token_secret`…) et purger ceux déjà enregistrés
@@ -34,6 +34,9 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [ ] 1.17 🟠 Chiffrer les autres secrets en base (SMTP, Zammad, Kubernetes, pfSense, WireGuard, SSO, clé IA, notifications)
 - [x] 1.18 🔴 👤 Définir la vraie `HARMONY_SECRET_KEY` au prochain démarrage sur la vraie base, et la sauvegarder
 - [ ] 1.19 🟡 Journal d'audit : avec Docker, il note l'adresse de nginx au lieu de celle de l'utilisateur
+- [ ] 1.20 🟠 LDAP : la page de connexion refuse tout compte sans mot de passe local, le LDAP n'est donc jamais interrogé
+- [ ] 1.21 🟡 Limite de connexion : derrière un second proxy (HTTPS), tous les visiteurs ont la même adresse pour nginx
+- [ ] 1.22 🟠 Service worker : la page d'accueil est gardée en cache sans fin, une mise à jour peut ne pas apparaître
 
 ## Étape 2 — Build et déploiement
 - [x] 2.1 🔴 Corriger les 16 erreurs TypeScript
