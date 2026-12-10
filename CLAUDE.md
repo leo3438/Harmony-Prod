@@ -1,0 +1,14 @@
+# Harmony — règles de développement
+
+## Tests
+- Toute feature est livrée avec ses tests, dans le même changement.
+- Backend : pytest, dans `backend/tests/`. Lancer : `cd backend && .venv/bin/python -m pytest`.
+- Frontend : pas encore d'outil de test ; en installer un avec la première feature front.
+- Ne jamais lancer `test_actions_*.py` ni `test_real_proxmox.py` (racine) sans accord :
+  ils agissent sur de vrais serveurs Proxmox.
+
+## Git
+- Claude ne fait jamais `git commit` ni `git push` : il donne les commandes à l'utilisateur.
+- Messages de commit en anglais, au format Conventional Commits
+  (`type(scope): subject`), vérifiés par commitlint via le hook Husky `commit-msg`.
+- Le hook ne détecte pas la langue : l'anglais est à respecter à la rédaction.
