@@ -1,3 +1,6 @@
+import { useClusterChoice } from '../hooks/useNodeChoice'
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
 import { Header } from '../components/layout/Header'
 import { useAppStore } from '../store/appStore'
@@ -36,21 +39,15 @@ interface ClusterSummary {
   total_monthly: number
 }
 
-const DEMO_CONFIG: CostConfig = {
-  cpu_per_hour: 0.005,
-  ram_gb_per_hour: 0.002,
-  disk_gb_per_month: 0.05,
-  electricity_kwh: 0.15,
-  power_per_node_w: 150,
-}
-
 const PIE_COLORS = ['#6366f1', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899']
 
 export default function CostEstimator() {
   const clusters = useAppStore(s => s.clusters)
   const addToast = useAppStore(s => s.addToast)
-  const [selectedCluster, setSelectedCluster] = useState(clusters[0]?.id ?? '')
-  const [config, setConfig] = useState<CostConfig>(DEMO_CONFIG)
+  const [selectedCluster, setSelectedCluster] = useClusterChoice()
+  const [config, setConfig] = useState<CostConfig | null>(null)
+  const [configError, setConfigError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
   const [vms, setVms] = useState<VmCost[]>([])
   const [summary, setSummary] = useState<ClusterSummary[]>([])
   const [grandTotal, setGrandTotal] = useState(0)
@@ -61,46 +58,45 @@ export default function CostEstimator() {
     try {
       const resp = await api.get<CostConfig>('/costs/config')
       setConfig(resp.data)
-    } catch { /* use default */ }
+      setConfigError(null)
+    } catch (e) {
+      setConfigError(errorMessage(e))
+    }
   }
 
   const loadCosts = async () => {
+    if (!selectedCluster) return
     setLoading(true)
     try {
       const [vmsResp, summaryResp] = await Promise.all([
         api.get<{ vms: VmCost[] }>(`/clusters/${selectedCluster}/costs`),
-        api.get<{ clusters: ClusterSummary[]; grand_total: number }>('/costs/summary'),
+        api.get<{ clusters: ClusterSummary[]; grand_total: number; errors?: string[] }>('/costs/summary'),
       ])
       setVms(vmsResp.data.vms ?? [])
       setSummary(summaryResp.data.clusters ?? [])
       setGrandTotal(summaryResp.data.grand_total ?? 0)
-    } catch {
-      // Demo
-      const demoVms: VmCost[] = [
-        { vmid: 100, name: 'nginx-prod', node: 'pve01', cores: 2, maxmem: 2e9, maxdisk: 50e9, status: 'running', cost: { cpu_monthly: 7.2, ram_monthly: 2.88, disk_monthly: 2.5, total_monthly: 12.58 } },
-        { vmid: 101, name: 'postgres-db', node: 'pve01', cores: 4, maxmem: 8e9, maxdisk: 200e9, status: 'running', cost: { cpu_monthly: 14.4, ram_monthly: 11.52, disk_monthly: 10.0, total_monthly: 35.92 } },
-        { vmid: 102, name: 'k8s-master', node: 'pve02', cores: 4, maxmem: 8e9, maxdisk: 100e9, status: 'running', cost: { cpu_monthly: 14.4, ram_monthly: 11.52, disk_monthly: 5.0, total_monthly: 30.92 } },
-        { vmid: 103, name: 'k8s-worker-01', node: 'pve02', cores: 8, maxmem: 16e9, maxdisk: 200e9, status: 'running', cost: { cpu_monthly: 28.8, ram_monthly: 23.04, disk_monthly: 10.0, total_monthly: 61.84 } },
-      ]
-      setVms(demoVms)
-      const tot = demoVms.reduce((s, v) => s + v.cost.total_monthly, 0)
-      setSummary([{ cluster_id: selectedCluster, cluster_name: clusters.find(c => c.id === selectedCluster)?.name ?? selectedCluster, vm_count: demoVms.length, total_monthly: tot }])
-      setGrandTotal(tot)
+      setError(summaryResp.data.errors?.join(' ; ') || null)
+    } catch (e) {
+      setVms([])
+      setSummary([])
+      setGrandTotal(0)
+      setError(errorMessage(e))
     } finally {
       setLoading(false)
     }
   }
 
   useEffect(() => { loadConfig() }, [])
-  useEffect(() => { loadCosts() }, [selectedCluster, config])
+  useEffect(() => { loadCosts() }, [selectedCluster])
 
   const saveConfig = async () => {
     setConfigLoading(true)
     try {
       await api.post('/costs/config', config)
       addToast('Tarifs sauvegardés', 'success')
-    } catch {
-      addToast('Tarifs sauvegardés (demo)', 'info')
+      loadCosts()
+    } catch (e) {
+      addToast(`Tarifs non sauvegardés : ${errorMessage(e)}`, 'error')
     } finally {
       setConfigLoading(false)
     }
@@ -114,13 +110,15 @@ export default function CostEstimator() {
       <Header title="Estimation des coûts" onRefresh={loadCosts} loading={loading} />
       <div className="flex-1 overflow-auto p-6 space-y-6">
 
+        <LoadError message={configError ?? error} />
+
         {/* Config tarifs */}
         <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-white flex items-center gap-2">
               <DollarSign size={15} className="text-yellow-400" /> Tarification
             </h2>
-            <button onClick={saveConfig} disabled={configLoading} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-harmony-400 hover:bg-harmony-900/20 transition-colors" style={{ border: '1px solid rgba(99,102,241,0.3)' }}>
+            <button onClick={saveConfig} disabled={configLoading || !config} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-harmony-400 hover:bg-harmony-900/20 transition-colors" style={{ border: '1px solid rgba(99,102,241,0.3)' }}>
               <Save size={12} /> {configLoading ? 'Sauvegarde...' : 'Sauvegarder'}
             </button>
           </div>
@@ -137,8 +135,9 @@ export default function CostEstimator() {
                 <input
                   type="number"
                   step={f.step}
-                  value={config[f.key]}
-                  onChange={e => setConfig(prev => ({ ...prev, [f.key]: parseFloat(e.target.value) || 0 }))}
+                  value={config?.[f.key] ?? ''}
+                  disabled={!config}
+                  onChange={e => setConfig(prev => prev && { ...prev, [f.key]: parseFloat(e.target.value) || 0 })}
                   className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
                   style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
                 />

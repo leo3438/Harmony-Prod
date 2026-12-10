@@ -1,3 +1,5 @@
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
 import { Bell, Plus, Trash2, PlayCircle, CheckCircle2, XCircle } from 'lucide-react'
 import {
@@ -5,38 +7,6 @@ import {
 } from '../api/eventWebhooks'
 import type { EventWebhook } from '../api/eventWebhooks'
 import { useAppStore } from '../store/appStore'
-
-// ── Demo data ────────────────────────────────────────────────────────────────
-
-const DEMO_WEBHOOKS: EventWebhook[] = [
-  {
-    id: 'wh-1',
-    name: 'Slack Ops',
-    url: 'https://hooks.slack.com/services/T00000000/B00000000/XXXXXXXXXXXX',
-    events: ['vm.start', 'vm.stop', 'alert.fired'],
-    webhook_type: 'slack',
-    enabled: true,
-    created_at: '2025-01-15T10:00:00Z',
-  },
-  {
-    id: 'wh-2',
-    name: 'Discord Monitoring',
-    url: 'https://discord.com/api/webhooks/000000/XXXXXXXXXX',
-    events: ['vm.snapshot', 'vm.backup', 'migration.done'],
-    webhook_type: 'discord',
-    enabled: true,
-    created_at: '2025-02-20T14:30:00Z',
-  },
-  {
-    id: 'wh-3',
-    name: 'Webhook générique',
-    url: 'https://my-app.example.com/hooks/proxmox',
-    events: ['vm.start', 'vm.stop', 'vm.reboot', 'vm.clone'],
-    webhook_type: 'generic',
-    enabled: false,
-    created_at: '2025-03-01T08:00:00Z',
-  },
-]
 
 const ALL_EVENTS = [
   'vm.start', 'vm.stop', 'vm.reboot', 'vm.snapshot',
@@ -73,42 +43,40 @@ const EMPTY_FORM: FormState = { name: '', url: '', webhook_type: 'generic', even
 
 export default function EventWebhooks() {
   const addToast = useAppStore(s => s.addToast)
-  const [webhooks, setWebhooks] = useState<EventWebhook[]>(DEMO_WEBHOOKS)
+  const [webhooks, setWebhooks] = useState<EventWebhook[]>([])
+  const [error, setError] = useState<string | null>(null)
   const [loading, setLoading]   = useState(false)
   const [showForm, setShowForm] = useState(false)
   const [form, setForm]         = useState<FormState>(EMPTY_FORM)
   const [saving, setSaving]     = useState(false)
   const [testingId, setTestingId] = useState<string | null>(null)
 
-  useEffect(() => {
+  const load = async () => {
     setLoading(true)
-    listEventWebhooks()
-      .then(setWebhooks)
-      .catch(() => setWebhooks(DEMO_WEBHOOKS))
-      .finally(() => setLoading(false))
-  }, [])
+    try {
+      setWebhooks(await listEventWebhooks())
+      setError(null)
+    } catch (e) {
+      setWebhooks([])
+      setError(errorMessage(e))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => { load() }, [])
 
   const handleCreate = async () => {
     if (!form.name || !form.url) return
     setSaving(true)
     try {
-      const wh = await createEventWebhook({ ...form, enabled: true })
-      setWebhooks(w => [wh, ...w])
+      await createEventWebhook({ ...form, enabled: true })
       setForm(EMPTY_FORM)
       setShowForm(false)
       addToast('Webhook créé', 'success')
-    } catch {
-      // demo fallback
-      const demo: EventWebhook = {
-        id: `wh-${Date.now()}`,
-        ...form,
-        enabled: true,
-        created_at: new Date().toISOString(),
-      }
-      setWebhooks(w => [demo, ...w])
-      setForm(EMPTY_FORM)
-      setShowForm(false)
-      addToast('Webhook créé (démo)', 'info')
+      load()
+    } catch (e) {
+      addToast(`Webhook non créé : ${errorMessage(e)}`, 'error')
     } finally {
       setSaving(false)
     }
@@ -117,9 +85,11 @@ export default function EventWebhooks() {
   const handleDelete = async (id: string) => {
     try {
       await deleteEventWebhook(id)
-    } catch { /* demo */ }
-    setWebhooks(w => w.filter(x => x.id !== id))
-    addToast('Webhook supprimé', 'success')
+      setWebhooks(w => w.filter(x => x.id !== id))
+      addToast('Webhook supprimé', 'success')
+    } catch (e) {
+      addToast(`Webhook non supprimé : ${errorMessage(e)}`, 'error')
+    }
   }
 
   const handleTest = async (id: string) => {
@@ -127,8 +97,8 @@ export default function EventWebhooks() {
     try {
       await testEventWebhook(id)
       addToast('Événement test envoyé', 'success')
-    } catch {
-      addToast('Test envoyé (démo)', 'info')
+    } catch (e) {
+      addToast(`Test non envoyé : ${errorMessage(e)}`, 'error')
     } finally {
       setTestingId(null)
     }
@@ -137,8 +107,10 @@ export default function EventWebhooks() {
   const handleToggle = async (id: string, enabled: boolean) => {
     try {
       await toggleEventWebhook(id, !enabled)
-    } catch { /* demo */ }
-    setWebhooks(w => w.map(x => x.id === id ? { ...x, enabled: !enabled } : x))
+      setWebhooks(w => w.map(x => x.id === id ? { ...x, enabled: !enabled } : x))
+    } catch (e) {
+      addToast(`Webhook non modifié : ${errorMessage(e)}`, 'error')
+    }
   }
 
   const toggleEvent = (ev: string) =>
@@ -167,6 +139,7 @@ export default function EventWebhooks() {
       </div>
 
       <div className="flex-1 overflow-auto p-6 space-y-6">
+        <LoadError message={error} />
         {/* Formulaire création */}
         {showForm && (
           <div className="card space-y-4">

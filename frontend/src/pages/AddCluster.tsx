@@ -1,3 +1,4 @@
+import { errorMessage } from '../api/errors'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { HypervisorType } from '../api/types'
@@ -156,10 +157,8 @@ export default function AddCluster() {
       await addCluster(payload)
       addToast(`Hyperviseur "${form.name}" ajouté avec succès`, 'success')
       navigate('/settings')
-    } catch {
-      // Demo mode — just show success
-      addToast(`Hyperviseur "${form.name}" ajouté (mode démo)`, 'success')
-      navigate('/')
+    } catch (e) {
+      addToast(`Hyperviseur non ajouté : ${errorMessage(e)}`, 'error')
     } finally {
       setLoading(false)
     }

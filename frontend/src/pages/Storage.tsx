@@ -1,3 +1,5 @@
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState, useEffect, useCallback } from 'react'
 import {
   Database, RefreshCw, ChevronDown, ChevronUp,
@@ -9,23 +11,6 @@ import type { StoragePool, StorageItem } from '../api/storage'
 import clsx from 'clsx'
 import { format, fromUnixTime } from 'date-fns'
 import { fr } from 'date-fns/locale'
-
-// ── Demo data ──────────────────────────────────────────────────────────────────
-
-const DEMO_STORAGES: StoragePool[] = [
-  { storage: 'local',       type: 'dir',     content: 'iso,backup,vztmpl', active: 1, enabled: 1, used: 48  * 1024**3, total: 120  * 1024**3, avail: 72  * 1024**3, shared: 0, _node: 'pve-01', _shared: false },
-  { storage: 'local-lvm',   type: 'lvmthin', content: 'rootdir,images',    active: 1, enabled: 1, used: 180 * 1024**3, total: 500  * 1024**3, avail: 320 * 1024**3, shared: 0, _node: 'pve-01', _shared: false },
-  { storage: 'backup-nfs',  type: 'nfs',     content: 'backup',            active: 1, enabled: 1, used: 300 * 1024**3, total: 1024 ** 4,      avail: 724 * 1024**3, shared: 1, _node: 'pve-01', _shared: true  },
-  { storage: 'ceph-pool',   type: 'rbd',     content: 'images,rootdir',    active: 1, enabled: 1, used: 2   * 1024**4, total: 8    * 1024**4, avail: 6   * 1024**4, shared: 1, _node: 'pve-02', _shared: true  },
-  { storage: 'iso-store',   type: 'dir',     content: 'iso',               active: 1, enabled: 1, used: 12  * 1024**3, total: 50   * 1024**3, avail: 38  * 1024**3, shared: 0, _node: 'pve-02', _shared: false },
-  { storage: 'old-storage', type: 'nfs',     content: 'backup',            active: 0, enabled: 0, used: 0,             total: 200  * 1024**3, avail: 200 * 1024**3, shared: 0, _node: 'pve-03', _shared: false },
-]
-
-const DEMO_CONTENT: StorageItem[] = [
-  { volid: 'local:iso/debian-12.iso',   content: 'iso',    format: 'iso',     size: 600 * 1024**2, ctime: Date.now() / 1000 - 86400 * 30 },
-  { volid: 'local:iso/ubuntu-24.iso',   content: 'iso',    format: 'iso',     size: 1.2 * 1024**3, ctime: Date.now() / 1000 - 86400 * 10 },
-  { volid: 'local:backup/vzdump-qemu-100-2024_01_15.zst', content: 'backup', format: 'vma.zst', size: 2.1 * 1024**3, ctime: Date.now() / 1000 - 86400, vmid: 100 },
-]
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -221,11 +206,13 @@ function StorageCard({
 // ── Page principale ────────────────────────────────────────────────────────────
 
 export default function Storage() {
+  const addToast  = useAppStore(s => s.addToast)
   const clusters  = useAppStore(s => s.clusters)
   const [clusterId, setClusterId]   = useState(() => clusters[0]?.id ?? '')
   const [storages,  setStorages]    = useState<StoragePool[]>([])
   const [nodes,     setNodes]       = useState<string[]>([])
   const [loading,   setLoading]     = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const [filterType, setFilterType] = useState('all')
 
   // Navigation contenu
@@ -243,11 +230,13 @@ export default function Storage() {
     setBrowsePool(null)
     try {
       const res = await listStorages(clusterId)
-      setStorages(res.storages.length > 0 ? res.storages : DEMO_STORAGES)
+      setStorages(res.storages)
       setNodes(res.nodes)
-    } catch {
-      setStorages(DEMO_STORAGES)
-      setNodes(['pve-01', 'pve-02', 'pve-03'])
+      setError(null)
+    } catch (e) {
+      setStorages([])
+      setNodes([])
+      setError(errorMessage(e))
     } finally {
       setLoading(false)
     }
@@ -262,10 +251,10 @@ export default function Storage() {
     setBrowseLoading(true)
     setBrowseContent([])
     try {
-      const items = await listStorageContent(clusterId, pool.storage, pool._node)
-      setBrowseContent(items.length > 0 ? items : DEMO_CONTENT)
-    } catch {
-      setBrowseContent(DEMO_CONTENT)
+      setBrowseContent(await listStorageContent(clusterId, pool.storage, pool._node))
+    } catch (e) {
+      setBrowsePool(null)
+      addToast(`Contenu illisible : ${errorMessage(e)}`, 'error')
     } finally {
       setBrowseLoading(false)
     }
@@ -319,6 +308,8 @@ export default function Storage() {
           </button>
         </div>
       </div>
+
+      <LoadError message={error} />
 
       {/* Résumé global */}
       {!loading && totalCapacity > 0 && (
@@ -389,7 +380,7 @@ export default function Storage() {
             </div>
           ))}
         </div>
-      ) : filtered.length === 0 ? (
+      ) : error ? null : filtered.length === 0 ? (
         <div className="card text-center py-12">
           <Database size={32} className="mx-auto text-gray-600 mb-3" />
           <p className="text-gray-500">Aucun stockage trouve</p>

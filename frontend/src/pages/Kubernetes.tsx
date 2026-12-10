@@ -1,3 +1,6 @@
+import { useClusterChoice } from '../hooks/useNodeChoice'
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
 import { Header } from '../components/layout/Header'
 import { useAppStore } from '../store/appStore'
@@ -29,24 +32,6 @@ interface K8sPod {
   image: string
 }
 
-const DEMO_CLUSTERS: K8sCluster[] = [
-  { id: 'k8s-demo-1', name: 'prod-k8s', cluster_id: 'demo', api_url: 'https://192.168.1.50:6443', vm_ids: [102, 103, 104] },
-]
-
-const DEMO_NODES: K8sNode[] = [
-  { name: 'k8s-master',    status: 'Ready',    role: 'control-plane', version: 'v1.28.0', os: 'Ubuntu 22.04' },
-  { name: 'k8s-worker-01', status: 'Ready',    role: 'worker',        version: 'v1.28.0', os: 'Ubuntu 22.04' },
-  { name: 'k8s-worker-02', status: 'NotReady', role: 'worker',        version: 'v1.28.0', os: 'Ubuntu 22.04' },
-]
-
-const DEMO_PODS: K8sPod[] = [
-  { name: 'nginx-pod-abc12',      namespace: 'default',     status: 'Running',   node: 'k8s-worker-01', image: 'nginx:1.25' },
-  { name: 'postgres-pod-def34',   namespace: 'default',     status: 'Running',   node: 'k8s-worker-01', image: 'postgres:15' },
-  { name: 'coredns-pod-xyz78',    namespace: 'kube-system', status: 'Running',   node: 'k8s-master',    image: 'coredns:1.10' },
-  { name: 'kube-proxy-pod-qrs56', namespace: 'kube-system', status: 'Running',   node: 'k8s-worker-02', image: 'kube-proxy:v1.28.0' },
-  { name: 'broken-pod-aaa99',     namespace: 'monitoring',  status: 'CrashLoop', node: 'k8s-worker-01', image: 'prometheus:latest' },
-]
-
 const POD_STATUS_COLOR: Record<string, string> = {
   Running:   'text-emerald-400 bg-emerald-900/30',
   Pending:   'text-yellow-400 bg-yellow-900/30',
@@ -59,26 +44,30 @@ const POD_STATUS_COLOR: Record<string, string> = {
 export default function Kubernetes() {
   const clusters = useAppStore(s => s.clusters)
   const addToast = useAppStore(s => s.addToast)
-  const [selectedCluster, setSelectedCluster] = useState(clusters[0]?.id ?? '')
+  const [selectedCluster, setSelectedCluster] = useClusterChoice()
   const [k8sClusters, setK8sClusters] = useState<K8sCluster[]>([])
   const [selectedK8s, setSelectedK8s] = useState<string | null>(null)
   const [nodes, setNodes] = useState<K8sNode[]>([])
   const [pods, setPods] = useState<K8sPod[]>([])
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [activeView, setActiveView] = useState<'nodes' | 'pods'>('nodes')
   const [showForm, setShowForm] = useState(false)
   const [formData, setFormData] = useState({ name: '', api_url: '', token: '' })
 
   const loadClusters = async () => {
+    if (!selectedCluster) return
     setLoading(true)
     try {
       const resp = await api.get<{ clusters: K8sCluster[] }>(`/clusters/${selectedCluster}/kubernetes/clusters`)
-      const list = resp.data.clusters?.length ? resp.data.clusters : DEMO_CLUSTERS
+      const list = resp.data.clusters ?? []
       setK8sClusters(list)
-      if (list.length > 0 && !selectedK8s) setSelectedK8s(list[0].id)
-    } catch {
-      setK8sClusters(DEMO_CLUSTERS)
-      if (!selectedK8s) setSelectedK8s(DEMO_CLUSTERS[0].id)
+      setSelectedK8s(prev => list.some(c => c.id === prev) ? prev : list[0]?.id ?? null)
+      setError(null)
+    } catch (e) {
+      setK8sClusters([])
+      setSelectedK8s(null)
+      setError(errorMessage(e))
     } finally {
       setLoading(false)
     }
@@ -86,16 +75,18 @@ export default function Kubernetes() {
 
   const loadDetails = async () => {
     if (!selectedK8s) return
+    setNodes([])
+    setPods([])
     try {
       const [nodesResp, podsResp] = await Promise.all([
         api.get<{ nodes: K8sNode[] }>(`/clusters/${selectedCluster}/kubernetes/clusters/${selectedK8s}/nodes`),
         api.get<{ pods: K8sPod[] }>(`/clusters/${selectedCluster}/kubernetes/clusters/${selectedK8s}/pods`),
       ])
-      setNodes(nodesResp.data.nodes?.length ? nodesResp.data.nodes : DEMO_NODES)
-      setPods(podsResp.data.pods?.length ? podsResp.data.pods : DEMO_PODS)
-    } catch {
-      setNodes(DEMO_NODES)
-      setPods(DEMO_PODS)
+      setNodes(nodesResp.data.nodes ?? [])
+      setPods(podsResp.data.pods ?? [])
+      setError(null)
+    } catch (e) {
+      setError(errorMessage(e))
     }
   }
 
@@ -106,21 +97,23 @@ export default function Kubernetes() {
     try {
       await api.post(`/clusters/${selectedCluster}/kubernetes/clusters`, formData)
       addToast('Cluster K8s ajouté', 'success')
-    } catch {
-      addToast('Cluster K8s ajouté (demo)', 'info')
+      setShowForm(false)
+      setFormData({ name: '', api_url: '', token: '' })
+      loadClusters()
+    } catch (e) {
+      addToast(`Cluster K8s non ajouté : ${errorMessage(e)}`, 'error')
     }
-    setShowForm(false)
-    setFormData({ name: '', api_url: '', token: '' })
-    loadClusters()
   }
 
   const handleDelete = async (kid: string) => {
     try {
       await api.delete(`/clusters/${selectedCluster}/kubernetes/clusters/${kid}`)
-    } catch { /* ignore */ }
-    setK8sClusters(prev => prev.filter(c => c.id !== kid))
-    if (selectedK8s === kid) setSelectedK8s(null)
-    addToast('Cluster K8s supprimé', 'success')
+      setK8sClusters(prev => prev.filter(c => c.id !== kid))
+      if (selectedK8s === kid) setSelectedK8s(null)
+      addToast('Cluster K8s supprimé', 'success')
+    } catch (e) {
+      addToast(`Cluster K8s non supprimé : ${errorMessage(e)}`, 'error')
+    }
   }
 
   const namespaces = [...new Set(pods.map(p => p.namespace))]
@@ -129,6 +122,7 @@ export default function Kubernetes() {
     <div className="flex flex-col h-full">
       <Header title="Kubernetes" onRefresh={() => { loadClusters(); loadDetails() }} loading={loading} />
       <div className="flex-1 overflow-auto p-6 space-y-6">
+        <LoadError message={error} />
 
         <div className="flex gap-3 flex-wrap items-center">
           <select
@@ -195,6 +189,10 @@ export default function Kubernetes() {
             </div>
           ))}
         </div>
+
+        {!loading && !error && k8sClusters.length === 0 && (
+          <p className="text-sm text-gray-500 text-center py-8">Aucun cluster Kubernetes déclaré</p>
+        )}
 
         {selectedK8s && (
           <>

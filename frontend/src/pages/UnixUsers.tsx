@@ -22,7 +22,7 @@ interface UnixUser {
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function UnixUsers() {
-  const { cluster, nodes, node, setNode } = useNodeChoice()
+  const { cluster, nodes, node, setNode, nodesError } = useNodeChoice()
   const { data, error, loading, reload } = useFetch<UnixUser[]>(node ? `/unix-users/${cluster}/${node}` : null)
   const users = data ?? []
 
@@ -67,7 +67,7 @@ export default function UnixUsers() {
         ))}
       </div>
 
-      <LoadError message={error} />
+      <LoadError message={nodesError ?? error} />
 
       {/* KPIs */}
       <div className="grid grid-cols-4 gap-4">

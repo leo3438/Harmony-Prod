@@ -1,3 +1,5 @@
+import { LoadError } from '../../components/ui/LoadError'
+import { errorMessage } from '../../api/errors'
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -13,14 +15,6 @@ import type { Vm } from '../../api/types'
 import clsx from 'clsx'
 import { format, fromUnixTime } from 'date-fns'
 import { fr } from 'date-fns/locale'
-
-// ── Données démo ──────────────────────────────────────────────────────────────
-
-const DEMO_SNAPSHOTS: Snapshot[] = [
-  { name: 'snap-avant-migration', description: 'Avant migration vers pve-dev', snaptime: Date.now() / 1000 - 86400 * 2, vmstate: 0 },
-  { name: 'snap-clean-install',   description: 'Installation propre validée',  snaptime: Date.now() / 1000 - 86400 * 7, vmstate: 1 },
-  { name: 'snap-v1-2-0',         description: 'Version 1.2.0 en production',  snaptime: Date.now() / 1000 - 86400 * 14, vmstate: 0 },
-]
 
 // ── Validation du nom de snapshot ─────────────────────────────────────────────
 
@@ -46,6 +40,7 @@ export function SnapshotDrawer({ vm, onClose }: Props) {
   const [nameError, setNameError] = useState('')
 
   // Action en cours (rollback / delete) par snapname
+  const [error, setError] = useState<string | null>(null)
   const [actionLoading, setActionLoading] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
 
@@ -54,8 +49,8 @@ export function SnapshotDrawer({ vm, onClose }: Props) {
   const reload = () => {
     setLoading(true)
     listSnapshots(vm.cluster_id, vm.type as 'qemu' | 'lxc', vm.vmid, vm.node)
-      .then(setSnapshots)
-      .catch(() => setSnapshots(DEMO_SNAPSHOTS))
+      .then(s => { setSnapshots(s); setError(null) })
+      .catch(e => { setSnapshots([]); setError(errorMessage(e)) })
       .finally(() => setLoading(false))
   }
 
@@ -78,7 +73,7 @@ export function SnapshotDrawer({ vm, onClose }: Props) {
       setName(''); setDesc(''); setVmstate(false)
       reload()
     } catch (e: unknown) {
-      addToast(`Échec création snapshot: ${e instanceof Error ? e.message : e}`, 'error')
+      addToast(`Échec création snapshot: ${errorMessage(e)}`, 'error')
     } finally {
       setCreating(false)
     }
@@ -92,7 +87,7 @@ export function SnapshotDrawer({ vm, onClose }: Props) {
       await rollbackSnapshot(vm.cluster_id, vm.type as 'qemu' | 'lxc', vm.vmid, snapname, vm.node)
       addToast(`Restauration vers "${snapname}" lancée`, 'success')
     } catch (e: unknown) {
-      addToast(`Échec rollback: ${e instanceof Error ? e.message : e}`, 'error')
+      addToast(`Échec rollback: ${errorMessage(e)}`, 'error')
     } finally {
       setActionLoading(null)
     }
@@ -108,7 +103,7 @@ export function SnapshotDrawer({ vm, onClose }: Props) {
       addToast(`Snapshot "${snapname}" supprimé`, 'success')
       setSnapshots(s => s.filter(x => x.name !== snapname))
     } catch (e: unknown) {
-      addToast(`Échec suppression: ${e instanceof Error ? e.message : e}`, 'error')
+      addToast(`Échec suppression: ${errorMessage(e)}`, 'error')
     } finally {
       setActionLoading(null)
     }
@@ -180,7 +175,7 @@ export function SnapshotDrawer({ vm, onClose }: Props) {
                 <Loader2 size={14} className="animate-spin" />
                 Chargement…
               </div>
-            ) : snapshots.length === 0 ? (
+            ) : error ? <LoadError message={error} /> : snapshots.length === 0 ? (
               <p className="text-sm text-gray-500 py-4 text-center">
                 Aucun snapshot pour cette VM
               </p>

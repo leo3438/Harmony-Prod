@@ -1,3 +1,4 @@
+import { errorMessage } from '../../api/errors'
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -47,21 +48,9 @@ export function ConsoleModal({ vm, onClose }: Props) {
         window.open(url, '_blank', 'noopener')
         setOpened(true)
       }
-    } catch (e: unknown) {
-      // Fallback demo : générer une URL fictive pour la démo
-      const demoUrl = `https://pve-demo.local:8006/?console=${vm.type === 'qemu' ? 'kvm' : 'lxc'}&vmid=${vm.vmid}&node=${vm.node}&ticket=PVE%3Aroot%40pam%3ADEMO&novnc=1`
-      setTicket({
-        ticket:      'DEMO_TICKET',
-        port:        5900,
-        cert:        '',
-        console_url: demoUrl,
-        host:        'pve-demo.local',
-        pve_port:    8006,
-        node:        vm.node,
-        vmid:        vm.vmid,
-        vm_type:     vm.type,
-      })
-      setError('Mode démo — backend non disponible')
+    } catch (e) {
+      setTicket(null)
+      setError(`Console indisponible : ${errorMessage(e)}`)
     } finally {
       setLoading(false)
     }
@@ -213,7 +202,6 @@ export function ConsoleModal({ vm, onClose }: Props) {
         {/* Corps — iframe ou états */}
         <div className="flex-1 flex flex-col min-h-0 p-4 gap-3">
 
-          {/* Erreur démo */}
           {error && (
             <div className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs flex-shrink-0"
                  style={{ backgroundColor: 'rgba(120,53,15,0.3)', border: '1px solid #92400e' }}>
@@ -230,7 +218,7 @@ export function ConsoleModal({ vm, onClose }: Props) {
           ) : ticket ? (
             <>
               {/* Console noVNC intégrée (iframe) — le copier-coller fonctionne via le panneau de la page noVNC */}
-              {(ticket.novnc_url && ticket.ticket !== 'DEMO_TICKET') ? (
+              {ticket.novnc_url ? (
                 <iframe
                   title="Console noVNC"
                   src={ticket.novnc_url}
@@ -245,9 +233,7 @@ export function ConsoleModal({ vm, onClose }: Props) {
                 >
                   <Monitor size={48} className="text-gray-600" />
                   <p className="text-xs text-gray-500 text-center max-w-xs">
-                    {ticket.ticket === 'DEMO_TICKET'
-                      ? 'Mode démo — aucun cluster connecté. La console live nécessite un Proxmox accessible.'
-                      : 'Ticket généré — ouvrez la console dans un onglet.'}
+                    Ticket généré — ouvrez la console dans un onglet.
                   </p>
                   <button
                     onClick={openExternal}

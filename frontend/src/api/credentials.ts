@@ -14,19 +14,9 @@ export interface Credential {
   last_used?: string
 }
 
-const DEMO: Credential[] = [
-  { id: 'demo-1', name: 'pve01 root', type: 'ssh_password', host: '192.168.1.10', port: 22, username: 'root', secret: '***', description: 'Nœud Proxmox principal', tags: 'proxmox,prod', created_at: '2026-05-01T00:00:00' },
-  { id: 'demo-2', name: 'Proxmox API Token', type: 'api_token', host: '192.168.1.10', port: 8006, username: 'root@pam', secret: '***', description: 'Token API PVE', tags: 'api,proxmox', created_at: '2026-05-02T00:00:00' },
-  { id: 'demo-3', name: 'pfSense firewall', type: 'pfsense', host: '192.168.1.1', port: 443, username: 'admin', secret: '***', description: 'Firewall principal', tags: 'firewall', created_at: '2026-05-03T00:00:00' },
-]
-
 export async function listCredentials(): Promise<Credential[]> {
-  try {
-    const r = await api.get('/credentials')
-    return r.data
-  } catch {
-    return DEMO
-  }
+  const r = await api.get('/credentials')
+  return r.data
 }
 
 export async function createCredential(data: Omit<Credential, 'id' | 'created_at'>): Promise<Credential> {

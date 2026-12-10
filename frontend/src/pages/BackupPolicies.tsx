@@ -1,3 +1,5 @@
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
 import { Archive, Plus, Trash2, Play, X, Check } from 'lucide-react'
 import { createPortal } from 'react-dom'
@@ -6,12 +8,6 @@ import { listPolicies, createPolicy, deletePolicy, applyPolicy } from '../api/ba
 import type { BackupPolicy, CreatePolicyParams } from '../api/backup_policies'
 
 const INPUT = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
-
-const DEMO_POLICIES: BackupPolicy[] = [
-  { id: '1', name: 'Backup quotidien',    cluster_id: 'pve-prod',   storage: 'backup-nfs', retention_days: 7,  compress: 'zstd',  created_at: '2024-01-15T08:00:00Z' },
-  { id: '2', name: 'Backup hebdomadaire', cluster_id: 'pve-prod',   storage: 'backup-nfs', retention_days: 30, compress: 'lzo',   created_at: '2024-01-10T08:00:00Z' },
-  { id: '3', name: 'Snap dev',            cluster_id: 'pve-dev',    storage: 'local',      retention_days: 3,  compress: 'none',  created_at: '2024-02-01T08:00:00Z' },
-]
 
 function CreatePolicyModal({ onClose, onCreated }: { onClose: () => void; onCreated: (p: BackupPolicy) => void }) {
   const clusters    = useAppStore(s => s.clusters)
@@ -33,10 +29,8 @@ function CreatePolicyModal({ onClose, onCreated }: { onClose: () => void; onCrea
       const p = await createPolicy(params)
       onCreated(p)
       addToast(`Politique "${name}" créée`, 'success')
-    } catch {
-      const p: BackupPolicy = { id: String(Date.now()), ...params, compress: params.compress ?? 'none', created_at: new Date().toISOString() }
-      onCreated(p)
-      addToast('Mode démo — politique simulée', 'info')
+    } catch (e) {
+      addToast(`Politique non créée : ${errorMessage(e)}`, 'error')
     } finally {
       setLoading(false)
     }
@@ -119,21 +113,13 @@ function ApplyDrawer({
     try {
       await applyPolicy(policy.id, ids)
       addToast(`Politique appliquée à ${ids.length} VM(s)`, 'success')
-    } catch {
-      addToast('Mode démo — application simulée', 'info')
+      setDone(true)
+    } catch (e) {
+      addToast(`Politique non appliquée : ${errorMessage(e)}`, 'error')
     } finally {
       setLoading(false)
-      setDone(true)
     }
   }
-
-  // Fallback demo VMs if none in store for the cluster
-  const demoVms = [
-    { vmid: 100, name: 'web-01',  type: 'qemu' as const },
-    { vmid: 101, name: 'db-01',   type: 'qemu' as const },
-    { vmid: 200, name: 'proxy-01', type: 'lxc' as const },
-  ]
-  const displayVms = clusterVms.length ? clusterVms : demoVms
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-end" style={{ backgroundColor: 'rgba(0,0,0,0.7)' }}>
@@ -152,7 +138,7 @@ function ApplyDrawer({
               <Check size={18} /> <span className="text-sm">Politique appliquée avec succès !</span>
             </div>
           ) : (
-            displayVms.map(vm => (
+            clusterVms.length === 0 ? <p className="text-sm text-gray-500">Aucune VM dans ce cluster</p> : clusterVms.map(vm => (
               <label key={vm.vmid} className="flex items-center gap-3 px-3 py-2 rounded-lg cursor-pointer hover:bg-[#1a1a2e] transition-colors">
                 <input
                   type="checkbox"
@@ -185,7 +171,8 @@ function ApplyDrawer({
 }
 
 export default function BackupPolicies() {
-  const [policies,     setPolicies]     = useState<BackupPolicy[]>(DEMO_POLICIES)
+  const [policies,     setPolicies]     = useState<BackupPolicy[]>([])
+  const [error, setError] = useState<string | null>(null)
   const [loading,      setLoading]      = useState(false)
   const [showCreate,   setShowCreate]   = useState(false)
   const [applyPolicy_, setApplyPolicy_] = useState<BackupPolicy | null>(null)
@@ -195,8 +182,8 @@ export default function BackupPolicies() {
   useEffect(() => {
     setLoading(true)
     listPolicies()
-      .then(setPolicies)
-      .catch(() => setPolicies(DEMO_POLICIES))
+      .then(p => { setPolicies(p); setError(null) })
+      .catch(e => { setPolicies([]); setError(errorMessage(e)) })
       .finally(() => setLoading(false))
   }, [])
 
@@ -205,9 +192,8 @@ export default function BackupPolicies() {
       await deletePolicy(id)
       setPolicies(p => p.filter(x => x.id !== id))
       addToast('Politique supprimée', 'success')
-    } catch {
-      setPolicies(p => p.filter(x => x.id !== id))
-      addToast('Mode démo — suppression simulée', 'info')
+    } catch (e) {
+      addToast(`Politique non supprimée : ${errorMessage(e)}`, 'error')
     }
   }
 
@@ -226,6 +212,7 @@ export default function BackupPolicies() {
       </div>
 
       <div className="flex-1 overflow-auto p-6">
+        <LoadError message={error} />
         {loading && <p className="text-sm text-gray-400 mb-4">Chargement…</p>}
 
         {policies.length === 0

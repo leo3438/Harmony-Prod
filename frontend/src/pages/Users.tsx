@@ -1,3 +1,6 @@
+import { useClusterChoice } from '../hooks/useNodeChoice'
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
 import {
   Users, RefreshCw, Loader2, Plus, Trash2, Key, Eye, EyeOff,
@@ -11,28 +14,6 @@ import {
 } from '../api/users'
 import type { PveUser, PveRole, PveAclEntry } from '../api/users'
 import clsx from 'clsx'
-
-// ── Demo ──────────────────────────────────────────────────────────────────────
-
-const DEMO_USERS: PveUser[] = [
-  { userid: 'root@pam',  enable: 1, comment: 'Superadmin', tokens: [] },
-  { userid: 'admin@pve', enable: 1, comment: 'Administrateur PVE', tokens: [
-    { tokenid: 'monitoring', comment: 'Token Grafana', expire: 0 }
-  ]},
-  { userid: 'backup@pve', enable: 1, comment: 'Compte backup', tokens: [] },
-]
-const DEMO_ROLES: PveRole[] = [
-  { roleid: 'Administrator', special: 1 },
-  { roleid: 'PVEAdmin',      special: 1 },
-  { roleid: 'PVEAuditor',    special: 1 },
-  { roleid: 'PVEVMUser',     special: 1 },
-  { roleid: 'NoAccess',      special: 1 },
-]
-const DEMO_ACL: PveAclEntry[] = [
-  { path: '/',     roleid: 'Administrator', type: 'user',  ugid: 'root@pam',  propagate: 1 },
-  { path: '/',     roleid: 'PVEAdmin',      type: 'user',  ugid: 'admin@pve', propagate: 1 },
-  { path: '/vms',  roleid: 'PVEVMUser',     type: 'user',  ugid: 'backup@pve',propagate: 1 },
-]
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -53,12 +34,14 @@ function CopyBtn({ text }: { text: string }) {
 export default function UsersPage() {
   const clusters  = useAppStore(s => s.clusters)
   const addToast  = useAppStore(s => s.addToast)
-  const [clusterId, setClusterId] = useState(clusters[0]?.id ?? '')
+  const [clusterId, setClusterId] = useClusterChoice()
 
   const [users,   setUsers]   = useState<PveUser[]>([])
   const [roles,   setRoles]   = useState<PveRole[]>([])
   const [acl,     setAcl]     = useState<PveAclEntry[]>([])
   const [loading, setLoading] = useState(false)
+
+  const [error, setError] = useState<string | null>(null)
 
   // Formulaire création
   const [showCreate, setShowCreate] = useState(false)
@@ -85,19 +68,24 @@ export default function UsersPage() {
     setLoading(true)
     try {
       const [u, r, a] = await Promise.all([
-        listUsers(cid).catch(() => DEMO_USERS),
-        listRoles(cid).catch(() => DEMO_ROLES),
-        listAcl(cid).catch(() => DEMO_ACL),
+        listUsers(cid),
+        listRoles(cid),
+        listAcl(cid),
       ])
-      setUsers(u.length ? u : DEMO_USERS)
-      setRoles(r.length ? r : DEMO_ROLES)
-      setAcl(a.length ? a : DEMO_ACL)
+      setUsers(u)
+      setRoles(r)
+      setAcl(a)
+      setError(null)
+    } catch (e) {
+      setUsers([])
+      setRoles([])
+      setAcl([])
+      setError(errorMessage(e))
     } finally {
       setLoading(false)
     }
   }
 
-  useEffect(() => { setClusterId(clusters[0]?.id ?? '') }, [clusters])
   useEffect(() => { if (clusterId) load(clusterId) }, [clusterId])
 
   const handleCreate = async () => {
@@ -114,7 +102,7 @@ export default function UsersPage() {
       setNewUser({ userid: '', realm: 'pve', password: '', comment: '', enable: true })
       load(clusterId)
     } catch (e: unknown) {
-      addToast(e instanceof Error ? e.message : 'Erreur', 'error')
+      addToast(errorMessage(e), 'error')
     } finally {
       setCreating(false)
     }
@@ -128,7 +116,7 @@ export default function UsersPage() {
       addToast(`${uid} supprimé`, 'success')
       load(clusterId)
     } catch (e: unknown) {
-      addToast(e instanceof Error ? e.message : 'Erreur', 'error')
+      addToast(errorMessage(e), 'error')
     }
   }
 
@@ -140,7 +128,7 @@ export default function UsersPage() {
       addToast('Mot de passe modifié', 'success')
       setPwdTarget(null); setNewPwd('')
     } catch (e: unknown) {
-      addToast(e instanceof Error ? e.message : 'Erreur', 'error')
+      addToast(errorMessage(e), 'error')
     } finally {
       setSavingPwd(false)
     }
@@ -156,7 +144,7 @@ export default function UsersPage() {
       addToast('Token créé ✓', 'success')
       load(clusterId)
     } catch (e: unknown) {
-      addToast(e instanceof Error ? e.message : 'Erreur', 'error')
+      addToast(errorMessage(e), 'error')
     } finally {
       setCreatingTok(false)
     }
@@ -168,7 +156,7 @@ export default function UsersPage() {
       addToast('Token supprimé', 'success')
       load(clusterId)
     } catch (e: unknown) {
-      addToast(e instanceof Error ? e.message : 'Erreur', 'error')
+      addToast(errorMessage(e), 'error')
     }
   }
 
@@ -206,6 +194,8 @@ export default function UsersPage() {
           </button>
         </div>
       </div>
+
+      <LoadError message={error} />
 
       {/* Formulaire création */}
       {showCreate && (

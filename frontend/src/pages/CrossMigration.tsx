@@ -1,3 +1,5 @@
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState, useEffect, useCallback } from 'react'
 import {
   Shuffle, ChevronRight, ChevronLeft, Plus, Trash2,
@@ -13,63 +15,6 @@ import {
   deleteMigrationJob,
 } from '../api/crossmigration'
 import type { CrossMigrationJob, MigrationStep, StepStatus, CreateMigrationPayload } from '../api/crossmigration'
-
-// ─── Demo data ───────────────────────────────────────────────────────────────
-
-const DEMO_JOBS: CrossMigrationJob[] = [
-  {
-    id: 'mig-1',
-    status: 'done',
-    source_cluster: 'vmware-prod',
-    source_vmid: 'vm-42',
-    source_node: 'esxi-01',
-    source_type: 'vmware',
-    target_cluster: 'pve-prod',
-    target_vmid: 150,
-    target_node: 'pve',
-    target_storage: 'local-lvm',
-    strategy: 'vmware_to_proxmox',
-    network_mapping: { 'vSwitch0': 'vmbr0' },
-    options: { start_after: true },
-    steps: [
-      { name: 'stop_vm',       status: 'done', message: 'VM arrêtée',             created_at: '...', updated_at: '...' },
-      { name: 'get_vm_info',   status: 'done', message: '4 vCPU, 8192MB RAM',     created_at: '...', updated_at: '...' },
-      { name: 'transfer_disk', status: 'done', message: 'Disque 32GB transféré',  created_at: '...', updated_at: '...' },
-      { name: 'convert_disk',  status: 'done', message: 'VMDK → QCOW2',           created_at: '...', updated_at: '...' },
-      { name: 'create_vm',     status: 'done', message: 'VM #150 créée',          created_at: '...', updated_at: '...' },
-      { name: 'import_disk',   status: 'done', message: 'Disque importé',         created_at: '...', updated_at: '...' },
-      { name: 'configure_boot',status: 'done', message: 'Boot configuré',         created_at: '...', updated_at: '...' },
-      { name: 'start_vm',      status: 'done', message: 'VM démarrée',            created_at: '...', updated_at: '...' },
-    ],
-    created_at: new Date(Date.now() - 3600000).toISOString(),
-    updated_at: new Date(Date.now() - 3000000).toISOString(),
-  },
-  {
-    id: 'mig-2',
-    status: 'running',
-    source_cluster: 'kvm-infra',
-    source_vmid: 'ubuntu-web',
-    source_node: 'kvm-host-01',
-    source_type: 'libvirt',
-    target_cluster: 'pve-prod',
-    target_vmid: 151,
-    target_node: 'pve',
-    target_storage: 'local-lvm',
-    strategy: 'kvm_to_proxmox',
-    network_mapping: { 'br0': 'vmbr0' },
-    options: { start_after: false },
-    steps: [
-      { name: 'stop_vm',       status: 'done',    message: 'VM arrêtée',                                          created_at: '...', updated_at: '...' },
-      { name: 'get_disk_info', status: 'done',    message: '/var/lib/libvirt/images/ubuntu-web.qcow2',            created_at: '...', updated_at: '...' },
-      { name: 'transfer_disk', status: 'running', message: 'Transfert en cours...',                               created_at: '...', updated_at: '...' },
-      { name: 'convert_disk',  status: 'pending', message: '',                                                    created_at: '...', updated_at: '...' },
-      { name: 'create_vm',     status: 'pending', message: '',                                                    created_at: '...', updated_at: '...' },
-      { name: 'import_disk',   status: 'pending', message: '',                                                    created_at: '...', updated_at: '...' },
-    ],
-    created_at: new Date(Date.now() - 600000).toISOString(),
-    updated_at: new Date(Date.now() - 30000).toISOString(),
-  },
-]
 
 // ─── Step labels ──────────────────────────────────────────────────────────────
 
@@ -617,7 +562,8 @@ export default function CrossMigration() {
   const [wizardState, setWizardState] = useState<WizardState>(EMPTY_WIZARD)
   const [wizardLoading, setWizardLoading] = useState(false)
 
-  const [jobs, setJobs] = useState<CrossMigrationJob[]>(DEMO_JOBS)
+  const [jobs, setJobs] = useState<CrossMigrationJob[]>([])
+  const [error, setError] = useState<string | null>(null)
   const [jobsLoading, setJobsLoading] = useState(false)
 
   // Patch wizard state
@@ -628,10 +574,11 @@ export default function CrossMigration() {
   const loadJobs = useCallback(async () => {
     setJobsLoading(true)
     try {
-      const data = await listMigrationJobs()
-      setJobs(data.length ? data : DEMO_JOBS)
-    } catch {
-      // keep demo data
+      setJobs(await listMigrationJobs())
+      setError(null)
+    } catch (e) {
+      setJobs([])
+      setError(errorMessage(e))
     } finally {
       setJobsLoading(false)
     }
@@ -669,8 +616,8 @@ export default function CrossMigration() {
       await deleteMigrationJob(id)
       setJobs(prev => prev.filter(j => j.id !== id))
       addToast('Job supprimé', 'success')
-    } catch {
-      setJobs(prev => prev.filter(j => j.id !== id))
+    } catch (e) {
+      addToast(`Job non supprimé : ${errorMessage(e)}`, 'error')
     }
   }
 
@@ -702,8 +649,8 @@ export default function CrossMigration() {
       setTab('jobs')
       setWizardStep(0)
       setWizardState(EMPTY_WIZARD)
-    } catch {
-      addToast('Erreur lors de la création du job', 'error')
+    } catch (e) {
+      addToast(`Job non créé : ${errorMessage(e)}`, 'error')
     } finally {
       setWizardLoading(false)
     }
@@ -754,6 +701,7 @@ export default function CrossMigration() {
       </div>
 
       {/* Content */}
+      <LoadError message={error} />
       <div className="flex-1 min-h-0 overflow-y-auto">
         {tab === 'jobs' && (
           <div className="max-w-3xl">

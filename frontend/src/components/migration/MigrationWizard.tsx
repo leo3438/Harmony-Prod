@@ -1,3 +1,5 @@
+import { LoadError } from '../../components/ui/LoadError'
+import { errorMessage } from '../../api/errors'
 import { useState, useEffect } from 'react'
 import { CheckCircle, XCircle, Loader2, ChevronRight, ChevronLeft } from 'lucide-react'
 import type { Vm, PreflightResult, MigrationJob } from '../../api/types'
@@ -53,6 +55,7 @@ export function MigrationWizard({ initialVm }: Props) {
   const [jobId, setJobId] = useState<string | null>(null)
   const [job, setJob] = useState<MigrationJob | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [optionsError, setOptionsError] = useState<string | null>(null)
 
   const set = (patch: Partial<Form>) => setForm(f => ({ ...f, ...patch }))
 
@@ -60,8 +63,8 @@ export function MigrationWizard({ initialVm }: Props) {
   useEffect(() => {
     if (!form.dst_cluster) return
     getTargetOptions(form.dst_cluster)
-      .then(d => setTargetNodes(d.nodes?.length ? d.nodes : DEMO_NODES))
-      .catch(() => setTargetNodes(DEMO_NODES))
+      .then(d => { setTargetNodes(d.nodes ?? []); setOptionsError(null) })
+      .catch(e => { setTargetNodes([]); setOptionsError(errorMessage(e)) })
   }, [form.dst_cluster])
 
   // Charger storages + bridges quand le noeud destination change
@@ -71,15 +74,9 @@ export function MigrationWizard({ initialVm }: Props) {
       .then(d => {
         setTargetStorages(d.storages ?? [])
         setTargetBridges(d.bridges ?? [])
+        setOptionsError(null)
       })
-      .catch(() => {
-        // En mode démo
-        setTargetStorages([
-          { storage: 'local-lvm', type: 'lvmthin', avail: 50_000_000_000 },
-          { storage: 'ceph-pool', type: 'rbd',     avail: 200_000_000_000 },
-        ])
-        setTargetBridges(['vmbr0', 'vmbr1'])
-      })
+      .catch(e => { setTargetStorages([]); setTargetBridges([]); setOptionsError(errorMessage(e)) })
   }, [form.dst_cluster, form.dst_node])
 
   // Polling du job en cours
@@ -99,6 +96,7 @@ export function MigrationWizard({ initialVm }: Props) {
     if (!form.vmid || !form.src_cluster || !form.dst_cluster || !form.dst_node || !form.dst_storage) return
     setPreflightLoading(true)
     setPreflightResult(null)
+    setError(null)
     try {
       const result = await preflight({
         src_cluster: form.src_cluster,
@@ -112,24 +110,8 @@ export function MigrationWizard({ initialVm }: Props) {
       setPreflightResult(result)
       if (!form.dst_vmid && result.suggested_dst_vmid) set({ dst_vmid: result.suggested_dst_vmid })
       if (!form.dst_bridge && result.dst_bridges?.[0]) set({ dst_bridge: result.dst_bridges[0] })
-    } catch {
-      // Mode démo
-      const demoResult: PreflightResult = {
-        ok: true,
-        checks: [
-          { name: 'source_cluster',        ok: true,  detail: '' },
-          { name: 'destination_cluster',   ok: true,  detail: '' },
-          { name: 'destination_connectivity', ok: true, detail: '' },
-          { name: 'tls_fingerprint',       ok: true,  detail: 'AB:CD:EF:01:23:45' },
-          { name: 'free_vmid',             ok: true,  detail: '200' },
-          { name: 'destination_storage',   ok: true,  detail: '' },
-          { name: 'pve_version',           ok: true,  detail: 'PVE 8.2' },
-        ],
-        suggested_dst_vmid: 200,
-        dst_bridges: ['vmbr0', 'vmbr1'],
-      }
-      setPreflightResult(demoResult)
-      set({ dst_vmid: 200, dst_bridge: 'vmbr0' })
+    } catch (e) {
+      setError(`Vérification impossible : ${errorMessage(e)}`)
     } finally {
       setPreflightLoading(false)
     }
@@ -157,7 +139,7 @@ export function MigrationWizard({ initialVm }: Props) {
       setJob({ job_id: res.job_id, status: 'pending', message: 'En attente…', progress: 0, created_at: new Date().toISOString() })
       setStep('running')
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Erreur lors du lancement')
+      setError(errorMessage(e))
     }
   }
 
@@ -165,6 +147,7 @@ export function MigrationWizard({ initialVm }: Props) {
     <div className="max-w-2xl mx-auto space-y-4">
       {/* Stepper */}
       <StepBar current={step} />
+      {step === 'target' && <LoadError message={optionsError} />}
 
       {step === 'source' && (
         <StepSource form={form} set={set} clusters={clusters} onNext={() => setStep('target')} />
@@ -198,8 +181,6 @@ export function MigrationWizard({ initialVm }: Props) {
     </div>
   )
 }
-
-const DEMO_NODES = ['pve01', 'pve02', 'pve03']
 
 // ── Step components ────────────────────────────────────────────────────────────
 
@@ -279,7 +260,7 @@ function StepSource({ form, set, clusters, onNext }: {
         <input
           value={form.src_node}
           onChange={e => set({ src_node: e.target.value })}
-          placeholder="ex: pve01"
+          placeholder="Nom du nœud"
           className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
             style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
         />

@@ -1,3 +1,4 @@
+import { errorMessage } from '../../api/errors'
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -50,9 +51,9 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
     setLoadingMeta(true)
     Promise.all([
       fetchNodes(vm.cluster_id).catch(() => [{ node: vm.node }]),
-      listBackupStorages(vm.cluster_id, vm.node).catch(() => [{ storage: 'local' }]),
+      listBackupStorages(vm.cluster_id, vm.node).catch(() => []),
       listSnapshots(vm.cluster_id, vm.type as 'qemu' | 'lxc', vm.vmid, vm.node).catch(() => []),
-      getNextVmid(vm.cluster_id).catch(() => vm.vmid + 1),
+      getNextVmid(vm.cluster_id).catch(() => null),
     ]).then(([ns, sts, snaps, nextId]) => {
       const nodeNames = (ns as any[]).map((n: any) => n.node ?? n)
       setNodes(nodeNames)
@@ -63,7 +64,7 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
       setStorage(stNames[0] ?? '')
 
       setSnapshots(snaps as any[])
-      setNewid(nextId as number)
+      setNewid(nextId ?? 0)
     }).finally(() => setLoadingMeta(false))
   }, [vm.vmid])
 
@@ -91,11 +92,8 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
       setDone(true)
       addToast(`Clone #${res.newid} lance`, 'success')
       onCloned?.()
-    } catch (e: unknown) {
-      // Demo fallback
-      setNewVmid(newid)
-      setDone(true)
-      addToast(`Clone #${newid} lance (demo)`, 'success')
+    } catch (e) {
+      addToast(`Clone non lancé : ${errorMessage(e)}`, 'error')
     } finally {
       setCloning(false)
     }

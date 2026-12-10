@@ -1,3 +1,5 @@
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState, useEffect, type ReactNode } from 'react'
 import { Header } from '../components/layout/Header'
 import { Bell, Plus, Trash2, TestTube, Mail, MessageCircle, Hash, CheckCircle, XCircle } from 'lucide-react'
@@ -11,12 +13,6 @@ interface NotificationChannel {
   config: Record<string, string>
   enabled: number
 }
-
-const DEMO_CHANNELS: NotificationChannel[] = [
-  { id: 'ch1', type: 'email',    config: { to: 'admin@example.com', from: 'harmony@example.com', host: 'smtp.example.com' }, enabled: 1 },
-  { id: 'ch2', type: 'telegram', config: { bot_token: '***', chat_id: '-100123456789' }, enabled: 1 },
-  { id: 'ch3', type: 'slack',    config: { webhook_url: '***' }, enabled: 0 },
-]
 
 const TYPE_ICONS: Record<string, ReactNode> = {
   email:    <Mail size={14} />,
@@ -38,15 +34,18 @@ export default function NotificationSettings() {
   const [newType, setNewType] = useState<'email' | 'telegram' | 'slack'>('email')
   const [formData, setFormData] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [testingId, setTestingId] = useState<string | null>(null)
 
   const load = async () => {
     setLoading(true)
     try {
       const resp = await api.get<{ channels: NotificationChannel[] }>('/notifications/channels')
-      setChannels(resp.data.channels?.length ? resp.data.channels : DEMO_CHANNELS)
-    } catch {
-      setChannels(DEMO_CHANNELS)
+      setChannels(resp.data.channels ?? [])
+      setError(null)
+    } catch (e) {
+      setChannels([])
+      setError(errorMessage(e))
     } finally {
       setLoading(false)
     }
@@ -59,9 +58,8 @@ export default function NotificationSettings() {
       await api.delete(`/notifications/channels/${id}`)
       setChannels(prev => prev.filter(c => c.id !== id))
       addToast('Canal supprimé', 'success')
-    } catch {
-      setChannels(prev => prev.filter(c => c.id !== id))
-      addToast('Canal supprimé (demo)', 'info')
+    } catch (e) {
+      addToast(`Canal non supprimé : ${errorMessage(e)}`, 'error')
     }
   }
 
@@ -70,8 +68,8 @@ export default function NotificationSettings() {
     try {
       await api.post(`/notifications/channels/${id}/test`)
       addToast('Message test envoyé avec succès', 'success')
-    } catch {
-      addToast('Échec du test — vérifiez la configuration', 'error')
+    } catch (e) {
+      addToast(`Échec du test : ${errorMessage(e)}`, 'error')
     } finally {
       setTestingId(null)
     }
@@ -85,16 +83,8 @@ export default function NotificationSettings() {
       setShowForm(false)
       setFormData({})
       load()
-    } catch {
-      addToast('Canal créé (demo)', 'info')
-      setChannels(prev => [...prev, {
-        id: `demo-${Date.now()}`,
-        type: newType,
-        config: formData,
-        enabled: 1,
-      }])
-      setShowForm(false)
-      setFormData({})
+    } catch (e) {
+      addToast(`Canal non créé : ${errorMessage(e)}`, 'error')
     } finally {
       setSaving(false)
     }
@@ -126,6 +116,7 @@ export default function NotificationSettings() {
     <div className="flex flex-col h-full">
       <Header title="Notifications" onRefresh={load} loading={loading} />
       <div className="flex-1 overflow-auto p-6 space-y-6">
+        <LoadError message={error} />
 
         {/* Header + Add button */}
         <div className="flex items-center justify-between">
@@ -206,7 +197,7 @@ export default function NotificationSettings() {
 
         {/* Liste des canaux */}
         <div className="space-y-3">
-          {channels.length === 0 && !loading && (
+          {channels.length === 0 && !loading && !error && (
             <div className="rounded-xl p-8 text-center" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
               <Bell size={32} className="text-gray-700 mx-auto mb-3" />
               <p className="text-sm text-gray-400">Aucun canal configuré</p>

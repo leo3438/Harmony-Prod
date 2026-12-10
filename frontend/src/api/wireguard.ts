@@ -26,12 +26,8 @@ export interface WgPeerConfig {
 }
 
 export async function getWgStatus(clusterId: string, node: string): Promise<{ installed: boolean; server?: WgServer; active_peers: number | null }> {
-  try {
-    const r = await api.get(`/clusters/${clusterId}/nodes/${node}/wireguard/status`)
-    return r.data
-  } catch {
-    return { installed: false, active_peers: 0 }
-  }
+  const r = await api.get(`/clusters/${clusterId}/nodes/${node}/wireguard/status`)
+  return r.data
 }
 
 export async function setupWireguard(
@@ -43,12 +39,8 @@ export async function setupWireguard(
 }
 
 export async function listPeers(clusterId: string, node: string): Promise<WgPeer[]> {
-  try {
-    const r = await api.get(`/clusters/${clusterId}/nodes/${node}/wireguard/peers`)
-    return r.data
-  } catch {
-    return []
-  }
+  const r = await api.get(`/clusters/${clusterId}/nodes/${node}/wireguard/peers`)
+  return r.data
 }
 
 export async function addPeer(

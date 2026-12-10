@@ -1,3 +1,5 @@
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import {
@@ -74,6 +76,7 @@ function SettingsModal({ plugin, onClose, onSaved }: SettingsModalProps) {
   const [values, setValues] = useState<Record<string, unknown>>({})
   const [revealed, setRevealed] = useState<Record<string, boolean>>({})
   const [saving, setSaving] = useState(false)
+  const [loaded, setLoaded] = useState(false)
 
   useEffect(() => {
     getPluginSettings(plugin.id).then(s => {
@@ -83,7 +86,8 @@ function SettingsModal({ plugin, onClose, onSaved }: SettingsModalProps) {
         merged[field.key] = s[field.key] ?? field.default ?? (field.type === 'boolean' ? false : field.type === 'number' ? 0 : '')
       }
       setValues(merged)
-    }).catch(() => {})
+      setLoaded(true)
+    }).catch(e => addToast(`Réglages illisibles : ${errorMessage(e)}`, 'error'))
   }, [plugin.id, plugin.settings_schema])
 
   const handleSave = async () => {
@@ -190,7 +194,7 @@ function SettingsModal({ plugin, onClose, onSaved }: SettingsModalProps) {
           <button onClick={onClose} className="px-4 py-2 rounded-lg text-sm text-gray-400 border border-[#2a2a4a] hover:bg-white/5 transition-colors">
             Annuler
           </button>
-          <button onClick={handleSave} disabled={saving} className="px-4 py-2 rounded-lg text-sm font-medium text-white bg-harmony-500 hover:bg-harmony-600 transition-colors disabled:opacity-50">
+          <button onClick={handleSave} disabled={saving || !loaded} className="px-4 py-2 rounded-lg text-sm font-medium text-white bg-harmony-500 hover:bg-harmony-600 transition-colors disabled:opacity-50">
             {saving ? 'Sauvegarde…' : 'Sauvegarder'}
           </button>
         </div>
@@ -204,6 +208,7 @@ export default function PluginMarketplace() {
   const addToast = useAppStore(s => s.addToast)
   const [plugins, setPlugins] = useState<Plugin[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const [toggling, setToggling] = useState<string | null>(null)
   const [settingsModal, setSettingsModal] = useState<Plugin | null>(null)
   const [activeCategory, setActiveCategory] = useState<string>('all')
@@ -211,7 +216,8 @@ export default function PluginMarketplace() {
   const fetchPlugins = () => {
     setLoading(true)
     listPlugins()
-      .then(p => setPlugins(p))
+      .then(p => { setPlugins(p); setError(null) })
+      .catch(e => { setPlugins([]); setError(errorMessage(e)) })
       .finally(() => setLoading(false))
   }
 
@@ -260,6 +266,8 @@ export default function PluginMarketplace() {
           <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
         </button>
       </div>
+
+      <LoadError message={error} />
 
       {/* Filtres catégories */}
       <div className="flex flex-wrap gap-2">

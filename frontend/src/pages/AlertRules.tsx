@@ -1,3 +1,5 @@
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useEffect, useState } from 'react'
 import { Header } from '../components/layout/Header'
 import {
@@ -25,11 +27,15 @@ export default function AlertRules() {
   const [modal, setModal] = useState(false)
   const [form, setForm] = useState<Partial<AlertRule>>(EMPTY)
   const [triggered, setTriggered] = useState<TriggeredAlert[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
   const [evaluating, setEvaluating] = useState(false)
 
   const load = () => {
     setLoading(true)
-    listAlertRules().then(setRules).catch(() => {}).finally(() => setLoading(false))
+    listAlertRules()
+      .then(r => { setRules(r); setError(null) })
+      .catch(e => { setRules([]); setError(errorMessage(e)) })
+      .finally(() => setLoading(false))
   }
   useEffect(() => { load() }, [])
 
@@ -40,19 +46,28 @@ export default function AlertRules() {
       setRules(prev => [r, ...prev])
       setModal(false); setForm(EMPTY)
       addToast('Règle créée', 'success')
-    } catch { addToast('Erreur création', 'error') }
+    } catch (e) { addToast(`Règle non créée : ${errorMessage(e)}`, 'error') }
   }
 
   const toggle = async (rule: AlertRule) => {
     const updated = { ...rule, enabled: !rule.enabled }
     setRules(prev => prev.map(r => r.id === rule.id ? updated : r))
-    await updateAlertRule(rule.id, { enabled: !rule.enabled }).catch(() => {})
+    try {
+      await updateAlertRule(rule.id, { enabled: !rule.enabled })
+    } catch (e) {
+      setRules(prev => prev.map(r => r.id === rule.id ? rule : r))
+      addToast(`Règle non modifiée : ${errorMessage(e)}`, 'error')
+    }
   }
 
   const del = async (id: string) => {
-    await deleteAlertRule(id).catch(() => {})
-    setRules(prev => prev.filter(r => r.id !== id))
-    addToast('Règle supprimée', 'info')
+    try {
+      await deleteAlertRule(id)
+      setRules(prev => prev.filter(r => r.id !== id))
+      addToast('Règle supprimée', 'info')
+    } catch (e) {
+      addToast(`Règle non supprimée : ${errorMessage(e)}`, 'error')
+    }
   }
 
   const runEval = async () => {
@@ -62,7 +77,7 @@ export default function AlertRules() {
       setTriggered(res.triggered)
       if (res.triggered.length === 0) addToast('Aucune alerte déclenchée ✓', 'success')
       else addToast(`${res.triggered.length} alerte(s) déclenchée(s)`, 'warning')
-    } catch { addToast('Évaluation impossible (démo)', 'info'); setTriggered([]) }
+    } catch (e) { addToast(`Évaluation impossible : ${errorMessage(e)}`, 'error'); setTriggered(null) }
     finally { setEvaluating(false) }
   }
 
@@ -70,6 +85,7 @@ export default function AlertRules() {
     <div className="flex flex-col h-full">
       <Header title="Règles d'alerte" loading={loading} onRefresh={load} />
       <div className="flex-1 overflow-auto p-6 space-y-6">
+        <LoadError message={error} />
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold text-white">Règles d'alerte</h1>

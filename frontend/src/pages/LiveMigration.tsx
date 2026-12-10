@@ -1,30 +1,26 @@
+import type { Vm } from '../api/types'
+import { useFetch } from '../hooks/useFetch'
+import { useClusterChoice, useNodeOf } from '../hooks/useNodeChoice'
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
 import { Zap, CheckCircle2, AlertTriangle } from 'lucide-react'
 import { useAppStore } from '../store/appStore'
 import { checkMigration, startMigration } from '../api/liveMigration'
 
-const NODES = ['pve01', 'pve02', 'pve03']
-
-const DEMO_VMS = [
-  { vmid: 100, name: 'nginx-prod', type: 'qemu', node: 'pve01' },
-  { vmid: 101, name: 'postgres-db', type: 'qemu', node: 'pve01' },
-  { vmid: 102, name: 'k8s-master', type: 'qemu', node: 'pve02' },
-  { vmid: 103, name: 'k8s-worker-01', type: 'qemu', node: 'pve02' },
-  { vmid: 200, name: 'nginx-ct', type: 'lxc', node: 'pve01' },
-]
-
-const DEMO_RECENT = [
-  { id: '1', vmid: 100, from: 'pve01', to: 'pve02', status: 'success', date: '2025-01-15 10:30' },
-  { id: '2', vmid: 102, from: 'pve02', to: 'pve03', status: 'success', date: '2025-01-14 15:20' },
-  { id: '3', vmid: 103, from: 'pve01', to: 'pve02', status: 'error', date: '2025-01-13 08:10' },
-]
-
 export default function LiveMigration() {
   const { clusters } = useAppStore()
   const addToast = useAppStore(s => s.addToast)
-  const [clusterId, setClusterId] = useState(clusters[0]?.id ?? '')
-  const [selectedVm, setSelectedVm] = useState(DEMO_VMS[0])
-  const [targetNode, setTargetNode] = useState('pve02')
+  const [clusterId, setClusterId] = useClusterChoice()
+  const { data, error: vmsError } = useFetch<{ vms: Vm[] }>(clusterId ? `/clusters/${clusterId}/vms` : null)
+  const vms = data?.vms ?? []
+  const [vmid, setVmid] = useState(0)
+  const selectedVm = vms.find(v => v.vmid === vmid) ?? vms[0]
+  const { nodes, nodesError } = useNodeOf(clusterId)
+  const targets = nodes.filter(n => n !== selectedVm?.node)
+  const [target, setTarget] = useState('')
+  const targetNode = targets.includes(target) ? target : targets[0] ?? ''
+  const ready = !!selectedVm && !!targetNode
   const [online, setOnline] = useState(true)
   const [storageTarget, setStorageTarget] = useState('')
   const [checking, setChecking] = useState(false)
@@ -34,28 +30,34 @@ export default function LiveMigration() {
 
   const selectCls = "bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-harmony-500"
 
+  // A verdict only holds for the VM and the target it was asked for
+  useEffect(() => { setCheckResult(null); setLastUpid('') }, [selectedVm?.vmid, targetNode])
+
   const handleCheck = async () => {
+    if (!ready) return
     setChecking(true)
     setCheckResult(null)
     try {
-      const r = await checkMigration(clusterId, selectedVm.type, selectedVm.vmid, selectedVm.node, targetNode)
-      setCheckResult(r)
-    } catch {
+      const r: any = await checkMigration(clusterId, selectedVm.type, selectedVm.vmid, selectedVm.node, targetNode)
+      const raw = r.raw ?? {}
+      const blocked = raw.not_allowed_nodes?.[targetNode]
       setCheckResult({
-        running: true,
-        allowed: true,
-        not_allowed_reasons: [],
-        local_disks: [],
-        local_resources: [],
-        _demo: true,
+        allowed: r.allowed && !blocked,
+        not_allowed_reasons: blocked ? [JSON.stringify(blocked)] : raw.error ? [raw.error] : [],
+        local_disks: (raw.local_disks ?? []).map((d: any) => d.volid ?? String(d)),
+        local_resources: raw.local_resources ?? [],
       })
+    } catch (e) {
+      addToast(`Vérification impossible : ${errorMessage(e)}`, 'error')
     } finally {
       setChecking(false)
     }
   }
 
   const handleMigrate = async () => {
+    if (!ready) return
     setMigrating(true)
+    setLastUpid('')
     try {
       const r = await startMigration(clusterId, selectedVm.type, selectedVm.vmid, {
         node: selectedVm.node,
@@ -65,10 +67,8 @@ export default function LiveMigration() {
       })
       setLastUpid(r.upid)
       addToast(`Migration lancée — UPID: ${r.upid}`, 'success')
-    } catch {
-      const demoUpid = `UPID:${targetNode}:${Date.now().toString(16)}:demo:`
-      setLastUpid(demoUpid)
-      addToast(`Migration lancée (démo) — UPID: ${demoUpid}`, 'info')
+    } catch (e) {
+      addToast(`Migration non lancée : ${errorMessage(e)}`, 'error')
     } finally {
       setMigrating(false)
     }
@@ -82,6 +82,8 @@ export default function LiveMigration() {
           <p className="text-sm text-gray-400 mt-1">Migrez vos VMs entre nœuds sans interruption</p>
         </div>
       </div>
+
+      <LoadError message={vmsError ?? nodesError} />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Config */}
@@ -98,14 +100,11 @@ export default function LiveMigration() {
           <div>
             <label className="block text-xs text-gray-500 mb-1">VM source</label>
             <select
-              value={selectedVm.vmid}
-              onChange={e => {
-                const vm = DEMO_VMS.find(v => v.vmid === parseInt(e.target.value))
-                if (vm) setSelectedVm(vm)
-              }}
+              value={selectedVm?.vmid ?? ''}
+              onChange={e => setVmid(parseInt(e.target.value))}
               className={selectCls + ' w-full'}
             >
-              {DEMO_VMS.map(v => (
+              {vms.map(v => (
                 <option key={v.vmid} value={v.vmid}>{v.vmid} — {v.name} ({v.type}) @ {v.node}</option>
               ))}
             </select>
@@ -113,8 +112,8 @@ export default function LiveMigration() {
 
           <div>
             <label className="block text-xs text-gray-500 mb-1">Nœud destination</label>
-            <select value={targetNode} onChange={e => setTargetNode(e.target.value)} className={selectCls + ' w-full'}>
-              {NODES.filter(n => n !== selectedVm.node).map(n => <option key={n} value={n}>{n}</option>)}
+            <select value={targetNode} onChange={e => setTarget(e.target.value)} className={selectCls + ' w-full'}>
+              {targets.map(n => <option key={n} value={n}>{n}</option>)}
             </select>
           </div>
 
@@ -139,11 +138,11 @@ export default function LiveMigration() {
           </label>
 
           <div className="flex gap-3">
-            <button onClick={handleCheck} disabled={checking}
+            <button onClick={handleCheck} disabled={checking || !ready}
               className="flex-1 px-4 py-2 rounded-lg text-sm text-gray-300 border border-[#2a2a4a] hover:bg-white/5 transition-colors disabled:opacity-50">
               {checking ? 'Vérification…' : 'Vérifier'}
             </button>
-            <button onClick={handleMigrate} disabled={migrating}
+            <button onClick={handleMigrate} disabled={migrating || !ready}
               className="flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white bg-harmony-500 hover:bg-harmony-600 transition-colors disabled:opacity-50">
               <Zap size={14} />
               {migrating ? 'Migration…' : 'Migrer'}
@@ -173,7 +172,6 @@ export default function LiveMigration() {
                 <span className={`text-sm ${checkResult.allowed !== false ? 'text-emerald-400' : 'text-red-400'}`}>
                   {checkResult.allowed !== false ? 'Migration autorisée' : 'Migration bloquée'}
                 </span>
-                {checkResult._demo && <span className="text-xs text-gray-500">(démo)</span>}
               </div>
 
               {checkResult.not_allowed_reasons?.length > 0 && (
@@ -200,40 +198,6 @@ export default function LiveMigration() {
               )}
             </div>
           )}
-        </div>
-      </div>
-
-      {/* Historique */}
-      <div>
-        <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Jobs récents</h2>
-        <div className="card overflow-hidden">
-          <table className="w-full text-sm">
-            <thead>
-              <tr style={{ borderBottom: '1px solid #2a2a4a' }}>
-                <th className="text-left px-4 py-3 text-gray-400 font-medium">VMID</th>
-                <th className="text-left px-4 py-3 text-gray-400 font-medium">De</th>
-                <th className="text-left px-4 py-3 text-gray-400 font-medium">Vers</th>
-                <th className="text-left px-4 py-3 text-gray-400 font-medium">Statut</th>
-                <th className="text-left px-4 py-3 text-gray-400 font-medium">Date</th>
-              </tr>
-            </thead>
-            <tbody>
-              {DEMO_RECENT.map(j => (
-                <tr key={j.id} style={{ borderBottom: '1px solid #1a1a2e' }} className="hover:bg-white/5">
-                  <td className="px-4 py-3 text-gray-200 font-mono">{j.vmid}</td>
-                  <td className="px-4 py-3 text-gray-400">{j.from}</td>
-                  <td className="px-4 py-3 text-gray-400">{j.to}</td>
-                  <td className="px-4 py-3">
-                    {j.status === 'success'
-                      ? <span className="badge-running">OK</span>
-                      : <span className="badge-error">Erreur</span>
-                    }
-                  </td>
-                  <td className="px-4 py-3 text-gray-500 text-xs">{j.date}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
         </div>
       </div>
     </div>

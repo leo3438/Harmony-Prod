@@ -1,26 +1,18 @@
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
 import { Plus, Trash2, Play, RefreshCw, ChevronDown, ChevronRight, Loader2 } from 'lucide-react'
 import { useAppStore } from '../store/appStore'
 import { listPlaybooks, savePlaybook, deletePlaybook, runPlaybook, listJobs } from '../api/ansible'
 import type { Playbook, AnsibleJob } from '../api/ansible'
 
-const DEMO_PLAYBOOKS: Playbook[] = [
-  { id: 'pb-1', name: 'Update packages', content: `---\n- name: Update all packages\n  hosts: "{{ hosts }}"\n  tasks:\n    - name: apt upgrade\n      apt:\n        upgrade: yes\n        update_cache: yes`, created_at: '2025-01-10T10:00:00Z' },
-  { id: 'pb-2', name: 'Install Docker', content: `---\n- name: Install Docker\n  hosts: "{{ hosts }}"\n  tasks:\n    - name: Install docker.io\n      apt:\n        name: docker.io\n        state: present`, created_at: '2025-01-12T14:00:00Z' },
-]
-
-const DEMO_JOBS: AnsibleJob[] = [
-  { id: 'job-1', playbook_id: 'pb-1', hosts: '192.168.1.10', status: 'success', output: 'PLAY [Update all packages] ***\nTASK [apt upgrade] *** ok\nPLAY RECAP: 192.168.1.10 ok=1 changed=5', created_at: '2025-01-15T10:00:00Z', updated_at: '2025-01-15T10:05:00Z' },
-  { id: 'job-2', playbook_id: 'pb-2', hosts: 'webservers', status: 'error', output: 'PLAY [Install Docker] ***\nERROR: Connection refused to webservers', created_at: '2025-01-14T15:00:00Z', updated_at: '2025-01-14T15:01:00Z' },
-  { id: 'job-3', playbook_id: 'pb-1', hosts: '192.168.1.20', status: 'running', output: 'PLAY [Update all packages] ***\nTASK [apt upgrade] ...', created_at: '2025-01-15T11:00:00Z', updated_at: '2025-01-15T11:01:00Z' },
-]
-
 export default function AnsibleRunner() {
   const addToast = useAppStore(s => s.addToast)
   const [tab, setTab] = useState<'playbooks'|'jobs'>('playbooks')
-  const [playbooks, setPlaybooks] = useState<Playbook[]>(DEMO_PLAYBOOKS)
-  const [jobs, setJobs] = useState<AnsibleJob[]>(DEMO_JOBS)
+  const [playbooks, setPlaybooks] = useState<Playbook[]>([])
+  const [jobs, setJobs] = useState<AnsibleJob[]>([])
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [showNew, setShowNew] = useState(false)
   const [newName, setNewName] = useState('')
   const [newContent, setNewContent] = useState('---\n- name: My playbook\n  hosts: "{{ hosts }}"\n  tasks:\n    []')
@@ -29,13 +21,23 @@ export default function AnsibleRunner() {
   const [runHosts, setRunHosts] = useState('')
   const [expandedJob, setExpandedJob] = useState<string | null>(null)
 
-  useEffect(() => {
+  const load = async () => {
     setLoading(true)
-    Promise.all([
-      listPlaybooks().then(d => { if (d.playbooks.length) setPlaybooks(d.playbooks) }),
-      listJobs().then(d => { if (d.jobs.length) setJobs(d.jobs) }),
-    ]).catch(() => {}).finally(() => setLoading(false))
-  }, [])
+    try {
+      const [p, j] = await Promise.all([listPlaybooks(), listJobs()])
+      setPlaybooks(p.playbooks)
+      setJobs(j.jobs)
+      setError(null)
+    } catch (e) {
+      setPlaybooks([])
+      setJobs([])
+      setError(errorMessage(e))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => { load() }, [])
 
   const handleSave = async () => {
     if (!newName.trim()) return
@@ -45,21 +47,23 @@ export default function AnsibleRunner() {
       const nb: Playbook = { id: r.id, name: newName, content: newContent, created_at: new Date().toISOString() }
       setPlaybooks(p => [nb, ...p])
       addToast('Playbook sauvegardé', 'success')
-    } catch {
-      const nb: Playbook = { id: `pb-${Date.now()}`, name: newName, content: newContent, created_at: new Date().toISOString() }
-      setPlaybooks(p => [nb, ...p])
-      addToast('Playbook sauvegardé (démo)', 'info')
-    } finally {
-      setSaving(false)
       setShowNew(false)
       setNewName('')
+    } catch (e) {
+      addToast(`Playbook non sauvegardé : ${errorMessage(e)}`, 'error')
+    } finally {
+      setSaving(false)
     }
   }
 
   const handleDelete = async (id: string) => {
-    try { await deletePlaybook(id) } catch { /* demo */ }
-    setPlaybooks(p => p.filter(x => x.id !== id))
-    addToast('Playbook supprimé', 'success')
+    try {
+      await deletePlaybook(id)
+      setPlaybooks(p => p.filter(x => x.id !== id))
+      addToast('Playbook supprimé', 'success')
+    } catch (e) {
+      addToast(`Playbook non supprimé : ${errorMessage(e)}`, 'error')
+    }
   }
 
   const handleRun = async () => {
@@ -67,14 +71,13 @@ export default function AnsibleRunner() {
     try {
       await runPlaybook({ playbook_id: runModal.id, hosts: runHosts })
       addToast('Playbook lancé', 'success')
-    } catch {
-      addToast('Playbook lancé (démo)', 'info')
+      setRunModal(null)
+      setRunHosts('')
+      setTab('jobs')
+      load()
+    } catch (e) {
+      addToast(`Playbook non lancé : ${errorMessage(e)}`, 'error')
     }
-    const nj: AnsibleJob = { id: `job-${Date.now()}`, playbook_id: runModal.id, hosts: runHosts, status: 'running', output: 'Lancement…', created_at: new Date().toISOString(), updated_at: new Date().toISOString() }
-    setJobs(j => [nj, ...j])
-    setRunModal(null)
-    setRunHosts('')
-    setTab('jobs')
   }
 
   const inputCls = "w-full bg-[#16162a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-harmony-500"
@@ -86,11 +89,13 @@ export default function AnsibleRunner() {
           <h1 className="text-2xl font-bold text-white">Ansible Runner</h1>
           <p className="text-sm text-gray-400 mt-1">Exécutez des playbooks Ansible sur vos VMs</p>
         </div>
-        <button onClick={() => { setLoading(true); Promise.all([listPlaybooks().then(d => { if (d.playbooks.length) setPlaybooks(d.playbooks) }), listJobs().then(d => { if (d.jobs.length) setJobs(d.jobs) })]).catch(() => {}).finally(() => setLoading(false)) }}
+        <button onClick={load}
           className="p-2 rounded-lg text-gray-400 hover:text-gray-200 hover:bg-white/5 transition-colors">
           <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
         </button>
       </div>
+
+      <LoadError message={error} />
 
       {/* Tabs */}
       <div className="flex gap-1 p-1 rounded-lg w-fit" style={{ backgroundColor: '#0d0d18' }}>

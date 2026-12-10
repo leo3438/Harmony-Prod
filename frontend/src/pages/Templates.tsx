@@ -1,3 +1,6 @@
+import { useClusterChoice, useNodeOf } from '../hooks/useNodeChoice'
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
 import { Package, HardDrive, Upload, X, RefreshCw } from 'lucide-react'
 import { createPortal } from 'react-dom'
@@ -6,17 +9,6 @@ import { listTemplates, deployTemplate } from '../api/templates'
 import type { Template } from '../api/templates'
 
 const INPUT = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
-
-const DEMO_TEMPLATES: Template[] = [
-  { volid: 'local:iso/debian-12.iso',              name: 'Debian 12',              size: 650 * 1024**2, storage: 'local', content_type: 'iso'     },
-  { volid: 'local:iso/ubuntu-22.04.iso',            name: 'Ubuntu 22.04 LTS',       size: 1.2 * 1024**3, storage: 'local', content_type: 'iso'     },
-  { volid: 'local:iso/alpine-3.18.iso',             name: 'Alpine Linux 3.18',      size: 170 * 1024**2, storage: 'local', content_type: 'iso'     },
-  { volid: 'local:iso/windows-server-2022.iso',     name: 'Windows Server 2022',    size: 5.2 * 1024**3, storage: 'local', content_type: 'iso'     },
-  { volid: 'local:vztmpl/debian-12-standard.tar.zst', name: 'Debian 12 (standard)', size: 120 * 1024**2, storage: 'local', content_type: 'vztmpl' },
-  { volid: 'local:vztmpl/ubuntu-22.04-standard.tar.zst', name: 'Ubuntu 22.04 (standard)', size: 150 * 1024**2, storage: 'local', content_type: 'vztmpl' },
-  { volid: 'local:vztmpl/alpine-3.18-default.tar.xz', name: 'Alpine 3.18 (default)', size: 2.8 * 1024**2, storage: 'local', content_type: 'vztmpl' },
-  { volid: 'local:vztmpl/centos-9-default.tar.xz',   name: 'CentOS 9 Stream',       size: 135 * 1024**2, storage: 'local', content_type: 'vztmpl' },
-]
 
 function fmtSize(bytes: number): string {
   if (bytes >= 1024**3) return `${(bytes / 1024**3).toFixed(1)} GB`
@@ -51,9 +43,8 @@ function DeployModal({
       })
       setUpid(r.upid)
       addToast('Déploiement lancé !', 'success')
-    } catch {
-      setUpid(`UPID:${node}:DEMO:${Date.now().toString(16)}:create:${vmid}:root@pam:`)
-      addToast('Mode démo — tâche simulée', 'info')
+    } catch (e) {
+      addToast(`Déploiement non lancé : ${errorMessage(e)}`, 'error')
     } finally {
       setLoading(false)
     }
@@ -113,18 +104,20 @@ export default function Templates() {
   const clusters = useAppStore(s => s.clusters)
   const allClusters = clusters
 
-  const [clusterId,  setClusterId]  = useState(allClusters[0]?.id ?? '')
-  const [node,       setNode]       = useState('pve-01')
-  const [templates,  setTemplates]  = useState<Template[]>(DEMO_TEMPLATES)
+  const [clusterId,  setClusterId]  = useClusterChoice()
+  const { nodes, node, setNode, nodesError } = useNodeOf(clusterId)
+  const [templates,  setTemplates]  = useState<Template[]>([])
+  const [error, setError] = useState<string | null>(null)
   const [loading,    setLoading]    = useState(false)
   const [tab,        setTab]        = useState<'iso' | 'vztmpl'>('iso')
   const [deployItem, setDeployItem] = useState<Template | null>(null)
 
   const loadTemplates = () => {
+    if (!node) return
     setLoading(true)
     listTemplates(clusterId, node)
-      .then(setTemplates)
-      .catch(() => setTemplates(DEMO_TEMPLATES))
+      .then(t => { setTemplates(t); setError(null) })
+      .catch(e => { setTemplates([]); setError(errorMessage(e)) })
       .finally(() => setLoading(false))
   }
 
@@ -151,13 +144,17 @@ export default function Templates() {
           </div>
           <div>
             <label className="block text-xs text-gray-400 mb-1">Nœud</label>
-            <input value={node} onChange={e => setNode(e.target.value)} placeholder="pve-01"
-              className="text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none" style={INPUT} />
+            <select value={node} onChange={e => setNode(e.target.value)}
+              className="text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none" style={INPUT}>
+              {nodes.map(n => <option key={n} value={n}>{n}</option>)}
+            </select>
           </div>
           <button onClick={loadTemplates} className="btn-primary text-sm py-2 flex items-center gap-2">
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Actualiser
           </button>
         </div>
+
+        <LoadError message={nodesError ?? error} />
 
         {/* Tabs */}
         <div className="flex gap-1 p-1 rounded-lg w-fit" style={{ backgroundColor: '#1a1a2e' }}>
@@ -177,7 +174,7 @@ export default function Templates() {
         </div>
 
         {/* Grid */}
-        {filtered.length === 0
+        {error ? null : filtered.length === 0
           ? <div className="text-center py-16 text-gray-500">Aucun {tab === 'iso' ? 'ISO' : 'template CT'} trouvé.</div>
           : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">

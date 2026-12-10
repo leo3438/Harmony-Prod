@@ -1,3 +1,5 @@
+import { LoadError } from '../../components/ui/LoadError'
+import { errorMessage } from '../../api/errors'
 import { useState, useEffect, KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Tag, X, Plus, Loader2, Check } from 'lucide-react'
@@ -46,6 +48,7 @@ export function TagEditor({ vm, onClose, onSaved }: Props) {
   const addToast = useAppStore(s => s.addToast)
   const [tags,    setTags]    = useState<string[]>([])
   const [loading, setLoading] = useState(true)
+  const [error,   setError]   = useState<string | null>(null)
   const [saving,  setSaving]  = useState(false)
   const [input,   setInput]   = useState('')
   const [dirty,   setDirty]   = useState(false)
@@ -53,8 +56,8 @@ export function TagEditor({ vm, onClose, onSaved }: Props) {
   useEffect(() => {
     setLoading(true)
     getVmTags(vm.cluster_id, vm.type as 'qemu' | 'lxc', vm.vmid, vm.node)
-      .then(t => setTags(t))
-      .catch(() => setTags(['demo', 'prod']))
+      .then(t => { setTags(t); setError(null) })
+      .catch(e => { setTags([]); setError(errorMessage(e)) })
       .finally(() => setLoading(false))
   }, [vm])
 
@@ -88,7 +91,7 @@ export function TagEditor({ vm, onClose, onSaved }: Props) {
       setDirty(false)
       onSaved?.()
     } catch (e: unknown) {
-      addToast(`Échec : ${e instanceof Error ? e.message : e}`, 'error')
+      addToast(`Échec : ${errorMessage(e)}`, 'error')
     } finally { setSaving(false) }
   }
 
@@ -116,7 +119,7 @@ export function TagEditor({ vm, onClose, onSaved }: Props) {
             <div className="flex justify-center py-10">
               <Loader2 size={22} className="animate-spin text-harmony-400" />
             </div>
-          ) : (
+          ) : error ? <LoadError message={error} /> : (
             <>
               {/* Tag chips */}
               <div

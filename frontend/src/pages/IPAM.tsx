@@ -1,3 +1,6 @@
+import { useClusterChoice } from '../hooks/useNodeChoice'
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
 import { Header } from '../components/layout/Header'
 import { useAppStore } from '../store/appStore'
@@ -32,32 +35,28 @@ interface IpReservation {
   cluster_id: string
 }
 
-const DEMO_IPS: IpEntry[] = [
-  { vm_id: '100', vm_name: 'nginx-prod',    cluster_id: 'demo', node: 'pve01', ip: '192.168.1.100', mac: 'AA:BB:CC:11:22:33', bridge: 'vmbr0', iface: 'net0' },
-  { vm_id: '101', vm_name: 'postgres-db',   cluster_id: 'demo', node: 'pve01', ip: '192.168.1.101', mac: 'AA:BB:CC:11:22:34', bridge: 'vmbr0', iface: 'net0' },
-  { vm_id: '102', vm_name: 'k8s-master',    cluster_id: 'demo', node: 'pve02', ip: '192.168.1.50',  mac: 'AA:BB:CC:11:22:35', bridge: 'vmbr0', iface: 'net0' },
-  { vm_id: '103', vm_name: 'k8s-worker-01', cluster_id: 'demo', node: 'pve02', ip: '192.168.1.51',  mac: 'AA:BB:CC:11:22:36', bridge: 'vmbr0', iface: 'net0' },
-  { vm_id: '200', vm_name: 'nginx-ct',      cluster_id: 'demo', node: 'pve01', ip: '192.168.1.200', mac: 'AA:BB:CC:11:22:37', bridge: 'vmbr0', iface: 'net0' },
-]
-
 export default function IPAM() {
   const clusters = useAppStore(s => s.clusters)
   const addToast = useAppStore(s => s.addToast)
-  const [selectedCluster, setSelectedCluster] = useState(clusters[0]?.id ?? '')
+  const [selectedCluster, setSelectedCluster] = useClusterChoice()
   const [ips, setIps] = useState<IpEntry[]>([])
   const [reservations, setReservations] = useState<IpReservation[]>([])
   const [loading, setLoading] = useState(false)
   const [showResForm, setShowResForm] = useState(false)
   const [newRes, setNewRes] = useState({ ip: '', label: '', vm_id: '' })
+  const [error, setError] = useState<string | null>(null)
   const [pingLoading, setPingLoading] = useState<Record<string, boolean>>({})
 
   const loadIps = async () => {
+    if (!selectedCluster) return
     setLoading(true)
     try {
-      const resp = await api.get<{ ips: IpEntry[] }>(`/clusters/${selectedCluster}/ipam`)
-      setIps(resp.data.ips?.length ? resp.data.ips : DEMO_IPS)
-    } catch {
-      setIps(DEMO_IPS)
+      const resp = await api.get<{ ips: IpEntry[]; errors?: string[] }>(`/clusters/${selectedCluster}/ipam`)
+      setIps(resp.data.ips ?? [])
+      setError(resp.data.errors?.join(' ; ') || null)
+    } catch (e) {
+      setIps([])
+      setError(errorMessage(e))
     } finally {
       setLoading(false)
     }
@@ -67,8 +66,9 @@ export default function IPAM() {
     try {
       const resp = await api.get<{ reservations: IpReservation[] }>('/ipam/reservations')
       setReservations(resp.data.reservations ?? [])
-    } catch {
+    } catch (e) {
       setReservations([])
+      addToast(`Réservations illisibles : ${errorMessage(e)}`, 'error')
     }
   }
 
@@ -77,22 +77,23 @@ export default function IPAM() {
   const handleDeleteReservation = async (id: string) => {
     try {
       await api.delete(`/ipam/reservations/${id}`)
-    } catch { /* ignore */ }
-    setReservations(prev => prev.filter(r => r.id !== id))
-    addToast('Réservation supprimée', 'success')
+      setReservations(prev => prev.filter(r => r.id !== id))
+      addToast('Réservation supprimée', 'success')
+    } catch (e) {
+      addToast(`Réservation non supprimée : ${errorMessage(e)}`, 'error')
+    }
   }
 
   const handleCreateReservation = async () => {
     try {
       await api.post('/ipam/reservations', { ...newRes, cluster_id: selectedCluster })
       addToast('Réservation créée', 'success')
-    } catch {
-      addToast('Réservation créée (demo)', 'info')
-      setReservations(prev => [...prev, { id: `demo-${Date.now()}`, ...newRes, cluster_id: selectedCluster }])
+      setShowResForm(false)
+      setNewRes({ ip: '', label: '', vm_id: '' })
+      loadReservations()
+    } catch (e) {
+      addToast(`Réservation non créée : ${errorMessage(e)}`, 'error')
     }
-    setShowResForm(false)
-    setNewRes({ ip: '', label: '', vm_id: '' })
-    loadReservations()
   }
 
   const handlePing = async (ip: string, index: number) => {
@@ -101,8 +102,8 @@ export default function IPAM() {
     try {
       const res = await api.post<PingStatus>('/ipam/ping', { ip })
       setIps(prev => prev.map((entry, i) => i === index ? { ...entry, ping: res.data } : entry))
-    } catch {
-      setIps(prev => prev.map((entry, i) => i === index ? { ...entry, ping: { alive: false, latency_ms: null } } : entry))
+    } catch (e) {
+      addToast(`Ping impossible : ${errorMessage(e)}`, 'error')
     } finally {
       setPingLoading(prev => ({ ...prev, [ip]: false }))
     }
@@ -124,6 +125,7 @@ export default function IPAM() {
     <div className="flex flex-col h-full">
       <Header title="IPAM — Gestion des IPs" onRefresh={() => { loadIps(); loadReservations() }} loading={loading} />
       <div className="flex-1 overflow-auto p-6 space-y-6">
+        <LoadError message={error} />
 
         <div className="flex gap-3 flex-wrap items-center">
           <select

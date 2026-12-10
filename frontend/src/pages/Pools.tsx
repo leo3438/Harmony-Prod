@@ -1,3 +1,6 @@
+import { useClusterChoice } from '../hooks/useNodeChoice'
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
 import { Boxes, Plus, Trash2, Users, X, RefreshCw } from 'lucide-react'
 import { createPortal } from 'react-dom'
@@ -7,31 +10,13 @@ import type { Pool, PoolDetail } from '../api/pools'
 
 const INPUT = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
 
-const DEMO_POOLS: Pool[] = [
-  { poolid: 'production',    comment: 'VMs de production',      members: 8 },
-  { poolid: 'dev-team',      comment: 'Machines de dev',         members: 4 },
-  { poolid: 'ci-runners',    comment: 'CI/CD workers',           members: 3 },
-  { poolid: 'infrastructure', comment: 'Services infra internes', members: 5 },
-]
-
-const DEMO_DETAIL: PoolDetail = {
-  poolid: 'production',
-  comment: 'VMs de production',
-  vms: [
-    { vmid: 100, name: 'web-01',  type: 'qemu' },
-    { vmid: 101, name: 'web-02',  type: 'qemu' },
-    { vmid: 102, name: 'db-01',   type: 'qemu' },
-    { vmid: 200, name: 'proxy-01', type: 'lxc' },
-  ],
-}
-
 function CreatePoolModal({ onClose, onCreated }: { onClose: () => void; onCreated: (p: Pool) => void }) {
   const [name,    setName]    = useState('')
   const [comment, setComment] = useState('')
   const [loading, setLoading] = useState(false)
   const clusters  = useAppStore(s => s.clusters)
   const allClusters = clusters
-  const [clusterId, setClusterId] = useState(allClusters[0]?.id ?? '')
+  const [clusterId, setClusterId] = useClusterChoice()
   const addToast  = useAppStore(s => s.addToast)
 
   const handleSubmit = async () => {
@@ -42,10 +27,8 @@ function CreatePoolModal({ onClose, onCreated }: { onClose: () => void; onCreate
       const p: Pool = { poolid: name.trim(), comment: comment.trim() || undefined, members: 0 }
       onCreated(p)
       addToast(`Pool "${name}" créé`, 'success')
-    } catch {
-      const p: Pool = { poolid: name.trim(), comment: comment.trim() || undefined, members: 0 }
-      onCreated(p)
-      addToast('Mode démo — pool simulé', 'info')
+    } catch (e) {
+      addToast(`Pool non créé : ${errorMessage(e)}`, 'error')
     } finally {
       setLoading(false)
     }
@@ -99,17 +82,20 @@ function PoolDetailDrawer({
 }) {
   const [detail,      setDetail]      = useState<PoolDetail | null>(null)
   const [loading,     setLoading]     = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const [vmidInput,   setVmidInput]   = useState('')
   const [addLoading,  setAddLoading]  = useState(false)
   const addToast = useAppStore(s => s.addToast)
 
-  useEffect(() => {
+  const load = () => {
     setLoading(true)
     getPool(clusterId, pool.poolid)
-      .then(setDetail)
-      .catch(() => setDetail({ ...DEMO_DETAIL, poolid: pool.poolid, comment: pool.comment }))
+      .then(d => { setDetail(d); setError(null) })
+      .catch(e => { setDetail(null); setError(errorMessage(e)) })
       .finally(() => setLoading(false))
-  }, [clusterId, pool.poolid, pool.comment])
+  }
+
+  useEffect(() => { load() }, [clusterId, pool.poolid])
 
   const handleAdd = async () => {
     const ids = vmidInput.split(',').map(s => parseInt(s.trim(), 10)).filter(n => !isNaN(n))
@@ -119,10 +105,9 @@ function PoolDetailDrawer({
       await addVmsToPool(clusterId, pool.poolid, ids)
       addToast(`VMIDs ${ids.join(', ')} ajoutés`, 'success')
       setVmidInput('')
-      if (detail) setDetail({ ...detail, vms: [...detail.vms, ...ids.map(id => ({ vmid: id, name: `vm-${id}`, type: 'qemu' }))] })
-    } catch {
-      addToast('Mode démo — assignation simulée', 'info')
-      setVmidInput('')
+      load()
+    } catch (e) {
+      addToast(`VMs non ajoutées : ${errorMessage(e)}`, 'error')
     } finally {
       setAddLoading(false)
     }
@@ -142,7 +127,8 @@ function PoolDetailDrawer({
         <div className="flex-1 overflow-auto p-5 space-y-4">
           {loading
             ? <p className="text-sm text-gray-400">Chargement…</p>
-            : detail?.vms.length
+            : error ? <LoadError message={error} />
+            : detail?.vms?.length
               ? detail.vms.map(vm => (
                   <div key={vm.vmid} className="flex items-center justify-between px-3 py-2 rounded-lg" style={INPUT}>
                     <div>
@@ -179,17 +165,19 @@ export default function Pools() {
   const addToast = useAppStore(s => s.addToast)
   const allClusters = clusters
 
-  const [clusterId,    setClusterId]    = useState(allClusters[0]?.id ?? '')
-  const [pools,        setPools]        = useState<Pool[]>(DEMO_POOLS)
+  const [clusterId,    setClusterId]    = useClusterChoice()
+  const [pools,        setPools]        = useState<Pool[]>([])
+  const [error, setError] = useState<string | null>(null)
   const [loading,      setLoading]      = useState(false)
   const [showCreate,   setShowCreate]   = useState(false)
   const [detailPool,   setDetailPool]   = useState<Pool | null>(null)
 
   const loadPools = () => {
+    if (!clusterId) return
     setLoading(true)
     listPools(clusterId)
-      .then(setPools)
-      .catch(() => setPools(DEMO_POOLS))
+      .then(p => { setPools(p); setError(null) })
+      .catch(e => { setPools([]); setError(errorMessage(e)) })
       .finally(() => setLoading(false))
   }
 
@@ -200,9 +188,8 @@ export default function Pools() {
       await deletePool(clusterId, poolid)
       setPools(p => p.filter(x => x.poolid !== poolid))
       addToast(`Pool "${poolid}" supprimé`, 'success')
-    } catch {
-      setPools(p => p.filter(x => x.poolid !== poolid))
-      addToast('Mode démo — suppression simulée', 'info')
+    } catch (e) {
+      addToast(`Pool non supprimé : ${errorMessage(e)}`, 'error')
     }
   }
 
@@ -227,7 +214,8 @@ export default function Pools() {
       <div className="flex-1 overflow-auto p-6">
         {loading && <p className="text-sm text-gray-400 mb-4">Chargement…</p>}
 
-        {pools.length === 0
+        <LoadError message={error} />
+        {error ? null : pools.length === 0
           ? <div className="text-center py-16 text-gray-500">Aucun pool configuré.</div>
           : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

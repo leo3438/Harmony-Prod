@@ -1,3 +1,5 @@
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useEffect, useState } from 'react'
 import { Code2, Copy, Download, RefreshCw, Check } from 'lucide-react'
 import { exportTerraform, getTerraformStats } from '../api/terraform'
@@ -9,6 +11,7 @@ export default function TerraformExport() {
   const [hcl, setHcl] = useState('')
   const [stats, setStats] = useState<{ vm_count: number; lxc_count: number; nodes: string[] } | null>(null)
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
@@ -20,13 +23,21 @@ export default function TerraformExport() {
   const handleGenerate = async () => {
     if (!clusterId) return
     setLoading(true)
-    const [content, s] = await Promise.all([
-      exportTerraform(clusterId, 'hcl'),
-      getTerraformStats(clusterId),
-    ])
-    setHcl(content)
-    setStats(s)
-    setLoading(false)
+    setHcl('')
+    setStats(null)
+    setError(null)
+    try {
+      const [content, s] = await Promise.all([
+        exportTerraform(clusterId, 'hcl'),
+        getTerraformStats(clusterId),
+      ])
+      setHcl(content)
+      setStats(s)
+    } catch (e) {
+      setError(errorMessage(e))
+    } finally {
+      setLoading(false)
+    }
   }
 
   const handleCopy = async () => {
@@ -73,7 +84,7 @@ export default function TerraformExport() {
             className="flex-1 text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500"
             style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
           >
-            {clusters.length === 0 && <option value="">Demo cluster</option>}
+            {clusters.length === 0 && <option value="">Aucun cluster</option>}
             {clusters.map(c => (
               <option key={c.id} value={c.id}>{c.name}</option>
             ))}
@@ -89,6 +100,8 @@ export default function TerraformExport() {
           Générer
         </button>
       </div>
+
+      <LoadError message={error} />
 
       {/* Stats */}
       {stats && (

@@ -1,8 +1,9 @@
-import { useState, useEffect } from 'react'
+import { useClusterChoice, useNodeOf } from '../hooks/useNodeChoice'
+import { useFetch } from '../hooks/useFetch'
+import { LoadError } from '../components/ui/LoadError'
 import { Header } from '../components/layout/Header'
 import { useAppStore } from '../store/appStore'
 import { Cpu, MemoryStick, HardDrive, Network, Activity, Server } from 'lucide-react'
-import api from '../api/client'
 import clsx from 'clsx'
 
 interface NodeStatus {
@@ -17,7 +18,7 @@ interface NodeStatus {
 interface DiskInfo {
   devpath: string
   size: number
-  used: number
+  used?: number | string // Proxmox gives what the disk is used for ("LVM", "ZFS"…)
   health: string
   model: string
   serial: string
@@ -37,9 +38,8 @@ interface NodeHealthData {
   status: NodeStatus
   disks: DiskInfo[]
   network: NetIface[]
+  errors?: string[]
 }
-
-const DEMO_NODES = ['pve01', 'pve02', 'pve03']
 
 function fmtUptime(secs: number): string {
   const d = Math.floor(secs / 86400)
@@ -68,52 +68,17 @@ function ProgressBar({ value, max, color = '#6366f1' }: { value: number; max: nu
 
 export default function NodeHealth() {
   const clusters = useAppStore(s => s.clusters)
-  const [selectedCluster, setSelectedCluster] = useState(clusters[0]?.id ?? '')
-  const [selectedNode, setSelectedNode] = useState('pve01')
-  const [data, setData] = useState<NodeHealthData | null>(null)
-  const [loading, setLoading] = useState(false)
-
-  const loadHealth = async () => {
-    if (!selectedCluster || !selectedNode) return
-    setLoading(true)
-    try {
-      const resp = await api.get<NodeHealthData>(`/clusters/${selectedCluster}/nodes/${selectedNode}/health`)
-      setData(resp.data)
-    } catch {
-      // Demo fallback
-      setData({
-        node: selectedNode,
-        status: {
-          cpu: 0.25,
-          memory: { total: 32e9, used: 12e9, free: 20e9 },
-          uptime: 86400 * 14,
-          loadavg: [0.42, 0.38, 0.35],
-          cpuinfo: { model: 'Intel Xeon E5-2620 v4', cpus: 16, cores: 8, sockets: 2 },
-          kversion: '5.15.107-2-pve',
-        },
-        disks: [
-          { devpath: '/dev/sda', size: 480e9, used: 120e9, health: 'PASSED', model: 'Samsung SSD 860', serial: 'S3E1234' },
-          { devpath: '/dev/sdb', size: 2000e9, used: 800e9, health: 'PASSED', model: 'WDC WD2003FZEX', serial: 'WD-123456' },
-        ],
-        network: [
-          { iface: 'vmbr0', address: '192.168.1.10', netmask: '255.255.255.0', gateway: '192.168.1.1', type: 'bridge', active: true },
-          { iface: 'eth0',  address: '192.168.1.10', netmask: '255.255.255.0', gateway: '',            type: 'eth',    active: true },
-          { iface: 'lo',    address: '127.0.0.1',    netmask: '255.0.0.0',     gateway: '',            type: 'loopback', active: true },
-        ],
-      })
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => { loadHealth() }, [selectedCluster, selectedNode])
+  const [selectedCluster, setSelectedCluster] = useClusterChoice()
+  const { nodes, node: selectedNode, setNode: setSelectedNode, nodesError } = useNodeOf(selectedCluster)
+  const { data, error, loading, reload } = useFetch<NodeHealthData>(
+    selectedNode ? `/clusters/${selectedCluster}/nodes/${selectedNode}/health` : null)
 
   const cpuPct = data ? data.status.cpu * 100 : 0
   const memPct = data?.status.memory ? (data.status.memory.used / data.status.memory.total) * 100 : 0
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="Santé des noeuds" onRefresh={loadHealth} loading={loading} />
+      <Header title="Santé des noeuds" onRefresh={reload} loading={loading} />
       <div className="flex-1 overflow-auto p-6 space-y-6">
 
         {/* Selectors */}
@@ -134,11 +99,13 @@ export default function NodeHealth() {
             className="px-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
             style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}
           >
-            {DEMO_NODES.map(n => (
+            {nodes.map(n => (
               <option key={n} value={n}>{n}</option>
             ))}
           </select>
         </div>
+
+        <LoadError message={nodesError ?? error ?? (data?.errors?.join(' ; ') || null)} />
 
         {data && (
           <>
@@ -167,7 +134,7 @@ export default function NodeHealth() {
                   </div>
                   <div className="rounded-lg px-3 py-2" style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}>
                     <p className="text-gray-500 mb-0.5">Load avg</p>
-                    <p className="text-gray-300 font-mono">{(data.status.loadavg ?? [0,0,0]).map(v => v.toFixed(2)).join(' ')}</p>
+                    <p className="text-gray-300 font-mono">{(data.status.loadavg ?? [0,0,0]).map(v => Number(v).toFixed(2)).join(' ')}</p>
                   </div>
                   <div className="rounded-lg px-3 py-2" style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}>
                     <p className="text-gray-500 mb-0.5">Kernel</p>
@@ -219,7 +186,8 @@ export default function NodeHealth() {
               </div>
               <div className="space-y-3">
                 {data.disks.map(disk => {
-                  const diskPct = disk.size > 0 ? (disk.used / disk.size) * 100 : 0
+                  const used = typeof disk.used === 'number' ? disk.used : null
+                  const diskPct = used !== null && disk.size > 0 ? (used / disk.size) * 100 : 0
                   return (
                     <div key={disk.devpath} className="rounded-xl p-4 space-y-3"
                       style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
@@ -234,10 +202,10 @@ export default function NodeHealth() {
                       </div>
                       <div className="space-y-1.5">
                         <div className="flex justify-between text-xs">
-                          <span className="text-gray-400">Espace utilisé</span>
-                          <span className="text-gray-200">{fmtBytes(disk.used)} / {fmtBytes(disk.size)}</span>
+                          <span className="text-gray-400">{used === null ? disk.used || 'Taille' : 'Espace utilisé'}</span>
+                          <span className="text-gray-200">{used === null ? '' : `${fmtBytes(used)} / `}{fmtBytes(disk.size)}</span>
                         </div>
-                        <ProgressBar value={diskPct} max={100} color="#f472b6" />
+                        {used !== null && <ProgressBar value={diskPct} max={100} color="#f472b6" />}
                       </div>
                       <div className="flex gap-4 text-xs text-gray-500">
                         <span>{disk.model}</span>

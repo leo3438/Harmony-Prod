@@ -1,35 +1,11 @@
-import { useState, useEffect } from 'react'
+import { useClusterChoice, useNodeOf } from '../hooks/useNodeChoice'
+import { useFetch } from '../hooks/useFetch'
+import { LoadError } from '../components/ui/LoadError'
+import { useState } from 'react'
 import { HardDrive, ChevronDown, ChevronRight } from 'lucide-react'
 import { useAppStore } from '../store/appStore'
-import { listZfsPools } from '../api/zfs'
 import type { ZfsPool } from '../api/zfs'
 import { fmtBytes } from '../utils/format'
-
-// ── Demo data ────────────────────────────────────────────────────────────────
-
-const DEMO_POOLS: ZfsPool[] = [
-  {
-    name: 'rpool', status: 'ONLINE', health: 'ONLINE',
-    size: 500_000_000_000, alloc: 210_000_000_000, free: 290_000_000_000,
-    vdevs: [
-      { name: 'mirror-0', type: 'mirror', state: 'ONLINE', disks: ['sda', 'sdb'] },
-    ],
-  },
-  {
-    name: 'data', status: 'ONLINE', health: 'ONLINE',
-    size: 2_000_000_000_000, alloc: 850_000_000_000, free: 1_150_000_000_000,
-    vdevs: [
-      { name: 'raidz1-0', type: 'raidz1', state: 'ONLINE', disks: ['sdc', 'sdd', 'sde'] },
-    ],
-  },
-  {
-    name: 'backup', status: 'DEGRADED', health: 'DEGRADED',
-    size: 4_000_000_000_000, alloc: 1_200_000_000_000, free: 2_800_000_000_000,
-    vdevs: [
-      { name: 'mirror-0', type: 'mirror', state: 'DEGRADED', disks: ['sdf', 'sdg'] },
-    ],
-  },
-]
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -137,19 +113,10 @@ function PoolCard({ pool }: { pool: ZfsPool }) {
 
 export default function ZfsManager() {
   const { clusters } = useAppStore()
-  const [clusterId, setClusterId] = useState(clusters[0]?.id ?? '')
-  const [node, setNode]           = useState('pve01')
-  const [pools, setPools]         = useState<ZfsPool[]>(DEMO_POOLS)
-  const [loading, setLoading]     = useState(false)
-
-  useEffect(() => {
-    if (!clusterId) return
-    setLoading(true)
-    listZfsPools(clusterId, node)
-      .then(setPools)
-      .catch(() => setPools(DEMO_POOLS))
-      .finally(() => setLoading(false))
-  }, [clusterId, node])
+  const [clusterId, setClusterId] = useClusterChoice()
+  const { nodes, node, setNode, nodesError } = useNodeOf(clusterId)
+  const { data, error, loading } = useFetch<ZfsPool[]>(node ? `/clusters/${clusterId}/nodes/${node}/zfs` : null)
+  const pools = data ?? []
 
   return (
     <div className="flex flex-col h-full">
@@ -172,7 +139,7 @@ export default function ZfsManager() {
             onChange={e => setNode(e.target.value)}
             className="bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-harmony-500"
           >
-            {['pve01','pve02','pve03'].map(n => <option key={n} value={n}>{n}</option>)}
+            {nodes.map(n => <option key={n} value={n}>{n}</option>)}
           </select>
         </div>
       </div>
@@ -182,7 +149,7 @@ export default function ZfsManager() {
           <div className="animate-pulse space-y-4">
             {[1,2,3].map(i => <div key={i} className="card h-32" style={{ backgroundColor: '#1a1a2e' }} />)}
           </div>
-        ) : pools.length === 0 ? (
+        ) : nodesError || error ? <LoadError message={nodesError ?? error} /> : pools.length === 0 ? (
           <p className="text-center text-gray-500 py-10">Aucun pool ZFS trouvé sur ce nœud</p>
         ) : (
           <div className="space-y-4">

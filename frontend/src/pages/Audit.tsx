@@ -1,3 +1,5 @@
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState, useEffect, useCallback } from 'react'
 import { ScrollText, Trash2, RefreshCw, Loader2, Search, ChevronDown, ChevronUp } from 'lucide-react'
 import { listAuditLog, clearAuditLog } from '../api/audit'
@@ -6,16 +8,6 @@ import { useAppStore } from '../store/appStore'
 import clsx from 'clsx'
 import { format, parseISO } from 'date-fns'
 import { fr } from 'date-fns/locale'
-
-// ── Demo data ─────────────────────────────────────────────────────────────────
-
-const DEMO_ENTRIES: AuditEntry[] = [
-  { id: 1, ts: new Date(Date.now()-60000).toISOString(),   method: 'POST', path: '/api/clusters/pve-prod/vms/qemu/100/actions/reboot', status: 200, duration_ms: 312, ip: '192.168.1.5',  user_agent: 'Mozilla/5.0', body_summary: '' },
-  { id: 2, ts: new Date(Date.now()-300000).toISOString(),  method: 'PUT',  path: '/api/clusters/pve-prod/vms/qemu/100/config', status: 200, duration_ms: 154, ip: '192.168.1.5',  user_agent: 'Mozilla/5.0', body_summary: 'cores=4' },
-  { id: 3, ts: new Date(Date.now()-900000).toISOString(),  method: 'POST', path: '/api/clusters/pve-prod/vms/lxc/200/snapshots', status: 200, duration_ms: 891, ip: '192.168.1.10', user_agent: 'Harmony/1.0', body_summary: 'snapname=hebdo' },
-  { id: 4, ts: new Date(Date.now()-3600000).toISOString(), method: 'DELETE', path: '/api/clusters/pve-dev/alerts/rules/r5', status: 200, duration_ms: 48, ip: '192.168.1.5', user_agent: 'Mozilla/5.0', body_summary: '' },
-  { id: 5, ts: new Date(Date.now()-7200000).toISOString(), method: 'POST', path: '/api/auth/login', status: 200, duration_ms: 22, ip: '192.168.1.5', user_agent: 'Mozilla/5.0', body_summary: 'username=admin' },
-]
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -60,14 +52,18 @@ export default function Audit() {
   const [loading,   setLoading]   = useState(true)
   const [clearing,  setClearing]  = useState(false)
   const [search,    setSearch]    = useState('')
+  const [error, setError] = useState<string | null>(null)
   const [expanded,  setExpanded]  = useState<number | null>(null)
   const [methodFilter, setMethodFilter] = useState<string>('ALL')
 
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const data = await listAuditLog(500).catch(() => DEMO_ENTRIES)
-      setEntries(data)
+      setEntries(await listAuditLog(500))
+      setError(null)
+    } catch (e) {
+      setEntries([])
+      setError(errorMessage(e))
     } finally { setLoading(false) }
   }, [])
 
@@ -77,9 +73,11 @@ export default function Audit() {
     if (!confirm('Vider le journal d\'audit ? Cette action est irréversible.')) return
     setClearing(true)
     try {
-      await clearAuditLog().catch(() => {})
+      await clearAuditLog()
       setEntries([])
       addToast('Journal vidé', 'success')
+    } catch (e) {
+      addToast(`Journal non vidé : ${errorMessage(e)}`, 'error')
     } finally { setClearing(false) }
   }
 
@@ -153,6 +151,8 @@ export default function Audit() {
           ))}
         </div>
       </div>
+
+      <LoadError message={error} />
 
       {/* Table */}
       <div className="card overflow-hidden p-0">

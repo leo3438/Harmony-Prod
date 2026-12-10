@@ -1,3 +1,5 @@
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useEffect, useState } from 'react'
 import { Header } from '../components/layout/Header'
 import { listDrPlans, createDrPlan, updateDrPlan, deleteDrPlan, testDrPlan } from '../api/sysadmin'
@@ -23,12 +25,16 @@ export default function DrPlan() {
   const [editing, setEditing] = useState(false)
   const [form, setForm] = useState<Partial<DrPlan>>(EMPTY)
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [testing, setTesting] = useState<string | null>(null)
   const addToast = useAppStore(s => s.addToast)
 
   const load = () => {
     setLoading(true)
-    listDrPlans().then(setPlans).catch(() => {}).finally(() => setLoading(false))
+    listDrPlans()
+      .then(p => { setPlans(p); setError(null) })
+      .catch(e => { setPlans([]); setError(errorMessage(e)) })
+      .finally(() => setLoading(false))
   }
   useEffect(() => { load() }, [])
 
@@ -48,14 +54,18 @@ export default function DrPlan() {
       }
       setEditing(false)
       addToast('Plan DR sauvegardé', 'success')
-    } catch { addToast('Erreur sauvegarde', 'error') }
+    } catch (e) { addToast(`Plan non sauvegardé : ${errorMessage(e)}`, 'error') }
   }
 
   const del = async (id: string) => {
-    await deleteDrPlan(id).catch(() => {})
-    setPlans(prev => prev.filter(p => p.id !== id))
-    if (selected?.id === id) setSelected(null)
-    addToast('Plan DR supprimé', 'info')
+    try {
+      await deleteDrPlan(id)
+      setPlans(prev => prev.filter(p => p.id !== id))
+      if (selected?.id === id) setSelected(null)
+      addToast('Plan DR supprimé', 'info')
+    } catch (e) {
+      addToast(`Plan non supprimé : ${errorMessage(e)}`, 'error')
+    }
   }
 
   const runTest = async (plan: DrPlan) => {
@@ -66,8 +76,8 @@ export default function DrPlan() {
       setPlans(prev => prev.map(p => p.id === plan.id ? updated : p))
       if (selected?.id === plan.id) setSelected(updated)
       addToast(`Test DR "${plan.name}" réussi`, 'success')
-    } catch {
-      addToast(`Test DR "${plan.name}" (démo)`, 'info')
+    } catch (e) {
+      addToast(`Test DR non enregistré : ${errorMessage(e)}`, 'error')
     } finally { setTesting(null) }
   }
 
@@ -105,6 +115,7 @@ export default function DrPlan() {
 
         {/* Right panel */}
         <main className="flex-1 overflow-auto">
+          <LoadError message={error} />
           {editing ? (
             <div className="p-6 space-y-4 max-w-3xl">
               <div className="flex items-center justify-between">

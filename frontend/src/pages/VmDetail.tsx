@@ -1,3 +1,5 @@
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState, useEffect, useRef } from 'react'
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom'
 import {
@@ -12,7 +14,6 @@ import type { VmNote } from '../api/vmNotes'
 import { HealthScoreBadge } from '../components/dashboard/HealthScoreBadge'
 import { getVmTickets, createTicket } from '../api/zammad'
 import type { ZammadTicket } from '../api/zammad'
-import { getVmScreenshot } from '../api/screenshot'
 import { listVmSchedules, createVmSchedule, deleteVmSchedule, toggleVmSchedule } from '../api/vmSchedules'
 import type { VmSchedule } from '../api/vmSchedules'
 import { useAppStore } from '../store/appStore'
@@ -65,40 +66,6 @@ function calcVmScore(vm: { status: string; cpu: number; maxcpu?: number; mem: nu
     if (uptime !== undefined && uptime > 0 && uptime < 3600) { score -= 10; factors.push({ label: 'Redémarré récemment (<1h)', impact: -10 }) }
   }
   return { score: Math.max(0, score), factors }
-}
-
-// ── Demo data ────────────────────────────────────────────────────────────────
-
-const DEMO_VM: Vm = {
-  vmid: 100,
-  name: 'nginx-prod',
-  type: 'qemu',
-  status: 'running',
-  node: 'pve01',
-  cluster_id: 'pve-prod',
-  cpu: 0.45,
-  maxcpu: 4,
-  mem: 2e9,
-  maxmem: 4e9,
-  disk: 20e9,
-  maxdisk: 100e9,
-  uptime: 86400 * 14,
-  tags: 'prod;nginx;web',
-}
-
-function demoRrd(count = 30): RrdPoint[] {
-  const now = Math.floor(Date.now() / 1000)
-  return Array.from({ length: count }, (_, i) => ({
-    time: now - (count - i) * 120,
-    cpu: Math.random() * 0.6,
-    maxcpu: 4,
-    mem: 1.5e9 + Math.random() * 1e9,
-    maxmem: 4e9,
-    netin: Math.random() * 1e6,
-    netout: Math.random() * 5e5,
-    diskread: Math.random() * 2e6,
-    diskwrite: Math.random() * 1e6,
-  }))
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -182,10 +149,13 @@ export default function VmDetail() {
 
   const [vm, setVm] = useState<Vm | null>(null)
   const [config, setConfig] = useState<VmConfig | null>(null)
-  const [rrdData, setRrdData] = useState<RrdPoint[]>(demoRrd())
+  const [rrdData, setRrdData] = useState<RrdPoint[]>([])
   const [rrdTf, setRrdTf] = useState<Timeframe>('hour')
   const [rrdLoading, setRrdLoading] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [vmError, setVmError] = useState<string | null>(null)
+  const [configError, setConfigError] = useState<string | null>(null)
+  const [rrdError, setRrdError] = useState<string | null>(null)
   const [actionLoading, setActionLoading] = useState(false)
   const [activeTab, setActiveTab] = useState('overview')
 
@@ -197,11 +167,6 @@ export default function VmDetail() {
   const [diskOpen,      setDiskOpen]      = useState(false)
   const [consoleOpen,   setConsoleOpen]   = useState(false)
   const [cloudInitOpen, setCloudInitOpen] = useState(false)
-
-  // Screenshot
-  const [screenshotUrl, setScreenshotUrl] = useState<string | null>(null)
-  const [screenshotLoading, setScreenshotLoading] = useState(false)
-  const [screenshotModalOpen, setScreenshotModalOpen] = useState(false)
 
   // VM Schedules
   const [schedules, setSchedules] = useState<VmSchedule[]>([])
@@ -276,10 +241,9 @@ export default function VmDetail() {
         node
       )
       setVm(prev => mergeVmStatus(prev, { vmid: vmidNum, cluster_id: clusterId, type: vmType, node }, status))
-    } catch {
-      if (!vm) {
-        setVm({ ...DEMO_VM, vmid: vmidNum, cluster_id: clusterId ?? 'demo', type: vmType ?? 'qemu', node: node || 'pve01' })
-      }
+      setVmError(null)
+    } catch (e) {
+      setVmError(errorMessage(e))
     } finally {
       setLoading(false)
     }
@@ -292,12 +256,10 @@ export default function VmDetail() {
     try {
       const cfg = await fetchVmConfig(clusterId, vmType, vmidNum, node)
       setConfig(cfg as VmConfig)
-    } catch {
-      setConfig({
-        cores: 4, memory: 4096, onboot: true,
-        description: 'VM de démonstration',
-        net0: 'virtio=AA:BB:CC:DD:EE:FF,bridge=vmbr0',
-      })
+      setConfigError(null)
+    } catch (e) {
+      setConfig(null)
+      setConfigError(errorMessage(e))
     }
   }
 
@@ -307,10 +269,11 @@ export default function VmDetail() {
     if (!clusterId || !vmType || !vmidNum) return
     setRrdLoading(true)
     try {
-      const data = await fetchVmRrd(clusterId, vmType, vmidNum, node, tf)
-      setRrdData(data.length ? data : demoRrd())
-    } catch {
-      setRrdData(demoRrd())
+      setRrdData(await fetchVmRrd(clusterId, vmType, vmidNum, node, tf))
+      setRrdError(null)
+    } catch (e) {
+      setRrdData([])
+      setRrdError(errorMessage(e))
     } finally {
       setRrdLoading(false)
     }
@@ -322,24 +285,11 @@ export default function VmDetail() {
     try {
       const list = await listVmSchedules(clusterId, vmidNum)
       setSchedules(list)
-    } catch {
+    } catch (e) {
       setSchedules([])
+      addToast(`Planifications illisibles : ${errorMessage(e)}`, 'error')
     } finally {
       setSchedLoading(false)
-    }
-  }
-
-  const captureScreenshot = async () => {
-    if (!clusterId || !node || !vmidNum) return
-    setScreenshotLoading(true)
-    try {
-      const url = await getVmScreenshot(clusterId, node, vmidNum)
-      setScreenshotUrl(url)
-      setScreenshotModalOpen(true)
-    } catch {
-      addToast('Impossible de capturer l\'écran', 'error')
-    } finally {
-      setScreenshotLoading(false)
     }
   }
 
@@ -348,7 +298,7 @@ export default function VmDetail() {
     try {
       await createVmSchedule({
         cluster_id: clusterId,
-        node: node || 'pve01',
+        node,
         vmtype: vmType,
         vmid: vmidNum,
         action: newSched.action,
@@ -356,43 +306,37 @@ export default function VmDetail() {
         enabled: 1,
       })
       addToast('Schedule créé', 'success')
-    } catch {
-      addToast('Schedule créé (demo)', 'info')
-      setSchedules(prev => [...prev, {
-        id: `demo-${Date.now()}`,
-        cluster_id: clusterId ?? '',
-        node: node || 'pve01',
-        vmtype: vmType ?? 'qemu',
-        vmid: vmidNum,
-        action: newSched.action,
-        cron_expr: newSched.cron_expr,
-        enabled: 1,
-        last_run: null,
-        created_at: new Date().toISOString(),
-      }])
+      setShowSchedForm(false)
+      loadSchedules()
+    } catch (e) {
+      addToast(`Schedule non créé : ${errorMessage(e)}`, 'error')
     }
-    setShowSchedForm(false)
-    loadSchedules()
   }
 
   const handleDeleteSchedule = async (id: string) => {
     try {
       await deleteVmSchedule(id)
-    } catch { /* ignore */ }
-    setSchedules(prev => prev.filter(s => s.id !== id))
-    addToast('Schedule supprimé', 'success')
+      setSchedules(prev => prev.filter(s => s.id !== id))
+      addToast('Schedule supprimé', 'success')
+    } catch (e) {
+      addToast(`Schedule non supprimé : ${errorMessage(e)}`, 'error')
+    }
   }
 
   const handleToggleSchedule = async (id: string) => {
     try {
       await toggleVmSchedule(id)
       loadSchedules()
-    } catch {
-      setSchedules(prev => prev.map(s => s.id === id ? { ...s, enabled: s.enabled ? 0 : 1 } : s))
+    } catch (e) {
+      addToast(`Schedule non modifié : ${errorMessage(e)}`, 'error')
     }
   }
 
   useEffect(() => {
+    // Another VM: nothing of the previous one may remain on screen
+    setVm(null)
+    setConfig(null)
+    setRrdData([])
     loadVm()
     loadConfig()
     // Détection pfSense (QEMU uniquement)
@@ -411,7 +355,7 @@ export default function VmDetail() {
     if (activeTab === 'pfsense' && isPfSense) loadPfData()
     if (activeTab === 'tickets') loadVmTickets()
     if (activeTab === 'notes' && clusterId && vmidNum)
-      listVmNotes(clusterId, vmidNum).then(setNotes).catch(() => {})
+      listVmNotes(clusterId, vmidNum).then(setNotes).catch(e => addToast(`Notes illisibles : ${errorMessage(e)}`, 'error'))
   }, [activeTab, rrdTf, isPfSense])
 
   // ── Actions ───────────────────────────────────────────────────────────────────
@@ -428,7 +372,7 @@ export default function VmDetail() {
       addToast(`${vm.name} — ${labels[action]} lancé`, 'success')
       setTimeout(() => loadVm(), 2000)
     } catch (err: unknown) {
-      addToast(`Échec: ${err instanceof Error ? err.message : 'Erreur inconnue'}`, 'error')
+      addToast(`Échec: ${errorMessage(err)}`, 'error')
     } finally {
       setActionLoading(false)
     }
@@ -457,8 +401,8 @@ export default function VmDetail() {
       })
       addToast('Scan lancé — résultat dans quelques secondes', 'info')
       setTimeout(() => { loadDiscovery() }, 5000)
-    } catch {
-      addToast('Scan lancé (demo)', 'info')
+    } catch (e) {
+      addToast(`Scan non lancé : ${errorMessage(e)}`, 'error')
     } finally {
       setDiscLoading(false)
     }
@@ -470,7 +414,7 @@ export default function VmDetail() {
     try {
       const data = await listScripts()
       setPiScripts(data)
-    } catch { setPiScripts([]) }
+    } catch (e) { setPiScripts([]); addToast(`Scripts illisibles : ${errorMessage(e)}`, 'error') }
   }
 
   const loadPiJobs = async () => {
@@ -478,7 +422,7 @@ export default function VmDetail() {
     try {
       const data = await listJobs(clusterId, vmType ?? '', vmidNum)
       setPiJobs(data)
-    } catch { setPiJobs([]) }
+    } catch (e) { setPiJobs([]); addToast(`Exécutions illisibles : ${errorMessage(e)}`, 'error') }
   }
 
   const handleRunPostInstall = async () => {
@@ -496,8 +440,8 @@ export default function VmDetail() {
       })
       setPiCurrentJobId(result.job_id)
       addToast('Exécution lancée', 'info')
-    } catch {
-      addToast('Lancement échoué', 'error')
+    } catch (e) {
+      addToast(`Script non lancé : ${errorMessage(e)}`, 'error')
     } finally {
       setPiRunning(false)
     }
@@ -530,8 +474,9 @@ export default function VmDetail() {
     try {
       const tickets = await getVmTickets(vmidNum)
       setVmTickets(tickets)
-    } catch {
+    } catch (e) {
       setVmTickets([])
+      addToast(`Tickets illisibles : ${errorMessage(e)}`, 'error')
     } finally {
       setTicketsLoading(false)
     }
@@ -550,8 +495,8 @@ export default function VmDetail() {
       setShowTicketModal(false)
       setNewTicketForm({ title: '', body: '' })
       addToast('Ticket créé', 'success')
-    } catch {
-      addToast('Erreur lors de la création du ticket', 'error')
+    } catch (e) {
+      addToast(`Ticket non créé : ${errorMessage(e)}`, 'error')
     } finally {
       setCreatingTicket(false)
     }
@@ -564,7 +509,9 @@ export default function VmDetail() {
     try {
       const res = await searchKb(kbQuery)
       setKbSuggestions(res.results)
-    } catch { /* ignore */ }
+    } catch (e) {
+      addToast(`Recherche impossible : ${errorMessage(e)}`, 'error')
+    }
   }
 
   // ── pfSense handlers ──────────────────────────────────────────────────────────
@@ -585,7 +532,9 @@ export default function VmDetail() {
       setPfRules(rules)
       setPfLeases(leases)
       setPfRoutes(routes)
-    } catch { /* ignore */ } finally {
+    } catch (e) {
+      addToast(`pfSense illisible : ${errorMessage(e)}`, 'error')
+    } finally {
       setPfLoading(false)
     }
   }
@@ -603,11 +552,8 @@ export default function VmDetail() {
       } else {
         addToast(result.message || 'Connexion échouée', 'error')
       }
-    } catch {
-      // Demo: toujours connecter
-      setPfConnected(true)
-      addToast('Connexion pfSense (demo)', 'info')
-      loadPfData()
+    } catch (e) {
+      addToast(`Connexion pfSense échouée : ${errorMessage(e)}`, 'error')
     } finally {
       setPfConnecting(false)
     }
@@ -617,19 +563,23 @@ export default function VmDetail() {
     if (!clusterId || !vmidNum) return
     try {
       await deletePfSenseRule(clusterId, vmidNum, tracker)
-    } catch { /* ignore */ }
-    setPfRules(prev => prev.filter(r => r.tracker !== tracker))
-    addToast('Règle supprimée', 'success')
+      setPfRules(prev => prev.filter(r => r.tracker !== tracker))
+      addToast('Règle supprimée', 'success')
+    } catch (e) {
+      addToast(`Règle non supprimée : ${errorMessage(e)}`, 'error')
+    }
   }
 
   const handlePfAddRule = async () => {
     if (!clusterId || !vmidNum) return
     try {
       await createPfSenseRule(clusterId, vmidNum, pfNewRule)
-    } catch { /* ignore */ }
-    setPfRules(prev => [...prev, { ...pfNewRule, tracker: `new-${Date.now()}`, action: pfNewRule.action as 'pass' | 'block' | 'reject', enabled: true }])
-    setPfShowRuleForm(false)
-    addToast('Règle ajoutée', 'success')
+      setPfShowRuleForm(false)
+      addToast('Règle ajoutée', 'success')
+      loadPfData()
+    } catch (e) {
+      addToast(`Règle non ajoutée : ${errorMessage(e)}`, 'error')
+    }
   }
 
   // ── Derived ───────────────────────────────────────────────────────────────────
@@ -661,7 +611,18 @@ export default function VmDetail() {
     )
   }
 
-  const currentVm = vm ?? DEMO_VM
+  if (!vm) {
+    return (
+      <div className="p-6 space-y-4">
+        <button onClick={() => navigate('/vms')} className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-white transition-colors">
+          <ChevronLeft size={16} /> VMs &amp; Containers
+        </button>
+        <LoadError message={vmError} />
+      </div>
+    )
+  }
+
+  const currentVm = vm
 
   return (
     <div className="flex flex-col h-full" style={{ backgroundColor: '#0f0f1a' }}>
@@ -752,6 +713,7 @@ export default function VmDetail() {
 
       {/* ── Tab content ── */}
       <div className="flex-1 overflow-auto p-6">
+        <LoadError message={vmError ?? configError ?? (activeTab === 'metrics' ? rrdError : null)} />
 
         {/* ── Overview ── */}
         {activeTab === 'overview' && (
@@ -1173,15 +1135,6 @@ export default function VmDetail() {
                   className="btn-primary flex items-center gap-2 disabled:opacity-50"
                 >
                   <Monitor size={14} /> Ouvrir la console
-                </button>
-                <button
-                  onClick={captureScreenshot}
-                  disabled={currentVm.status !== 'running' || screenshotLoading}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm text-sky-400 hover:bg-sky-900/20 transition-colors disabled:opacity-50"
-                  style={{ border: '1px solid rgba(56,189,248,0.2)' }}
-                >
-                  {screenshotLoading ? <Loader2 size={14} className="animate-spin" /> : <Camera size={14} />}
-                  Capturer écran
                 </button>
                 <a
                   href={`https://${currentVm.node}:8006/?console=${currentVm.type === 'qemu' ? 'kvm' : 'lxc'}&vmid=${currentVm.vmid}&node=${currentVm.node}&novnc=1`}
@@ -1985,8 +1938,12 @@ export default function VmDetail() {
                       <button
                         onClick={async () => {
                           if (!clusterId || !vmidNum) return
-                          await deleteVmNote(clusterId, vmidNum, note.id).catch(() => {})
-                          setNotes(prev => prev.filter(n => n.id !== note.id))
+                          try {
+                            await deleteVmNote(clusterId, vmidNum, note.id)
+                            setNotes(prev => prev.filter(n => n.id !== note.id))
+                          } catch (e) {
+                            addToast(`Note non supprimée : ${errorMessage(e)}`, 'error')
+                          }
                         }}
                         className="opacity-0 group-hover:opacity-100 text-gray-600 hover:text-red-400 transition-all"
                       >
@@ -2001,35 +1958,6 @@ export default function VmDetail() {
           </div>
         )}
       </div>
-
-      {/* ── Screenshot Modal ── */}
-      {screenshotModalOpen && screenshotUrl && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ backgroundColor: 'rgba(0,0,0,0.8)' }}
-          onClick={() => setScreenshotModalOpen(false)}>
-          <div className="rounded-xl overflow-hidden shadow-2xl max-w-4xl w-full"
-            style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}
-            onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: '1px solid #2a2a4a' }}>
-              <span className="text-sm font-semibold text-white">Screenshot — {currentVm.name}</span>
-              <div className="flex items-center gap-2">
-                <a
-                  href={screenshotUrl}
-                  download={`${currentVm.name}-screenshot.png`}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-harmony-400 hover:bg-harmony-900/20 transition-colors"
-                  style={{ border: '1px solid rgba(99,102,241,0.3)' }}
-                >
-                  <Download size={12} /> Télécharger
-                </a>
-                <button onClick={() => setScreenshotModalOpen(false)} className="text-gray-500 hover:text-gray-200">
-                  <XIcon size={18} />
-                </button>
-              </div>
-            </div>
-            <img src={screenshotUrl} alt="VM Screenshot" className="w-full" />
-          </div>
-        </div>
-      )}
 
       {/* ── Drawers & Modals ── */}
       {snapshotOpen  && <SnapshotDrawer  vm={currentVm} onClose={() => setSnapshotOpen(false)} />}

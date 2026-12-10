@@ -22,12 +22,8 @@ export interface MaintenanceSession {
 }
 
 export async function getMaintenanceStatus(clusterId: string, node: string): Promise<MaintenanceSession | null> {
-  try {
-    const r = await api.get(`/clusters/${clusterId}/nodes/${node}/maintenance`)
-    return r.data ?? null
-  } catch {
-    return null
-  }
+  const r = await api.get(`/clusters/${clusterId}/nodes/${node}/maintenance`)
+  return r.data ?? null
 }
 
 export async function startMaintenance(
@@ -52,10 +48,6 @@ export async function endMaintenance(
 }
 
 export async function listMaintenanceSessions(clusterId: string): Promise<MaintenanceSession[]> {
-  try {
-    const r = await api.get(`/clusters/${clusterId}/maintenance/sessions`)
-    return r.data
-  } catch {
-    return []
-  }
+  const r = await api.get(`/clusters/${clusterId}/maintenance/sessions`)
+  return r.data
 }

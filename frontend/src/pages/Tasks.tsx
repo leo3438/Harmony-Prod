@@ -1,3 +1,5 @@
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import {
   ScrollText, RefreshCw, ChevronRight, Circle,
@@ -10,30 +12,6 @@ import type { PveTask, TaskLogLine, TaskStatus } from '../api/tasks'
 import { format, fromUnixTime } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import clsx from 'clsx'
-
-// ── Demo data ─────────────────────────────────────────────────────────────────
-
-const DEMO_TASKS: PveTask[] = [
-  { upid: 'UPID:pve-01:000A:0001:65A1:qmstart:100:root@pam:',    node: 'pve-01', starttime: Date.now()/1000-120,    endtime: Date.now()/1000-110, type: 'qmstart',   id: '100', user: 'root@pam', status: 'OK' },
-  { upid: 'UPID:pve-01:000B:0002:65A2:vzdump:101:root@pam:',     node: 'pve-01', starttime: Date.now()/1000-600,    endtime: Date.now()/1000-540, type: 'vzdump',    id: '101', user: 'root@pam', status: 'OK' },
-  { upid: 'UPID:pve-02:000C:0003:65A3:qmmigrate:102:root@pam:',  node: 'pve-02', starttime: Date.now()/1000-3600,   endtime: Date.now()/1000-3540,type: 'qmmigrate', id: '102', user: 'root@pam', status: 'OK' },
-  { upid: 'UPID:pve-01:000D:0004:65A4:qmstop:103:root@pam:',     node: 'pve-01', starttime: Date.now()/1000-7200,   endtime: Date.now()/1000-7190,type: 'qmstop',    id: '103', user: 'root@pam', status: 'ERROR: VM is locked' },
-  { upid: 'UPID:pve-02:000E:0005:65A5:aptupdate::root@pam:',     node: 'pve-02', starttime: Date.now()/1000-86400,  endtime: Date.now()/1000-86390,type: 'aptupdate', id: '',    user: 'root@pam', status: 'OK' },
-  { upid: 'UPID:pve-01:000F:0006:65A6:vzdump:100:root@pam:',     node: 'pve-01', starttime: Date.now()/1000-172800, endtime: Date.now()/1000-172740,type: 'vzdump',  id: '100', user: 'root@pam', status: 'OK' },
-]
-
-const DEMO_LOG: TaskLogLine[] = [
-  { n: 1,  t: '2024-01-15 02:00:01 starting task UPID:pve-01:000B:0002:65A2:vzdump:101:root@pam:' },
-  { n: 2,  t: '2024-01-15 02:00:01 INFO: Backup started. Backup mode=snapshot, exclude-path=[...]' },
-  { n: 3,  t: '2024-01-15 02:00:02 INFO: creating vzdump archive /var/lib/vz/dump/vzdump-qemu-101-2024_01_15-02_00_01.zst' },
-  { n: 4,  t: '2024-01-15 02:00:03 INFO: started backup task, upid: UPID:pve-01:000B:...' },
-  { n: 5,  t: '2024-01-15 02:00:04 INFO: status = running' },
-  { n: 6,  t: '2024-01-15 02:00:10 INFO: transferred 512MB in 6s (85 MB/s)' },
-  { n: 7,  t: '2024-01-15 02:00:30 INFO: transferred 1.8GB in 26s (71 MB/s)' },
-  { n: 8,  t: '2024-01-15 02:01:00 INFO: archive file size: 2.1GB' },
-  { n: 9,  t: '2024-01-15 02:01:01 INFO: Backup job finished successfully' },
-  { n: 10, t: 'TASK OK' },
-]
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -91,6 +69,7 @@ function LogViewer({
   const [liveStatus,  setLiveStatus]  = useState<TaskStatus | null>(null)
   const [loading,     setLoading]     = useState(true)
   const [autoScroll,  setAutoScroll]  = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
   const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
@@ -100,7 +79,7 @@ function LogViewer({
   const fetchLog = useCallback(async (start = 0) => {
     try {
       const res = await getTaskLog(clusterId, task.node, task.upid, start, 500)
-        .catch(() => ({ log: DEMO_LOG, start: 0 }))
+      setError(null)
       if (start === 0) {
         setLines(res.log)
       } else {
@@ -110,6 +89,8 @@ function LogViewer({
           return news.length > 0 ? [...prev, ...news] : prev
         })
       }
+    } catch (e) {
+      setError(errorMessage(e))
     } finally {
       setLoading(false)
     }
@@ -204,7 +185,7 @@ function LogViewer({
             <Loader2 size={13} className="animate-spin" />
             Chargement du log…
           </div>
-        ) : lines.length === 0 ? (
+        ) : error ? <LoadError message={error} /> : lines.length === 0 ? (
           <p className="text-gray-600">Aucune sortie disponible.</p>
         ) : (
           lines.map(line => (
@@ -245,21 +226,28 @@ export default function Tasks() {
   const [tasks,       setTasks]       = useState<PveTask[]>([])
   const [loading,     setLoading]     = useState(true)
   const [selectedTask, setSelectedTask] = useState<PveTask | null>(null)
+  const [error, setError] = useState<string | null>(null)
   const [filterType,  setFilterType]  = useState('all')
   const [filterStatus, setFilterStatus] = useState('all')
 
+  useEffect(() => { if (!clusterId && clusters.length > 0) setClusterId(clusters[0].id) }, [clusters])
+
   // Charger les noeuds du cluster
   useEffect(() => {
-    if (!clusterId) return
+    if (!clusterId) { setLoading(false); return }
     fetchNodes(clusterId)
       .then(ns => {
         const names = ns.map((n: any) => n.node)
         setAllNodes(names)
-        if (!node && names.length > 0) setNode(names[0])
+        setNode(prev => names.includes(prev) ? prev : names[0] ?? '')
+        if (names.length === 0) setLoading(false)
       })
-      .catch(() => {
-        setAllNodes(['pve-01', 'pve-02'])
-        setNode('pve-01')
+      .catch(e => {
+        setAllNodes([])
+        setNode('')
+        setTasks([])
+        setError(errorMessage(e))
+        setLoading(false)
       })
   }, [clusterId])
 
@@ -267,10 +255,11 @@ export default function Tasks() {
     if (!clusterId || !node) return
     setLoading(true)
     try {
-      const ts = await listTasks(clusterId, node, 100)
-      setTasks(ts.length > 0 ? ts : DEMO_TASKS)
-    } catch {
-      setTasks(DEMO_TASKS)
+      setTasks(await listTasks(clusterId, node, 100))
+      setError(null)
+    } catch (e) {
+      setTasks([])
+      setError(errorMessage(e))
     } finally {
       setLoading(false)
     }
@@ -329,6 +318,8 @@ export default function Tasks() {
         </div>
       </div>
 
+      <LoadError message={error} />
+
       {/* Panneau log viewer */}
       {selectedTask && (
         <LogViewer
@@ -372,7 +363,7 @@ export default function Tasks() {
               <div key={i} className="h-12 rounded" style={{ backgroundColor: '#1a1a2e' }} />
             ))}
           </div>
-        ) : filtered.length === 0 ? (
+        ) : error ? null : filtered.length === 0 ? (
           <div className="text-center py-10">
             <Terminal size={28} className="mx-auto text-gray-600 mb-2" />
             <p className="text-sm text-gray-500">Aucune tâche</p>

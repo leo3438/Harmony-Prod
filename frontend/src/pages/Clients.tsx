@@ -1,3 +1,4 @@
+import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Users, Plus, Trash2, Edit2, Mail, Phone, Building2, Server, X, Check, KeyRound, Eye, EyeOff, FileText, Play, Download, Clock, ToggleLeft, ToggleRight } from 'lucide-react'
@@ -15,18 +16,6 @@ import {
   getReportHistory, downloadReportUrl,
   type ReportConfig, type ReportHistory,
 } from '../api/clientReports'
-import type { Vm } from '../api/types'
-
-const DEMO_VMS: Vm[] = [
-  { vmid: 100, name: 'nginx-prod',    type: 'qemu', status: 'running', node: 'pve01', cluster_id: 'pve-prod', cpu: 0.12, maxcpu: 4,  mem: 512e6, maxmem: 2e9,  disk: 10e9, maxdisk: 50e9,  uptime: 86400*3  },
-  { vmid: 101, name: 'postgres-db',   type: 'qemu', status: 'running', node: 'pve01', cluster_id: 'pve-prod', cpu: 0.45, maxcpu: 8,  mem: 4e9,   maxmem: 16e9, disk: 80e9, maxdisk: 200e9, uptime: 86400*14 },
-  { vmid: 102, name: 'k8s-master',    type: 'qemu', status: 'running', node: 'pve02', cluster_id: 'pve-prod', cpu: 0.22, maxcpu: 4,  mem: 2e9,   maxmem: 8e9,  disk: 30e9, maxdisk: 100e9, uptime: 86400*7  },
-  { vmid: 103, name: 'k8s-worker-01', type: 'qemu', status: 'running', node: 'pve02', cluster_id: 'pve-prod', cpu: 0.67, maxcpu: 16, mem: 12e9,  maxmem: 32e9, disk: 50e9, maxdisk: 200e9, uptime: 86400*7  },
-  { vmid: 200, name: 'nginx-ct',      type: 'lxc',  status: 'running', node: 'pve01', cluster_id: 'pve-prod', cpu: 0.05, maxcpu: 2,  mem: 256e6, maxmem: 512e6,disk: 5e9,  maxdisk: 20e9,  uptime: 86400*2  },
-  { vmid: 201, name: 'backup-agent',  type: 'lxc',  status: 'stopped', node: 'pve03', cluster_id: 'pve-prod', cpu: 0,    maxcpu: 1,  mem: 0,     maxmem: 512e6,disk: 2e9,  maxdisk: 10e9,  uptime: 0        },
-  { vmid: 300, name: 'dev-ubuntu',    type: 'qemu', status: 'running', node: 'pve01', cluster_id: 'pve-dev',  cpu: 0.08, maxcpu: 2,  mem: 1e9,   maxmem: 4e9,  disk: 20e9, maxdisk: 80e9,  uptime: 3600     },
-  { vmid: 301, name: 'test-ct',       type: 'lxc',  status: 'stopped', node: 'pve01', cluster_id: 'pve-dev',  cpu: 0,    maxcpu: 2,  mem: 0,     maxmem: 1e9,  disk: 5e9,  maxdisk: 30e9,  uptime: 0        },
-]
 
 const PRESET_COLORS = [
   '#6366f1', '#3b82f6', '#10b981', '#f59e0b',
@@ -55,6 +44,7 @@ export default function Clients() {
   const [editingClient, setEditingClient] = useState<Partial<Client> | null>(null)
   const [showAssign, setShowAssign] = useState(false)
   const [allVms, setAllVms] = useState<VmOption[]>([])
+  const [vmsLoading, setVmsLoading] = useState(false)
   const [assignSearch, setAssignSearch] = useState('')
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null)
   const [showCredentials, setShowCredentials] = useState(false)
@@ -82,6 +72,7 @@ export default function Clients() {
 
   const loadVms = async () => {
     const vms: VmOption[] = []
+    setVmsLoading(true)
     for (const cluster of clusters) {
       try {
         const list = await getClusterVms(cluster.id)
@@ -96,24 +87,12 @@ export default function Clients() {
             status: vm.status,
           })
         }
-      } catch { /* cluster indisponible */ }
-    }
-    // Fallback démo si aucune VM réelle trouvée
-    if (vms.length === 0) {
-      for (const vm of DEMO_VMS) {
-        const cluster = clusters.find(c => c.id === vm.cluster_id)
-        vms.push({
-          cluster_id: vm.cluster_id,
-          cluster_name: cluster?.name ?? vm.cluster_id,
-          node: vm.node,
-          vmid: vm.vmid,
-          name: vm.name,
-          vmtype: vm.type,
-          status: vm.status,
-        })
+      } catch (e) {
+        addToast(`VMs de ${cluster.name} illisibles : ${errorMessage(e)}`, 'error')
       }
     }
     setAllVms(vms)
+    setVmsLoading(false)
   }
 
   useEffect(() => { load() }, [])
@@ -895,7 +874,7 @@ export default function Clients() {
               <div className="max-h-80 overflow-y-auto space-y-1">
                 {filteredVms.length === 0 ? (
                   <p className="text-center text-gray-500 py-6 text-sm">
-                    {allVms.length === 0 ? 'Chargement des VMs…' : 'Aucune VM trouvée'}
+                    {vmsLoading ? 'Chargement des VMs…' : 'Aucune VM trouvée'}
                   </p>
                 ) : filteredVms.map(vm => {
                   const assigned = selectedClient.resources?.some(

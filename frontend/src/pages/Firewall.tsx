@@ -1,3 +1,6 @@
+import { useClusterChoice } from '../hooks/useNodeChoice'
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
 import { Shield, RefreshCw, Loader2, ChevronRight, Server, Monitor } from 'lucide-react'
 import { useAppStore } from '../store/appStore'
@@ -19,21 +22,13 @@ const TYPE_COLOR: Record<string, string> = {
   forward: 'text-yellow-400',
 }
 
-// ── Demo ──────────────────────────────────────────────────────────────────────
-
-const DEMO_RULES: FirewallRule[] = [
-  { pos: 0, type: 'in',  action: 'ACCEPT', enable: 1, proto: 'tcp', dport: '22',  comment: 'SSH admin' },
-  { pos: 1, type: 'in',  action: 'ACCEPT', enable: 1, proto: 'tcp', dport: '80,443', comment: 'HTTP/HTTPS' },
-  { pos: 2, type: 'in',  action: 'DROP',   enable: 1, comment: 'Bloquer tout le reste' },
-  { pos: 3, type: 'out', action: 'ACCEPT', enable: 1, comment: 'Autoriser sortant' },
-]
-
 export default function Firewall() {
   const clusters = useAppStore(s => s.clusters)
-  const [clusterId, setClusterId] = useState(clusters[0]?.id ?? '')
+  const [clusterId, setClusterId] = useClusterChoice()
   const [vms,     setVms]     = useState<Vm[]>([])
   const [clusterRules, setClusterRules] = useState<FirewallRule[]>([])
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [fwVm,    setFwVm]    = useState<Vm | null>(null)
 
   // Charger VMs + règles cluster
@@ -42,19 +37,21 @@ export default function Firewall() {
     setLoading(true)
     try {
       const [vmList, crules] = await Promise.all([
-        getClusterVms(cid).catch(() => []),
-        listClusterRules(cid).catch(() => DEMO_RULES),
+        getClusterVms(cid),
+        listClusterRules(cid),
       ])
       setVms(vmList as Vm[])
-      setClusterRules(crules.length ? crules : DEMO_RULES)
-    } catch {
-      setClusterRules(DEMO_RULES)
+      setClusterRules(crules)
+      setError(null)
+    } catch (e) {
+      setVms([])
+      setClusterRules([])
+      setError(errorMessage(e))
     } finally {
       setLoading(false)
     }
   }
 
-  useEffect(() => { setClusterId(clusters[0]?.id ?? '') }, [clusters])
   useEffect(() => { if (clusterId) load(clusterId) }, [clusterId])
 
   return (
@@ -85,6 +82,8 @@ export default function Firewall() {
         </div>
       </div>
 
+      <LoadError message={error} />
+
       {/* Règles cluster */}
       <div className="card">
         <div className="flex items-center gap-2 mb-4">
@@ -92,7 +91,7 @@ export default function Firewall() {
           <h2 className="text-sm font-semibold text-white">Règles cluster</h2>
           <span className="ml-auto text-xs text-gray-600">{clusterRules.length} règle(s)</span>
         </div>
-        {clusterRules.length === 0 ? (
+        {error ? null : clusterRules.length === 0 ? (
           <p className="text-sm text-gray-600 py-4 text-center">Aucune règle cluster</p>
         ) : (
           <div className="overflow-x-auto">
@@ -116,7 +115,7 @@ export default function Firewall() {
           </div>
         ) : (
           <div className="space-y-1">
-            {(vms.length ? vms : DEMO_VMS).slice(0, 20).map(vm => (
+            {vms.map(vm => (
               <VmFwRow key={`${vm.cluster_id}-${vm.vmid}`}
                        vm={vm}
                        clusterId={clusterId}
@@ -185,12 +184,12 @@ function VmFwRow({ vm, clusterId, onOpen }: { vm: Vm; clusterId: string; onOpen:
 
   useEffect(() => {
     Promise.all([
-      getVmFwOptions(clusterId, vm.type, vm.vmid, vm.node).catch(() => null),
-      listVmRules(clusterId, vm.type, vm.vmid, vm.node).catch(() => []),
+      getVmFwOptions(clusterId, vm.type, vm.vmid, vm.node),
+      listVmRules(clusterId, vm.type, vm.vmid, vm.node),
     ]).then(([opts, rl]) => {
       setEnabled(opts ? Boolean(opts.enable) : false)
       setRules((rl as FirewallRule[]).length)
-    })
+    }).catch(() => setEnabled(null)) // unknown: no badge rather than a wrong one
   }, [vm.vmid, clusterId])
 
   return (
@@ -222,11 +221,3 @@ function VmFwRow({ vm, clusterId, onOpen }: { vm: Vm; clusterId: string; onOpen:
     </button>
   )
 }
-
-// ── Demo VMs ──────────────────────────────────────────────────────────────────
-
-const DEMO_VMS: Vm[] = [
-  { vmid: 100, name: 'nginx-prod',  type: 'qemu', status: 'running', node: 'pve01', cluster_id: 'demo', cpu: 0.1, maxcpu: 2, mem: 1e9,  maxmem: 4e9,  disk: 10e9, maxdisk: 50e9,  uptime: 86400 },
-  { vmid: 101, name: 'db-server',   type: 'qemu', status: 'running', node: 'pve01', cluster_id: 'demo', cpu: 0.4, maxcpu: 8, mem: 8e9,  maxmem: 16e9, disk: 80e9, maxdisk: 200e9, uptime: 86400 },
-  { vmid: 200, name: 'proxy-nginx', type: 'lxc',  status: 'running', node: 'pve01', cluster_id: 'demo', cpu: 0.0, maxcpu: 1, mem: 200e6, maxmem: 512e6, disk: 2e9, maxdisk: 10e9,  uptime: 3600 },
-]

@@ -1,3 +1,5 @@
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
 import { Header } from '../components/layout/Header'
 import { useAppStore } from '../store/appStore'
@@ -23,20 +25,12 @@ interface RbacRole {
 
 const PERMISSIONS = ['read', 'write', 'admin']
 
-const DEMO_KEYS: ApiKey[] = [
-  { id: 'k1', name: 'CI/CD Pipeline', permissions: '["read","write"]', created_at: '2026-01-01T00:00:00Z', last_used: '2026-05-27T14:32:00Z' },
-  { id: 'k2', name: 'Monitoring',     permissions: '["read"]',          created_at: '2026-03-15T00:00:00Z', last_used: null },
-]
-
-const DEMO_ROLES: RbacRole[] = [
-  { id: 'r1', name: 'Ops', permissions: '["read","write"]', cluster_ids: '["pve-prod"]', created_at: '2026-01-01T00:00:00Z' },
-]
-
 export default function ApiKeys() {
   const addToast = useAppStore(s => s.addToast)
   const [keys, setKeys] = useState<ApiKey[]>([])
   const [roles, setRoles] = useState<RbacRole[]>([])
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [showKeyForm, setShowKeyForm] = useState(false)
   const [showRoleForm, setShowRoleForm] = useState(false)
   const [newKeyName, setNewKeyName] = useState('')
@@ -54,11 +48,13 @@ export default function ApiKeys() {
         api.get<{ api_keys: ApiKey[] }>('/auth/api-keys'),
         api.get<{ roles: RbacRole[] }>('/auth/rbac/roles'),
       ])
-      setKeys(keysResp.data.api_keys?.length ? keysResp.data.api_keys : DEMO_KEYS)
-      setRoles(rolesResp.data.roles?.length ? rolesResp.data.roles : DEMO_ROLES)
-    } catch {
-      setKeys(DEMO_KEYS)
-      setRoles(DEMO_ROLES)
+      setKeys(keysResp.data.api_keys ?? [])
+      setRoles(rolesResp.data.roles ?? [])
+      setError(null)
+    } catch (e) {
+      setKeys([])
+      setRoles([])
+      setError(errorMessage(e))
     } finally {
       setLoading(false)
     }
@@ -72,24 +68,25 @@ export default function ApiKeys() {
       const resp = await api.post<{ key_secret: string } & ApiKey>('/auth/api-keys', { name: newKeyName, permissions: newKeyPerms })
       setCreatedSecret(resp.data.key_secret)
       addToast('Clé API créée', 'success')
-      load()
-    } catch {
-      setCreatedSecret('harmony_DEMO_SECRET_NOT_REAL_' + Math.random().toString(36).slice(2))
-      addToast('Clé créée (demo)', 'info')
-    } finally {
-      setSaving(false)
       setShowKeyForm(false)
       setNewKeyName('')
       setNewKeyPerms(['read'])
+      load()
+    } catch (e) {
+      addToast(`Clé non créée : ${errorMessage(e)}`, 'error')
+    } finally {
+      setSaving(false)
     }
   }
 
   const handleRevokeKey = async (id: string) => {
     try {
       await api.delete(`/auth/api-keys/${id}`)
-    } catch { /* ignore */ }
-    setKeys(prev => prev.filter(k => k.id !== id))
-    addToast('Clé révoquée', 'success')
+      setKeys(prev => prev.filter(k => k.id !== id))
+      addToast('Clé révoquée', 'success')
+    } catch (e) {
+      addToast(`Clé non révoquée, elle reste utilisable : ${errorMessage(e)}`, 'error')
+    }
   }
 
   const handleCreateRole = async () => {
@@ -97,24 +94,25 @@ export default function ApiKeys() {
     try {
       await api.post('/auth/rbac/roles', { name: newRoleName, permissions: newRolePerms })
       addToast('Rôle créé', 'success')
-    } catch {
-      addToast('Rôle créé (demo)', 'info')
-      setRoles(prev => [...prev, { id: `demo-${Date.now()}`, name: newRoleName, permissions: JSON.stringify(newRolePerms), cluster_ids: '[]', created_at: new Date().toISOString() }])
-    } finally {
-      setSaving(false)
       setShowRoleForm(false)
       setNewRoleName('')
       setNewRolePerms(['read'])
       load()
+    } catch (e) {
+      addToast(`Rôle non créé : ${errorMessage(e)}`, 'error')
+    } finally {
+      setSaving(false)
     }
   }
 
   const handleDeleteRole = async (id: string) => {
     try {
       await api.delete(`/auth/rbac/roles/${id}`)
-    } catch { /* ignore */ }
-    setRoles(prev => prev.filter(r => r.id !== id))
-    addToast('Rôle supprimé', 'success')
+      setRoles(prev => prev.filter(r => r.id !== id))
+      addToast('Rôle supprimé', 'success')
+    } catch (e) {
+      addToast(`Rôle non supprimé : ${errorMessage(e)}`, 'error')
+    }
   }
 
   const copySecret = () => {
@@ -133,6 +131,7 @@ export default function ApiKeys() {
     <div className="flex flex-col h-full">
       <Header title="API Keys & RBAC" onRefresh={load} loading={loading} />
       <div className="flex-1 overflow-auto p-6 space-y-6">
+        <LoadError message={error} />
 
         {/* Secret one-time display */}
         {createdSecret && (

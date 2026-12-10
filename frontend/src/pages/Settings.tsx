@@ -1,9 +1,9 @@
+import { useAppStore } from '../store/appStore'
 import { useState, useEffect } from 'react'
 import { Plus, Trash2, RefreshCw, ShieldCheck, KeyRound, ExternalLink, Mail, Eye, EyeOff } from 'lucide-react'
 import { getSmtpConfig, saveSmtpConfig, testSmtp } from '../api/clientReports'
 import { useNavigate } from 'react-router-dom'
 import { HypervisorBadge } from '../components/ui/HypervisorBadge'
-import type { HypervisorType } from '../api/types'
 import { AUTH_ENABLED } from '../store/authStore'
 
 const INPUT_STYLE = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
@@ -41,14 +41,6 @@ function TwoFASection() {
     </section>
   )
 }
-
-const DEMO_HYPERVISORS: Array<{ name: string; host: string; status: string; type: HypervisorType; port: number }> = [
-  { name: 'Production',    host: '192.168.1.10', status: 'connected',    type: 'proxmox', port: 8006 },
-  { name: 'Développement', host: '192.168.1.20', status: 'connected',    type: 'proxmox', port: 8006 },
-  { name: 'Backup / DR',   host: '192.168.1.30', status: 'disconnected', type: 'proxmox', port: 8006 },
-  { name: 'vCenter',       host: '192.168.2.10', status: 'connected',    type: 'vmware',  port: 443  },
-  { name: 'Docker Swarm',  host: '192.168.3.10', status: 'connected',    type: 'docker',  port: 2376 },
-]
 
 function SmtpSection() {
   const [host, setHost]         = useState('')
@@ -172,6 +164,7 @@ function SmtpSection() {
 
 export default function Settings() {
   const navigate = useNavigate()
+  const clusters = useAppStore(s => s.clusters)
   return (
     <div className="flex flex-col h-full">
       <div className="flex items-center gap-3 px-6 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
@@ -195,25 +188,20 @@ export default function Settings() {
             Cliquez sur "Ajouter un hyperviseur" pour configurer une nouvelle source.
           </p>
           <div className="space-y-2">
-            {DEMO_HYPERVISORS.map(c => (
-              <div key={`${c.type}-${c.host}`} className="flex items-center justify-between rounded-lg px-3 py-2" style={INPUT_STYLE}>
+            {clusters.length === 0 && <p className="text-sm text-gray-500">Aucun hyperviseur connecté</p>}
+            {clusters.map(c => (
+              <div key={c.id} className="flex items-center justify-between rounded-lg px-3 py-2" style={INPUT_STYLE}>
                 <div className="flex flex-col gap-0.5">
                   <div className="flex items-center gap-2">
                     <p className="text-sm font-medium text-white">{c.name}</p>
-                    <HypervisorBadge type={c.type} />
+                    <HypervisorBadge type={c.type ?? 'proxmox'} />
                   </div>
-                  <p className="text-xs text-gray-500 font-mono">{c.host}:{c.port}</p>
+                  <p className="text-xs text-gray-500 font-mono">{c.host}</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className={`text-xs ${c.status === 'connected' ? 'text-emerald-400' : 'text-red-400'}`}>
                     {c.status}
                   </span>
-                  <button className="p-1 text-gray-500 hover:text-gray-300" title="Reconnecter">
-                    <RefreshCw size={14} />
-                  </button>
-                  <button className="p-1 text-gray-500 hover:text-red-400" title="Supprimer">
-                    <Trash2 size={14} />
-                  </button>
                 </div>
               </div>
             ))}

@@ -1,37 +1,20 @@
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
 import { Header } from '../components/layout/Header'
 import { useAppStore } from '../store/appStore'
-import { Terminal, Plus, Trash2, Play, Loader2, X as XIcon } from 'lucide-react'
+import { Terminal, Plus, Trash2, Loader2, X as XIcon } from 'lucide-react'
 import {
   listScripts, createScript, deleteScript,
-  listJobs,
 } from '../api/postinstall'
-import type { PostInstallScript, PostInstallJob } from '../api/postinstall'
+import type { PostInstallScript } from '../api/postinstall'
 import clsx from 'clsx'
-
-const DEMO_SCRIPTS: PostInstallScript[] = [
-  { id: 'demo-1', name: 'Update système',  content: '#!/bin/bash\napt-get update -y && apt-get upgrade -y', type: 'shell', created_at: '2026-05-01T10:00:00' },
-  { id: 'demo-2', name: 'Install Docker',  content: '#!/bin/bash\ncurl -fsSL https://get.docker.com | sh', type: 'shell', created_at: '2026-05-02T10:00:00' },
-  { id: 'demo-3', name: 'Config SSH',      content: '#!/bin/bash\nsed -i "s/#PermitRootLogin.*/PermitRootLogin yes/" /etc/ssh/sshd_config\nsystemctl restart sshd', type: 'shell', created_at: '2026-05-03T10:00:00' },
-]
-
-const DEMO_JOBS: PostInstallJob[] = [
-  { id: 'job-1', cluster_id: 'demo', vmid: 100, status: 'success', output: 'OK — paquets mis à jour', error: '', method: 'ssh', script_name: 'Update système', started_at: '2026-05-28T08:00:00', finished_at: '2026-05-28T08:01:30' },
-  { id: 'job-2', cluster_id: 'demo', vmid: 101, status: 'error',   output: '', error: 'Connection refused', method: 'ssh', script_name: 'Install Docker', started_at: '2026-05-28T09:00:00', finished_at: '2026-05-28T09:00:05' },
-]
-
-const STATUS_COLOR: Record<string, string> = {
-  success: 'text-emerald-400',
-  error:   'text-red-400',
-  running: 'text-yellow-400',
-  pending: 'text-gray-400',
-}
 
 export default function PostInstallScripts() {
   const addToast = useAppStore(s => s.addToast)
   const [scripts, setScripts] = useState<PostInstallScript[]>([])
-  const [jobs, setJobs] = useState<PostInstallJob[]>([])
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [showModal, setShowModal] = useState(false)
   const [newScript, setNewScript] = useState({ name: '', content: '#!/bin/bash\n', type: 'shell' })
   const [saving, setSaving] = useState(false)
@@ -39,28 +22,18 @@ export default function PostInstallScripts() {
   const loadScripts = async () => {
     setLoading(true)
     try {
-      const data = await listScripts()
-      setScripts(data.length ? data : DEMO_SCRIPTS)
-    } catch {
-      setScripts(DEMO_SCRIPTS)
+      setScripts(await listScripts())
+      setError(null)
+    } catch (e) {
+      setScripts([])
+      setError(errorMessage(e))
     } finally {
       setLoading(false)
     }
   }
 
-  const loadJobs = async () => {
-    try {
-      // Charge les jobs globaux (sans cluster/vmid spécifique)
-      const data = await listJobs('', '', 0)
-      setJobs(data.length ? data : DEMO_JOBS)
-    } catch {
-      setJobs(DEMO_JOBS)
-    }
-  }
-
   useEffect(() => {
     loadScripts()
-    loadJobs()
   }, [])
 
   const handleCreate = async () => {
@@ -75,15 +48,8 @@ export default function PostInstallScripts() {
       setShowModal(false)
       setNewScript({ name: '', content: '#!/bin/bash\n', type: 'shell' })
       loadScripts()
-    } catch {
-      addToast('Script créé (demo)', 'info')
-      setScripts(prev => [...prev, {
-        id: `demo-${Date.now()}`,
-        ...newScript,
-        created_at: new Date().toISOString(),
-      }])
-      setShowModal(false)
-      setNewScript({ name: '', content: '#!/bin/bash\n', type: 'shell' })
+    } catch (e) {
+      addToast(`Script non créé : ${errorMessage(e)}`, 'error')
     } finally {
       setSaving(false)
     }
@@ -92,15 +58,18 @@ export default function PostInstallScripts() {
   const handleDelete = async (id: string) => {
     try {
       await deleteScript(id)
-    } catch { /* ignore */ }
-    setScripts(prev => prev.filter(s => s.id !== id))
-    addToast('Script supprimé', 'success')
+      setScripts(prev => prev.filter(s => s.id !== id))
+      addToast('Script supprimé', 'success')
+    } catch (e) {
+      addToast(`Script non supprimé : ${errorMessage(e)}`, 'error')
+    }
   }
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="Scripts post-install" onRefresh={() => { loadScripts(); loadJobs() }} loading={loading} />
+      <Header title="Scripts post-install" onRefresh={() => { loadScripts() }} loading={loading} />
       <div className="flex-1 overflow-auto p-6 space-y-6">
+        <LoadError message={error} />
 
         {/* Header action */}
         <div className="flex items-center justify-between">
@@ -121,7 +90,7 @@ export default function PostInstallScripts() {
           <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
             Scripts ({scripts.length})
           </h2>
-          {scripts.length === 0 ? (
+          {error ? null : scripts.length === 0 ? (
             <div className="rounded-xl p-8 text-center" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
               <Terminal size={32} className="text-gray-700 mx-auto mb-3" />
               <p className="text-sm text-gray-400">Aucun script. Créez-en un pour commencer.</p>
@@ -148,13 +117,6 @@ export default function PostInstallScripts() {
                   </div>
                   <div className="flex items-center gap-2">
                     <button
-                      className="flex items-center gap-1 text-xs px-2 py-1 rounded text-harmony-400 hover:bg-harmony-900/20 transition-colors"
-                      style={{ border: '1px solid rgba(99,102,241,0.3)' }}
-                      title="Exécuter sur une VM depuis VmDetail > Post-install"
-                    >
-                      <Play size={11} /> Exécuter
-                    </button>
-                    <button
                       onClick={() => handleDelete(s.id)}
                       className="text-red-500 hover:text-red-400 transition-colors"
                     >
@@ -167,46 +129,9 @@ export default function PostInstallScripts() {
           )}
         </section>
 
-        {/* Historique jobs */}
-        <section>
-          <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
-            Historique d'exécution
-          </h2>
-          {jobs.length === 0 ? (
-            <p className="text-sm text-gray-600 text-center py-6">Aucune exécution récente</p>
-          ) : (
-            <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #2a2a4a' }}>
-              <table className="w-full text-sm">
-                <thead>
-                  <tr style={{ backgroundColor: '#0f0f1a', borderBottom: '1px solid #2a2a4a' }}>
-                    {['Script', 'VM', 'Méthode', 'Statut', 'Démarré', 'Sortie'].map(h => (
-                      <th key={h} className="text-left px-4 py-2 text-xs font-semibold text-gray-500">{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {jobs.map(j => (
-                    <tr key={j.id} className="hover:bg-white/5 transition-colors"
-                      style={{ borderBottom: '1px solid rgba(42,42,74,0.4)' }}>
-                      <td className="px-4 py-2.5 text-gray-200 text-xs font-medium">{j.script_name}</td>
-                      <td className="px-4 py-2.5 text-gray-400 text-xs font-mono">#{j.vmid}</td>
-                      <td className="px-4 py-2.5 text-gray-400 text-xs">{j.method}</td>
-                      <td className={clsx('px-4 py-2.5 text-xs font-medium', STATUS_COLOR[j.status] ?? 'text-gray-400')}>
-                        {j.status}
-                      </td>
-                      <td className="px-4 py-2.5 text-gray-500 text-xs">
-                        {j.started_at ? new Date(j.started_at).toLocaleString('fr-FR') : '—'}
-                      </td>
-                      <td className="px-4 py-2.5 text-gray-400 text-xs font-mono truncate max-w-xs">
-                        {j.output || j.error || '—'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
+        <p className="text-xs text-gray-500">
+          Pour exécuter un script et voir ses résultats : onglet « Post-install » de la VM.
+        </p>
       </div>
 
       {/* ── Modal création ── */}

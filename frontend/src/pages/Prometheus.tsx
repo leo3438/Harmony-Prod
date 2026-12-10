@@ -1,3 +1,5 @@
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState, useEffect, useRef } from 'react'
 import {
   Activity, Copy, CheckCheck, RefreshCw, ChevronDown, ChevronRight,
@@ -111,6 +113,7 @@ export default function Prometheus() {
   const metricsUrl = `${backend.origin}/metrics`
 
   const [preview, setPreview]   = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
   const [loadingPrev, setLoadingPrev] = useState(false)
   const [autoRefresh, setAutoRefresh] = useState(false)
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -122,10 +125,10 @@ export default function Prometheus() {
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       const text = await res.text()
       setPreview(text)
-    } catch {
-      // demo fallback
-      setPreview(DEMO_METRICS)
-      addToast('Backend non disponible — aperçu démo', 'info')
+      setError(null)
+    } catch (e) {
+      setPreview(null)
+      setError(errorMessage(e))
     } finally {
       setLoadingPrev(false)
     }
@@ -288,6 +291,7 @@ scrape_configs:
           )}
         </div>
 
+        <LoadError message={error} />
         {preview ? (
           <div className="relative">
             <div className="absolute top-2 right-2 z-10">
@@ -308,79 +312,3 @@ scrape_configs:
     </div>
   )
 }
-
-// ── Données démo ──────────────────────────────────────────────────────────────
-
-const DEMO_METRICS = `# HELP harmony_info Harmony information
-# TYPE harmony_info gauge
-harmony_info{version="0.1.0"} 1
-
-# HELP harmony_clusters_connected Number of connected clusters
-# TYPE harmony_clusters_connected gauge
-harmony_clusters_connected 2
-
-# HELP harmony_vm_cpu_ratio VM/LXC CPU usage ratio (0-1)
-# TYPE harmony_vm_cpu_ratio gauge
-# HELP harmony_vm_memory_used_bytes VM/LXC memory used in bytes
-# TYPE harmony_vm_memory_used_bytes gauge
-# HELP harmony_vm_memory_total_bytes VM/LXC memory total in bytes
-# TYPE harmony_vm_memory_total_bytes gauge
-# HELP harmony_vm_disk_used_bytes VM/LXC disk used in bytes
-# TYPE harmony_vm_disk_used_bytes gauge
-# HELP harmony_vm_disk_total_bytes VM/LXC disk total in bytes
-# TYPE harmony_vm_disk_total_bytes gauge
-# HELP harmony_vm_uptime_seconds VM/LXC uptime in seconds
-# TYPE harmony_vm_uptime_seconds counter
-# HELP harmony_vm_running 1 if VM/LXC is running, 0 otherwise
-# TYPE harmony_vm_running gauge
-harmony_vm_cpu_ratio{cluster="pve-prod",node="pve1",vmid="100",name="web-01",type="qemu"} 0.142
-harmony_vm_cpu_ratio{cluster="pve-prod",node="pve1",vmid="101",name="db-01",type="qemu"} 0.38
-harmony_vm_cpu_ratio{cluster="pve-prod",node="pve2",vmid="200",name="proxy",type="lxc"} 0.05
-harmony_vm_memory_used_bytes{cluster="pve-prod",node="pve1",vmid="100",name="web-01",type="qemu"} 1073741824
-harmony_vm_memory_used_bytes{cluster="pve-prod",node="pve1",vmid="101",name="db-01",type="qemu"} 3221225472
-harmony_vm_memory_used_bytes{cluster="pve-prod",node="pve2",vmid="200",name="proxy",type="lxc"} 268435456
-harmony_vm_memory_total_bytes{cluster="pve-prod",node="pve1",vmid="100",name="web-01",type="qemu"} 4294967296
-harmony_vm_memory_total_bytes{cluster="pve-prod",node="pve1",vmid="101",name="db-01",type="qemu"} 8589934592
-harmony_vm_memory_total_bytes{cluster="pve-prod",node="pve2",vmid="200",name="proxy",type="lxc"} 1073741824
-harmony_vm_running{cluster="pve-prod",node="pve1",vmid="100",name="web-01",type="qemu",status="running"} 1
-harmony_vm_running{cluster="pve-prod",node="pve1",vmid="101",name="db-01",type="qemu",status="running"} 1
-harmony_vm_running{cluster="pve-prod",node="pve2",vmid="200",name="proxy",type="lxc",status="running"} 1
-
-# HELP harmony_node_cpu_ratio Node CPU usage ratio (0-1)
-# TYPE harmony_node_cpu_ratio gauge
-# HELP harmony_node_memory_used_bytes Node memory used in bytes
-# TYPE harmony_node_memory_used_bytes gauge
-# HELP harmony_node_memory_total_bytes Node memory total in bytes
-# TYPE harmony_node_memory_total_bytes gauge
-# HELP harmony_node_uptime_seconds Node uptime in seconds
-# TYPE harmony_node_uptime_seconds counter
-# HELP harmony_node_online 1 if node is online, 0 otherwise
-# TYPE harmony_node_online gauge
-harmony_node_cpu_ratio{cluster="pve-prod",node="pve1"} 0.27
-harmony_node_cpu_ratio{cluster="pve-prod",node="pve2"} 0.14
-harmony_node_memory_used_bytes{cluster="pve-prod",node="pve1"} 17179869184
-harmony_node_memory_used_bytes{cluster="pve-prod",node="pve2"} 8589934592
-harmony_node_memory_total_bytes{cluster="pve-prod",node="pve1"} 34359738368
-harmony_node_memory_total_bytes{cluster="pve-prod",node="pve2"} 34359738368
-harmony_node_uptime_seconds{cluster="pve-prod",node="pve1"} 864000
-harmony_node_uptime_seconds{cluster="pve-prod",node="pve2"} 432000
-harmony_node_online{cluster="pve-prod",node="pve1",status="online"} 1
-harmony_node_online{cluster="pve-prod",node="pve2",status="online"} 1
-
-# HELP harmony_scrape_success 1 if last scrape of cluster succeeded
-# TYPE harmony_scrape_success gauge
-# HELP harmony_scrape_duration_seconds Duration of last cluster scrape in seconds
-# TYPE harmony_scrape_duration_seconds gauge
-# HELP harmony_cluster_vms_total Total VMs and LXC per cluster
-# TYPE harmony_cluster_vms_total gauge
-# HELP harmony_cluster_nodes_total Total nodes per cluster
-# TYPE harmony_cluster_nodes_total gauge
-harmony_scrape_success{cluster="pve-prod"} 1
-harmony_scrape_duration_seconds{cluster="pve-prod"} 0.0842
-harmony_cluster_vms_total{cluster="pve-prod"} 3
-harmony_cluster_nodes_total{cluster="pve-prod"} 2
-
-# HELP harmony_generation_duration_seconds Total metrics generation duration in seconds
-# TYPE harmony_generation_duration_seconds gauge
-harmony_generation_duration_seconds 0.0921
-`.trim()

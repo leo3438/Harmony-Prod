@@ -1,3 +1,6 @@
+import { useClusterChoice, useNodeOf } from '../hooks/useNodeChoice'
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
 import { Globe, RefreshCw, Wifi, WifiOff } from 'lucide-react'
 import { useAppStore } from '../store/appStore'
@@ -5,19 +8,6 @@ import { listNodeNetworks, listVmNetworks } from '../api/networks'
 import type { NodeNetworkIface, VmNetIface } from '../api/networks'
 
 const INPUT = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
-
-const DEMO_NODE_IFACES: NodeNetworkIface[] = [
-  { iface: 'vmbr0', type: 'bridge', active: true,  autostart: true,  address: '192.168.1.10', netmask: '255.255.255.0', bridge_ports: 'eno1' },
-  { iface: 'vmbr1', type: 'bridge', active: true,  autostart: true,  address: '10.0.0.1',     netmask: '255.255.0.0',   bridge_ports: 'eno2' },
-  { iface: 'eno1',  type: 'eth',    active: true,  autostart: true  },
-  { iface: 'eno2',  type: 'eth',    active: true,  autostart: true  },
-  { iface: 'lo',    type: 'loopback', active: true, autostart: true, address: '127.0.0.1', netmask: '255.0.0.0' },
-]
-
-const DEMO_VM_IFACES: VmNetIface[] = [
-  { key: 'net0', bridge: 'vmbr0', model: 'virtio', mac: 'BC:24:11:AA:BB:CC', raw: 'virtio=BC:24:11:AA:BB:CC,bridge=vmbr0' },
-  { key: 'net1', bridge: 'vmbr1', model: 'e1000',  mac: 'BC:24:11:DD:EE:FF', raw: 'e1000=BC:24:11:DD:EE:FF,bridge=vmbr1'  },
-]
 
 const TYPE_COLORS: Record<string, string> = {
   bridge:   '#6366f1',
@@ -29,13 +19,15 @@ const TYPE_COLORS: Record<string, string> = {
 
 export default function NetworkManager() {
   const clusters = useAppStore(s => s.clusters)
+  const addToast = useAppStore(s => s.addToast)
   const vmsMap   = useAppStore(s => s.vms)
 
   const allClusters = clusters
-  const [clusterId, setClusterId] = useState(allClusters[0]?.id ?? '')
-  const [node, setNode]           = useState('pve-01')
+  const [clusterId, setClusterId] = useClusterChoice()
+  const { nodes, node, setNode, nodesError } = useNodeOf(clusterId)
 
-  const [nodeIfaces, setNodeIfaces] = useState<NodeNetworkIface[]>(DEMO_NODE_IFACES)
+  const [nodeIfaces, setNodeIfaces] = useState<NodeNetworkIface[]>([])
+  const [error, setError] = useState<string | null>(null)
   const [loadingNode, setLoadingNode] = useState(false)
 
   const [vmInput,    setVmInput]    = useState('')
@@ -45,10 +37,11 @@ export default function NetworkManager() {
   const [loadingVm,  setLoadingVm]  = useState(false)
 
   const fetchNodeNet = () => {
+    if (!node) return
     setLoadingNode(true)
     listNodeNetworks(clusterId, node)
-      .then(setNodeIfaces)
-      .catch(() => setNodeIfaces(DEMO_NODE_IFACES))
+      .then(i => { setNodeIfaces(i); setError(null) })
+      .catch(e => { setNodeIfaces([]); setError(errorMessage(e)) })
       .finally(() => setLoadingNode(false))
   }
 
@@ -56,12 +49,13 @@ export default function NetworkManager() {
 
   const fetchVmNet = () => {
     const id = parseInt(vmInput, 10)
-    if (isNaN(id)) return
+    if (isNaN(id) || !node) return
+    const vmNode = clusterVms.find(v => v.vmid === id)?.node ?? node
     setVmId(id)
     setLoadingVm(true)
-    listVmNetworks(clusterId, vmType, id, node)
+    listVmNetworks(clusterId, vmType, id, vmNode)
       .then(setVmIfaces)
-      .catch(() => setVmIfaces(DEMO_VM_IFACES))
+      .catch(e => { setVmIfaces(null); addToast(`Réseau de la VM illisible : ${errorMessage(e)}`, 'error') })
       .finally(() => setLoadingVm(false))
   }
 
@@ -87,8 +81,10 @@ export default function NetworkManager() {
           </div>
           <div>
             <label className="block text-xs text-gray-400 mb-1">Nœud</label>
-            <input value={node} onChange={e => setNode(e.target.value)} placeholder="pve-01"
-              className="text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none" style={INPUT} />
+            <select value={node} onChange={e => setNode(e.target.value)}
+              className="text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none" style={INPUT}>
+              {nodes.map(n => <option key={n} value={n}>{n}</option>)}
+            </select>
           </div>
           <div className="flex items-end">
             <button onClick={fetchNodeNet} className="btn-primary flex items-center gap-2 text-sm py-2">
@@ -96,6 +92,8 @@ export default function NetworkManager() {
             </button>
           </div>
         </div>
+
+        <LoadError message={nodesError ?? error} />
 
         {/* Node interfaces */}
         <section className="card space-y-3">

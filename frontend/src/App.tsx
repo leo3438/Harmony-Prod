@@ -79,7 +79,6 @@ import PortScanner from './pages/PortScanner'
 import BackupVerify from './pages/BackupVerify'
 import Cmdb from './pages/Cmdb'
 import ChangeLog from './pages/ChangeLog'
-import VmFirewallPage from './pages/VmFirewallPage'
 // Sysadmin features
 import SlaOverview from './pages/SlaOverview'
 import PatchManager from './pages/PatchManager'
@@ -188,7 +187,6 @@ export default function App() {
           <Route path="/backup-verify"     element={<BackupVerify />} />
           <Route path="/cmdb"              element={<Cmdb />} />
           <Route path="/change-log"        element={<ChangeLog />} />
-          <Route path="/vm-firewall"       element={<VmFirewallPage />} />
         </Route>
       </Routes>
     </BrowserRouter>

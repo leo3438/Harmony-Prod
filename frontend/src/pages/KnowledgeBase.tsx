@@ -1,3 +1,6 @@
+import { useAppStore } from '../store/appStore'
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState, useEffect, useRef } from 'react'
 import {
   BookOpen, Search, MessageSquare, FileText, Settings2,
@@ -32,6 +35,10 @@ function ScoreBar({ score }: { score: number }) {
 // ── Main component ────────────────────────────────────────────────────────────
 export default function KnowledgeBase() {
   const [activeTab, setActiveTab] = useState<'search' | 'chat' | 'articles' | 'config'>('search')
+
+  const addToast = useAppStore(s => s.addToast)
+  const [error, setError] = useState<string | null>(null)
+  const [configLoaded, setConfigLoaded] = useState(false)
 
   // Stats
   const [stats, setStats] = useState<KbStats | null>(null)
@@ -71,7 +78,7 @@ export default function KnowledgeBase() {
   // ── Load stats + config on mount ──────────────────────────────────────────────
   useEffect(() => {
     loadStats()
-    getKbConfig().then(setConfig).catch(() => {})
+    getKbConfig().then(c => { setConfig(c); setConfigLoaded(true) }).catch(e => setError(errorMessage(e)))
     if (activeTab === 'articles') loadArticles()
   }, [])
 
@@ -84,8 +91,12 @@ export default function KnowledgeBase() {
   }, [chatHistory])
 
   const loadStats = async () => {
-    const s = await getKbStats()
-    setStats(s)
+    try {
+      setStats(await getKbStats())
+    } catch (e) {
+      setStats(null)
+      setError(errorMessage(e))
+    }
   }
 
   const handleSync = async () => {
@@ -95,7 +106,7 @@ export default function KnowledgeBase() {
       await loadStats()
       setStats(prev => prev ? { ...prev, tickets_indexed: result.indexed } : null)
     } catch (e) {
-      console.error(e)
+      addToast(`Synchronisation impossible : ${errorMessage(e)}`, 'error')
     } finally {
       setSyncing(false)
     }
@@ -114,6 +125,8 @@ export default function KnowledgeBase() {
       setSearchResults(res.results)
       setSearchAnswer(res.answer ?? null)
       setSearchBackend(res.backend)
+    } catch (e) {
+      addToast(`Recherche impossible : ${errorMessage(e)}`, 'error')
     } finally {
       setSearching(false)
     }
@@ -134,8 +147,8 @@ export default function KnowledgeBase() {
       const assistantMsg: ChatMessage = { role: 'assistant', content: res.answer }
       setChatHistory([...newHistory, assistantMsg])
       setChatSources(res.sources)
-    } catch {
-      const errMsg: ChatMessage = { role: 'assistant', content: 'Erreur lors de la génération de la réponse.' }
+    } catch (e) {
+      const errMsg: ChatMessage = { role: 'assistant', content: `Pas de réponse : ${errorMessage(e)}` }
       setChatHistory([...newHistory, errMsg])
     } finally {
       setChatLoading(false)
@@ -148,6 +161,9 @@ export default function KnowledgeBase() {
     try {
       const data = await listKbArticles()
       setArticles(data)
+    } catch (e) {
+      setArticles([])
+      setError(errorMessage(e))
     } finally {
       setArticlesLoading(false)
     }
@@ -161,15 +177,19 @@ export default function KnowledgeBase() {
       setArticles(prev => [article, ...prev])
       setGenerateTicketId('')
     } catch (e) {
-      console.error('Génération échouée:', e)
+      addToast(`Article non généré : ${errorMessage(e)}`, 'error')
     } finally {
       setGenerating(false)
     }
   }
 
   const handleDelete = async (id: string) => {
-    await deleteKbArticle(id)
-    setArticles(prev => prev.filter(a => a.id !== id))
+    try {
+      await deleteKbArticle(id)
+      setArticles(prev => prev.filter(a => a.id !== id))
+    } catch (e) {
+      addToast(`Article non supprimé : ${errorMessage(e)}`, 'error')
+    }
   }
 
   const handleHelpful = async (id: string) => {
@@ -186,6 +206,8 @@ export default function KnowledgeBase() {
       setConfigSaved(true)
       setTimeout(() => setConfigSaved(false), 3000)
       await loadStats()
+    } catch (e) {
+      addToast(`Configuration non enregistrée : ${errorMessage(e)}`, 'error')
     } finally {
       setConfigSaving(false)
     }
@@ -260,6 +282,7 @@ export default function KnowledgeBase() {
 
       {/* ── Tab content ── */}
       <div className="flex-1 overflow-auto p-6">
+        <LoadError message={error} />
 
         {/* ─────────────────── SEARCH TAB ─────────────────── */}
         {activeTab === 'search' && (
@@ -640,7 +663,7 @@ export default function KnowledgeBase() {
               {config.llm_provider !== 'none' && (
                 <button
                   onClick={handleTestLlm}
-                  disabled={testingLlm}
+                  disabled={testingLlm || !configLoaded}
                   className="flex items-center gap-1.5 text-sm text-violet-400 hover:text-violet-300 transition-colors disabled:opacity-50"
                 >
                   {testingLlm ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
@@ -699,7 +722,7 @@ export default function KnowledgeBase() {
             {/* Save button */}
             <button
               onClick={handleSaveConfig}
-              disabled={configSaving}
+              disabled={configSaving || !configLoaded}
               className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium bg-violet-600 hover:bg-violet-500 text-white transition-colors disabled:opacity-50"
             >
               {configSaving ? <Loader2 size={14} className="animate-spin" /> : null}

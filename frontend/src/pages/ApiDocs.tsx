@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useState } from 'react'
 import { Header } from '../components/layout/Header'
 import { Copy, CheckCircle, ChevronDown, ChevronRight, Lock, Globe, Zap } from 'lucide-react'
@@ -153,15 +154,7 @@ function EndpointRow({ ep }: { ep: Endpoint }) {
 export default function ApiDocs() {
   const addToast = useAppStore(s => s.addToast)
   const [activeTag, setActiveTag] = useState('Clusters')
-  const [token, setToken] = useState('')
   const [copied, setCopied] = useState(false)
-
-  const generateToken = () => {
-    const t = 'harmony-' + Array.from(crypto.getRandomValues(new Uint8Array(24)))
-      .map(b => b.toString(16).padStart(2, '0')).join('')
-    setToken(t)
-    addToast('Token généré — conservez-le en lieu sûr !', 'success')
-  }
 
   const copy = (text: string) => {
     navigator.clipboard.writeText(text)
@@ -191,24 +184,13 @@ export default function ApiDocs() {
           </div>
           <p className="text-xs text-gray-400">
             Toutes les requêtes doivent inclure le header <code className="text-harmony-300">Authorization: Bearer &lt;token&gt;</code>.
-            Le token de démo est <code className="text-harmony-300">demo-token</code>.
+            Créez une clé sur la page <Link to="/api-keys" className="text-harmony-300 underline">Clés API</Link>.
           </p>
-          <div className="flex items-center gap-3">
-            <input readOnly value={token || 'demo-token'} className="flex-1 px-3 py-2 rounded-lg text-xs font-mono text-gray-300 outline-none" style={INPUT} />
-            <button onClick={() => copy(token || 'demo-token')}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs text-gray-400 hover:text-gray-200 transition-colors" style={INPUT}>
-              {copied ? <CheckCircle size={12} className="text-emerald-400" /> : <Copy size={12} />} Copier
-            </button>
-            <button onClick={generateToken}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs btn-primary">
-              <Zap size={12} /> Générer
-            </button>
-          </div>
           <div className="rounded-lg p-3 text-xs font-mono text-gray-400" style={{ backgroundColor: '#0a0a14' }}>
             <span className="text-gray-600">$ </span>
             <span className="text-emerald-300">curl</span>
             <span> -H </span>
-            <span className="text-yellow-300">"Authorization: Bearer demo-token"</span>
+            <span className="text-yellow-300">"Authorization: Bearer &lt;token&gt;"</span>
             <span className="text-gray-300"> {backendOrigin()}/api/clusters</span>
           </div>
         </div>

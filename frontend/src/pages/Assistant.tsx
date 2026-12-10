@@ -40,7 +40,7 @@ export default function Assistant() {
   const providerLabel = useCallback((): string => {
     // We don't have direct provider info here — use ctx as proxy
     if (ctx && ctx.cluster_count > 0) return 'Connecté'
-    return 'Démo'
+    return 'Aucun cluster'
   }, [ctx])
 
   const sendMessage = useCallback(async (text: string) => {

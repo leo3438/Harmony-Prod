@@ -1,3 +1,6 @@
+import { useNodeOf } from '../hooks/useNodeChoice'
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
 import { Wifi, Plus, Trash2, Loader2, Copy, Download, CheckCircle, Power, PowerOff } from 'lucide-react'
 import { useAppStore } from '../store/appStore'
@@ -10,22 +13,19 @@ import type { Credential } from '../api/credentials'
 
 const inputCls = 'w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none bg-[#0f0f1a] border border-[#2a2a4a]'
 
-const DEMO_PEERS: WgPeer[] = [
-  { id: 'p1', server_id: 's1', name: 'Laptop perso', public_key: 'DEMO_PUB_KEY_1=', allowed_ips: '10.8.0.2/32', created_at: '2026-05-01T00:00:00' },
-  { id: 'p2', server_id: 's1', name: 'Téléphone', public_key: 'DEMO_PUB_KEY_2=', allowed_ips: '10.8.0.3/32', created_at: '2026-05-02T00:00:00' },
-]
-
 export default function WireGuard() {
   const addToast = useAppStore(s => s.addToast)
   const clusters = useAppStore(s => s.clusters)
 
   const [selectedCluster, setSelectedCluster] = useState('')
   const [selectedNode, setSelectedNode] = useState('')
-  const [availableNodes] = useState(['pve01', 'pve02', 'pve03'])
+  const { nodes: availableNodes, nodesError } = useNodeOf(selectedCluster)
 
   const [status, setStatus] = useState<{ installed: boolean; server?: WgServer; active_peers: number | null } | null>(null)
   const [peers, setPeers] = useState<WgPeer[]>([])
   const [loading, setLoading] = useState(false)
+
+  const [error, setError] = useState<string | null>(null)
 
   // Setup form
   const [setupForm, setSetupForm] = useState({ ssh_host: '', ssh_user: 'root', ssh_password: '', port: 51820, subnet: '10.8.0.0/24', dns: '1.1.1.1' })
@@ -50,9 +50,13 @@ export default function WireGuard() {
       const s = await getWgStatus(selectedCluster, selectedNode)
       setStatus(s)
       if (s.installed && s.server) {
-        const p = await listPeers(selectedCluster, selectedNode)
-        setPeers(p.length ? p : DEMO_PEERS)
+        setPeers(await listPeers(selectedCluster, selectedNode))
       }
+      setError(null)
+    } catch (e) {
+      setStatus(null)
+      setPeers([])
+      setError(errorMessage(e))
     } finally {
       setLoading(false)
     }
@@ -62,7 +66,9 @@ export default function WireGuard() {
     try {
       const c = await listCredentials()
       setSshCreds(c.filter(x => x.type === 'ssh_password' || x.type === 'ssh_key'))
-    } catch { /* ignore */ }
+    } catch (e) {
+      addToast(`Coffre illisible : ${errorMessage(e)}`, 'error')
+    }
   }
 
   useEffect(() => {
@@ -86,8 +92,8 @@ export default function WireGuard() {
       await setupWireguard(selectedCluster, selectedNode, setupForm)
       addToast('WireGuard configuré avec succès', 'success')
       loadStatus()
-    } catch {
-      addToast('Erreur lors de la configuration', 'error')
+    } catch (e) {
+      addToast(`WireGuard non configuré : ${errorMessage(e)}`, 'error')
     } finally {
       setSettingUp(false)
     }
@@ -100,8 +106,8 @@ export default function WireGuard() {
       setNewPeerConfig(config)
       addToast('Peer ajouté', 'success')
       loadStatus()
-    } catch {
-      addToast('Erreur lors de l\'ajout', 'error')
+    } catch (e) {
+      addToast(`Peer non ajouté : ${errorMessage(e)}`, 'error')
     } finally {
       setAddingPeer(false)
     }
@@ -113,8 +119,8 @@ export default function WireGuard() {
       await deletePeer(selectedCluster, selectedNode, peerId)
       setPeers(prev => prev.filter(p => p.id !== peerId))
       addToast('Peer supprimé', 'success')
-    } catch {
-      setPeers(prev => prev.filter(p => p.id !== peerId))
+    } catch (e) {
+      addToast(`Peer non supprimé : ${errorMessage(e)}`, 'error')
     }
   }
 
@@ -124,8 +130,8 @@ export default function WireGuard() {
       await toggleWg(selectedCluster, selectedNode, action)
       addToast(`WireGuard ${action === 'start' ? 'démarré' : 'arrêté'}`, 'success')
       loadStatus()
-    } catch {
-      addToast(`WireGuard ${action} (demo)`, 'info')
+    } catch (e) {
+      addToast(`WireGuard : échec : ${errorMessage(e)}`, 'error')
     } finally {
       setToggling(false)
     }
@@ -149,7 +155,6 @@ export default function WireGuard() {
               <select className={inputCls} value={selectedCluster} onChange={e => { setSelectedCluster(e.target.value); setSelectedNode('') }}>
                 <option value="">-- Sélectionner --</option>
                 {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                {clusters.length === 0 && <option value="demo">Demo</option>}
               </select>
             </div>
             <div>
@@ -161,6 +166,8 @@ export default function WireGuard() {
             </div>
           </div>
         </div>
+
+        <LoadError message={nodesError ?? error} />
 
         {selectedNode && loading && (
           <div className="flex items-center justify-center py-12 gap-2 text-gray-500">

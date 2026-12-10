@@ -1,3 +1,5 @@
+import { LoadError } from '../../components/ui/LoadError'
+import { errorMessage } from '../../api/errors'
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { HardDrive, X, Loader2, Expand } from 'lucide-react'
@@ -5,17 +7,6 @@ import { listDisks, resizeDisk } from '../../api/disks'
 import type { VmDisk } from '../../api/disks'
 import type { Vm } from '../../api/types'
 import { useAppStore } from '../../store/appStore'
-
-// ── Demo data ─────────────────────────────────────────────────────────────────
-
-const DEMO_DISKS: VmDisk[] = [
-  { key: 'scsi0', storage: 'local-lvm', size_gb: 32, format: 'raw',    raw: 'local-lvm:vm-100-disk-0,size=32G' },
-  { key: 'scsi1', storage: 'local-lvm', size_gb: 100, format: 'raw',   raw: 'local-lvm:vm-100-disk-1,size=100G' },
-]
-
-const DEMO_DISKS_LXC: VmDisk[] = [
-  { key: 'rootfs', storage: 'local-lvm', size_gb: 8, format: undefined, raw: 'local-lvm:vm-200-disk-0,size=8G' },
-]
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
@@ -28,14 +19,15 @@ export function DiskDrawer({ vm, onClose }: Props) {
   const addToast = useAppStore(s => s.addToast)
   const [disks,    setDisks]    = useState<VmDisk[]>([])
   const [loading,  setLoading]  = useState(true)
+  const [error,    setError]    = useState<string | null>(null)
   const [resizing, setResizing] = useState<string | null>(null)
   const [newSize,  setNewSize]  = useState<Record<string, string>>({})
 
   useEffect(() => {
     setLoading(true)
     listDisks(vm.cluster_id, vm.type as 'qemu' | 'lxc', vm.vmid, vm.node)
-      .then(d => setDisks(d))
-      .catch(() => setDisks(vm.type === 'lxc' ? DEMO_DISKS_LXC : DEMO_DISKS))
+      .then(d => { setDisks(d); setError(null) })
+      .catch(e => { setDisks([]); setError(errorMessage(e)) })
       .finally(() => setLoading(false))
   }, [vm])
 
@@ -53,7 +45,7 @@ export function DiskDrawer({ vm, onClose }: Props) {
       setDisks(prev => prev.map(d => d.key === disk.key ? { ...d, size_gb: sizeGb } : d))
       setNewSize(prev => ({ ...prev, [disk.key]: '' }))
     } catch (e: unknown) {
-      addToast(`Échec : ${e instanceof Error ? e.message : e}`, 'error')
+      addToast(`Échec : ${errorMessage(e)}`, 'error')
     } finally {
       setResizing(null)
     }
@@ -90,7 +82,7 @@ export function DiskDrawer({ vm, onClose }: Props) {
             <div className="flex items-center justify-center py-12">
               <Loader2 size={22} className="animate-spin text-harmony-400" />
             </div>
-          ) : disks.length === 0 ? (
+          ) : error ? <LoadError message={error} /> : disks.length === 0 ? (
             <p className="text-sm text-gray-500 text-center py-8">Aucun disque trouvé</p>
           ) : (
             disks.map(disk => (

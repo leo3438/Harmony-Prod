@@ -1,3 +1,6 @@
+import { useAppStore } from '../store/appStore'
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useEffect, useState } from 'react'
 import { Ban, Plus, Trash2, AlertTriangle, Lock, Clock } from 'lucide-react'
 import { listFreezes, createFreeze, deleteFreeze, getActiveFreeze, type ChangeFreeze as ChangeFreezeItem } from '../api/changeFreeze'
@@ -32,13 +35,23 @@ export default function ChangeFreezeePage() {
     title: '', start_dt: '', end_dt: '', reason: '', severity: 'soft' as 'soft' | 'hard',
   })
   const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const addToast = useAppStore(s => s.addToast)
 
   const load = async () => {
     setLoading(true)
-    const [all, active] = await Promise.all([listFreezes(), getActiveFreeze()])
-    setFreezes(all)
-    setActiveFreeze(active)
-    setLoading(false)
+    try {
+      const [all, active] = await Promise.all([listFreezes(), getActiveFreeze()])
+      setFreezes(all)
+      setActiveFreeze(active)
+      setError(null)
+    } catch (e) {
+      setFreezes([])
+      setActiveFreeze(null)
+      setError(errorMessage(e))
+    } finally {
+      setLoading(false)
+    }
   }
 
   useEffect(() => { load() }, [])
@@ -46,16 +59,25 @@ export default function ChangeFreezeePage() {
   const handleCreate = async () => {
     if (!form.title || !form.start_dt || !form.end_dt) return
     setSaving(true)
-    await createFreeze(form)
-    setSaving(false)
-    setShowModal(false)
-    setForm({ title: '', start_dt: '', end_dt: '', reason: '', severity: 'soft' })
-    load()
+    try {
+      await createFreeze(form)
+      setShowModal(false)
+      setForm({ title: '', start_dt: '', end_dt: '', reason: '', severity: 'soft' })
+      load()
+    } catch (e) {
+      addToast(`Gel non créé : ${errorMessage(e)}`, 'error')
+    } finally {
+      setSaving(false)
+    }
   }
 
   const handleDelete = async (id: string) => {
-    await deleteFreeze(id)
-    load()
+    try {
+      await deleteFreeze(id)
+      load()
+    } catch (e) {
+      addToast(`Gel non supprimé : ${errorMessage(e)}`, 'error')
+    }
   }
 
   const statusBadge = (status: ReturnType<typeof freezeStatus>) => {
@@ -90,6 +112,8 @@ export default function ChangeFreezeePage() {
           <Plus size={15} /> Nouveau gel
         </button>
       </div>
+
+      <LoadError message={error} />
 
       {/* Active freeze banner */}
       {activeFreeze && (

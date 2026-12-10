@@ -1,3 +1,6 @@
+import { useClusterChoice } from '../hooks/useNodeChoice'
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState } from 'react'
 import { FileCode, Copy, Download, Upload, Play, Check, AlertCircle, CheckCircle } from 'lucide-react'
 import { exportVmsYaml, importVmsYaml, type ImportResult } from '../api/vmYaml'
@@ -6,7 +9,7 @@ import { useAppStore } from '../store/appStore'
 const DEFAULT_TEMPLATE = `vms:
   - name: ma-vm
     type: qemu
-    node: pve01
+    node: nom-du-noeud
     cores: 2
     memory: 2048
     disk: 20
@@ -14,11 +17,13 @@ const DEFAULT_TEMPLATE = `vms:
 
 export default function VmYaml() {
   const clusters = useAppStore(s => s.clusters)
+  const addToast = useAppStore(s => s.addToast)
   const [tab, setTab] = useState<'export' | 'import'>('export')
-  const [clusterId, setClusterId] = useState(clusters[0]?.id || '')
+  const [clusterId, setClusterId] = useClusterChoice()
 
   // Export state
   const [exportContent, setExportContent] = useState('')
+  const [error, setError] = useState<string | null>(null)
   const [exporting, setExporting] = useState(false)
   const [exportCopied, setExportCopied] = useState(false)
 
@@ -30,9 +35,15 @@ export default function VmYaml() {
   const handleExport = async () => {
     if (!clusterId) return
     setExporting(true)
-    const content = await exportVmsYaml(clusterId)
-    setExportContent(content)
-    setExporting(false)
+    setExportContent('')
+    setError(null)
+    try {
+      setExportContent(await exportVmsYaml(clusterId))
+    } catch (e) {
+      setError(errorMessage(e))
+    } finally {
+      setExporting(false)
+    }
   }
 
   const handleCopyExport = async () => {
@@ -51,20 +62,17 @@ export default function VmYaml() {
     URL.revokeObjectURL(url)
   }
 
-  const handleValidate = async () => {
-    setImporting(true)
-    setImportResult(null)
-    const result = await importVmsYaml(clusterId || 'demo', importContent)
-    setImportResult(result)
-    setImporting(false)
-  }
-
   const handleDeploy = async () => {
+    if (!clusterId) return
     setImporting(true)
     setImportResult(null)
-    const result = await importVmsYaml(clusterId || 'demo', importContent)
-    setImportResult(result)
-    setImporting(false)
+    try {
+      setImportResult(await importVmsYaml(clusterId, importContent))
+    } catch (e) {
+      addToast(`Import impossible : ${errorMessage(e)}`, 'error')
+    } finally {
+      setImporting(false)
+    }
   }
 
   const clusterSelector = (
@@ -74,7 +82,7 @@ export default function VmYaml() {
       className="text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500"
       style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
     >
-      {clusters.length === 0 && <option value="">Demo cluster</option>}
+      {clusters.length === 0 && <option value="">Aucun cluster</option>}
       {clusters.map(c => (
         <option key={c.id} value={c.id}>{c.name}</option>
       ))}
@@ -124,6 +132,7 @@ export default function VmYaml() {
               Exporter
             </button>
           </div>
+          <LoadError message={error} />
           <div className="rounded-xl overflow-hidden" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
             <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: '1px solid #2a2a4a' }}>
               <span className="text-xs text-gray-500 font-mono">fleet.yaml</span>
@@ -180,17 +189,8 @@ export default function VmYaml() {
 
           <div className="flex gap-3">
             <button
-              onClick={handleValidate}
-              disabled={importing || !importContent}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-50"
-              style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a', color: '#e2e8f0' }}
-            >
-              <AlertCircle size={14} className="text-yellow-400" />
-              Valider (dry-run)
-            </button>
-            <button
               onClick={handleDeploy}
-              disabled={importing || !importContent}
+              disabled={importing || !importContent || !clusterId}
               className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white transition-colors disabled:opacity-50"
               style={{ backgroundColor: '#0284c7' }}
             >

@@ -1,39 +1,35 @@
+import { useClusterChoice, useNodeOf } from '../hooks/useNodeChoice'
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState } from 'react'
 import { MonitorPlay, ExternalLink } from 'lucide-react'
 import { useAppStore } from '../store/appStore'
-import { getVncTicket } from '../api/vnc'
-
-const NODES = ['pve01', 'pve02', 'pve03']
+import { createConsole } from '../api/console'
 
 export default function VncConsole() {
   const { clusters } = useAppStore()
   const addToast = useAppStore(s => s.addToast)
-  const [clusterId, setClusterId] = useState(clusters[0]?.id ?? '')
-  const [vmid, setVmid] = useState('100')
-  const [node, setNode] = useState(NODES[0])
+  const [clusterId, setClusterId] = useClusterChoice()
+  const [vmid, setVmid] = useState('')
+  const { nodes, node, setNode, nodesError } = useNodeOf(clusterId)
   const [vmType, setVmType] = useState<'qemu'|'lxc'>('qemu')
   const [loading, setLoading] = useState(false)
   const [consoleUrl, setConsoleUrl] = useState('')
   const [opened, setOpened] = useState(false)
 
   const handleOpen = async () => {
-    if (!vmid || !clusterId) return
+    if (!vmid || !node) return
     setLoading(true)
     setOpened(false)
     try {
-      const data = await getVncTicket(clusterId, vmType, parseInt(vmid), node)
-      const url = data.url ?? `https://${clusters.find(c => c.id === clusterId)?.host ?? 'proxmox'}:8006/?console=kvm&vmid=${vmid}&node=${node}${data.ticket ? `&ticket=${encodeURIComponent(data.ticket)}` : ''}`
+      const ticket = await createConsole(clusterId, vmType, parseInt(vmid), node)
+      const url = ticket.novnc_url ?? ticket.console_url
       setConsoleUrl(url)
       window.open(url, '_blank')
       setOpened(true)
       addToast('Console VNC ouverte dans un nouvel onglet', 'success')
-    } catch {
-      const cluster = clusters.find(c => c.id === clusterId)
-      const fallbackUrl = `https://${cluster?.host ?? '192.168.1.10'}:8006/?console=kvm&vmid=${vmid}&node=${node}`
-      setConsoleUrl(fallbackUrl)
-      window.open(fallbackUrl, '_blank')
-      setOpened(true)
-      addToast('Console VNC ouverte (démo)', 'info')
+    } catch (e) {
+      addToast(`Console indisponible : ${errorMessage(e)}`, 'error')
     } finally {
       setLoading(false)
     }
@@ -50,6 +46,8 @@ export default function VncConsole() {
           <p className="text-sm text-gray-400 mt-1">Accès console distant aux VMs et conteneurs</p>
         </div>
       </div>
+
+      <LoadError message={nodesError} />
 
       <div className="max-w-lg">
         <div className="card space-y-4">
@@ -79,11 +77,11 @@ export default function VncConsole() {
           <div>
             <label className="block text-xs text-gray-500 mb-1">Nœud</label>
             <select value={node} onChange={e => setNode(e.target.value)} className={selectCls + ' w-full'}>
-              {NODES.map(n => <option key={n} value={n}>{n}</option>)}
+              {nodes.map(n => <option key={n} value={n}>{n}</option>)}
             </select>
           </div>
 
-          <button onClick={handleOpen} disabled={loading || !vmid}
+          <button onClick={handleOpen} disabled={loading || !vmid || !node}
             className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium text-white bg-harmony-500 hover:bg-harmony-600 transition-colors disabled:opacity-50">
             <MonitorPlay size={16} />
             {loading ? 'Connexion…' : 'Ouvrir la console VNC'}
@@ -104,10 +102,8 @@ export default function VncConsole() {
         <div className="card mt-4 space-y-2">
           <h3 className="text-sm font-semibold text-white">Information</h3>
           <ul className="text-xs text-gray-400 space-y-1 list-disc list-inside">
-            <li>La console s'ouvre via l'interface web Proxmox VE native</li>
-            <li>Un ticket d'authentification est demandé via l'API</li>
-            <li>Si le backend n'est pas disponible, l'URL directe est utilisée</li>
-            <li>L'accès nécessite que le nœud Proxmox soit accessible depuis votre navigateur</li>
+            <li>La console s'ouvre dans un nouvel onglet</li>
+            <li>Un ticket d'authentification est demandé à Proxmox à chaque ouverture</li>
           </ul>
         </div>
       </div>

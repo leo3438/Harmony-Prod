@@ -1,3 +1,7 @@
+import { useFetch } from '../hooks/useFetch'
+import type { Vm } from '../api/types'
+import { useNodeOf } from '../hooks/useNodeChoice'
+import { LoadError } from '../components/ui/LoadError'
 import { errorMessage } from '../api/errors'
 import { useState, useEffect, useRef } from 'react'
 import { Wrench, Play, Square, Loader2, CheckCircle, XCircle, Clock, ChevronRight } from 'lucide-react'
@@ -8,17 +12,6 @@ import {
 } from '../api/maintenance'
 import type { MaintenanceSession, VmMigration } from '../api/maintenance'
 import clsx from 'clsx'
-
-const DEMO_SESSIONS: MaintenanceSession[] = [
-  {
-    id: 'demo-1', cluster_id: 'demo', node: 'pve01', status: 'done',
-    target_nodes: ['pve02'], vm_migrations: [
-      { vmid: 100, vmtype: 'qemu', from_node: 'pve01', to_node: 'pve02', status: 'migrated' },
-      { vmid: 101, vmtype: 'qemu', from_node: 'pve01', to_node: 'pve02', status: 'migrated' },
-    ],
-    reason: 'Mise à jour BIOS', started_at: '2026-05-20T10:00:00', ended_at: '2026-05-20T11:30:00',
-  },
-]
 
 function MigrationStatus({ status }: { status: string }) {
   if (status === 'migrated') return <span className="text-emerald-400 flex items-center gap-1"><CheckCircle size={12} /> Migré</span>
@@ -33,10 +26,12 @@ export default function NodeMaintenance() {
 
   const [selectedCluster, setSelectedCluster] = useState('')
   const [selectedNode, setSelectedNode] = useState('')
-  const [availableNodes, setAvailableNodes] = useState<string[]>(['pve01', 'pve02', 'pve03'])
+  const { nodes: availableNodes, nodesError } = useNodeOf(selectedCluster)
 
   const [activeMaint, setActiveMaint] = useState<MaintenanceSession | null>(null)
-  const [sessions, setSessions] = useState<MaintenanceSession[]>(DEMO_SESSIONS)
+  const [sessions, setSessions] = useState<MaintenanceSession[]>([])
+  const [error, setError] = useState<string | null>(null)
+  const [historyError, setHistoryError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
   const [showStartModal, setShowStartModal] = useState(false)
@@ -50,18 +45,25 @@ export default function NodeMaintenance() {
     try {
       const s = await getMaintenanceStatus(selectedCluster, selectedNode)
       setActiveMaint(s)
+      setError(null)
       if (s && s.status !== 'done' && s.status !== 'cancelled') {
         startPolling(s.id)
       }
-    } catch { setActiveMaint(null) }
+    } catch (e) {
+      setActiveMaint(null)
+      setError(errorMessage(e))
+    }
   }
 
   const loadHistory = async () => {
     if (!selectedCluster) return
     try {
-      const s = await listMaintenanceSessions(selectedCluster)
-      setSessions(s.length ? s : DEMO_SESSIONS)
-    } catch { setSessions(DEMO_SESSIONS) }
+      setSessions(await listMaintenanceSessions(selectedCluster))
+      setHistoryError(null)
+    } catch (e) {
+      setSessions([])
+      setHistoryError(errorMessage(e))
+    }
   }
 
   useEffect(() => {
@@ -108,9 +110,8 @@ export default function NodeMaintenance() {
       setActiveMaint(null)
       if (pollRef.current) clearInterval(pollRef.current)
       loadHistory()
-    } catch {
-      addToast('Fin de maintenance (demo)', 'info')
-      setActiveMaint(null)
+    } catch (e) {
+      addToast(`Maintenance non terminée : ${errorMessage(e)}`, 'error')
     }
   }
 
@@ -119,6 +120,11 @@ export default function NodeMaintenance() {
   const progress = totalCount > 0 ? Math.round((migratedCount / totalCount) * 100) : 0
 
   const otherNodes = availableNodes.filter(n => n !== selectedNode)
+
+  // Same spread as the server: one target node after the other
+  const { data: vmData, error: vmsError } = useFetch<{ vms: Vm[] }>(
+    showStartModal ? `/clusters/${selectedCluster}/vms` : null)
+  const nodeVms = (vmData?.vms ?? []).filter(v => v.node === selectedNode)
 
   const inputCls = 'w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none bg-[#0f0f1a] border border-[#2a2a4a]'
 
@@ -141,7 +147,6 @@ export default function NodeMaintenance() {
               <select className={inputCls} value={selectedCluster} onChange={e => { setSelectedCluster(e.target.value); setSelectedNode('') }}>
                 <option value="">-- Sélectionner --</option>
                 {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                {clusters.length === 0 && <option value="demo">Cluster Demo</option>}
               </select>
             </div>
             <div>
@@ -154,7 +159,9 @@ export default function NodeMaintenance() {
           </div>
         </div>
 
-        {selectedNode && (
+        <LoadError message={nodesError ?? error ?? historyError} />
+
+        {selectedNode && !error && (
           <>
             {/* Status card */}
             <div className="rounded-xl p-5" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
@@ -297,18 +304,17 @@ export default function NodeMaintenance() {
             </div>
 
             {/* Preview VMs */}
-            <div className="rounded-lg p-3 space-y-1 text-xs" style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}>
+            <div className="rounded-lg p-3 space-y-1 text-xs max-h-48 overflow-auto" style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}>
               <p className="text-gray-500 mb-2">VMs qui seront migrées (preview) :</p>
-              <div className="flex items-center gap-2 text-gray-400">
-                <span className="font-mono">VM 100 nginx-prod</span>
-                <ChevronRight size={11} />
-                <span className="text-gray-200">{startForm.target_nodes[0] ?? '?'}</span>
-              </div>
-              <div className="flex items-center gap-2 text-gray-400">
-                <span className="font-mono">VM 101 postgres-db</span>
-                <ChevronRight size={11} />
-                <span className="text-gray-200">{startForm.target_nodes[1 % Math.max(1, startForm.target_nodes.length)] ?? '?'}</span>
-              </div>
+              <LoadError message={vmsError} />
+              {!vmsError && nodeVms.length === 0 && <p className="text-gray-400">Aucune VM sur ce nœud</p>}
+              {nodeVms.map((vm, i) => (
+                <div key={vm.vmid} className="flex items-center gap-2 text-gray-400">
+                  <span className="font-mono">VM {vm.vmid} {vm.name}</span>
+                  <ChevronRight size={11} />
+                  <span className="text-gray-200">{startForm.target_nodes[i % startForm.target_nodes.length] ?? '?'}</span>
+                </div>
+              ))}
             </div>
 
             <div className="flex gap-2 justify-end">

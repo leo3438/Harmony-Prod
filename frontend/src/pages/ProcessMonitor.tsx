@@ -56,7 +56,7 @@ function CpuBar({ value }: { value: number }) {
 
 export default function ProcessMonitor() {
   const { addToast } = useAppStore()
-  const { cluster, nodes, node, setNode } = useNodeChoice()
+  const { cluster, nodes, node, setNode, nodesError } = useNodeChoice()
   const { data, error, loading, reload } = useFetch<Process[]>(node ? `/processes/${cluster}/${node}` : null)
   const processes = data ?? []
   const [search, setSearch]             = useState('')
@@ -124,7 +124,7 @@ export default function ProcessMonitor() {
         ))}
       </div>
 
-      <LoadError message={error} />
+      <LoadError message={nodesError ?? error} />
 
       {/* Top 3 CPU */}
       <div className="grid grid-cols-3 gap-4">

@@ -7,7 +7,7 @@ export function usePlugins() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    listPlugins().then(p => setPlugins(p)).finally(() => setLoading(false))
+    listPlugins().then(p => setPlugins(p)).catch(() => {}).finally(() => setLoading(false))
   }, [])
 
   const isEnabled = (id: string) => {

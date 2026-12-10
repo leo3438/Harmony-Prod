@@ -157,7 +157,7 @@ function SectionArch() {
         {[
           'Le frontend React envoie des requêtes axios vers /api/*',
           'Le backend Flask interroge l\'API Proxmox VE (:8006) ou SQLite',
-          'Si aucun cluster connecté → données démo retournées automatiquement',
+          'Si un cluster ne répond pas, l\'erreur est affichée telle quelle',
           'Métriques live et terminal SSH transitent par WebSocket (flask-sock)',
           'Les credentials sont chiffrés AES-256 (Fernet) avant stockage',
         ].map((s, i) => (
@@ -497,8 +497,6 @@ cd backend && gunicorn run:app   # un seul processus : ne pas ajouter -w`} />
     proxy_set_header Connection "upgrade";
   }
 }`} />
-      <H3>Mode démo (sans Proxmox)</H3>
-      <P>Harmony fonctionne sans cluster connecté — chaque endpoint retourne des données démo réalistes. Credentials démo : <code className="text-harmony-300 font-mono text-xs">admin / admin</code></P>
     </div>
   )
 }

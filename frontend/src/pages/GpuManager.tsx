@@ -1,60 +1,70 @@
+import { getClusterVms } from '../api/clusters'
+import type { Vm } from '../api/types'
+import { useClusterChoice, useNodeOf } from '../hooks/useNodeChoice'
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
 import { Cpu, Plus, Trash2, RefreshCw } from 'lucide-react'
 import { useAppStore } from '../store/appStore'
-import { listPciDevices, addPciToVm, removePciFromVm } from '../api/gpu'
+import { listPciDevices, listVmPci, addPciToVm, removePciFromVm } from '../api/gpu'
 
-const NODES = ['pve01', 'pve02', 'pve03']
+interface PciDevice { id: string; vendor_name: string; device_name: string; iommugroup?: number; class: string }
 
-const DEMO_DEVICES = [
-  { id: '0000:01:00.0', vendor: 'NVIDIA Corporation', device: 'GA102 [GeForce RTX 3090]', iommugroup: 1, class: 'VGA compatible controller' },
-  { id: '0000:01:00.1', vendor: 'NVIDIA Corporation', device: 'GA102 HD Audio Controller', iommugroup: 1, class: 'Audio device' },
-  { id: '0000:02:00.0', vendor: 'Advanced Micro Devices', device: 'Radeon RX 6800 XT', iommugroup: 2, class: 'VGA compatible controller' },
-  { id: '0000:03:00.0', vendor: 'Intel Corporation', device: 'Alder Lake-S PCH CNVi WiFi', iommugroup: 3, class: 'Network controller' },
-]
-
-const DEMO_ASSIGNMENTS = [
-  { vmid: 101, vm_name: 'postgres-db', slot: 'hostpci0', pci_id: '0000:01:00.0', device: 'RTX 3090', pcie: true, rombar: true },
-  { vmid: 102, vm_name: 'k8s-master', slot: 'hostpci0', pci_id: '0000:02:00.0', device: 'RX 6800 XT', pcie: true, rombar: false },
-]
-
-const DEMO_VMS = [
-  { vmid: 100, name: 'nginx-prod' },
-  { vmid: 101, name: 'postgres-db' },
-  { vmid: 102, name: 'k8s-master' },
-  { vmid: 103, name: 'k8s-worker-01' },
-]
+interface Assignment { vmid: number; vm_name: string; slot: string; pci_id: string; pcie: boolean; rombar: boolean }
 
 interface AssignModal {
-  device: (typeof DEMO_DEVICES)[0]
+  device: PciDevice
 }
 
 export default function GpuManager() {
   const { clusters } = useAppStore()
   const addToast = useAppStore(s => s.addToast)
-  const [clusterId, setClusterId] = useState(clusters[0]?.id ?? '')
-  const [node, setNode] = useState(NODES[0])
-  const [devices, setDevices] = useState(DEMO_DEVICES)
-  const [assignments, setAssignments] = useState(DEMO_ASSIGNMENTS)
+  const [clusterId, setClusterId] = useClusterChoice()
+  const { nodes, node, setNode, nodesError } = useNodeOf(clusterId)
+  const [devices, setDevices] = useState<PciDevice[]>([])
+  const [vms, setVms] = useState<Vm[]>([])
+  const [assignments, setAssignments] = useState<Assignment[]>([])
+  const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [assignModal, setAssignModal] = useState<AssignModal | null>(null)
-  const [assignVmid, setAssignVmid] = useState(DEMO_VMS[0].vmid)
+  const [assignVmid, setAssignVmid] = useState(0)
   const [assignSlot, setAssignSlot] = useState('hostpci0')
   const [assignPcie, setAssignPcie] = useState(true)
   const [assignRombar, setAssignRombar] = useState(true)
 
-  const load = () => {
-    if (!clusterId) return
+  const load = async () => {
+    if (!clusterId || !node) return
     setLoading(true)
-    listPciDevices(clusterId, node)
-      .then(d => { if (d.devices.length) setDevices(d.devices) })
-      .catch(() => setDevices(DEMO_DEVICES))
-      .finally(() => setLoading(false))
+    try {
+      const [pci, all] = await Promise.all([listPciDevices(clusterId, node), getClusterVms(clusterId)])
+      const local = all.filter(v => v.type === 'qemu' && v.node === node)
+      const used = await Promise.all(local.map(async v =>
+        (await listVmPci(clusterId, v.vmid, node)).pci_devices.map((d: { slot: string; config: string }) => {
+          const [pci_id, ...flags] = d.config.replace(/^host=/, '').split(',')
+          return {
+            vmid: v.vmid, vm_name: v.name, slot: d.slot, pci_id,
+            pcie: flags.includes('pcie=1'), rombar: !flags.includes('rombar=0'),
+          }
+        })))
+      setDevices(pci.devices)
+      setVms(local)
+      setAssignVmid(local[0]?.vmid ?? 0)
+      setAssignments(used.flat())
+      setError(null)
+    } catch (e) {
+      setDevices([])
+      setVms([])
+      setAssignments([])
+      setError(errorMessage(e))
+    } finally {
+      setLoading(false)
+    }
   }
 
   useEffect(() => { load() }, [clusterId, node])
 
   const handleAssign = async () => {
-    if (!assignModal) return
+    if (!assignModal || !assignVmid) return
     try {
       await addPciToVm(clusterId, assignVmid, {
         node,
@@ -64,22 +74,21 @@ export default function GpuManager() {
         rombar: assignRombar,
       })
       addToast('Device PCI assigné', 'success')
-    } catch {
-      addToast('Device PCI assigné (démo)', 'info')
+      setAssignModal(null)
+      load()
+    } catch (e) {
+      addToast(`Device non assigné : ${errorMessage(e)}`, 'error')
     }
-    const vm = DEMO_VMS.find(v => v.vmid === assignVmid)
-    setAssignments(a => [...a, { vmid: assignVmid, vm_name: vm?.name ?? String(assignVmid), slot: assignSlot, pci_id: assignModal.device.id, device: assignModal.device.device, pcie: assignPcie, rombar: assignRombar }])
-    setAssignModal(null)
   }
 
   const handleRemove = async (vmid: number, slot: string) => {
     try {
       await removePciFromVm(clusterId, vmid, slot, node)
       addToast('Assignation supprimée', 'success')
-    } catch {
-      addToast('Assignation supprimée (démo)', 'info')
+      load()
+    } catch (e) {
+      addToast(`Assignation non supprimée : ${errorMessage(e)}`, 'error')
     }
-    setAssignments(a => a.filter(x => !(x.vmid === vmid && x.slot === slot)))
   }
 
   const selectCls = "bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-harmony-500"
@@ -96,13 +105,15 @@ export default function GpuManager() {
             {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
           <select value={node} onChange={e => setNode(e.target.value)} className={selectCls}>
-            {NODES.map(n => <option key={n} value={n}>{n}</option>)}
+            {nodes.map(n => <option key={n} value={n}>{n}</option>)}
           </select>
           <button onClick={load} className="p-2 rounded-lg text-gray-400 hover:text-gray-200 hover:bg-white/5 transition-colors">
             <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
           </button>
         </div>
       </div>
+
+      <LoadError message={nodesError ?? error} />
 
       {/* Devices disponibles */}
       <div>
@@ -120,11 +131,11 @@ export default function GpuManager() {
               </tr>
             </thead>
             <tbody>
-              {devices.map((d: any) => (
+              {devices.map(d => (
                 <tr key={d.id} style={{ borderBottom: '1px solid #1a1a2e' }} className="hover:bg-white/5">
                   <td className="px-4 py-3 text-gray-200 font-mono text-xs">{d.id}</td>
-                  <td className="px-4 py-3 text-gray-400 text-xs">{d.vendor}</td>
-                  <td className="px-4 py-3 text-gray-200 text-xs">{d.device}</td>
+                  <td className="px-4 py-3 text-gray-400 text-xs">{d.vendor_name}</td>
+                  <td className="px-4 py-3 text-gray-200 text-xs">{d.device_name}</td>
                   <td className="px-4 py-3 text-gray-400 text-center">{d.iommugroup ?? '—'}</td>
                   <td className="px-4 py-3 text-gray-500 text-xs">{d.class}</td>
                   <td className="px-4 py-3">
@@ -165,7 +176,7 @@ export default function GpuManager() {
                   <td className="px-4 py-3 text-gray-200">{a.vmid} — {a.vm_name}</td>
                   <td className="px-4 py-3 text-gray-400 font-mono text-xs">{a.slot}</td>
                   <td className="px-4 py-3 text-gray-400 font-mono text-xs">{a.pci_id}</td>
-                  <td className="px-4 py-3 text-gray-200 text-xs">{a.device}</td>
+                  <td className="px-4 py-3 text-gray-200 text-xs">{devices.find(d => d.id.startsWith(a.pci_id))?.device_name ?? '—'}</td>
                   <td className="px-4 py-3 text-center">{a.pcie ? '✓' : '—'}</td>
                   <td className="px-4 py-3 text-center">{a.rombar ? '✓' : '—'}</td>
                   <td className="px-4 py-3">
@@ -186,13 +197,13 @@ export default function GpuManager() {
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
           <div className="card w-full max-w-md space-y-4">
             <h2 className="text-base font-semibold text-white">Assigner à une VM</h2>
-            <p className="text-sm text-gray-400 font-mono">{assignModal.device.id} — {assignModal.device.device}</p>
+            <p className="text-sm text-gray-400 font-mono">{assignModal.device.id} — {assignModal.device.device_name}</p>
 
             <div>
               <label className="block text-xs text-gray-500 mb-1">VM</label>
               <select value={assignVmid} onChange={e => setAssignVmid(parseInt(e.target.value))}
                 className="w-full bg-[#16162a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-harmony-500">
-                {DEMO_VMS.map(v => <option key={v.vmid} value={v.vmid}>{v.vmid} — {v.name}</option>)}
+                {vms.map(v => <option key={v.vmid} value={v.vmid}>{v.vmid} — {v.name}</option>)}
               </select>
             </div>
 

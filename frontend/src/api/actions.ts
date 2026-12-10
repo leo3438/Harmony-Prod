@@ -25,7 +25,7 @@ export interface VmStatusResult {
  * @param clusterId  - ID du cluster (ex: "pve-prod")
  * @param vmType     - "qemu" ou "lxc"
  * @param vmid       - VMID numérique
- * @param node       - Nom du nœud PVE (ex: "pve01")
+ * @param node       - Nom du nœud PVE
  * @param action     - L'action à effectuer
  */
 export const vmAction = (

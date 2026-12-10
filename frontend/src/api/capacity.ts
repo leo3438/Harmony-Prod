@@ -1,5 +1,3 @@
-import api from './client'
-
 export interface TrendData {
   slope: number
   forecast_7d: number
@@ -12,12 +10,3 @@ export interface NodeCapacity {
   mem: { data: number[]; trend: TrendData }
   disk: { data: number[]; trend: TrendData }
 }
-
-export const getCapacity = (
-  clusterId: string,
-  node: string,
-  timeframe: 'week' | 'month'
-): Promise<NodeCapacity> =>
-  api.get<NodeCapacity>(`/clusters/${clusterId}/capacity`, {
-    params: { node, timeframe },
-  }).then(r => r.data)

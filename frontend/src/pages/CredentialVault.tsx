@@ -1,3 +1,5 @@
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
 import { Key, Plus, Eye, EyeOff, Trash2, Edit2, Loader2, CheckCircle, XCircle, Wifi } from 'lucide-react'
 import { listCredentials, createCredential, updateCredential, deleteCredential, testCredential } from '../api/credentials'
@@ -33,6 +35,7 @@ export default function CredentialVault() {
   const [editId, setEditId] = useState<string | null>(null)
   const [form, setForm] = useState<Omit<Credential, 'id' | 'created_at'>>(EMPTY_FORM)
   const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [revealed, setRevealed] = useState<Record<string, boolean>>({})
   const [testResults, setTestResults] = useState<Record<string, { success: boolean; message: string; latency_ms?: number }>>({})
   const [testing, setTesting] = useState<Record<string, boolean>>({})
@@ -42,6 +45,10 @@ export default function CredentialVault() {
     try {
       const data = await listCredentials()
       setCreds(data)
+      setError(null)
+    } catch (e) {
+      setCreds([])
+      setError(errorMessage(e))
     } finally {
       setLoading(false)
     }
@@ -74,8 +81,8 @@ export default function CredentialVault() {
       }
       setShowModal(false)
       load()
-    } catch {
-      addToast('Erreur lors de la sauvegarde', 'error')
+    } catch (e) {
+      addToast(`Credential non enregistré : ${errorMessage(e)}`, 'error')
     } finally {
       setSaving(false)
     }
@@ -87,8 +94,8 @@ export default function CredentialVault() {
       await deleteCredential(id)
       addToast('Credential supprimé', 'success')
       load()
-    } catch {
-      setCreds(prev => prev.filter(c => c.id !== id))
+    } catch (e) {
+      addToast(`Credential non supprimé : ${errorMessage(e)}`, 'error')
     }
   }
 
@@ -155,6 +162,7 @@ export default function CredentialVault() {
 
       {/* Content */}
       <div className="flex-1 overflow-auto p-6">
+        <LoadError message={error} />
         {loading ? (
           <div className="flex items-center justify-center py-20 gap-2 text-gray-500">
             <Loader2 size={18} className="animate-spin" /> Chargement…

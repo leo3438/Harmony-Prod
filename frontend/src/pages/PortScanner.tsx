@@ -23,7 +23,7 @@ interface ScanResult {
 }
 
 export default function PortScanner() {
-  const { cluster, nodes, node, setNode } = useNodeChoice()
+  const { cluster, nodes, node, setNode, nodesError } = useNodeChoice()
   const { data: result, error, loading, reload } = useFetch<ScanResult>(node ? `/ports/${cluster}/${node}` : null)
 
   const openPorts    = result?.ports.length ?? 0
@@ -64,7 +64,7 @@ export default function PortScanner() {
           </div>
         </div>
 
-        <LoadError message={error} />
+        <LoadError message={nodesError ?? error} />
 
         {/* KPIs */}
         <div className="grid grid-cols-3 gap-4">

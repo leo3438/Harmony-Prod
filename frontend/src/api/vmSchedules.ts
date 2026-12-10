@@ -14,15 +14,11 @@ export interface VmSchedule {
 }
 
 export async function listVmSchedules(clusterId?: string, vmid?: number): Promise<VmSchedule[]> {
-  try {
-    const params: Record<string, string> = {}
-    if (clusterId) params['cluster_id'] = clusterId
-    if (vmid !== undefined) params['vmid'] = String(vmid)
-    const resp = await api.get<{ schedules: VmSchedule[] }>('/vm-schedules/', { params })
-    return resp.data.schedules ?? []
-  } catch {
-    return []
-  }
+  const params: Record<string, string> = {}
+  if (clusterId) params['cluster_id'] = clusterId
+  if (vmid !== undefined) params['vmid'] = String(vmid)
+  const resp = await api.get<{ schedules: VmSchedule[] }>('/vm-schedules/', { params })
+  return resp.data.schedules ?? []
 }
 
 export async function createVmSchedule(payload: Omit<VmSchedule, 'id' | 'last_run' | 'created_at'>): Promise<VmSchedule> {

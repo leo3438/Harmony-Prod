@@ -1,30 +1,21 @@
+import { useClusterChoice } from '../hooks/useNodeChoice'
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
 import { Layers, Plus, Trash2, RefreshCw } from 'lucide-react'
 import { useAppStore } from '../store/appStore'
 import { getSdnZones, getSdnVnets, createVnet, deleteVnet } from '../api/sdn'
-
-const DEMO_ZONES = [
-  { zone: 'localzone', type: 'simple', nodes: 'pve01,pve02,pve03', dhcp: 'v4', dns: '' },
-  { zone: 'vxlan-prod', type: 'vxlan', nodes: 'pve01,pve02', dhcp: '', dns: '192.168.1.1' },
-  { zone: 'evpn-dc1', type: 'evpn', nodes: 'pve01,pve02,pve03', dhcp: 'v4,v6', dns: '10.0.0.1' },
-]
-
-const DEMO_VNETS = [
-  { vnet: 'vnet100', zone: 'localzone', tag: 100, alias: 'Production' },
-  { vnet: 'vnet200', zone: 'vxlan-prod', tag: 200, alias: 'DMZ' },
-  { vnet: 'vnet300', zone: 'evpn-dc1', tag: 300, alias: 'Management' },
-  { vnet: 'vnet400', zone: 'localzone', tag: null, alias: 'Dev' },
-]
 
 interface VnetForm { vnet: string; zone: string; tag: string }
 
 export default function SdnManager() {
   const { clusters } = useAppStore()
   const addToast = useAppStore(s => s.addToast)
-  const [clusterId, setClusterId] = useState(clusters[0]?.id ?? '')
+  const [clusterId, setClusterId] = useClusterChoice()
   const [tab, setTab] = useState<'zones'|'vnets'>('zones')
-  const [zones, setZones] = useState(DEMO_ZONES)
-  const [vnets, setVnets] = useState(DEMO_VNETS)
+  const [zones, setZones] = useState<any[]>([])
+  const [vnets, setVnets] = useState<any[]>([])
+  const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [showCreate, setShowCreate] = useState(false)
   const [form, setForm] = useState<VnetForm>({ vnet: '', zone: '', tag: '' })
@@ -33,10 +24,11 @@ export default function SdnManager() {
     if (!clusterId) return
     setLoading(true)
     Promise.all([
-      getSdnZones(clusterId).then(d => { if (d.zones.length) setZones(d.zones) }),
-      getSdnVnets(clusterId).then(d => { if (d.vnets.length) setVnets(d.vnets) }),
+      getSdnZones(clusterId),
+      getSdnVnets(clusterId),
     ])
-      .catch(() => {})
+      .then(([z, v]) => { setZones(z.zones); setVnets(v.vnets); setError(null) })
+      .catch(e => { setZones([]); setVnets([]); setError(errorMessage(e)) })
       .finally(() => setLoading(false))
   }
 
@@ -47,22 +39,22 @@ export default function SdnManager() {
     try {
       await createVnet(clusterId, { vnet: form.vnet, zone: form.zone, tag: form.tag ? parseInt(form.tag) : undefined })
       addToast('VNet créé', 'success')
-    } catch {
-      addToast('VNet créé (démo)', 'info')
+      setForm({ vnet: '', zone: '', tag: '' })
+      setShowCreate(false)
+      load()
+    } catch (e) {
+      addToast(`VNet non créé : ${errorMessage(e)}`, 'error')
     }
-    setVnets(v => [...v, { vnet: form.vnet, zone: form.zone, tag: form.tag ? parseInt(form.tag) : null, alias: '' }])
-    setForm({ vnet: '', zone: '', tag: '' })
-    setShowCreate(false)
   }
 
   const handleDelete = async (vnetId: string) => {
     try {
       await deleteVnet(clusterId, vnetId)
       addToast('VNet supprimé', 'success')
-    } catch {
-      addToast('VNet supprimé (démo)', 'info')
+      load()
+    } catch (e) {
+      addToast(`VNet non supprimé : ${errorMessage(e)}`, 'error')
     }
-    setVnets(v => v.filter((x: any) => x.vnet !== vnetId))
   }
 
   const selectCls = "bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-harmony-500"
@@ -84,6 +76,8 @@ export default function SdnManager() {
           </button>
         </div>
       </div>
+
+      <LoadError message={error} />
 
       {/* Tabs */}
       <div className="flex gap-1 p-1 rounded-lg w-fit" style={{ backgroundColor: '#0d0d18' }}>

@@ -1,3 +1,5 @@
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState, useEffect, useCallback, type ReactNode } from 'react'
 import {
   Clock, Play, AlertTriangle, Wrench, Terminal, ArrowRight,
@@ -53,6 +55,8 @@ export default function EventTimeline() {
   const [page, setPage]           = useState(0)
   const PAGE_SIZE = 50
 
+  const [error, setError] = useState<string | null>(null)
+
   const load = useCallback(async () => {
     setLoading(true)
     const sinceMap: Record<Period, number> = { '24h': 1, '7d': 7, '30d': 30 }
@@ -62,9 +66,10 @@ export default function EventTimeline() {
       const data = await getTimeline({ limit: 200, since: sinceDate.toISOString() })
       setEvents(data)
       setPage(0)
-    } catch {
-      // Données de démo côté backend si erreur
+      setError(null)
+    } catch (e) {
       setEvents([])
+      setError(errorMessage(e))
     } finally {
       setLoading(false)
     }
@@ -136,6 +141,7 @@ export default function EventTimeline() {
 
       {/* Timeline */}
       <div className="flex-1 overflow-auto p-6">
+        <LoadError message={error} />
         {loading && (
           <div className="flex items-center gap-3 text-gray-400 py-8 justify-center">
             <Loader2 size={18} className="animate-spin" />
@@ -143,7 +149,7 @@ export default function EventTimeline() {
           </div>
         )}
 
-        {!loading && filtered.length === 0 && (
+        {!loading && !error && filtered.length === 0 && (
           <div className="text-center py-16 text-gray-500">
             <Clock size={32} className="mx-auto mb-3 opacity-30" />
             <p>Aucun événement trouvé</p>

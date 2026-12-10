@@ -1,3 +1,5 @@
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useEffect, useState } from 'react'
 import { Header } from '../components/layout/Header'
 import { useAppStore } from '../store/appStore'
@@ -29,17 +31,10 @@ interface CmdbEntry {
 }
 
 const EMPTY: Partial<CmdbEntry> = {
-  vmid: 0, vm_name: '', cluster_id: 'pve-prod', os: '', kernel: '', ip: '', fqdn: '',
+  vmid: 0, vm_name: '', cluster_id: '', os: '', kernel: '', ip: '', fqdn: '',
   owner: '', env: 'production', criticality: 'medium', sla_target: '99.9%',
   contacts: '', dependencies: '', description: '', tags: '', notes: '',
 }
-
-const DEMO_ENTRIES: CmdbEntry[] = [
-  { id: '1', vmid: 100, vm_name: 'web-prod-01',    cluster_id: 'pve-prod', os: 'Debian 12',   kernel: '6.1.0-20',   ip: '10.0.1.10', fqdn: 'web-prod-01.infra.local',    owner: 'Équipe Web',  env: 'production', criticality: 'critical', sla_target: '99.9%', contacts: 'ops@example.com', dependencies: 'db-postgres-01, nginx-lb', description: 'Serveur web principal', tags: 'web,nginx,frontend', notes: 'Mise à jour prévue T3 2026', updated_at: new Date().toISOString() },
-  { id: '2', vmid: 101, vm_name: 'db-postgres-01', cluster_id: 'pve-prod', os: 'Ubuntu 24.04', kernel: '6.8.0-31',   ip: '10.0.1.20', fqdn: 'db-postgres-01.infra.local', owner: 'DBA Team',   env: 'production', criticality: 'critical', sla_target: '99.99%', contacts: 'dba@example.com', dependencies: '', description: 'Base de données PostgreSQL principale', tags: 'db,postgres,sql', notes: 'Réplication activée vers db-replica-01', updated_at: new Date().toISOString() },
-  { id: '3', vmid: 102, vm_name: 'app-staging',    cluster_id: 'pve-dev',  os: 'Debian 12',   kernel: '6.1.0-20',   ip: '10.0.2.10', fqdn: 'app-staging.dev.local',      owner: 'Dev Team',   env: 'staging',    criticality: 'low',      sla_target: '95%',   contacts: 'dev@example.com', dependencies: 'web-prod-01', description: 'Environnement de staging', tags: 'staging,test', notes: '', updated_at: new Date().toISOString() },
-  { id: '4', vmid: 200, vm_name: 'nginx-lb',       cluster_id: 'pve-prod', os: 'Alpine 3.19', kernel: '6.6.0-0',    ip: '10.0.1.1',  fqdn: 'lb.infra.local',             owner: 'Infra Team', env: 'production', criticality: 'high',     sla_target: '99.9%', contacts: 'infra@example.com', dependencies: 'web-prod-01', description: 'Load balancer nginx', tags: 'lb,nginx,network', notes: '', updated_at: new Date().toISOString() },
-]
 
 const CRIT_COLOR: Record<string, { bg: string; text: string }> = {
   critical: { bg: '#ef444422', text: '#ef4444' },
@@ -73,8 +68,9 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
 
 export default function Cmdb() {
   const addToast = useAppStore(s => s.addToast)
-  const [entries, setEntries] = useState<CmdbEntry[]>(DEMO_ENTRIES)
-  const [selected, setSelected] = useState<CmdbEntry | null>(DEMO_ENTRIES[0])
+  const [entries, setEntries] = useState<CmdbEntry[]>([])
+  const [error, setError] = useState<string | null>(null)
+  const [selected, setSelected] = useState<CmdbEntry | null>(null)
   const [editing, setEditing] = useState(false)
   const [form, setForm] = useState<Partial<CmdbEntry>>(EMPTY)
   const [search, setSearch] = useState('')
@@ -83,8 +79,8 @@ export default function Cmdb() {
   const load = () => {
     setLoading(true)
     api.get<CmdbEntry[]>('/cmdb')
-      .then(r => setEntries(r.data))
-      .catch(() => setEntries(DEMO_ENTRIES))
+      .then(r => { setEntries(r.data); setError(null) })
+      .catch(e => { setEntries([]); setError(errorMessage(e)) })
       .finally(() => setLoading(false))
   }
   useEffect(() => { load() }, [])
@@ -105,8 +101,8 @@ export default function Cmdb() {
       }
       addToast('Fiche CMDB sauvegardée', 'success')
       setEditing(false)
-    } catch {
-      addToast('Erreur lors de la sauvegarde', 'error')
+    } catch (e) {
+      addToast(`Fiche non sauvegardée : ${errorMessage(e)}`, 'error')
     }
   }
 
@@ -117,8 +113,8 @@ export default function Cmdb() {
       setEntries(prev => prev.filter(x => x.id !== e.id))
       if (selected?.id === e.id) { setSelected(null); setEditing(false) }
       addToast('Fiche supprimée', 'success')
-    } catch {
-      addToast('Erreur suppression', 'error')
+    } catch (e) {
+      addToast(`Fiche non supprimée : ${errorMessage(e)}`, 'error')
     }
   }
 
@@ -134,6 +130,7 @@ export default function Cmdb() {
     <div className="flex-1 overflow-auto">
       <Header title="CMDB" subtitle="Configuration Management Database — inventaire des actifs" />
 
+      {error && <div className="px-6 pt-6"><LoadError message={error} /></div>}
       <div className="p-6 flex gap-4 h-[calc(100vh-120px)]">
         {/* Left panel */}
         <div style={CARD} className="w-72 flex-shrink-0 rounded-xl flex flex-col overflow-hidden">
@@ -173,7 +170,7 @@ export default function Cmdb() {
                 </div>
               </button>
             ))}
-            {filtered.length === 0 && (
+            {filtered.length === 0 && !error && (
               <p className="text-xs text-gray-600 text-center py-6">Aucun résultat</p>
             )}
           </div>

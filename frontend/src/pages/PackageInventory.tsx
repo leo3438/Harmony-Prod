@@ -21,7 +21,7 @@ interface PkgEntry {
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function PackageInventory() {
-  const { cluster, nodes, node, setNode } = useNodeChoice()
+  const { cluster, nodes, node, setNode, nodesError } = useNodeChoice()
   const { data, error, loading, reload } = useFetch<PkgEntry[]>(node ? `/packages/${cluster}/${node}` : null)
   const packages = data ?? []
   const [search, setSearch]             = useState('')
@@ -72,7 +72,7 @@ export default function PackageInventory() {
         ))}
       </div>
 
-      <LoadError message={error} />
+      <LoadError message={nodesError ?? error} />
 
       {/* KPIs */}
       <div className="grid grid-cols-3 gap-4">

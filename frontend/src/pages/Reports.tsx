@@ -1,52 +1,55 @@
+import { fmtBytes, fmtCpu, fmtUptime } from '../utils/format'
+import api from '../api/client'
+import { useClusterChoice } from '../hooks/useNodeChoice'
+import { useFetch } from '../hooks/useFetch'
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState } from 'react'
 import { BarChart2, Download, RefreshCw } from 'lucide-react'
 import { useAppStore } from '../store/appStore'
 
-const DEMO_VMS_REPORT = [
-  { vmid: 100, name: 'nginx-prod', type: 'qemu', status: 'running', node: 'pve01', cpu: '12%', mem: '512 MB / 2 GB', disk: '10 GB / 50 GB', uptime: '3 jours' },
-  { vmid: 101, name: 'postgres-db', type: 'qemu', status: 'running', node: 'pve01', cpu: '45%', mem: '4 GB / 16 GB', disk: '80 GB / 200 GB', uptime: '14 jours' },
-  { vmid: 102, name: 'k8s-master', type: 'qemu', status: 'running', node: 'pve02', cpu: '22%', mem: '2 GB / 8 GB', disk: '30 GB / 100 GB', uptime: '7 jours' },
-  { vmid: 103, name: 'k8s-worker-01', type: 'qemu', status: 'running', node: 'pve02', cpu: '67%', mem: '12 GB / 32 GB', disk: '50 GB / 200 GB', uptime: '7 jours' },
-  { vmid: 200, name: 'nginx-ct', type: 'lxc', status: 'running', node: 'pve01', cpu: '5%', mem: '256 MB / 512 MB', disk: '5 GB / 20 GB', uptime: '2 jours' },
-]
+type Row = Record<string, string | number>
 
-const DEMO_NODES_REPORT = [
-  { node: 'pve01', cpu: '38%', mem: '48 GB / 128 GB', disk: '1.2 TB / 2 TB', vms: 12, uptime: '45 jours' },
-  { node: 'pve02', cpu: '55%', mem: '62 GB / 128 GB', disk: '800 GB / 2 TB', vms: 8, uptime: '45 jours' },
-  { node: 'pve03', cpu: '12%', mem: '16 GB / 64 GB', disk: '200 GB / 1 TB', vms: 3, uptime: '10 jours' },
-]
+function cell(col: string, value: string | number | undefined) {
+  if (value === undefined || value === '') return '—'
+  if (col === 'cpu') return fmtCpu(Number(value))
+  if (col === 'uptime') return fmtUptime(Number(value))
+  if (/mem|disk/.test(col)) return fmtBytes(Number(value))
+  return String(value)
+}
 
 type ReportType = 'vms' | 'nodes' | 'global'
 
 export default function Reports() {
   const { clusters } = useAppStore()
-  const [clusterId, setClusterId] = useState(clusters[0]?.id ?? '')
+  const [clusterId, setClusterId] = useClusterChoice()
   const [reportType, setReportType] = useState<ReportType>('vms')
-  const [loading, setLoading] = useState(false)
-  const [data, setData] = useState<any[]>(DEMO_VMS_REPORT)
+  const addToast = useAppStore(s => s.addToast)
+  const url = reportType === 'global' ? '/reports/global' : clusterId ? `/clusters/${clusterId}/reports/${reportType}` : null
+  const { data: report, error, loading, reload } = useFetch<{ vms?: Row[]; nodes?: Row[] }>(url)
+  const data = report?.vms ?? report?.nodes ?? []
 
-  const handleRefresh = () => {
-    setLoading(true)
-    setTimeout(() => {
-      if (reportType === 'vms') setData(DEMO_VMS_REPORT)
-      else if (reportType === 'nodes') setData(DEMO_NODES_REPORT)
-      else setData([...DEMO_VMS_REPORT, ...DEMO_NODES_REPORT])
-      setLoading(false)
-    }, 500)
-  }
-
-  const handleDownloadCsv = () => {
-    const url = `/api/clusters/${clusterId}/reports/${reportType}?format=csv`
-    window.open(url, '_blank')
+  const handleDownloadCsv = async () => {
+    if (!url) return
+    try {
+      const file = await api.get(url, { params: { format: 'csv' }, responseType: 'blob' })
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(file.data)
+      link.download = `${reportType}.csv`
+      link.click()
+      URL.revokeObjectURL(link.href)
+    } catch (e) {
+      addToast(`Export impossible : ${errorMessage(e)}`, 'error')
+    }
   }
 
   const selectCls = "bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-harmony-500"
 
   const columns = reportType === 'vms'
-    ? ['vmid', 'name', 'type', 'status', 'node', 'cpu', 'mem', 'disk', 'uptime']
+    ? ['vmid', 'name', 'type', 'status', 'node', 'cpu', 'mem', 'maxmem', 'uptime']
     : reportType === 'nodes'
-      ? ['node', 'cpu', 'mem', 'disk', 'vms', 'uptime']
-      : ['vmid', 'name', 'node', 'cpu', 'mem', 'uptime']
+      ? ['node', 'status', 'cpu', 'mem', 'maxmem', 'disk', 'maxdisk']
+      : ['cluster_name', 'vmid', 'name', 'node', 'cpu', 'mem', 'uptime']
 
   return (
     <div className="p-6 space-y-6">
@@ -61,7 +64,7 @@ export default function Reports() {
             <Download size={14} />
             Télécharger CSV
           </button>
-          <button onClick={handleRefresh}
+          <button onClick={reload}
             className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white bg-harmony-500 hover:bg-harmony-600 transition-colors">
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
             Actualiser
@@ -74,12 +77,14 @@ export default function Reports() {
         <select value={clusterId} onChange={e => setClusterId(e.target.value)} className={selectCls}>
           {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
-        <select value={reportType} onChange={e => { setReportType(e.target.value as ReportType); setData(e.target.value === 'vms' ? DEMO_VMS_REPORT : e.target.value === 'nodes' ? DEMO_NODES_REPORT : [...DEMO_VMS_REPORT, ...DEMO_NODES_REPORT]) }} className={selectCls}>
+        <select value={reportType} onChange={e => setReportType(e.target.value as ReportType)} className={selectCls}>
           <option value="vms">VMs & Containers</option>
           <option value="nodes">Nœuds</option>
           <option value="global">Global</option>
         </select>
       </div>
+
+      <LoadError message={error} />
 
       {/* Preview */}
       <div>
@@ -105,8 +110,8 @@ export default function Reports() {
                   {columns.map(col => (
                     <td key={col} className="px-4 py-3 text-gray-200 text-sm">
                       {col === 'status' ? (
-                        <span className={row[col] === 'running' ? 'badge-running' : 'badge-stopped'}>{row[col]}</span>
-                      ) : String(row[col] ?? '—')}
+                        <span className={['running', 'online'].includes(String(row[col])) ? 'badge-running' : 'badge-stopped'}>{row[col]}</span>
+                      ) : cell(col, row[col])}
                     </td>
                   ))}
                 </tr>

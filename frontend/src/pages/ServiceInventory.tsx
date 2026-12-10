@@ -1,3 +1,5 @@
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Header } from '../components/layout/Header'
@@ -5,65 +7,6 @@ import { Search, Database, Server } from 'lucide-react'
 import { getInventory } from '../api/discovery'
 import type { DiscoveryResult } from '../api/discovery'
 import clsx from 'clsx'
-
-const DEMO_INVENTORY: DiscoveryResult[] = [
-  {
-    id: 'demo-disc-1',
-    cluster_id: 'pve-prod',
-    vmid: 100,
-    ssh_host: '192.168.1.100',
-    discovered_at: '2026-05-28T08:00:00',
-    os_info: 'Linux nginx-prod 5.15.0 #1 SMP x86_64\nNAME="Ubuntu"\nVERSION="22.04"',
-    services: [
-      { name: 'nginx.service',  active: 'active', description: 'A high performance web server' },
-      { name: 'ssh.service',    active: 'active', description: 'OpenBSD Secure Shell server' },
-    ],
-    ports: [
-      { proto: 'tcp', port: 80,  local_address: '0.0.0.0:80',  process: 'nginx' },
-      { proto: 'tcp', port: 443, local_address: '0.0.0.0:443', process: 'nginx' },
-      { proto: 'tcp', port: 22,  local_address: '0.0.0.0:22',  process: 'sshd' },
-    ],
-    disk_info: 'Filesystem      Size  Used Avail\n/dev/sda1        50G   12G   35G',
-    memory_info: 'total       used\nMem:  8192  3200',
-  },
-  {
-    id: 'demo-disc-2',
-    cluster_id: 'pve-prod',
-    vmid: 101,
-    ssh_host: '192.168.1.101',
-    discovered_at: '2026-05-28T09:00:00',
-    os_info: 'Linux postgres-db 5.15.0 #1 SMP x86_64\nNAME="Debian GNU/Linux"\nVERSION="12"',
-    services: [
-      { name: 'postgresql.service', active: 'active', description: 'PostgreSQL RDBMS' },
-      { name: 'ssh.service',        active: 'active', description: 'OpenBSD Secure Shell server' },
-    ],
-    ports: [
-      { proto: 'tcp', port: 5432, local_address: '127.0.0.1:5432', process: 'postgres' },
-      { proto: 'tcp', port: 22,   local_address: '0.0.0.0:22',     process: 'sshd' },
-    ],
-    disk_info: 'Filesystem      Size  Used Avail\n/dev/sda1       100G   45G   51G',
-    memory_info: 'total       used\nMem: 16384  9800',
-  },
-  {
-    id: 'demo-disc-3',
-    cluster_id: 'pve-dev',
-    vmid: 200,
-    ssh_host: '10.0.0.200',
-    discovered_at: '2026-05-27T15:00:00',
-    os_info: 'Linux k8s-master 5.15.0 #1 SMP x86_64\nNAME="Ubuntu"\nVERSION="22.04"',
-    services: [
-      { name: 'kubelet.service',  active: 'active', description: 'kubelet: The Kubernetes Node Agent' },
-      { name: 'docker.service',   active: 'active', description: 'Docker Application Container Engine' },
-    ],
-    ports: [
-      { proto: 'tcp', port: 6443,  local_address: '0.0.0.0:6443',  process: 'kube-apiserver' },
-      { proto: 'tcp', port: 2379,  local_address: '127.0.0.1:2379', process: 'etcd' },
-      { proto: 'tcp', port: 22,    local_address: '0.0.0.0:22',     process: 'sshd' },
-    ],
-    disk_info: 'Filesystem      Size  Used Avail\n/dev/sda1        80G   60G   17G',
-    memory_info: 'total       used\nMem:  8192  7100',
-  },
-]
 
 function parseOsName(osInfo: string): string {
   const m = osInfo.match(/PRETTY_NAME="([^"]+)"/) || osInfo.match(/NAME="([^"]+)"/)
@@ -74,15 +17,17 @@ export default function ServiceInventory() {
   const navigate = useNavigate()
   const [inventory, setInventory] = useState<DiscoveryResult[]>([])
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [filter, setFilter] = useState('')
 
   const loadInventory = async () => {
     setLoading(true)
     try {
-      const data = await getInventory()
-      setInventory(data.length ? data : DEMO_INVENTORY)
-    } catch {
-      setInventory(DEMO_INVENTORY)
+      setInventory(await getInventory())
+      setError(null)
+    } catch (e) {
+      setInventory([])
+      setError(errorMessage(e))
     } finally {
       setLoading(false)
     }
@@ -103,6 +48,7 @@ export default function ServiceInventory() {
     <div className="flex flex-col h-full">
       <Header title="Inventaire des services" onRefresh={loadInventory} loading={loading} />
       <div className="flex-1 overflow-auto p-6 space-y-6">
+        <LoadError message={error} />
 
         {/* Filtre */}
         <div className="flex items-center gap-3">
@@ -120,7 +66,7 @@ export default function ServiceInventory() {
         </div>
 
         {/* Tableau */}
-        {filtered.length === 0 ? (
+        {error ? null : filtered.length === 0 ? (
           <div className="rounded-xl p-8 text-center" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
             <Database size={32} className="text-gray-700 mx-auto mb-3" />
             <p className="text-sm text-gray-400">Aucune découverte disponible.</p>

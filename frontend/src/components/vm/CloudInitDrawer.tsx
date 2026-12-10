@@ -1,3 +1,5 @@
+import { LoadError } from '../../components/ui/LoadError'
+import { errorMessage } from '../../api/errors'
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { X, Eye, EyeOff, RefreshCw, Save, Cloud } from 'lucide-react'
@@ -11,29 +13,24 @@ interface Props {
   onClose: () => void
 }
 
-const DEMO_CONFIG: CloudInitConfig = {
-  ciuser: 'ubuntu',
-  cipassword: '',
-  sshkeys: 'ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQC... user@example.com',
-  ipconfig0: 'ip=dhcp',
-  ipconfig1: '',
-  nameserver: '1.1.1.1 8.8.8.8',
-  searchdomain: 'local',
-  cicustom: '',
+const EMPTY: CloudInitConfig = {
+  ciuser: '', cipassword: '', sshkeys: '', ipconfig0: '', ipconfig1: '', nameserver: '', searchdomain: '', cicustom: '',
 }
 
 export function CloudInitDrawer({ vm, onClose }: Props) {
   const addToast = useAppStore(s => s.addToast)
-  const [config, setConfig]       = useState<CloudInitConfig>(DEMO_CONFIG)
+  const [config, setConfig]       = useState<CloudInitConfig>(EMPTY)
+  const [error, setError] = useState<string | null>(null)
   const [loading, setLoading]     = useState(true)
   const [saving, setSaving]       = useState(false)
   const [showPass, setShowPass]   = useState(false)
 
   useEffect(() => {
     setLoading(true)
+    setError(null)
     getCloudInit(vm.cluster_id, vm.vmid, vm.node)
       .then(setConfig)
-      .catch(() => setConfig(DEMO_CONFIG))
+      .catch(e => setError(errorMessage(e)))
       .finally(() => setLoading(false))
   }, [vm.cluster_id, vm.vmid, vm.node])
 
@@ -45,8 +42,8 @@ export function CloudInitDrawer({ vm, onClose }: Props) {
     try {
       await updateCloudInit(vm.cluster_id, vm.vmid, vm.node, config)
       addToast('Cloud-init sauvegardé', 'success')
-    } catch {
-      addToast('Sauvegarde échouée — mode démo', 'info')
+    } catch (e) {
+      addToast(`Cloud-init non sauvegardé : ${errorMessage(e)}`, 'error')
     } finally {
       setSaving(false)
     }
@@ -57,8 +54,8 @@ export function CloudInitDrawer({ vm, onClose }: Props) {
     try {
       await regenerateCloudInit(vm.cluster_id, vm.vmid, vm.node)
       addToast('CD Cloud-init régénéré', 'success')
-    } catch {
-      addToast('Régénération échouée — mode démo', 'info')
+    } catch (e) {
+      addToast(`Cloud-init non régénéré : ${errorMessage(e)}`, 'error')
     } finally {
       setSaving(false)
     }
@@ -91,7 +88,7 @@ export function CloudInitDrawer({ vm, onClose }: Props) {
             <div className="animate-pulse space-y-4">
               {[1,2,3,4].map(i => <div key={i} className="h-8 rounded" style={{ backgroundColor: '#1a1a2e' }} />)}
             </div>
-          ) : (
+          ) : error ? <LoadError message={error} /> : (
             <>
               {/* Identifiants */}
               <div>
@@ -179,7 +176,7 @@ export function CloudInitDrawer({ vm, onClose }: Props) {
         <div className="px-5 py-4 flex gap-3" style={{ borderTop: '1px solid #2a2a4a' }}>
           <button
             onClick={handleRegenerate}
-            disabled={saving || loading}
+            disabled={saving || loading || !!error}
             className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-gray-300 border border-[#2a2a4a] hover:border-harmony-500 hover:text-white transition-colors disabled:opacity-50"
           >
             <RefreshCw size={14} className={saving ? 'animate-spin' : ''} />
@@ -187,7 +184,7 @@ export function CloudInitDrawer({ vm, onClose }: Props) {
           </button>
           <button
             onClick={handleSave}
-            disabled={saving || loading}
+            disabled={saving || loading || !!error}
             className="flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white bg-harmony-500 hover:bg-harmony-600 transition-colors disabled:opacity-50"
           >
             <Save size={14} />

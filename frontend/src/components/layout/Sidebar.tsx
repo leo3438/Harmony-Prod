@@ -71,7 +71,6 @@ const NAV_GROUPS: NavGroup[] = [
       { to: '/ssh-keys',     icon: Key,         label: 'Clés SSH'        },
       { to: '/unix-users',   icon: Users,       label: 'Utilisateurs Unix'},
       { to: '/port-scanner', icon: Globe2,      label: 'Port Scanner'    },
-      { to: '/vm-firewall',  icon: Shield,      label: 'Firewall VM'     },
     ]
   },
   {

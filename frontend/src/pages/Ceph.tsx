@@ -1,44 +1,12 @@
+import { useClusterChoice, useNodeOf } from '../hooks/useNodeChoice'
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
 import { Database } from 'lucide-react'
 import { useAppStore } from '../store/appStore'
 import { getCephStatus, listCephPools, listCephOsds } from '../api/ceph'
 import type { CephStatus, CephPool, CephOsd } from '../api/ceph'
 import { fmtBytes } from '../utils/format'
-
-// ── Demo data ────────────────────────────────────────────────────────────────
-
-const DEMO_STATUS: CephStatus = {
-  health: { status: 'HEALTH_OK', checks: {} },
-  pgmap: {
-    pgs_by_state: [
-      { state_name: 'active+clean', count: 256 },
-      { state_name: 'active+degraded', count: 2 },
-    ],
-    num_pgs: 258,
-    num_objects: 14523,
-    data_bytes: 52_000_000_000,
-    bytes_used: 180_000_000_000,
-    bytes_avail: 820_000_000_000,
-    bytes_total: 1_000_000_000_000,
-  },
-  osdmap: { num_osds: 6, num_up_osds: 6, num_in_osds: 6 },
-}
-
-const DEMO_POOLS: CephPool[] = [
-  { pool: 'rbd',       size: 3, pg_num: 128, used: 80_000_000_000,  available: 320_000_000_000 },
-  { pool: 'cephfs',    size: 2, pg_num: 64,  used: 40_000_000_000,  available: 160_000_000_000 },
-  { pool: '.mgr',      size: 1, pg_num: 1,   used: 500_000,         available: 500_000_000 },
-  { pool: 'vm-images', size: 3, pg_num: 64,  used: 60_000_000_000,  available: 240_000_000_000 },
-]
-
-const DEMO_OSDS: CephOsd[] = [
-  { id: 0, name: 'osd.0', status: 'up',   host: 'pve01', weight: 1.0,  utilization: 42 },
-  { id: 1, name: 'osd.1', status: 'up',   host: 'pve01', weight: 1.0,  utilization: 38 },
-  { id: 2, name: 'osd.2', status: 'up',   host: 'pve02', weight: 1.0,  utilization: 55 },
-  { id: 3, name: 'osd.3', status: 'up',   host: 'pve02', weight: 1.0,  utilization: 47 },
-  { id: 4, name: 'osd.4', status: 'up',   host: 'pve03', weight: 0.5,  utilization: 20 },
-  { id: 5, name: 'osd.5', status: 'down', host: 'pve03', weight: 0.5,  utilization: 0  },
-]
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -68,28 +36,32 @@ function UsageBar({ used, total, color = '#6366f1' }: { used: number; total: num
 
 export default function Ceph() {
   const { clusters } = useAppStore()
-  const [clusterId, setClusterId] = useState(clusters[0]?.id ?? '')
-  const [node, setNode]           = useState('pve01')
+  const [clusterId, setClusterId] = useClusterChoice()
+  const { nodes, node, setNode, nodesError } = useNodeOf(clusterId)
 
-  const [status, setStatus]   = useState<CephStatus>(DEMO_STATUS)
-  const [pools, setPools]     = useState<CephPool[]>(DEMO_POOLS)
-  const [osds, setOsds]       = useState<CephOsd[]>(DEMO_OSDS)
+  const [status, setStatus]   = useState<CephStatus | null>(null)
+  const [pools, setPools]     = useState<CephPool[]>([])
+  const [osds, setOsds]       = useState<CephOsd[]>([])
+  const [error, setError]     = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
-    if (!clusterId) return
+    if (!clusterId || !node) return
+    let alive = true
     setLoading(true)
     Promise.all([
-      getCephStatus(clusterId, node).catch(() => DEMO_STATUS),
-      listCephPools(clusterId, node).catch(() => DEMO_POOLS),
-      listCephOsds(clusterId, node).catch(() => DEMO_OSDS),
-    ]).then(([s, p, o]) => { setStatus(s); setPools(p); setOsds(o) })
-      .finally(() => setLoading(false))
+      getCephStatus(clusterId, node),
+      listCephPools(clusterId, node),
+      listCephOsds(clusterId, node),
+    ]).then(([s, p, o]) => { if (alive) { setStatus(s); setPools(p); setOsds(o); setError(null) } })
+      .catch(e => { if (alive) { setStatus(null); setPools([]); setOsds([]); setError(errorMessage(e)) } })
+      .finally(() => { if (alive) setLoading(false) })
+    return () => { alive = false }
   }, [clusterId, node])
 
-  const pgsActive   = status.pgmap.pgs_by_state.find(s => s.state_name.includes('active+clean'))?.count ?? 0
-  const pgsDegraded = status.pgmap.pgs_by_state.find(s => s.state_name.includes('degraded'))?.count ?? 0
-  const osdsDown    = status.osdmap.num_osds - status.osdmap.num_up_osds
+  const pgsActive   = status?.pgmap.pgs_by_state.find(s => s.state_name.includes('active+clean'))?.count ?? 0
+  const pgsDegraded = status?.pgmap.pgs_by_state.find(s => s.state_name.includes('degraded'))?.count ?? 0
+  const osdsDown    = status ? status.osdmap.num_osds - status.osdmap.num_up_osds : 0
 
   return (
     <div className="flex flex-col h-full">
@@ -98,7 +70,7 @@ export default function Ceph() {
         <div className="flex items-center gap-3">
           <Database size={20} className="text-harmony-400" />
           <h1 className="text-lg font-semibold text-white">Ceph Manager</h1>
-          {!loading && <HealthBadge status={status.health.status} />}
+          {!loading && status && <HealthBadge status={status.health.status} />}
         </div>
         <div className="flex gap-3">
           <select
@@ -113,12 +85,14 @@ export default function Ceph() {
             onChange={e => setNode(e.target.value)}
             className="bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-harmony-500"
           >
-            {['pve01','pve02','pve03'].map(n => <option key={n} value={n}>{n}</option>)}
+            {nodes.map(n => <option key={n} value={n}>{n}</option>)}
           </select>
         </div>
       </div>
 
       <div className="flex-1 overflow-auto p-6 space-y-6">
+        <LoadError message={nodesError ?? error} />
+        {status && <>
         {/* Stats cards */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           {[
@@ -221,6 +195,7 @@ export default function Ceph() {
             </table>
           </div>
         </section>
+        </>}
       </div>
     </div>
   )

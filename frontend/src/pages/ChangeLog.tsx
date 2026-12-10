@@ -1,3 +1,5 @@
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useEffect, useState } from 'react'
 import { Header } from '../components/layout/Header'
 import { useAppStore } from '../store/appStore'
@@ -50,19 +52,12 @@ const CAT_COLOR: Record<string, string> = {
   maintenance: '#f59e0b', network: '#10b981', incident: '#dc2626', backup: '#8b5cf6',
 }
 
-const now = new Date()
-const DEMO_CHANGES: Change[] = [
-  { id: '1', ts: new Date(now.getTime()-1800000).toISOString(), author: 'Alice', category: 'deploy', severity: 'medium', vm_name: 'web-prod-01', cluster_id: 'pve-prod', title: 'Déploiement nginx 1.26.1', description: 'Mise à jour nginx vers la version 1.26.1 pour corriger CVE-2024-7347', status: 'done', ticket: 'OPS-142' },
-  { id: '2', ts: new Date(now.getTime()-7200000).toISOString(), author: 'Bob', category: 'security', severity: 'critical', vm_name: 'db-postgres-01', cluster_id: 'pve-prod', title: 'Patch sécurité PostgreSQL 16.4', description: 'Application du patch critique PostgreSQL CVE-2024-10978', status: 'done', ticket: 'SEC-88' },
-  { id: '3', ts: new Date(now.getTime()-86400000).toISOString(), author: 'Charlie', category: 'maintenance', severity: 'low', vm_name: '', cluster_id: 'pve-prod', title: 'Redémarrage planifié pve01', description: 'Redémarrage du nœud pve01 après mise à jour du kernel', status: 'done', ticket: '' },
-  { id: '4', ts: new Date(now.getTime()-172800000).toISOString(), author: 'Alice', category: 'config', severity: 'high', vm_name: 'nginx-lb', cluster_id: 'pve-prod', title: 'Modification règles firewall', description: 'Ouverture port 8443 pour le nouveau service d\'API', status: 'done', ticket: 'OPS-138' },
-  { id: '5', ts: new Date(now.getTime()-259200000).toISOString(), author: 'Dave', category: 'backup', severity: 'low', vm_name: 'app-staging', cluster_id: 'pve-dev', title: 'Ajout backup quotidien app-staging', description: 'Configuration d\'un backup quotidien à 02h00 avec rétention 7 jours', status: 'done', ticket: '' },
-]
-
 const EMPTY_FORM: Partial<Change> = {
   title: '', category: 'config', severity: 'medium', vm_name: '', cluster_id: '',
   description: '', ticket: '', author: '', status: 'done',
 }
+
+const now = new Date()
 
 function startOfDay(d: Date) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()) }
 function startOfWeek(d: Date) { const s = startOfDay(d); s.setDate(s.getDate() - s.getDay()); return s }
@@ -71,7 +66,8 @@ export default function ChangeLog() {
   const addToast = useAppStore(s => s.addToast)
   const { clusters, selectedCluster } = useAppStore()
 
-  const [changes, setChanges] = useState<Change[]>(DEMO_CHANGES)
+  const [changes, setChanges] = useState<Change[]>([])
+  const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [modal, setModal] = useState(false)
   const [form, setForm] = useState<Partial<Change>>(EMPTY_FORM)
@@ -83,8 +79,8 @@ export default function ChangeLog() {
     const params: Record<string, string> = {}
     if (selectedCluster) params.cluster_id = selectedCluster
     api.get<Change[]>('/changes', { params })
-      .then(r => setChanges(r.data))
-      .catch(() => setChanges(DEMO_CHANGES))
+      .then(r => { setChanges(r.data); setError(null) })
+      .catch(e => { setChanges([]); setError(errorMessage(e)) })
       .finally(() => setLoading(false))
   }
   useEffect(() => { load() }, [selectedCluster])
@@ -95,8 +91,8 @@ export default function ChangeLog() {
       setChanges(prev => [data, ...prev])
       addToast('Changement enregistré', 'success')
       setModal(false); setForm(EMPTY_FORM)
-    } catch {
-      addToast('Erreur lors de l\'enregistrement', 'error')
+    } catch (e) {
+      addToast(`Changement non enregistré : ${errorMessage(e)}`, 'error')
     }
   }
 
@@ -105,8 +101,8 @@ export default function ChangeLog() {
       await api.delete(`/changes/${id}`)
       setChanges(prev => prev.filter(c => c.id !== id))
       addToast('Changement supprimé', 'success')
-    } catch {
-      addToast('Erreur suppression', 'error')
+    } catch (e) {
+      addToast(`Changement non supprimé : ${errorMessage(e)}`, 'error')
     }
   }
 
@@ -128,6 +124,7 @@ export default function ChangeLog() {
       <Header title="Change Log" subtitle="Journal des changements d'infrastructure" />
 
       <div className="p-6 space-y-6">
+        <LoadError message={error} />
         {/* Top bar */}
         <div className="flex flex-wrap gap-3 items-center justify-between">
           <div className="flex flex-wrap gap-2 items-center">

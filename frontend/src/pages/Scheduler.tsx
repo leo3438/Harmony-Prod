@@ -1,3 +1,5 @@
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState, useEffect, useCallback } from 'react'
 import {
   CalendarClock, Plus, Trash2, ToggleLeft, ToggleRight,
@@ -12,26 +14,6 @@ import type { Schedule, ScheduleCreate, ScheduleAction, DayOfWeek } from '../api
 import clsx from 'clsx'
 import { format, parseISO } from 'date-fns'
 import { fr } from 'date-fns/locale'
-
-// ── Demo data ────────────────────────────────────────────────────────────────
-
-const DEMO_SCHEDULES: Schedule[] = [
-  {
-    id: 's1', name: 'Backup nuit prod', cluster_id: 'pve-prod', vmid: 100,
-    node: 'pve-01', vm_type: 'qemu', action: 'backup',
-    hour: 2, minute: 0, days: [1,2,3,4,5], enabled: true, last_run: new Date(Date.now()-3600000*6).toISOString(),
-  },
-  {
-    id: 's2', name: 'Snapshot hebdo dev', cluster_id: 'pve-dev', vmid: 200,
-    node: 'dev-01', vm_type: 'lxc', action: 'snapshot', snap_name: 'hebdo',
-    hour: 4, minute: 30, days: [0], enabled: true, last_run: null,
-  },
-  {
-    id: 's3', name: 'Reboot maintenance', cluster_id: 'pve-prod', vmid: 105,
-    node: 'pve-02', vm_type: 'qemu', action: 'reboot',
-    hour: 6, minute: 0, days: [0,6], enabled: false, last_run: null,
-  },
-]
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -273,6 +255,7 @@ export default function Scheduler() {
   const [schedules, setSchedules] = useState<Schedule[]>([])
   const [loading,   setLoading]   = useState(true)
   const [showForm,  setShowForm]  = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [running,   setRunning]   = useState<string | null>(null)
   const [deleting,  setDeleting]  = useState<string | null>(null)
   const [expanded,  setExpanded]  = useState<string | null>(null)
@@ -280,8 +263,11 @@ export default function Scheduler() {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const data = await listSchedules().catch(() => DEMO_SCHEDULES)
-      setSchedules(data)
+      setSchedules(await listSchedules())
+      setError(null)
+    } catch (e) {
+      setSchedules([])
+      setError(errorMessage(e))
     } finally { setLoading(false) }
   }, [])
 
@@ -289,39 +275,44 @@ export default function Scheduler() {
 
   const handleCreate = async (data: ScheduleCreate) => {
     try {
-      const s = await createSchedule(data).catch((): Schedule => ({
-        ...data, id: crypto.randomUUID(), last_run: null,
-      }))
+      const s = await createSchedule(data)
       setSchedules(prev => [s, ...prev])
       addToast(`Tâche "${s.name}" créée`, 'success')
       setShowForm(false)
     } catch (e: unknown) {
-      addToast(`Échec : ${e instanceof Error ? e.message : e}`, 'error')
+      addToast(`Échec : ${errorMessage(e)}`, 'error')
     }
   }
 
   const handleToggle = async (s: Schedule) => {
-    const updated = await toggleSchedule(s.id).catch((): Schedule => ({ ...s, enabled: !s.enabled }))
-    setSchedules(prev => prev.map(x => x.id === s.id ? updated : x))
+    try {
+      const updated = await toggleSchedule(s.id)
+      setSchedules(prev => prev.map(x => x.id === s.id ? updated : x))
+    } catch (e) {
+      addToast(`Tâche non modifiée : ${errorMessage(e)}`, 'error')
+    }
   }
 
   const handleDelete = async (id: string) => {
     setDeleting(id)
     try {
-      await deleteSchedule(id).catch(() => {})
+      await deleteSchedule(id)
       setSchedules(prev => prev.filter(s => s.id !== id))
       addToast('Tâche supprimée', 'success')
+    } catch (e) {
+      addToast(`Tâche non supprimée : ${errorMessage(e)}`, 'error')
     } finally { setDeleting(null) }
   }
 
   const handleRun = async (s: Schedule) => {
     setRunning(s.id)
     try {
-      await runScheduleNow(s.id).catch(() => ({ ok: true }))
+      await runScheduleNow(s.id)
       addToast(`"${s.name}" exécutée`, 'success')
       setTimeout(load, 1500)
-    } catch { /* ignore */ }
-    finally { setRunning(null) }
+    } catch (e) {
+      addToast(`Tâche non exécutée : ${errorMessage(e)}`, 'error')
+    } finally { setRunning(null) }
   }
 
   const enabledCount = schedules.filter(s => s.enabled).length
@@ -365,6 +356,8 @@ export default function Scheduler() {
         </div>
       )}
 
+      <LoadError message={error} />
+
       {/* Liste */}
       <div className="card space-y-2">
         <h2 className="text-sm font-semibold text-white mb-3">Tâches planifiées</h2>
@@ -375,7 +368,7 @@ export default function Scheduler() {
               <div key={i} className="h-14 rounded" style={{ backgroundColor: '#1a1a2e' }} />
             ))}
           </div>
-        ) : schedules.length === 0 ? (
+        ) : error ? null : schedules.length === 0 ? (
           <p className="text-center text-gray-500 py-8 text-sm">Aucune tâche planifiée</p>
         ) : (
           schedules.map(s => {

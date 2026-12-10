@@ -1,3 +1,5 @@
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useState, useEffect, useCallback } from 'react'
 import {
   Bell, Plus, Trash2, ToggleLeft, ToggleRight,
@@ -13,20 +15,6 @@ import type { AlertRule, AlertEvent, AlertMetric, AlertSeverity, WebhookType } f
 import clsx from 'clsx'
 import { format, parseISO } from 'date-fns'
 import { fr } from 'date-fns/locale'
-
-// ── Données démo ──────────────────────────────────────────────────────────────
-
-const DEMO_RULES: AlertRule[] = [
-  { id: 'r1', name: 'CPU critique pve-01', cluster_id: 'pve-prod', node: 'pve-01', metric: 'cpu',  threshold: 90, severity: 'critical', webhook_type: 'slack',   enabled: 1, created_at: '2024-01-10 08:00:00' },
-  { id: 'r2', name: 'RAM warning globale', cluster_id: 'pve-prod', node: null,     metric: 'mem',  threshold: 80, severity: 'warning',  webhook_type: 'discord', enabled: 1, created_at: '2024-01-12 10:00:00' },
-  { id: 'r3', name: 'Disque local > 85%',  cluster_id: 'pve-dev',  node: 'dev-01', metric: 'disk', threshold: 85, severity: 'warning',  webhook_type: 'generic', enabled: 0, created_at: '2024-01-15 14:00:00' },
-]
-
-const DEMO_EVENTS: AlertEvent[] = [
-  { id: 'e1', rule_id: 'r1', rule_name: 'CPU critique pve-01', cluster_id: 'pve-prod', node: 'pve-01', metric: 'cpu',  value: 94.2, threshold: 90, severity: 'critical', status: 'active',   fired_at: new Date(Date.now() - 600000).toISOString(), resolved_at: null },
-  { id: 'e2', rule_id: 'r2', rule_name: 'RAM warning globale',  cluster_id: 'pve-prod', node: 'pve-02', metric: 'mem',  value: 83.7, threshold: 80, severity: 'warning',  status: 'active',   fired_at: new Date(Date.now() - 3600000).toISOString(), resolved_at: null },
-  { id: 'e3', rule_id: 'r2', rule_name: 'RAM warning globale',  cluster_id: 'pve-prod', node: 'pve-01', metric: 'mem',  value: 76.1, threshold: 80, severity: 'warning',  status: 'resolved', fired_at: new Date(Date.now() - 7200000).toISOString(), resolved_at: new Date(Date.now() - 1800000).toISOString() },
-]
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -112,7 +100,7 @@ function RuleForm({ initial, clusters, onSave, onCancel }: RuleFormProps) {
         <div>
           <label className="block text-xs text-gray-400 mb-1">Noeud <span className="text-gray-600">(vide = tous)</span></label>
           <input value={node} onChange={e => setNode(e.target.value)}
-                 placeholder="ex: pve-01" className={inputCls} style={inputStyle} />
+                 placeholder="Nom du nœud" className={inputCls} style={inputStyle} />
         </div>
         <div>
           <label className="block text-xs text-gray-400 mb-1">Metrique</label>
@@ -178,6 +166,7 @@ export default function Alerts() {
   const [events,       setEvents]       = useState<AlertEvent[]>([])
   const [loading,      setLoading]      = useState(true)
   const [showForm,     setShowForm]     = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [editRule,     setEditRule]     = useState<AlertRule | null>(null)
   const [tab,          setTab]          = useState<'active' | 'history'>('active')
   const [ackLoading,   setAckLoading]   = useState<string | null>(null)
@@ -187,11 +176,16 @@ export default function Alerts() {
     setLoading(true)
     try {
       const [r, e] = await Promise.all([
-        listRules().catch(() => DEMO_RULES),
-        listEvents().catch(() => DEMO_EVENTS),
+        listRules(),
+        listEvents(),
       ])
       setRules(r)
       setEvents(e)
+      setError(null)
+    } catch (e) {
+      setRules([])
+      setEvents([])
+      setError(errorMessage(e))
     } finally {
       setLoading(false)
     }
@@ -207,46 +201,44 @@ export default function Alerts() {
 
   const handleCreateRule = async (data: any) => {
     try {
-      const rule = await createRule(data).catch(async () => {
-        // Demo: create locally
-        const fake: AlertRule = { ...data, id: crypto.randomUUID(), enabled: 1, created_at: new Date().toISOString() }
-        return fake
-      })
+      const rule = await createRule(data)
       setRules(prev => [rule, ...prev])
       addToast(`Regle "${rule.name}" creee`, 'success')
       setShowForm(false)
     } catch (e: unknown) {
-      addToast(`Echec: ${e instanceof Error ? e.message : e}`, 'error')
+      addToast(`Echec: ${errorMessage(e)}`, 'error')
     }
   }
 
   const handleUpdateRule = async (data: any) => {
     if (!editRule) return
     try {
-      const rule = await updateRule(editRule.id, data).catch(async () => {
-        return { ...editRule, ...data }
-      })
+      const rule = await updateRule(editRule.id, data)
       setRules(prev => prev.map(r => r.id === editRule.id ? rule : r))
       addToast('Regle mise a jour', 'success')
       setEditRule(null)
     } catch (e: unknown) {
-      addToast(`Echec: ${e instanceof Error ? e.message : e}`, 'error')
+      addToast(`Echec: ${errorMessage(e)}`, 'error')
     }
   }
 
   const handleToggle = async (rule: AlertRule) => {
     try {
-      const updated = await toggleRule(rule.id).catch(() => ({ ...rule, enabled: rule.enabled ? 0 : 1 }))
+      const updated = await toggleRule(rule.id)
       setRules(prev => prev.map(r => r.id === rule.id ? updated : r))
-    } catch { /* ignore */ }
+    } catch (e) {
+      addToast(`Regle non modifiee : ${errorMessage(e)}`, 'error')
+    }
   }
 
   const handleDeleteRule = async (id: string) => {
     setDeleteLoading(id)
     try {
-      await deleteRule(id).catch(() => {})
+      await deleteRule(id)
       setRules(prev => prev.filter(r => r.id !== id))
       addToast('Regle supprimee', 'success')
+    } catch (e) {
+      addToast(`Regle non supprimee : ${errorMessage(e)}`, 'error')
     } finally {
       setDeleteLoading(null)
     }
@@ -255,11 +247,13 @@ export default function Alerts() {
   const handleAck = async (eventId: string) => {
     setAckLoading(eventId)
     try {
-      await acknowledgeEvent(eventId).catch(() => {})
+      await acknowledgeEvent(eventId)
       setEvents(prev => prev.map(e =>
         e.id === eventId ? { ...e, status: 'resolved', resolved_at: new Date().toISOString() } : e
       ))
       addToast('Alerte acquittee', 'success')
+    } catch (e) {
+      addToast(`Alerte non acquittee : ${errorMessage(e)}`, 'error')
     } finally {
       setAckLoading(null)
     }
@@ -279,7 +273,7 @@ export default function Alerts() {
           <p className="text-sm text-gray-500 mt-0.5">
             {activeEvents.length > 0
               ? <span className="text-red-400">{activeEvents.length} alerte{activeEvents.length > 1 ? 's' : ''} active{activeEvents.length > 1 ? 's' : ''}</span>
-              : <span className="text-emerald-400">Aucune alerte active</span>
+              : !error && <span className="text-emerald-400">Aucune alerte active</span>
             }
             {' '}· {rules.length} regle{rules.length > 1 ? 's' : ''}
           </p>
@@ -291,6 +285,8 @@ export default function Alerts() {
           <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
         </button>
       </div>
+
+      <LoadError message={error} />
 
       {/* Alertes actives / historique */}
       <div className="card space-y-4">

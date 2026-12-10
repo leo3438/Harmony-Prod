@@ -54,15 +54,16 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [x] 3.5 🔴 Création de VM : ne plus annoncer un succès en cas d'erreur
 - [x] 3.6 🟠 Logs, ports, services, processus, patches : erreur au lieu de données inventées
 - [x] 3.7 🔴 Retirer les données de démo du reste du backend
-- [ ] 3.8 🔴 Retirer les données de démo du reste du front (liste dans `noDemo.remaining.json`)
+- [x] 3.8 🔴 Retirer les données de démo du reste du front
 - [ ] 3.9 🟠 WireGuard : signaler l'échec d'ajout d'un client au lieu d'annoncer un succès
+- [ ] 3.10 🟠 Erreurs encore cachées : certificats SSL, clés SSH, runbooks, SLA, OIDC, dérive de configuration, calendrier des sauvegardes… (liste `HIDES_FAILURE` dans `serverDown.test.tsx`), avec de faux « supprimé » ; pare-feu d'une VM affiché désactivé si illisible ; côté serveur, gel des changements et historique de maintenance vides en cas d'erreur
 
 ## Étape 4 — Réparer ce qui est cassé
 - [x] 4.1 🔴 Création de VM et conteneurs : un seul assistant, branché sur Proxmox
 - [x] 4.2 🔴 Terminal SSH : même protocole des deux côtés, plus de mot de passe dans l'URL
 - [x] 4.3 🔴 Changement de mot de passe
 - [ ] 4.4 🟠 Console VNC (dont `ws://` forcé, bloqué en HTTPS)
-- [ ] 4.5 🟠 Webhooks
+- [ ] 4.5 🟠 Webhooks (la création ne renvoie pas le webhook ; modifier, tester : routes absentes)
 - [ ] 4.6 🟠 Pools, templates, réseau et Ceph
 - [ ] 4.7 🟠 Exports Terraform (stockage et réseau écrits en dur) et import YAML (création impossible) ; afficher les clusters illisibles dans la recherche, les coûts et l'IPAM
 - [ ] 4.8 🟠 Connexion LDAP
@@ -74,6 +75,10 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [ ] 4.14 🟡 Tâches cron : pouvoir les modifier (la page est en lecture seule, l'ancienne édition ne faisait rien)
 - [ ] 4.15 🟠 pfSense : vérifier les appels sur un vrai pfSense (noms de méthodes douteux)
 - [ ] 4.16 🟡 Zammad : liste de tickets toujours vide, et échec de création de ticket caché
+- [ ] 4.17 🟠 Migration à chaud : le serveur répond « autorisée » même si Proxmox exclut la cible (la page le corrige, pas l'API)
+- [ ] 4.18 🟠 Plan de reprise (DR) : le bouton « test » ne teste rien, il marque seulement le plan comme testé
+- [ ] 4.19 🟡 YAML : simulation avant déploiement (bouton retiré : il déployait pour de vrai)
+- [ ] 4.20 🟡 Scripts post-installation : historique global (retiré : aucune route côté serveur)
 
 ## Étape 5 — Qualité et finitions
 - [x] 5.1 🟠 Installer Vitest (au plus tard à la première tâche front, 1.4)

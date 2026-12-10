@@ -34,7 +34,7 @@ function StatusBadge({ status }: { status: ServiceEntry['status'] }) {
 
 export default function SystemdServices() {
   const { addToast } = useAppStore()
-  const { cluster, nodes, node, setNode } = useNodeChoice()
+  const { cluster, nodes, node, setNode, nodesError } = useNodeChoice()
   const { data, error, loading, reload } = useFetch<ServiceEntry[]>(node ? `/systemd/${cluster}/${node}` : null)
   const services = data ?? []
   const [filter, setFilter]             = useState<Filter>('all')
@@ -94,7 +94,7 @@ export default function SystemdServices() {
         ))}
       </div>
 
-      <LoadError message={error} />
+      <LoadError message={nodesError ?? error} />
 
       {/* KPIs */}
       <div className="grid grid-cols-3 gap-4">
