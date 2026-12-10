@@ -36,7 +36,7 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [x] 2.1 🔴 Corriger les 16 erreurs TypeScript
 - [x] 2.2 🟠 Corriger les 6 vulnérabilités npm
 - [x] 2.3 🟠 Docker : ajouter `.dockerignore`, activer l'authentification, valider le lancement complet
-- [ ] 2.4 🟠 Nginx : WebSocket sous `/api/` (terminal, VNC)
+- [x] 2.4 🟠 Nginx : WebSocket sous `/api/` (terminal, VNC)
 - [ ] 2.5 🟠 Front : retirer `localhost:5000` codé en dur (fait pour les métriques temps réel)
 - [ ] 2.6 🟡 Script de lancement local durable (port 5050, base de développement)
 - [ ] 2.7 🟡 Docker : remplacer Node 20, qui n'est plus maintenu

@@ -54,6 +54,21 @@ TOKEN=$(login); [ -n "$TOKEN" ] || fail 'connexion admin'
 echo 'ok : connexion admin'
 expect 'API ouverte une fois connecté' 200 -H "Authorization: Bearer $TOKEN" "$URL/api/clusters"
 
+echo '--- WebSockets'
+ws() { # libellé, code attendu, chemin, origine, cookie
+  expect "$1" "$2" --http1.1 -m 3 -H 'Connection: Upgrade' -H 'Upgrade: websocket' \
+    -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: aGFybW9ueS10ZXN0LWtleQ==' \
+    -H "Origin: $4" -H "Cookie: harmony_session=$5" "$URL$3"
+}
+VNC='/api/clusters/aucun/vms/qemu/100/vncws'
+ws 'métriques' 101 /ws/metrics "$URL" "$TOKEN"
+ws 'terminal' 101 /api/terminal/ssh "$URL" "$TOKEN"
+ws 'console VNC' 101 "$VNC" "$URL" "$TOKEN"
+for path in /ws/metrics /api/terminal/ssh "$VNC"; do
+  ws "refusé sans connexion : $path" 401 "$path" "$URL" ''
+  ws "refusé depuis un autre site : $path" 403 "$path" http://evil.example "$TOKEN"
+done
+
 echo '--- Redémarrage'
 dc exec -T backend python manage.py generate-key >/dev/null || fail 'manage.py'
 PASSWORD=$HARMONY_ADMIN_PASSWORD
