@@ -17,7 +17,7 @@ Accès : http://localhost:3000
 # Backend
 cd backend
 pip install -r requirements.txt
-python main.py &
+HARMONY_SECRET_KEY=... HARMONY_ADMIN_PASSWORD=... python main.py &
 
 # Frontend
 cd frontend
@@ -31,8 +31,10 @@ npm install && npm run build
 | HARMONY_DATA_DIR | ./data | Répertoire SQLite |
 | HARMONY_AUTH_ENABLED | true | `false` ouvre toute l'API sans connexion (déconseillé) |
 | VITE_AUTH_ENABLED | true | À mettre à `false` avec la précédente (frontend, au build) |
-| HARMONY_ADMIN_PASSWORD | harmony | Mot de passe admin initial |
-| HARMONY_SECRET_KEY | (dev key) | Clé Fernet pour chiffrement credentials |
+| HARMONY_ADMIN_PASSWORD | (obligatoire) | Mot de passe du premier compte admin, 12 caractères minimum |
+| HARMONY_SECRET_KEY | (obligatoire) | Clé de chiffrement des identifiants, 32 caractères minimum (`SECRET_KEY` avec Docker) |
+| HARMONY_OLD_SECRET_KEY | — | Ancienne clé, le temps d'un démarrage, pour en changer |
+| HARMONY_DEV | false | `true` en local : accepte clé et mot de passe par défaut, n'écoute que sur 127.0.0.1 |
 | CORS_ORIGINS | * | Origines autorisées |
 | BACKEND_PORT | 5000 | Port exposé backend |
 | FRONTEND_PORT | 3000 | Port exposé frontend |

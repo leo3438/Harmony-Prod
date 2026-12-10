@@ -109,6 +109,7 @@ def secured_app(tmp_path_factory):
     with pytest.MonkeyPatch.context() as mp:
         mp.delenv('HARMONY_AUTH_ENABLED', raising=False)
         mp.delenv('CORS_ORIGINS', raising=False)
+        mp.delenv('HARMONY_DEV', raising=False)
         mp.setenv('HARMONY_DATA_DIR', str(tmp_path_factory.mktemp('data')))
         mp.setenv('HARMONY_ADMIN_PASSWORD', PASSWORD)
         for module in (evaluator, executor, reports, runner):

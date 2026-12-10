@@ -14,32 +14,12 @@ import threading
 from pathlib import Path
 from typing import List, Dict, Optional
 
-from cryptography.fernet import Fernet
+from harmony import crypto
 
 logger = logging.getLogger('harmony.db')
 
 _lock = threading.Lock()
-_fernet: Optional[Fernet] = None
 _db_path: Optional[str] = None
-
-
-def _get_fernet() -> Fernet:
-    global _fernet
-    if _fernet is None:
-        key = os.environ.get('HARMONY_SECRET_KEY', '')
-        if not key or key == 'change-me-in-production':
-            # Clé dérivée stable à partir d'un fallback (dev uniquement)
-            import hashlib, base64
-            # Ne pas renommer : changer cette chaîne rend illisibles les secrets déjà chiffrés
-            raw = hashlib.sha256(b'armony-dev-key-not-for-production').digest()
-            key = base64.urlsafe_b64encode(raw).decode()
-            logger.warning('[db] HARMONY_SECRET_KEY non définie — utilisation clé de développement')
-        # Fernet attend exactement 32 bytes base64-url-encoded = 44 chars
-        import base64
-        raw = key.encode()[:32].ljust(32, b'\x00')
-        fernet_key = base64.urlsafe_b64encode(raw)
-        _fernet = Fernet(fernet_key)
-    return _fernet
 
 
 def _conn() -> sqlite3.Connection:
@@ -721,15 +701,18 @@ def init(data_dir: str = None):
         ''')
         c.commit()
         _purge_audit_secrets(c)
+        count = crypto.reencrypt_database(c)
+        if count:
+            logger.info(f'[db] {count} identifiant(s) rechiffré(s) avec la clé actuelle')
     logger.info(f'[db] Base de données initialisée: {_db_path}')
 
 
 def _encrypt(data: dict) -> str:
-    return _get_fernet().encrypt(json.dumps(data).encode()).decode()
+    return crypto.encrypt(json.dumps(data))
 
 
 def _decrypt(blob: str) -> dict:
-    return json.loads(_get_fernet().decrypt(blob.encode()).decode())
+    return json.loads(crypto.decrypt(blob))
 
 
 # ── CRUD clusters ─────────────────────────────────────────────────────────────
@@ -1013,6 +996,14 @@ def get_harmony_user_by_username(username: str) -> Optional[Dict]:
 def delete_harmony_user(uid: str):
     with _lock, _conn() as c:
         c.execute('DELETE FROM harmony_users WHERE id=?', (uid,))
+        c.commit()
+
+
+def set_user_password(uid: str, password_hash: str):
+    """Change le mot de passe et ferme les sessions ouvertes."""
+    with _lock, _conn() as c:
+        c.execute('UPDATE harmony_users SET password_hash=? WHERE id=?', (password_hash, uid))
+        c.execute('DELETE FROM harmony_sessions WHERE user_id=?', (uid,))
         c.commit()
 
 
@@ -1734,18 +1725,8 @@ def get_pfsense_connection(vm_key: str) -> Optional[Dict]:
 
 # ── Credentials (coffre-fort AES-256) ────────────────────────────────────────
 
-def _cred_fernet():
-    import os as _os, base64 as _b64, hashlib as _hs
-    from cryptography.fernet import Fernet as _F
-    # Ne pas renommer : changer cette chaîne rend illisibles les secrets déjà chiffrés
-    raw = _os.environ.get('HARMONY_SECRET_KEY', 'armony-default-key-change-me-please')
-    key = _b64.urlsafe_b64encode(_hs.sha256(raw.encode()).digest())
-    return _F(key)
-
-
 def save_credential(cred: dict) -> None:
-    f = _cred_fernet()
-    secret_enc = f.encrypt(cred['secret'].encode()).decode()
+    secret_enc = crypto.encrypt(cred['secret'])
     with _lock, _conn() as c:
         c.execute('''
             INSERT INTO credentials (id, name, type, host, port, username, secret, description, tags, created_at, last_used)
@@ -1786,7 +1767,7 @@ def get_credential(cred_id: str) -> Optional[Dict]:
         return None
     d = dict(r)
     try:
-        d['secret'] = _cred_fernet().decrypt(d['secret'].encode()).decode()
+        d['secret'] = crypto.decrypt(d['secret'])
     except Exception:
         pass
     return d

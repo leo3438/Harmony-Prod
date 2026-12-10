@@ -23,7 +23,10 @@ services:
       - harmony-data:/app/data
     environment:
       - HARMONY_DATA_DIR=/app/data
-      - HARMONY_SECRET_KEY=${SECRET_KEY:-change-me-in-production}
+      - HARMONY_SECRET_KEY=${SECRET_KEY:?définir SECRET_KEY dans .env}
+      - HARMONY_OLD_SECRET_KEY=${OLD_SECRET_KEY:-}
+      - HARMONY_ADMIN_PASSWORD=${HARMONY_ADMIN_PASSWORD:-}
+      - HARMONY_AUTH_ENABLED=${HARMONY_AUTH_ENABLED:-true}
       - HARMONY_LOG_LEVEL=${LOG_LEVEL:-INFO}
       - CORS_ORIGINS=http://localhost:${FRONTEND_PORT:-3000},http://frontend:80
     networks:

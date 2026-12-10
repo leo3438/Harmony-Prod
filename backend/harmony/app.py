@@ -8,13 +8,16 @@ import logging
 from flask import Flask, jsonify
 from flask_cors import CORS
 
-from harmony import db
+from harmony import db, settings
 from harmony.api import register_blueprints
 from harmony.proxmox import ProxmoxClient
 from harmony.proxmox import manager as mgr
 
 
 def create_app() -> Flask:
+    # Avant tout accès aux données : refuser une clé par défaut
+    settings.secret_key()
+
     app = Flask(__name__)
 
     # CORS — autoriser le frontend Vite en dev, nginx en prod
@@ -73,11 +76,9 @@ def create_app() -> Flask:
         from harmony.auth import manager as auth_mgr
         users = db.load_harmony_users()
         if not users:
-            default_pass = os.environ.get('HARMONY_ADMIN_PASSWORD', 'harmony')
-            auth_mgr.create_user('admin', default_pass)
-            logging.getLogger('harmony').warning(
-                '[auth] User admin créé avec mot de passe par défaut'
-            )
+            auth_mgr.create_user('admin', settings.initial_admin_password())
+            logging.getLogger('harmony').info('[auth] Compte admin créé')
+        settings.check_admin_passwords(users)
 
     # Health check
     @app.route('/api/health')

@@ -17,8 +17,8 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [x] 1.2 🔴 Rôles : réserver l'administration aux admins, limiter les clients à leur portail
 - [x] 1.3 🔴 Ne plus renvoyer les secrets 2FA dans les réponses API
 - [x] 1.4 🔴 Front : login obligatoire par défaut, retour au login sur erreur 401
-- [ ] 1.5 🔴 Refuser de démarrer avec une clé ou un mot de passe par défaut hors développement
-- [ ] 1.6 🔴 Rechiffrer les identifiants existants avec une vraie clé (dépend de 1.5)
+- [x] 1.5 🔴 Refuser de démarrer avec une clé ou un mot de passe par défaut hors développement
+- [x] 1.6 🔴 Rechiffrer les identifiants existants avec une vraie clé (dépend de 1.5)
 - [ ] 1.7 🟠 SSO : vérifier le `state`, ne plus créer d'admin d'office, ne plus passer le token dans l'URL, afficher le bouton SSO hors connexion
 - [ ] 1.8 🟠 Supprimer le mot de passe `harmony` des conteneurs créés
 - [ ] 1.9 🟠 Clés API : les vérifier vraiment, ou retirer la page
@@ -29,6 +29,8 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [ ] 1.14 🟡 Empêcher la suppression du dernier admin
 - [ ] 1.15 🟠 Page de gestion des comptes Harmony (aujourd'hui seulement par l'API)
 - [ ] 1.16 🟠 Chiffrer les secrets 2FA en base, et demander le mot de passe pour activer ou couper la 2FA
+- [ ] 1.17 🟠 Chiffrer les autres secrets en base (SMTP, Zammad, Kubernetes, pfSense, WireGuard, SSO, clé IA, notifications)
+- [ ] 1.18 🔴 👤 Définir la vraie `HARMONY_SECRET_KEY` au prochain démarrage sur la vraie base, et la sauvegarder
 
 ## Étape 2 — Build et déploiement
 - [ ] 2.1 🔴 Corriger les 16 erreurs TypeScript

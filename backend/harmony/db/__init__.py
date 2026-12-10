@@ -7,7 +7,7 @@ from .store import (
     update_schedule_last_run, get_schedule,
     save_audit_entry, load_audit_log, clear_audit_log,
     save_harmony_user, load_harmony_users, get_harmony_user,
-    get_harmony_user_by_username, delete_harmony_user,
+    get_harmony_user_by_username, delete_harmony_user, set_user_password,
     save_harmony_session, get_harmony_session, delete_harmony_session,
     save_backup_policy, load_backup_policies, get_backup_policy, delete_backup_policy,
     save_totp_secret, get_totp_secret,
