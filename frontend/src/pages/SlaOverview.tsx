@@ -30,7 +30,7 @@ export default function SlaOverview() {
       .then(setData).catch(() => {}).finally(() => setLoading(false))
   }, [activeCluster, days])
 
-  const avgUptime = data.length ? data.reduce((s, d) => s + d.uptime_pct, 0) / data.length : 0
+  const avgUptime = data.length ? data.reduce((s, d) => s + d.uptime_pct, 0) / data.length : null
   const critical = data.filter(d => d.uptime_pct < 99)
   const perfect = data.filter(d => d.uptime_pct >= 99.9)
 
@@ -55,7 +55,7 @@ export default function SlaOverview() {
         {/* KPIs */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {[
-            { label: 'Uptime moyen', value: `${avgUptime.toFixed(2)}%`, icon: Activity, color: '#10b981' },
+            { label: 'Uptime moyen', value: avgUptime === null ? '—' : `${avgUptime.toFixed(2)}%`, icon: Activity, color: '#10b981' },
             { label: 'VMs parfaites', value: String(perfect.length), icon: CheckCircle, color: '#10b981' },
             { label: 'VMs critiques', value: String(critical.length), icon: AlertTriangle, color: '#ef4444' },
             { label: 'Total VMs', value: String(data.length), icon: TrendingDown, color: '#6366f1' },

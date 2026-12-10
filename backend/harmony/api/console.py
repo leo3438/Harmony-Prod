@@ -281,28 +281,8 @@ def create_console(cluster_id, vm_type, vmid):
 
 @bp.route('/<cluster_id>/nodes/<node>/qemu/<int:vmid>/screenshot', methods=['GET'])
 def vm_screenshot(cluster_id, node, vmid):
-    """Capture l'écran de la VM et retourne une data URL base64."""
-    import base64
-    client, err = _client(cluster_id)
-    if err:
-        placeholder = (
-            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
-        )
-        return jsonify({'screenshot': f'data:image/png;base64,{placeholder}', 'demo': True})
-
-    try:
-        png_bytes = client.get_raw(f'/nodes/{node}/qemu/{vmid}/screenshot')
-        if isinstance(png_bytes, bytes):
-            b64 = base64.b64encode(png_bytes).decode()
-            return jsonify({'screenshot': f'data:image/png;base64,{b64}', 'demo': False})
-        else:
-            raise ValueError('Réponse inattendue depuis PVE')
-    except Exception as e:
-        logger.warning(f'[console] vm_screenshot {cluster_id}/{node}/{vmid}: {e}')
-        placeholder = (
-            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
-        )
-        return jsonify({'screenshot': f'data:image/png;base64,{placeholder}', 'demo': True})
+    """Pas encore possible."""
+    return jsonify({'error': "Proxmox ne permet pas la capture d'écran par son API"}), 501
 
 
 @bp.route('/<cluster_id>/vms/<vm_type>/<int:vmid>/termproxy', methods=['POST'])

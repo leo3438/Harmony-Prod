@@ -1,19 +1,17 @@
-import { useState, useEffect } from 'react'
 import { Header } from '../components/layout/Header'
-import { useAppStore } from '../store/appStore'
-import { useClusterNodes } from '../hooks/useClusterNodes'
-import api from '../api/client'
+import { useNodeChoice } from '../hooks/useNodeChoice'
+import { useFetch } from '../hooks/useFetch'
+import { LoadError } from '../components/ui/LoadError'
 import { ScanLine, Wifi, AlertTriangle, Globe } from 'lucide-react'
 
 const CARD = { backgroundColor: '#16162a', border: '1px solid #2a2a4a' }
-const INPUT = { backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }
 
 interface PortEntry {
   port: number
   proto: string
   state: string
   service: string
-  pid: number
+  pid: number | null
   process: string
   address: string
   suspicious: boolean
@@ -24,68 +22,12 @@ interface ScanResult {
   scanned_at: string
 }
 
-const DEMO_NODES = ['pve01', 'pve02', 'pve03']
-
-const DEMO_RESULT: ScanResult = {
-  ports: [
-    { port: 22,   proto: 'tcp', state: 'LISTEN', service: 'ssh',        pid: 1234, process: 'sshd',        address: '0.0.0.0', suspicious: false },
-    { port: 80,   proto: 'tcp', state: 'LISTEN', service: 'http',       pid: 2345, process: 'nginx',       address: '0.0.0.0', suspicious: false },
-    { port: 443,  proto: 'tcp', state: 'LISTEN', service: 'https',      pid: 2345, process: 'nginx',       address: '0.0.0.0', suspicious: false },
-    { port: 3000, proto: 'tcp', state: 'LISTEN', service: 'ppp',        pid: 3456, process: 'node',        address: '0.0.0.0', suspicious: true  },
-    { port: 9090, proto: 'tcp', state: 'LISTEN', service: 'zeus-admin', pid: 4567, process: 'prometheus',  address: '0.0.0.0', suspicious: true  },
-  ],
-  scanned_at: new Date().toISOString(),
-}
-
 export default function PortScanner() {
-  const { clusters, selectedCluster } = useAppStore()
-  const addToast = useAppStore(s => s.addToast)
-  const cluster = selectedCluster ?? clusters[0]?.id ?? 'pve-prod'
-
-  const realNodes = useClusterNodes(cluster)
-  const nodes = realNodes.length ? realNodes : DEMO_NODES
-  const [selectedNode, setSelectedNode] = useState('')
-  const [result, setResult] = useState<ScanResult | null>(DEMO_RESULT)
-  const [loading, setLoading] = useState(false)
-  const [scanning, setScanning] = useState(false)
-
-  const fetchPorts = async (node: string = selectedNode) => {
-    if (!node) return
-    setLoading(true)
-    try {
-      const { data } = await api.get<ScanResult>(`/ports/${cluster}/${node}`)
-      setResult(data)
-    } catch {
-      setResult(DEMO_RESULT)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  // 1er nœud réel + chargement auto des ports
-  useEffect(() => {
-    if (nodes.length && !nodes.includes(selectedNode)) setSelectedNode(nodes[0])
-  }, [nodes, selectedNode])
-  useEffect(() => {
-    if (selectedNode) fetchPorts(selectedNode)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedNode, cluster])
-
-  const runScan = async () => {
-    setScanning(true)
-    try {
-      await api.post(`/ports/${cluster}/${selectedNode}/scan`)
-      addToast(`Scan lancé sur ${selectedNode}`, 'success')
-      await fetchPorts()
-    } catch {
-      addToast('Erreur lors du scan', 'error')
-    } finally {
-      setScanning(false)
-    }
-  }
+  const { cluster, nodes, node, setNode } = useNodeChoice()
+  const { data: result, error, loading, reload } = useFetch<ScanResult>(node ? `/ports/${cluster}/${node}` : null)
 
   const openPorts    = result?.ports.length ?? 0
-  const publicPorts  = result?.ports.filter(p => p.address === '0.0.0.0').length ?? 0
+  const publicPorts  = result?.ports.filter(p => ['0.0.0.0', '*', '::'].includes(p.address)).length ?? 0
   const suspectPorts = result?.ports.filter(p => p.suspicious).length ?? 0
 
   return (
@@ -99,10 +41,10 @@ export default function PortScanner() {
           {nodes.map(n => (
             <button
               key={n}
-              onClick={() => setSelectedNode(n)}
+              onClick={() => setNode(n)}
               className="px-3 py-1 rounded-full text-sm font-medium transition-colors"
               style={
-                selectedNode === n
+                node === n
                   ? { backgroundColor: '#6366f1', color: '#fff' }
                   : { backgroundColor: '#1e1e3a', color: '#94a3b8', border: '1px solid #2a2a4a' }
               }
@@ -112,23 +54,17 @@ export default function PortScanner() {
           ))}
           <div className="ml-auto flex gap-2">
             <button
-              onClick={() => fetchPorts()}
-              disabled={loading}
-              className="px-3 py-1.5 rounded-lg text-sm font-medium transition-colors"
-              style={{ backgroundColor: '#1e1e3a', border: '1px solid #2a2a4a', color: '#94a3b8' }}
-            >
-              {loading ? 'Chargement…' : 'Rafraîchir'}
-            </button>
-            <button
-              onClick={runScan}
-              disabled={scanning}
+              onClick={reload}
+              disabled={loading || !node}
               className="btn-primary flex items-center gap-2 px-4 py-1.5 rounded-lg text-sm font-medium"
             >
               <ScanLine size={15} />
-              {scanning ? 'Scan en cours…' : 'Scanner'}
+              {loading ? 'Scan en cours…' : 'Scanner'}
             </button>
           </div>
         </div>
+
+        <LoadError message={error} />
 
         {/* KPIs */}
         <div className="grid grid-cols-3 gap-4">
@@ -143,7 +79,7 @@ export default function PortScanner() {
             <Globe size={22} className="text-blue-400" />
             <div>
               <p className="text-2xl font-bold text-white">{publicPorts}</p>
-              <p className="text-xs text-gray-400">Ports publics (0.0.0.0)</p>
+              <p className="text-xs text-gray-400">Ouverts sur tout le réseau</p>
             </div>
           </div>
           <div style={{ ...CARD, border: suspectPorts > 0 ? '1px solid #ef4444' : '1px solid #2a2a4a' }} className="rounded-xl p-4 flex items-center gap-3">
@@ -183,7 +119,7 @@ export default function PortScanner() {
                       </span>
                     </td>
                     <td className="px-4 py-3 text-gray-300">{p.service}</td>
-                    <td className="px-4 py-3 text-gray-400 font-mono text-xs">{p.process} ({p.pid})</td>
+                    <td className="px-4 py-3 text-gray-400 font-mono text-xs">{p.process || '—'}{p.pid !== null && ` (${p.pid})`}</td>
                     <td className="px-4 py-3 font-mono text-xs text-gray-300">{p.address}</td>
                     <td className="px-4 py-3">
                       {p.suspicious ? (

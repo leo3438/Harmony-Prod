@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import { Bot, Send, Trash2, Zap } from 'lucide-react'
 import { chatAssistant, getAssistantContext } from '../api/assistant'
 import type { ChatMessage, AssistantContext } from '../api/assistant'
+import { errorMessage } from '../api/errors'
 
 const CARD = { backgroundColor: '#16162a', border: '1px solid #2a2a4a' }
 const INPUT_STYLE = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
@@ -55,10 +56,10 @@ export default function Assistant() {
       const history = [...messages, userMsg].slice(-6)
       const res = await chatAssistant(trimmed, history)
       setMessages(prev => [...prev, { role: 'assistant', content: res.answer }])
-    } catch {
+    } catch (e) {
       setMessages(prev => [...prev, {
         role: 'assistant',
-        content: 'Désolé, une erreur est survenue. Veuillez réessayer.',
+        content: `Pas de réponse : ${errorMessage(e)}`,
       }])
     } finally {
       setLoading(false)

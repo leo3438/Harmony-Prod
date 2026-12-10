@@ -16,19 +16,12 @@ import re
 import uuid
 from flask import Blueprint, jsonify, request
 from harmony import db
+from harmony.api.errors import message, report_errors
 from harmony.proxmox import manager as mgr
 
 logger = logging.getLogger('harmony.api.ipam')
 bp = Blueprint('ipam', __name__)
-
-DEMO_IPS = [
-    {'vm_id': '100', 'vm_name': 'nginx-prod',    'cluster_id': 'demo', 'node': 'pve01', 'ip': '192.168.1.100', 'mac': 'AA:BB:CC:11:22:33', 'bridge': 'vmbr0', 'iface': 'net0'},
-    {'vm_id': '101', 'vm_name': 'postgres-db',   'cluster_id': 'demo', 'node': 'pve01', 'ip': '192.168.1.101', 'mac': 'AA:BB:CC:11:22:34', 'bridge': 'vmbr0', 'iface': 'net0'},
-    {'vm_id': '102', 'vm_name': 'k8s-master',    'cluster_id': 'demo', 'node': 'pve02', 'ip': '192.168.1.50',  'mac': 'AA:BB:CC:11:22:35', 'bridge': 'vmbr0', 'iface': 'net0'},
-    {'vm_id': '103', 'vm_name': 'k8s-worker-01', 'cluster_id': 'demo', 'node': 'pve02', 'ip': '192.168.1.51',  'mac': 'AA:BB:CC:11:22:36', 'bridge': 'vmbr0', 'iface': 'net0'},
-    {'vm_id': '200', 'vm_name': 'nginx-ct',      'cluster_id': 'demo', 'node': 'pve01', 'ip': '192.168.1.200', 'mac': 'AA:BB:CC:11:22:37', 'bridge': 'vmbr0', 'iface': 'net0'},
-]
-
+report_errors(bp)
 
 def _parse_ipconfig(ipconfig: str) -> str:
     """Extrait l'IP depuis ipconfig0=ip=192.168.x.x/24,..."""
@@ -39,89 +32,73 @@ def _parse_ipconfig(ipconfig: str) -> str:
 
 
 def _parse_netconfig(netcfg: str) -> tuple:
-    """Extrait (mac, bridge) depuis net0=virtio=AA:BB...,bridge=vmbr0."""
+    """Extrait (mac, bridge, ip) d'une carte réseau de VM ou de conteneur."""
     mac, bridge = '', ''
     for part in netcfg.split(','):
         if '=' in part:
             k, v = part.split('=', 1)
-            if k in ('virtio', 'e1000', 'vmxnet3', 'rtl8139'):
+            if k in ('virtio', 'e1000', 'vmxnet3', 'rtl8139', 'hwaddr'):
                 mac = v
             elif k == 'bridge':
                 bridge = v
-    return mac, bridge
+    ip = _parse_ipconfig(netcfg)  # conteneurs : l'adresse est sur la même ligne
+    return mac, bridge, ip if ip not in ('dhcp', 'manual') else ''
+
+
+def _agent_ips(client, node: str, vmid: int) -> dict:
+    """{adresse MAC: IPv4}, si l'agent invité répond."""
+    try:
+        data = client.get(f'/nodes/{node}/qemu/{vmid}/agent/network-get-interfaces') or {}
+    except Exception:
+        return {}
+    ips = {}
+    for iface in data.get('result', []):
+        for addr in iface.get('ip-addresses', []):
+            if addr.get('ip-address-type') == 'ipv4':
+                ips.setdefault(str(iface.get('hardware-address', '')).lower(), addr.get('ip-address', ''))
+    return ips
 
 
 @bp.route('/api/clusters/<cluster_id>/ipam', methods=['GET'])
 def cluster_ipam(cluster_id: str):
-    """Scanne toutes les VMs du cluster et extrait leurs IPs."""
-    client = mgr.get(cluster_id)
-    if not client:
-        return jsonify({'ips': DEMO_IPS, 'demo': True})
-
-    try:
-        vms = client.get_vms()
-        ips = []
-        seen_ips: dict = {}
-
-        for vm in vms:
-            vmid = vm.get('vmid')
-            vm_name = vm.get('name', f'VM {vmid}')
-            node = vm.get('node', '')
-            vm_type = vm.get('type', 'qemu')
-
-            try:
-                config = client.get(f'/nodes/{node}/{vm_type}/{vmid}/config')
-                for key, val in config.items():
-                    if key.startswith('net') and key[3:].isdigit():
-                        mac, bridge = _parse_netconfig(str(val))
-                        ip_key = f'ipconfig{key[3:]}'
-                        ip = _parse_ipconfig(str(config.get(ip_key, '')))
-
-                        if not ip and vm.get('status') == 'running':
-                            try:
-                                agent_data = client.get(f'/nodes/{node}/{vm_type}/{vmid}/agent/network-get-interfaces')
-                                for iface in agent_data.get('result', []):
-                                    for addr in iface.get('ip-addresses', []):
-                                        if addr.get('ip-address-type') == 'ipv4':
-                                            ip = addr.get('ip-address', '')
-                                            break
-                            except Exception:
-                                pass
-
-                        entry = {
-                            'vm_id': str(vmid),
-                            'vm_name': vm_name,
-                            'cluster_id': cluster_id,
-                            'node': node,
-                            'ip': ip or '',
-                            'mac': mac,
-                            'bridge': bridge,
-                            'iface': key,
-                        }
-                        if ip:
-                            if ip in seen_ips:
-                                entry['conflict'] = True
-                                seen_ips[ip]['conflict'] = True
-                            else:
-                                seen_ips[ip] = entry
-                        ips.append(entry)
-            except Exception:
-                pass
-
-        return jsonify({'ips': ips, 'demo': False})
-    except Exception as e:
-        logger.warning(f'[ipam] cluster_ipam {cluster_id}: {e}')
-        return jsonify({'ips': DEMO_IPS, 'demo': True})
+    """IP de toutes les VM du cluster."""
+    client = mgr.require(cluster_id)
+    ips, errors, seen = [], [], {}
+    for vm in client.vms():
+        vmid, node, kind = vm['vmid'], vm['node'], vm['type']
+        try:
+            config = client.get(f'/nodes/{node}/{kind}/{vmid}/config') or {}
+        except Exception as exc:
+            errors.append(f"{vm['name']} : {message(exc)}")
+            continue
+        agent = None
+        for key, val in config.items():
+            if not re.fullmatch(r'net\d+', key):
+                continue
+            mac, bridge, ip = _parse_netconfig(str(val))
+            if not ip:
+                ip = _parse_ipconfig(str(config.get(f'ipconfig{key[3:]}', '')))
+                ip = '' if ip == 'dhcp' else ip
+            if not ip and kind == 'qemu' and vm['status'] == 'running':
+                agent = _agent_ips(client, node, vmid) if agent is None else agent
+                ip = agent.get(mac.lower(), '')
+            entry = {
+                'vm_id': str(vmid), 'vm_name': vm['name'], 'cluster_id': cluster_id,
+                'node': node, 'ip': ip, 'mac': mac, 'bridge': bridge, 'iface': key,
+            }
+            if ip and ip in seen:
+                entry['conflict'] = seen[ip]['conflict'] = True
+            elif ip:
+                seen[ip] = entry
+            ips.append(entry)
+    if errors and not ips:
+        raise RuntimeError(' ; '.join(errors))
+    return jsonify({'ips': ips, 'errors': errors})
 
 
 @bp.route('/api/ipam/reservations', methods=['GET'])
 def list_reservations():
-    try:
-        reservations = db.load_ipam_reservations()
-        return jsonify({'reservations': reservations})
-    except Exception as e:
-        logger.warning(f'[ipam] list_reservations: {e}')
-        return jsonify({'reservations': []})
+    return jsonify({'reservations': db.load_ipam_reservations()})
 
 
 @bp.route('/api/ipam/reservations', methods=['POST'])

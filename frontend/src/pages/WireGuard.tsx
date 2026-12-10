@@ -23,7 +23,7 @@ export default function WireGuard() {
   const [selectedNode, setSelectedNode] = useState('')
   const [availableNodes] = useState(['pve01', 'pve02', 'pve03'])
 
-  const [status, setStatus] = useState<{ installed: boolean; server?: WgServer; active_peers: number } | null>(null)
+  const [status, setStatus] = useState<{ installed: boolean; server?: WgServer; active_peers: number | null } | null>(null)
   const [peers, setPeers] = useState<WgPeer[]>([])
   const [loading, setLoading] = useState(false)
 
@@ -181,7 +181,7 @@ export default function WireGuard() {
                     <span className="text-xs px-2 py-0.5 rounded-full text-gray-400 bg-gray-800/60">Non installé</span>
                   )}
                   {status.server?.status === 'active' && (
-                    <span className="text-xs px-2 py-0.5 rounded-full text-blue-300 bg-blue-900/30">Actif · {status.active_peers} peers</span>
+                    <span className="text-xs px-2 py-0.5 rounded-full text-blue-300 bg-blue-900/30">{status.active_peers === null ? 'Serveur injoignable' : `Actif · ${status.active_peers} peers`}</span>
                   )}
                 </div>
                 {status.installed && status.server && (

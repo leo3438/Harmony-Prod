@@ -21,7 +21,7 @@ export async function chatAssistant(
   message: string,
   history: ChatMessage[]
 ): Promise<ChatResponse> {
-  const r = await api.post('/assistant/chat', { message, history })
+  const r = await api.post('/assistant/chat', { message, history }, { timeout: 90_000 })
   return r.data as ChatResponse
 }
 

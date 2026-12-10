@@ -9,7 +9,7 @@ températures/SMART). Réutilise les credentials du cluster (root@pam → root).
 Sécurité / robustesse :
   - pool de connexions par (cluster_id, host) avec reconnexion auto
   - skip immédiat des nœuds hors-ligne (évite les timeouts de 15 s)
-  - timeouts courts, fallback propre (ssh_exec_safe → None)
+  - timeouts courts
 """
 import logging
 import threading
@@ -25,7 +25,7 @@ try:
     SSH_AVAILABLE = True
 except ImportError:
     SSH_AVAILABLE = False
-    logger.warning('[ssh] paramiko absent — features SSH en mode démo (pip install paramiko)')
+    logger.warning('[ssh] paramiko absent — features SSH indisponibles (pip install paramiko)')
 
 _pool: dict = {}          # (cluster_id, host) -> paramiko.SSHClient
 _lock = threading.Lock()
@@ -36,16 +36,19 @@ def ssh_available() -> bool:
 
 
 def _node_ip(client, node: Optional[str]) -> str:
-    """Résout l'IP d'un nœud via cluster_status ; fallback sur l'hôte du cluster."""
+    """
+    IP d'un nœud. Adresse inconnue = erreur : se rabattre sur un autre nœud ferait
+    agir (arrêt de service, kill…) sur la mauvaise machine.
+    """
     if not node:
         return client.host
-    try:
-        for n in client.cluster_status():
-            if n.get('type') == 'node' and n.get('name') == node and n.get('ip'):
-                return n['ip']
-    except Exception:
-        pass
-    return client.host
+    nodes = [n for n in client.cluster_status() if n.get('type') == 'node']
+    for n in nodes:
+        if n.get('name') == node and n.get('ip'):
+            return n['ip']
+    if len(nodes) == 1 and nodes[0].get('name') == node:
+        return client.host
+    raise RuntimeError(f'adresse du nœud {node} inconnue')
 
 
 def node_online(client, node: Optional[str]) -> bool:
@@ -104,9 +107,7 @@ def ssh_exec(cluster_id: str, command: str, node: Optional[str] = None,
     """
     if not SSH_AVAILABLE:
         raise RuntimeError('paramiko non disponible')
-    client = mgr.get(cluster_id)
-    if not client:
-        raise RuntimeError(f'cluster {cluster_id} non connecté')
+    client = mgr.require(cluster_id)
     if node and not node_online(client, node):
         raise RuntimeError(f'nœud {node} hors-ligne')
 
@@ -124,15 +125,13 @@ def ssh_exec(cluster_id: str, command: str, node: Optional[str] = None,
         raise
 
 
-def ssh_exec_safe(cluster_id: str, command: str, node: Optional[str] = None,
-                  timeout: int = 8) -> Optional[str]:
-    """Variante tolérante : renvoie stdout, ou None en cas d'échec (→ fallback démo)."""
-    try:
-        out, _err = ssh_exec(cluster_id, command, node, timeout)
-        return out
-    except Exception as exc:
-        logger.debug(f'[ssh] exec échec node={node}: {exc}')
-        return None
+def ssh_read(cluster_id: str, command: str, node: Optional[str] = None,
+             timeout: int = 8) -> str:
+    """stdout d'une commande de lecture. Rien d'autre qu'un message d'erreur = échec."""
+    out, err = ssh_exec(cluster_id, command, node, timeout)
+    if not out.strip() and err.strip():
+        raise RuntimeError(err.strip())
+    return out
 
 
 def close_all():

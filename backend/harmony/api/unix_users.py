@@ -1,23 +1,12 @@
 # -*- coding: utf-8 -*-
 from flask import Blueprint, jsonify
-from harmony.proxmox import manager as mgr
-from harmony.proxmox.ssh_exec import ssh_exec_safe
+from harmony.proxmox.ssh_exec import ssh_read
+from harmony.api.errors import report_errors
 import logging
 
 logger = logging.getLogger('harmony.api.unix_users')
 bp = Blueprint('unix_users', __name__, url_prefix='/api/unix-users')
-
-DEMO_USERS = [
-    {'username':'root',     'uid':0,    'gid':0,    'shell':'/bin/bash', 'home':'/root',         'sudo':True,  'last_login':'2026-06-01 09:12', 'locked':False},
-    {'username':'deploy',   'uid':1001, 'gid':1001, 'shell':'/bin/bash', 'home':'/home/deploy',  'sudo':True,  'last_login':'2026-06-01 14:33', 'locked':False},
-    {'username':'app',      'uid':1002, 'gid':1002, 'shell':'/bin/bash', 'home':'/home/app',     'sudo':False, 'last_login':'2026-05-30 11:05', 'locked':False},
-    {'username':'postgres', 'uid':999,  'gid':999,  'shell':'/bin/sh',   'home':'/var/lib/postgresql','sudo':False,'last_login':'—',         'locked':False},
-    {'username':'www-data', 'uid':33,   'gid':33,   'shell':'/usr/sbin/nologin','home':'/var/www','sudo':False,'last_login':'—',             'locked':False},
-    {'username':'redis',    'uid':998,  'gid':998,  'shell':'/usr/sbin/nologin','home':'/var/lib/redis','sudo':False,'last_login':'—',       'locked':False},
-    {'username':'backup',   'uid':1003, 'gid':1003, 'shell':'/bin/bash', 'home':'/home/backup',  'sudo':False, 'last_login':'2026-05-28 03:00', 'locked':False},
-    {'username':'oldadmin', 'uid':1004, 'gid':1004, 'shell':'/bin/bash', 'home':'/home/oldadmin','sudo':True,  'last_login':'2026-02-14 08:22', 'locked':True},
-]
-
+report_errors(bp)
 
 def _parse_users(out: str) -> list:
     """Parse `getent passwd` + `getent group sudo` + `lastlog` (---SPLIT---)."""
@@ -25,6 +14,7 @@ def _parse_users(out: str) -> list:
     passwd_part = sections[0] if len(sections) > 0 else ''
     sudo_part = sections[1] if len(sections) > 1 else ''
     lastlog_part = sections[2] if len(sections) > 2 else ''
+    locked_part = sections[3] if len(sections) > 3 else ''
 
     users = []
     by_name = {}
@@ -43,7 +33,7 @@ def _parse_users(out: str) -> list:
             'gid': gid,
             'shell': parts[6],
             'home': parts[5],
-            'sudo': False,
+            'sudo': uid == 0,
             'last_login': '—',
             'locked': False,
         }
@@ -59,6 +49,9 @@ def _parse_users(out: str) -> list:
                 if member in by_name:
                     by_name[member]['sudo'] = True
 
+    for name in locked_part.split():
+        if name in by_name:
+            by_name[name]['locked'] = True
     # lastlog : "Username  Port  From  Latest" — on saute l'en-tête
     for line in lastlog_part.splitlines():
         if not line.strip():
@@ -70,7 +63,7 @@ def _parse_users(out: str) -> list:
         if name not in by_name:
             continue
         if '**Never logged in**' in line:
-            by_name[name]['last_login'] = '—'
+            by_name[name]['last_login'] = None
         else:
             # tout après la 1ère colonne (Port/From + date)
             rest = line[len(cols[0]):].strip()
@@ -84,10 +77,11 @@ def list_users(cluster_id: str, node: str):
            "; echo '---SPLIT---'; "
            "getent group sudo"
            "; echo '---SPLIT---'; "
-           "lastlog 2>/dev/null")
-    out = ssh_exec_safe(cluster_id, cmd, node, timeout=10)
-    if out is not None:
-        users = _parse_users(out)
-        if users:
-            return jsonify(users)
-    return jsonify(DEMO_USERS)
+           "lastlog 2>/dev/null"
+           "; echo '---SPLIT---'; "
+           # Les noms seulement : les empreintes de mots de passe restent sur le serveur
+           "getent shadow | awk -F: '$2 ~ /^!/ {print $1}'")
+    users = _parse_users(ssh_read(cluster_id, cmd, node, timeout=10))
+    if not users:
+        raise RuntimeError(f'Liste des comptes illisible sur {node}')
+    return jsonify(users)

@@ -1,53 +1,14 @@
 # -*- coding: utf-8 -*-
-import random, datetime
+import datetime
 from flask import Blueprint, request, jsonify
 from harmony.proxmox import manager as mgr
-from harmony.proxmox.ssh_exec import ssh_exec_safe
+from harmony.api.errors import message, report_errors
+from harmony.proxmox.ssh_exec import ssh_read
 import logging
 
 logger = logging.getLogger('harmony.api.log_aggregation')
 bp = Blueprint('log_aggregation', __name__, url_prefix='/api/logs')
-
-VMS = ['nginx-prod', 'db-master', 'api-gateway', 'mail-relay', 'monitoring']
-LEVELS = ['info', 'info', 'info', 'info', 'warn', 'warn', 'error', 'debug']
-MESSAGES = [
-    'Service started successfully',
-    'Connection accepted from 10.0.0.5',
-    'Configuration reloaded',
-    'Health check passed',
-    'Disk usage at 78%',
-    'Memory pressure detected',
-    'Failed login attempt from 192.168.1.100',
-    'Backup completed in 12.3s',
-    'SSL certificate expires in 28 days',
-    'Kernel update available: 6.1.0-28',
-    'Cron job executed: /etc/cron.daily/logrotate',
-    'SSH session opened for user deploy',
-    'Firewall rule triggered: DROP INPUT from 10.0.99.1',
-    'systemd: nginx.service: main process exited with code=exited',
-    'OOM killer invoked for process mysqld (pid 12345)',
-]
-
-
-def _generate_demo_logs(n=200):
-    now = datetime.datetime.utcnow()
-    logs = []
-    for i in range(n):
-        ts = now - datetime.timedelta(seconds=i * 3)
-        vm = random.choice(VMS)
-        level = random.choice(LEVELS)
-        msg = random.choice(MESSAGES)
-        logs.append({
-            'timestamp': ts.isoformat(),
-            'level': level,
-            'message': msg,
-            'source': vm,
-            'vm_name': vm,
-            'vmid': VMS.index(vm) + 100,
-            'cluster_id': 'pve-prod',
-        })
-    return logs
-
+report_errors(bp)
 
 _ERR_KW = ('error', 'fail', 'critical', 'fatal', 'segfault', 'denied', 'refused')
 _WARN_KW = ('warn', 'warning', 'deprecat', 'timeout')
@@ -111,37 +72,25 @@ def _parse_syslog_entry(raw: str, node: str, cluster_id: str) -> dict:
 def aggregate_logs():
     cluster_id = request.args.get('cluster_id', '')
     lines = int(request.args.get('lines', 200))
-    try:
-        client = mgr.get(cluster_id) if cluster_id else None
-        if not client:
-            return jsonify(_generate_demo_logs(min(lines, 300)))
-        raw_nodes = client.get('/nodes') or []
-        # Bug #4 : ne JAMAIS interroger un nœud offline
-        online_nodes = [n for n in raw_nodes if n.get('status') == 'online']
-        results = []
-        denom = max(1, len(online_nodes))
-        per_node = max(20, min(lines, 300) // denom)
-        for n in online_nodes[:3]:
-            node_name = n.get('node', '')
-            # Priorité : journalctl via SSH (rapide + format ISO). Fallback API syslog PVE.
-            out = ssh_exec_safe(
-                cluster_id,
-                f'journalctl -n {per_node} --no-pager -o short-iso 2>/dev/null',
-                node_name, timeout=10,
-            )
-            if out:
-                for line in out.splitlines():
-                    if line.strip():
-                        results.append(_parse_journal_line(line, node_name, cluster_id))
-                continue
-            # Fallback : API syslog PVE ({n, t})
+    client = mgr.require(cluster_id)
+    nodes = [n.get('node', '') for n in client.nodes() if n.get('status') == 'online']
+    per_node = max(20, min(lines, 300) // max(1, len(nodes)))
+
+    results, errors = [], []
+    for node in nodes:
+        try:
             try:
-                node_logs = client.get(f'/nodes/{node_name}/syslog', params={'limit': per_node}) or []
-                for entry in node_logs:
-                    results.append(_parse_syslog_entry(entry.get('t', ''), node_name, cluster_id))
+                out = ssh_read(cluster_id, f'journalctl -n {per_node} --no-pager -o short-iso',
+                               node, timeout=10)
+                results += [_parse_journal_line(line, node, cluster_id)
+                            for line in out.splitlines() if line.strip()]
             except Exception:
-                pass
-        return jsonify(results if results else _generate_demo_logs(min(lines, 300)))
-    except Exception as exc:
-        logger.warning(f'log_aggregation fallback: {exc}')
-        return jsonify(_generate_demo_logs(min(lines, 300)))
+                # Sans SSH : le journal que donne l'API de Proxmox
+                entries = client.get(f'/nodes/{node}/syslog', params={'limit': per_node}) or []
+                results += [_parse_syslog_entry(e.get('t', ''), node, cluster_id) for e in entries]
+        except Exception as exc:
+            errors.append(_parse_journal_line(f'Journal illisible : {message(exc)}', node, cluster_id)
+                          | {'level': 'error'})
+    if errors and not results:
+        raise RuntimeError(' ; '.join(f"{e['source']} : {e['message']}" for e in errors))
+    return jsonify(results + errors)

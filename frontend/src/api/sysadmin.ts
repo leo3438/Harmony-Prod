@@ -9,10 +9,10 @@ export const getSlaOverview = (clusterId?: string, days = 30) =>
   api.get<SlaEntry[]>('/sla', { params: { cluster_id: clusterId, days } }).then(r => r.data)
 
 // ── Patch Manager ─────────────────────────────────────────────────────────────
-export interface PatchPackage { package: string; current: string; available: string; severity: 'security'|'bugfix'|'feature' }
-export interface NodePatchStatus { node: string; packages: PatchPackage[]; scanned_at: string | null }
+export interface PatchPackage { package: string; current: string; available: string; origin: string }
+export interface NodePatchStatus { node: string; packages: PatchPackage[]; error: string | null }
 export const getPatchStatus = (clusterId: string) =>
-  api.get<{ nodes: NodePatchStatus[] }>(`/patch/${clusterId}`).then(r => r.data)
+  api.get<{ nodes: NodePatchStatus[] }>(`/patch/${clusterId}`, { timeout: 45_000 }).then(r => r.data)
 export const scanNode = (clusterId: string, node: string) =>
   api.post(`/patch/${clusterId}/${node}/scan`).then(r => r.data)
 
@@ -34,7 +34,7 @@ export interface ConfigSnapshot {
 export const listConfigSnapshots = (clusterId?: string) =>
   api.get<ConfigSnapshot[]>('/config-drift/snapshots', { params: { cluster_id: clusterId } }).then(r => r.data)
 export const createConfigSnapshot = (clusterId?: string) =>
-  api.post<ConfigSnapshot>('/config-drift/snapshots', { cluster_id: clusterId }).then(r => r.data)
+  api.post<{ saved: number; errors: string[] }>('/config-drift/snapshots', { cluster_id: clusterId }, { timeout: 60_000 }).then(r => r.data)
 export const deleteConfigSnapshot = (id: string) => api.delete(`/config-drift/snapshots/${id}`).then(r => r.data)
 
 // ── SSH Keys ──────────────────────────────────────────────────────────────────
@@ -79,10 +79,10 @@ export interface SmartDisk {
 }
 export interface NodeHwHealth {
   node: string; cpu_temp: number; motherboard_temp: number; nvme_temp: number
-  fan_speed: number; disks: SmartDisk[]
+  fan_speed: number; disks: SmartDisk[]; error?: string
 }
 export const getHwHealth = (clusterId?: string) =>
-  api.get<NodeHwHealth[]>('/hw-health', { params: { cluster_id: clusterId } }).then(r => r.data)
+  api.get<NodeHwHealth[]>('/hw-health', { params: { cluster_id: clusterId }, timeout: 60_000 }).then(r => r.data)
 
 // ── Log Aggregation ───────────────────────────────────────────────────────────
 export interface LogEntry {
@@ -90,4 +90,4 @@ export interface LogEntry {
   source: string; vm_name: string; vmid: number; cluster_id: string
 }
 export const getAggregatedLogs = (clusterId?: string, lines = 500) =>
-  api.get<LogEntry[]>('/logs/aggregate', { params: { cluster_id: clusterId, lines } }).then(r => r.data)
+  api.get<LogEntry[]>('/logs/aggregate', { params: { cluster_id: clusterId, lines }, timeout: 45_000 }).then(r => r.data)

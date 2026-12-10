@@ -5,8 +5,6 @@ interface NodeRow { node: string; status?: string }
 
 /**
  * Récupère les noms des nœuds RÉELS d'un cluster (online en priorité).
- * Utilisé par les pages sysadmin SSH pour ne pas cibler des nœuds démo
- * (pve01/pve02) inexistants sur le vrai Proxmox.
  */
 export function useClusterNodes(clusterId?: string): string[] {
   const [nodes, setNodes] = useState<string[]>([])

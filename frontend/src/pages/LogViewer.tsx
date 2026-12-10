@@ -3,6 +3,9 @@ import { Header } from '../components/layout/Header'
 import { useAppStore } from '../store/appStore'
 import { Trash2, Play, Pause } from 'lucide-react'
 import api from '../api/client'
+import { errorMessage } from '../api/errors'
+import { useClusterNodes } from '../hooks/useClusterNodes'
+import { LoadError } from '../components/ui/LoadError'
 import clsx from 'clsx'
 
 interface LogEntry {
@@ -11,21 +14,6 @@ interface LogEntry {
   msg: string
 }
 
-const DEMO_LOGS: LogEntry[] = [
-  { t: 0,  level: 'INFO',  msg: 'TASK OK' },
-  { t: 1,  level: 'INFO',  msg: 'Starting QEMU VM 100' },
-  { t: 2,  level: 'INFO',  msg: 'Booting from disk...' },
-  { t: 3,  level: 'INFO',  msg: 'Network interface vmbr0 initialized' },
-  { t: 5,  level: 'INFO',  msg: 'Cloud-init: no config found' },
-  { t: 7,  level: 'INFO',  msg: 'VM started successfully' },
-  { t: 10, level: 'WARN',  msg: 'Memory balloon driver not loaded' },
-  { t: 15, level: 'INFO',  msg: 'Kernel: Linux 5.15.107-2-pve' },
-  { t: 20, level: 'INFO',  msg: 'All services started' },
-  { t: 25, level: 'ERROR', msg: 'Failed to mount /mnt/backup: Connection refused' },
-  { t: 30, level: 'INFO',  msg: 'SSH daemon listening on port 22' },
-]
-
-const DEMO_NODES = ['pve01', 'pve02', 'pve03']
 const LEVEL_COLORS: Record<string, string> = {
   INFO:  'text-green-400',
   WARN:  'text-yellow-400',
@@ -35,34 +23,48 @@ const LEVEL_COLORS: Record<string, string> = {
 export default function LogViewer() {
   const clusters = useAppStore(s => s.clusters)
   const [selectedCluster, setSelectedCluster] = useState(clusters[0]?.id ?? '')
-  const [selectedNode, setSelectedNode] = useState('pve01')
+  const nodes = useClusterNodes(selectedCluster)
+  const [chosenNode, setSelectedNode] = useState('')
+  const selectedNode = nodes.includes(chosenNode) ? chosenNode : nodes[0] ?? ''
   const [vmtype, setVmtype] = useState('qemu')
-  const [vmid, setVmid] = useState('100')
+  const [vmid, setVmid] = useState('')
   const [logs, setLogs] = useState<LogEntry[]>([])
+  const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [autoScroll, setAutoScroll] = useState(true)
   const [filterLevel, setFilterLevel] = useState<'ALL' | 'INFO' | 'WARN' | 'ERROR'>('ALL')
   const [polling, setPolling] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
+  const last = useRef(0)
   const fetchLogs = useCallback(async () => {
+    const id = ++last.current
+    if (!selectedCluster || !selectedNode || !/^\d+$/.test(vmid)) {
+      setLogs([])
+      setError(null)
+      return
+    }
     setLoading(true)
+    let logs: LogEntry[] = []
+    let error: string | null = null
     try {
-      const resp = await api.get<{ logs: LogEntry[]; demo: boolean }>(
+      const resp = await api.get<{ logs: LogEntry[] }>(
         `/clusters/${selectedCluster}/nodes/${selectedNode}/${vmtype}/${vmid}/logs`
       )
-      setLogs(resp.data.logs ?? DEMO_LOGS)
-    } catch {
-      setLogs(DEMO_LOGS)
-    } finally {
-      setLoading(false)
+      logs = resp.data.logs
+    } catch (e) {
+      error = errorMessage(e)
     }
+    if (id !== last.current) return // the user chose another VM meanwhile
+    setLogs(logs)
+    setError(error)
+    setLoading(false)
   }, [selectedCluster, selectedNode, vmtype, vmid])
 
   useEffect(() => {
+    setLogs([])
     fetchLogs()
-  }, [selectedCluster, selectedNode, vmtype, vmid])
+  }, [fetchLogs])
 
   useEffect(() => {
     if (autoScroll) {
@@ -70,20 +72,14 @@ export default function LogViewer() {
     }
   }, [logs, autoScroll])
 
-  const startPolling = () => {
-    setPolling(true)
-    intervalRef.current = setInterval(fetchLogs, 3000)
-  }
+  const startPolling = () => setPolling(true)
+  const stopPolling = () => setPolling(false)
 
-  const stopPolling = () => {
-    setPolling(false)
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current)
-      intervalRef.current = null
-    }
-  }
-
-  useEffect(() => () => { if (intervalRef.current) clearInterval(intervalRef.current) }, [])
+  useEffect(() => {
+    if (!polling) return
+    const timer = setInterval(fetchLogs, 3000)
+    return () => clearInterval(timer)
+  }, [polling, fetchLogs])
 
   const filteredLogs = filterLevel === 'ALL' ? logs : logs.filter(l => l.level === filterLevel)
 
@@ -102,7 +98,7 @@ export default function LogViewer() {
           <select value={selectedNode} onChange={e => setSelectedNode(e.target.value)}
             className="px-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
             style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
-            {DEMO_NODES.map(n => <option key={n} value={n}>{n}</option>)}
+            {nodes.map(n => <option key={n} value={n}>{n}</option>)}
           </select>
           <select value={vmtype} onChange={e => setVmtype(e.target.value)}
             className="px-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
@@ -141,13 +137,15 @@ export default function LogViewer() {
           </div>
         </div>
 
+        <LoadError message={error} />
+
         {/* Terminal */}
         <div
           className="flex-1 rounded-xl overflow-auto font-mono text-xs p-4 space-y-0.5"
           style={{ backgroundColor: '#020209', border: '1px solid #2a2a4a', minHeight: 0 }}
         >
-          {filteredLogs.length === 0 && (
-            <p className="text-gray-600">Aucun log disponible…</p>
+          {filteredLogs.length === 0 && !error && (
+            <p className="text-gray-600">{vmid ? 'Aucune tâche récente pour cette VM' : 'Indiquer le VMID de la machine'}</p>
           )}
           {filteredLogs.map((log, i) => (
             <div key={i} className="flex gap-3 hover:bg-white/5 px-1 py-0.5 rounded">

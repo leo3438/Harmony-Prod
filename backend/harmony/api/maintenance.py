@@ -4,14 +4,16 @@ import uuid
 import json
 import logging
 import threading
-import time
 from datetime import datetime, timezone
 
 from flask import Blueprint, request, jsonify
 from harmony import db
+from harmony.api.errors import report_errors
+from harmony.api.rolling_update import _wait_task
 from harmony.proxmox import manager as mgr
 
 bp = Blueprint('maintenance', __name__)
+report_errors(bp)
 logger = logging.getLogger('harmony.api.maintenance')
 
 
@@ -19,63 +21,34 @@ def _utcnow():
     return datetime.now(timezone.utc).isoformat()
 
 
-def _simulate_migrations(session_id: str, vm_list: list, target_nodes: list):
-    """Simulation de migrations (fallback demo)."""
-    migrations = []
-    for i, vm in enumerate(vm_list):
-        target = target_nodes[i % len(target_nodes)] if target_nodes else 'pve02'
-        migrations.append({
-            'vmid': vm.get('vmid', i + 100),
-            'vmtype': vm.get('type', 'qemu'),
-            'from_node': vm.get('node', 'pve01'),
-            'to_node': target,
-            'status': 'pending',
-        })
-    db.update_maintenance_session(session_id, vm_migrations=json.dumps(migrations), status='migrating')
-    for idx in range(len(migrations)):
-        time.sleep(2)
-        migrations[idx]['status'] = 'migrated'
-        db.update_maintenance_session(session_id, vm_migrations=json.dumps(migrations))
-    db.update_maintenance_session(session_id, status='active')
-
-
 def _do_migrations(session_id: str, cluster_id: str, node: str, vm_list: list, target_nodes: list):
-    """Lance les migrations réelles ou simule."""
-    client = mgr.get(cluster_id)
-    migrations = []
-    for i, vm in enumerate(vm_list):
-        target = target_nodes[i % len(target_nodes)] if target_nodes else node
-        migrations.append({
-            'vmid': vm.get('vmid', i + 100),
-            'vmtype': vm.get('type', 'qemu'),
-            'from_node': vm.get('node', node),
-            'to_node': target,
-            'status': 'pending',
-        })
-    db.update_maintenance_session(session_id, vm_migrations=json.dumps(migrations), status='migrating', started_at=_utcnow())
+    """Migre les VM une par une, et attend la fin de chaque migration."""
+    migrations = [{
+        'vmid': vm['vmid'],
+        'vmtype': vm['type'],
+        'from_node': node,
+        'to_node': target_nodes[i % len(target_nodes)],
+        'status': 'pending',
+    } for i, vm in enumerate(vm_list)]
 
-    for idx, mig in enumerate(migrations):
+    def save():
+        db.update_maintenance_session(session_id, vm_migrations=json.dumps(migrations))
+
+    db.update_maintenance_session(session_id, status='migrating', started_at=_utcnow())
+    save()
+    for vm, mig in zip(vm_list, migrations):
+        mig['status'] = 'migrating'
+        save()
         try:
-            if client:
-                vmtype = mig['vmtype']
-                vmid = mig['vmid']
-                migrations[idx]['status'] = 'migrating'
-                db.update_maintenance_session(session_id, vm_migrations=json.dumps(migrations))
-                if vmtype == 'qemu':
-                    client._post(f'/nodes/{mig["from_node"]}/qemu/{vmid}/migrate',
-                        data={'target': mig['to_node'], 'online': 1})
-                else:
-                    client._post(f'/nodes/{mig["from_node"]}/lxc/{vmid}/migrate',
-                        data={'target': mig['to_node'], 'restart': 1})
-                time.sleep(5)
-                migrations[idx]['status'] = 'migrated'
-            else:
-                time.sleep(2)
-                migrations[idx]['status'] = 'migrated'
+            client = mgr.require(cluster_id)
+            migrate = client.qemu_migrate if mig['vmtype'] == 'qemu' else client.lxc_migrate
+            running = vm.get('status') == 'running'
+            _wait_task(client, node, migrate(node, mig['vmid'], mig['to_node'], running))
+            mig['status'] = 'migrated'
         except Exception as e:
             logger.warning(f'[maintenance] migration {mig["vmid"]} failed: {e}')
-            migrations[idx]['status'] = 'error'
-        db.update_maintenance_session(session_id, vm_migrations=json.dumps(migrations))
+            mig['status'] = 'error'
+        save()
 
     db.update_maintenance_session(session_id, status='active')
 
@@ -87,7 +60,8 @@ def _do_migrations(session_id: str, cluster_id: str, node: str, vm_list: list, t
             reason = sess.get('reason', '') if sess else ''
             zc.create_ticket(
                 title=f"[Maintenance] Nœud {node} — {cluster_id}",
-                body=f"Début maintenance : {reason}\nVMs migrées : {len(vm_list)}",
+                body=f"Début maintenance : {reason}\nVMs migrées : "
+                     f"{sum(m['status'] == 'migrated' for m in migrations)}/{len(migrations)}",
                 tags=['harmony', f'node-{node}', 'maintenance']
             )
     except Exception:
@@ -108,29 +82,14 @@ def get_maintenance_status(cluster_id, node):
 
 @bp.route('/api/clusters/<cluster_id>/nodes/<node>/maintenance/start', methods=['POST'])
 def start_maintenance(cluster_id, node):
+    data = request.get_json(silent=True) or {}
+    reason = data.get('reason', '')
+    target_nodes = [n for n in data.get('target_nodes', []) if n != node]
+    vm_list = [r for r in mgr.require(cluster_id).cluster_resources('vm') if r.get('node') == node]
+    if vm_list and not target_nodes:
+        return jsonify({'error': 'Choisir au moins un autre nœud pour accueillir les VM'}), 400
+
     try:
-        data = request.get_json() or {}
-        reason = data.get('reason', '')
-        target_nodes = data.get('target_nodes', [])
-
-        # Récupérer les VMs du nœud
-        vm_list = []
-        try:
-            client = mgr.get(cluster_id)
-            if client:
-                resources = client.cluster_resources('vm')
-                vm_list = [r for r in resources if r.get('node') == node]
-        except Exception:
-            pass
-
-        if not vm_list:
-            # Demo: 3 VMs
-            vm_list = [
-                {'vmid': 100, 'type': 'qemu', 'node': node, 'name': 'nginx-prod'},
-                {'vmid': 101, 'type': 'qemu', 'node': node, 'name': 'postgres-db'},
-                {'vmid': 200, 'type': 'lxc',  'node': node, 'name': 'nginx-ct'},
-            ]
-
         session_id = str(uuid.uuid4())
         sess = {
             'id': session_id,

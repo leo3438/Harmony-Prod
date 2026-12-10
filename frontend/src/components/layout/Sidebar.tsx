@@ -172,7 +172,7 @@ export function Sidebar({ onMobileClose, isMobileOpen }: SidebarProps) {
   // Map path → badge count pour les alertes sysadmin
   const alertBadge: Record<string, number> = {
     '/ssl-certs':     (sysAlerts.sslExpired + sysAlerts.sslExpiring) || 0,
-    '/patch-manager': sysAlerts.patchSecurity || 0,
+    '/patch-manager': sysAlerts.patchTotal || 0,
     '/sla':           sysAlerts.slaLow || 0,
   }
 

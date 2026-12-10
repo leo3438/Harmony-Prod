@@ -5,12 +5,11 @@ Smoke tests du backend Harmony.
 Ces tests vérifient que :
 - le package et l'enregistrement des blueprints s'importent sans erreur ;
 - l'endpoint de diagnostic des dépendances répond ;
-- les endpoints disposant d'un fallback démo répondent 200 SANS cluster
-  Proxmox connecté (mode démo) ;
+- les endpoints qui ne dépendent pas de Proxmox répondent 200 sans cluster ;
 - la génération du rapport PDF sysadmin ne fait jamais planter le serveur,
   qu'il y ait ou non reportlab installé.
 
-Aucun accès réseau réel n'est requis : tout passe en mode démo/fallback.
+Aucun accès réseau réel n'est requis.
 """
 
 import pytest
@@ -49,28 +48,27 @@ def test_health_deps(client):
 
 
 # --------------------------------------------------------------------------
-# Endpoints à fallback démo : doivent répondre 200 sans cluster Proxmox.
+# Endpoints sans Proxmox : doivent répondre 200 sans cluster.
 # Préfixes vérifiés dans les blueprints correspondants (url_prefix).
 # --------------------------------------------------------------------------
-DEMO_ENDPOINTS = [
-    "/api/runbooks",              # runbooks_api.py  -> DEMO_RUNBOOKS
-    "/api/dr-plans",              # dr_plans.py      -> DEMO_PLANS
-    "/api/ssl-certs",             # ssl_certs.py     -> liste (vide ou démo)
+LOCAL_ENDPOINTS = [
+    "/api/runbooks",              # runbooks_api.py
+    "/api/dr-plans",              # dr_plans.py    
+    "/api/ssl-certs",             # ssl_certs.py     -> liste
     "/api/ssh-keys",              # ssh_key_inventory.py
-    "/api/cmdb",                  # cmdb.py          -> DEMO_ENTRIES
-    "/api/changes",               # change_log.py    -> DEMO_CHANGES
-    "/api/sla",                   # sla.py           -> DEMO_SLA
-    "/api/hw-health",             # hw_health.py     -> DEMO_HW (pas de cluster)
+    "/api/cmdb",                  # cmdb.py        
+    "/api/changes",               # change_log.py  
+    "/api/sla",                   # sla.py         
     "/api/clusters",              # clusters.py      -> [] (DB vide)
 ]
 
 
-@pytest.mark.parametrize("endpoint", DEMO_ENDPOINTS)
-def test_demo_endpoints(client, endpoint):
-    """Chaque endpoint démo répond 200 et renvoie du JSON sans cluster connecté."""
+@pytest.mark.parametrize("endpoint", LOCAL_ENDPOINTS)
+def test_local_endpoints(client, endpoint):
+    """Chaque endpoint répond 200 et renvoie du JSON sans cluster connecté."""
     resp = client.get(endpoint)
     assert resp.status_code == 200, (
-        f"{endpoint} a renvoyé {resp.status_code} (attendu 200 en mode démo). "
+        f"{endpoint} a renvoyé {resp.status_code} (attendu 200). "
         f"Corps : {resp.get_data(as_text=True)[:300]}"
     )
     # Tous ces endpoints renvoient du JSON (liste ou objet).

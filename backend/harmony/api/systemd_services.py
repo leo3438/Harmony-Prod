@@ -1,11 +1,13 @@
 # -*- coding: utf-8 -*-
 from flask import Blueprint, request, jsonify
-from harmony.proxmox import manager as mgr
-from harmony.proxmox.ssh_exec import ssh_exec_safe
+from harmony.proxmox.ssh_exec import ssh_exec, ssh_read
+from harmony.api.errors import report_errors
 import logging
+import re
 
 logger = logging.getLogger('harmony.api.systemd_services')
 bp = Blueprint('systemd_services', __name__, url_prefix='/api/systemd')
+report_errors(bp)
 
 
 def _parse_systemd(units_out: str, files_out: str) -> list:
@@ -29,34 +31,8 @@ def _parse_systemd(units_out: str, files_out: str) -> list:
             'status': status,
             'sub': sub,
             'enabled': enabled_map.get(unit, False),
-            'pid': None,
-            'memory': '—',
-            'uptime': '—',
         })
     return services
-
-DEMO = {
-    'pve01': [
-        {'name':'nginx',       'status':'active',  'enabled':True,  'pid':1234, 'memory':'24.5 MB','uptime':'3d 2h'},
-        {'name':'postgresql',  'status':'active',  'enabled':True,  'pid':1456, 'memory':'128.3 MB','uptime':'3d 2h'},
-        {'name':'docker',      'status':'active',  'enabled':True,  'pid':890,  'memory':'56.1 MB','uptime':'3d 2h'},
-        {'name':'ssh',         'status':'active',  'enabled':True,  'pid':432,  'memory':'3.2 MB','uptime':'3d 2h'},
-        {'name':'fail2ban',    'status':'active',  'enabled':True,  'pid':567,  'memory':'8.4 MB','uptime':'3d 2h'},
-        {'name':'cron',        'status':'active',  'enabled':True,  'pid':321,  'memory':'1.1 MB','uptime':'3d 2h'},
-        {'name':'ufw',         'status':'active',  'enabled':True,  'pid':None, 'memory':'—','uptime':'3d 2h'},
-        {'name':'snapd',       'status':'inactive','enabled':False, 'pid':None, 'memory':'—','uptime':'—'},
-        {'name':'cups',        'status':'inactive','enabled':False, 'pid':None, 'memory':'—','uptime':'—'},
-        {'name':'apache2',     'status':'failed',  'enabled':False, 'pid':None, 'memory':'—','uptime':'—'},
-    ],
-    'pve02': [
-        {'name':'mysql',       'status':'active',  'enabled':True,  'pid':2100, 'memory':'256.0 MB','uptime':'1d 5h'},
-        {'name':'redis',       'status':'active',  'enabled':True,  'pid':2200, 'memory':'12.8 MB','uptime':'1d 5h'},
-        {'name':'nginx',       'status':'active',  'enabled':True,  'pid':2300, 'memory':'18.2 MB','uptime':'1d 5h'},
-        {'name':'ssh',         'status':'active',  'enabled':True,  'pid':2050, 'memory':'3.1 MB','uptime':'1d 5h'},
-        {'name':'monit',       'status':'inactive','enabled':False, 'pid':None, 'memory':'—','uptime':'—'},
-    ],
-}
-
 
 @bp.route('/<cluster_id>/<node>', methods=['GET'])
 def list_services(cluster_id: str, node: str):
@@ -64,26 +40,24 @@ def list_services(cluster_id: str, node: str):
     cmd = ("systemctl list-units --type=service --all --no-pager --no-legend --plain"
            "; echo '---SPLIT---'; "
            "systemctl list-unit-files --type=service --no-pager --no-legend")
-    out = ssh_exec_safe(cluster_id, cmd, node, timeout=10)
-    if out is not None and '---SPLIT---' in out:
-        units_out, files_out = out.split('---SPLIT---', 1)
-        services = _parse_systemd(units_out, files_out)
-        if services:
-            return jsonify(services)
-    # Fallback démo
-    return jsonify(DEMO.get(node, DEMO.get('pve01', [])))
+    out = ssh_read(cluster_id, cmd, node, timeout=10)
+    units_out, _, files_out = out.partition('---SPLIT---')
+    services = _parse_systemd(units_out, files_out)
+    if not services:
+        raise RuntimeError(f'systemd ne répond pas sur {node}')
+    return jsonify(services)
 
 
 @bp.route('/<cluster_id>/<node>/<service>/action', methods=['POST'])
 def service_action(cluster_id: str, node: str, service: str):
-    action = (request.json or {}).get('action', 'status')
+    action = (request.get_json(silent=True) or {}).get('action', '')
     if action not in ('start', 'stop', 'restart', 'reload', 'enable', 'disable'):
         return jsonify({'error': 'invalid action'}), 400
-    # Sécurité : nom de service alphanumérique + .-_@ uniquement
-    safe = ''.join(c for c in service if c.isalnum() or c in '.-_@')
-    out = ssh_exec_safe(cluster_id, f'systemctl {action} {safe} 2>&1; echo EXIT:$?', node, timeout=15)
-    if out is not None:
-        ok = 'EXIT:0' in out
-        return jsonify({'ok': ok, 'action': action, 'service': safe,
-                        'output': out.replace('EXIT:0', '').replace('EXIT:1', '').strip()})
-    return jsonify({'ok': True, 'demo': True, 'action': action, 'service': safe})
+    # Le nom part dans une commande : ni caractère spécial, ni option (« --now »)
+    if not re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_.@:-]*', service):
+        return jsonify({'error': 'nom de service invalide'}), 400
+    out, _ = ssh_exec(cluster_id, f'systemctl {action} {service} 2>&1; echo EXIT:$?', node, timeout=15)
+    output, _, code = out.rpartition('EXIT:')
+    if code.strip() != '0':
+        return jsonify({'error': output.strip() or f'Échec de {action}'}), 502
+    return jsonify({'ok': True, 'action': action, 'service': service})

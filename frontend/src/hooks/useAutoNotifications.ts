@@ -1,6 +1,6 @@
 /**
  * Surveillance automatique en arrière-plan.
- * Vérifie toutes les 5 min : SSL expirants, patches sécurité, SLA dégradé.
+ * Vérifie toutes les 5 min : SSL expirants, mises à jour, SLA dégradé.
  * Affiche des toasts Harmony sans intervention de l'admin.
  */
 import { useEffect, useRef } from 'react'
@@ -41,11 +41,11 @@ export function useAutoNotifications() {
       else if (soon.length) addToast(`🟡 ${soon.length} cert SSL expire dans moins de 30 jours`, 'info')
     }
 
-    // Patches sécurité
+    // Mises à jour
     if (patchRes.status === 'fulfilled') {
       const nodes = patchRes.value.nodes ?? []
-      const secCount = nodes.reduce((s, n) => s + n.packages.filter(p => p.severity === 'security').length, 0)
-      if (secCount > 0) addToast(`🛡 ${secCount} patch${secCount > 1 ? 'es' : ''} de sécurité disponible${secCount > 1 ? 's' : ''}`, 'warning')
+      const count = nodes.reduce((s, n) => s + n.packages.length, 0)
+      if (count > 0) addToast(`🛡 ${count} mise${count > 1 ? 's' : ''} à jour à installer sur les nœuds`, 'info')
     }
 
     // SLA

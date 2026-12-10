@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Header } from '../components/layout/Header'
 import { getAggregatedLogs } from '../api/sysadmin'
 import type { LogEntry } from '../api/sysadmin'
+import { errorMessage } from '../api/errors'
+import { LoadError } from '../components/ui/LoadError'
 import { useAppStore } from '../store/appStore'
 import { FileText, Search, Download, Filter, Circle } from 'lucide-react'
 
@@ -30,6 +32,7 @@ export default function LogAggregation() {
   const activeCluster = selectedCluster ?? clusters[0]?.id
   const [logs, setLogs] = useState<LogEntry[]>([])
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [level, setLevel] = useState('all')
   const [vm, setVm] = useState('all')
@@ -39,7 +42,10 @@ export default function LogAggregation() {
 
   const load = () => {
     setLoading(true)
-    getAggregatedLogs(activeCluster).then(setLogs).catch(() => {}).finally(() => setLoading(false))
+    getAggregatedLogs(activeCluster)
+      .then(l => { setLogs(l); setError(null) })
+      .catch(e => { setLogs([]); setError(errorMessage(e)) })
+      .finally(() => setLoading(false))
   }
 
   useEffect(() => {
@@ -114,6 +120,8 @@ export default function LogAggregation() {
           </label>
         </div>
 
+        <LoadError message={error} />
+
         {/* Log viewer */}
         <div className="flex-1 rounded-xl overflow-hidden" style={CARD}>
           <div className="flex items-center gap-3 px-3 py-2 border-b" style={{ backgroundColor: '#0f0f1a', borderColor: '#2a2a4a' }}>
@@ -129,7 +137,7 @@ export default function LogAggregation() {
               <div className="flex items-center justify-center h-full">
                 <div className="text-center">
                   <FileText size={32} className="mx-auto mb-3 text-gray-700" />
-                  <p className="text-gray-500 text-sm">Aucun log correspondant</p>
+                  <p className="text-gray-500 text-sm">{error ? 'Journal indisponible' : 'Aucun log correspondant'}</p>
                 </div>
               </div>
             ) : (

@@ -52,8 +52,8 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [x] 3.3 🔴 Restauration : afficher les échecs et utiliser la bonne route Proxmox
 - [x] 3.4 🔴 Mise à jour en chaîne : agir vraiment sur le cluster
 - [x] 3.5 🔴 Création de VM : ne plus annoncer un succès en cas d'erreur
-- [ ] 3.6 🟠 Logs, ports, services, processus, patches : erreur au lieu de données inventées
-- [ ] 3.7 🔴 Retirer les données de démo du reste du backend (liste dans `test_no_demo.py`)
+- [x] 3.6 🟠 Logs, ports, services, processus, patches : erreur au lieu de données inventées
+- [x] 3.7 🔴 Retirer les données de démo du reste du backend
 - [ ] 3.8 🔴 Retirer les données de démo du reste du front (liste dans `noDemo.remaining.json`)
 - [ ] 3.9 🟠 WireGuard : signaler l'échec d'ajout d'un client au lieu d'annoncer un succès
 
@@ -64,11 +64,16 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [ ] 4.4 🟠 Console VNC (dont `ws://` forcé, bloqué en HTTPS)
 - [ ] 4.5 🟠 Webhooks
 - [ ] 4.6 🟠 Pools, templates, réseau et Ceph
-- [ ] 4.7 🟠 Recherche, coûts, IPAM, exports Terraform et YAML
+- [ ] 4.7 🟠 Exports Terraform (stockage et réseau écrits en dur) et import YAML (création impossible) ; afficher les clusters illisibles dans la recherche, les coûts et l'IPAM
 - [ ] 4.8 🟠 Connexion LDAP
 - [ ] 4.9 🟡 Test automatique : chaque appel du front a une route backend
 - [ ] 4.10 🟠 Ansible : choisir le compte et la clé SSH, sans mot de passe en clair
 - [x] 4.11 🔴 Proxmox : se reconnecter quand le ticket expire (2 h), et afficher la vraie raison d'un refus
+- [ ] 4.12 🟠 CMDB et journal des changements : enregistrer en base (perdus à chaque redémarrage)
+- [ ] 4.13 🟠 SLA : mesurer vraiment la disponibilité (rien ne l'enregistre, et le calcul lit les événements à l'envers)
+- [ ] 4.14 🟡 Tâches cron : pouvoir les modifier (la page est en lecture seule, l'ancienne édition ne faisait rien)
+- [ ] 4.15 🟠 pfSense : vérifier les appels sur un vrai pfSense (noms de méthodes douteux)
+- [ ] 4.16 🟡 Zammad : liste de tickets toujours vide, et échec de création de ticket caché
 
 ## Étape 5 — Qualité et finitions
 - [x] 5.1 🟠 Installer Vitest (au plus tard à la première tâche front, 1.4)

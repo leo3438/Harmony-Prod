@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Header } from '../components/layout/Header'
 import { getHwHealth } from '../api/sysadmin'
 import type { NodeHwHealth, SmartDisk } from '../api/sysadmin'
+import { errorMessage } from '../api/errors'
+import { LoadError } from '../components/ui/LoadError'
 import { useAppStore } from '../store/appStore'
 import { Cpu, HardDrive, Thermometer, AlertTriangle, CheckCircle, Wind } from 'lucide-react'
 
@@ -53,10 +55,14 @@ export default function HwHealth() {
   const activeCluster = selectedCluster ?? clusters[0]?.id
   const [nodes, setNodes] = useState<NodeHwHealth[]>([])
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const load = () => {
     setLoading(true)
-    getHwHealth(activeCluster).then(setNodes).catch(() => {}).finally(() => setLoading(false))
+    getHwHealth(activeCluster)
+      .then(n => { setNodes(n); setError(null) })
+      .catch(e => { setNodes([]); setError(errorMessage(e)) })
+      .finally(() => setLoading(false))
   }
   useEffect(() => { load() }, [activeCluster])
 
@@ -74,6 +80,8 @@ export default function HwHealth() {
           </div>
         </div>
 
+        <LoadError message={error} />
+
         {/* KPIs */}
         <div className="grid grid-cols-3 gap-4">
           <div className="rounded-xl p-4" style={CARD}>
@@ -86,7 +94,7 @@ export default function HwHealth() {
           </div>
           <div className="rounded-xl p-4" style={CARD}>
             <div className="flex items-center gap-2 mb-1"><CheckCircle size={14} className="text-emerald-400" /><span className="text-xs text-gray-400">Nœuds sains</span></div>
-            <p className="text-2xl font-bold text-emerald-400">{nodes.length - hotNodes.length}</p>
+            <p className="text-2xl font-bold text-emerald-400">{nodes.filter(n => !n.error).length - hotNodes.length}</p>
           </div>
         </div>
 
@@ -101,14 +109,14 @@ export default function HwHealth() {
                     <span className="font-semibold text-white text-lg">{node.node}</span>
                   </div>
                   <div className="flex items-center gap-3 text-xs text-gray-400">
-                    <span className="flex items-center gap-1"><Wind size={11} /> {node.fan_speed} RPM</span>
+                    {!node.error && <span className="flex items-center gap-1"><Wind size={11} /> {node.fan_speed} RPM</span>}
                   </div>
                 </div>
-                <div className="grid grid-cols-3 gap-6">
+                {node.error ? <LoadError message={node.error} /> : <div className="grid grid-cols-3 gap-6">
                   <TempGauge temp={node.cpu_temp} label="CPU" />
                   <TempGauge temp={node.motherboard_temp} label="Carte mère" />
                   {node.nvme_temp > 0 && <TempGauge temp={node.nvme_temp} label="NVMe" />}
-                </div>
+                </div>}
               </div>
 
               {node.disks.length > 0 && (

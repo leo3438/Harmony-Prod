@@ -1,11 +1,11 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState } from 'react'
 import {
   Package, Server, Search, RefreshCw, Loader2,
   ArrowUpCircle, ShieldAlert
 } from 'lucide-react'
-import { useAppStore } from '../store/appStore'
-import { useClusterNodes } from '../hooks/useClusterNodes'
-import api from '../api/client'
+import { useNodeChoice } from '../hooks/useNodeChoice'
+import { useFetch } from '../hooks/useFetch'
+import { LoadError } from '../components/ui/LoadError'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -16,68 +16,16 @@ interface PkgEntry {
   section: string
   upgrade: string | null
   security: boolean
-  installed_at: string
 }
-
-// ── Données démo ──────────────────────────────────────────────────────────────
-
-const DEMO_PACKAGES: PkgEntry[] = [
-  { name: 'bash',            version: '5.2.15-2',    arch: 'amd64', section: 'shells',   upgrade: null,          security: false, installed_at: '2024-01-01' },
-  { name: 'curl',            version: '7.88.1-10',   arch: 'amd64', section: 'web',      upgrade: '8.0.1-1',     security: true,  installed_at: '2024-01-01' },
-  { name: 'nginx',           version: '1.22.1-9',    arch: 'amd64', section: 'httpd',    upgrade: '1.24.0-1',    security: false, installed_at: '2024-02-10' },
-  { name: 'openssl',         version: '3.0.11-1',    arch: 'amd64', section: 'libs',     upgrade: '3.0.13-1',    security: true,  installed_at: '2024-01-01' },
-  { name: 'openssh-server',  version: '9.2p1-2',     arch: 'amd64', section: 'net',      upgrade: '9.6p1-1',     security: true,  installed_at: '2024-01-01' },
-  { name: 'python3',         version: '3.11.2-1',    arch: 'amd64', section: 'python',   upgrade: '3.11.8-1',    security: false, installed_at: '2024-01-15' },
-  { name: 'postgresql-15',   version: '15.3-1',      arch: 'amd64', section: 'database', upgrade: '15.6-1',      security: false, installed_at: '2024-02-01' },
-  { name: 'redis',           version: '7.0.11-1',    arch: 'amd64', section: 'database', upgrade: null,          security: false, installed_at: '2024-02-01' },
-  { name: 'fail2ban',        version: '1.0.2-2',     arch: 'all',   section: 'net',      upgrade: '1.1.0-1',     security: false, installed_at: '2024-01-10' },
-  { name: 'vim',             version: '9.0.1378-2',  arch: 'amd64', section: 'editors',  upgrade: null,          security: false, installed_at: '2024-01-01' },
-  { name: 'git',             version: '2.39.2-1',    arch: 'amd64', section: 'vcs',      upgrade: '2.43.0-1',    security: false, installed_at: '2024-01-01' },
-  { name: 'docker-ce',       version: '24.0.5-1',    arch: 'amd64', section: 'admin',    upgrade: '25.0.3-1',    security: false, installed_at: '2024-03-01' },
-  { name: 'libssl3',         version: '3.0.11-1',    arch: 'amd64', section: 'libs',     upgrade: '3.0.13-1',    security: true,  installed_at: '2024-01-01' },
-  { name: 'sudo',            version: '1.9.13p3-1',  arch: 'amd64', section: 'admin',    upgrade: null,          security: false, installed_at: '2024-01-01' },
-  { name: 'wget',            version: '1.21.3-1',    arch: 'amd64', section: 'web',      upgrade: null,          security: false, installed_at: '2024-01-01' },
-  { name: 'htop',            version: '3.2.2-1',     arch: 'amd64', section: 'utils',    upgrade: '3.3.0-1',     security: false, installed_at: '2024-01-05' },
-  { name: 'rsync',           version: '3.2.7-1',     arch: 'amd64', section: 'net',      upgrade: null,          security: false, installed_at: '2024-01-01' },
-  { name: 'zlib1g',          version: '1.2.13.dfsg-1',arch:'amd64', section: 'libs',     upgrade: '1.3.1-1',     security: true,  installed_at: '2024-01-01' },
-]
-
-const NODES = ['pve01', 'pve02']
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function PackageInventory() {
-  const { clusters, selectedCluster } = useAppStore()
-  const cluster = selectedCluster ?? clusters[0]?.id ?? 'pve-prod'
-
-  const realNodes = useClusterNodes(cluster)
-  const nodes = realNodes.length ? realNodes : NODES
-  const [selectedNode, setSelectedNode] = useState<string>('')
-  const [packages, setPackages]         = useState<PkgEntry[]>(DEMO_PACKAGES)
-  const [loading, setLoading]           = useState(false)
+  const { cluster, nodes, node, setNode } = useNodeChoice()
+  const { data, error, loading, reload } = useFetch<PkgEntry[]>(node ? `/packages/${cluster}/${node}` : null)
+  const packages = data ?? []
   const [search, setSearch]             = useState('')
   const [showUpgradesOnly, setShowUpgradesOnly] = useState(false)
-
-  useEffect(() => {
-    if (nodes.length && !nodes.includes(selectedNode)) setSelectedNode(nodes[0])
-  }, [nodes, selectedNode])
-
-  const fetchPackages = useCallback(async () => {
-    if (!selectedNode) return
-    setLoading(true)
-    try {
-      const { data } = await api.get<PkgEntry[]>(`/packages/${cluster}/${selectedNode}`, {
-        params: search ? { q: search } : {},
-      })
-      setPackages(data)
-    } catch {
-      setPackages(DEMO_PACKAGES)
-    } finally {
-      setLoading(false)
-    }
-  }, [cluster, selectedNode, search])
-
-  useEffect(() => { fetchPackages() }, [fetchPackages])
 
   const filtered = packages.filter(p => {
     const matchSearch = !search ||
@@ -100,10 +48,10 @@ export default function PackageInventory() {
           </div>
           <div>
             <h1 className="text-xl font-bold text-white">Inventaire Packages</h1>
-            <p className="text-xs text-gray-400">{cluster} · {selectedNode}</p>
+            <p className="text-xs text-gray-400">{cluster} · {node}</p>
           </div>
         </div>
-        <button onClick={fetchPackages} className="btn-primary flex items-center gap-2" disabled={loading}>
+        <button onClick={reload} className="btn-primary flex items-center gap-2" disabled={loading}>
           {loading ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}
           Actualiser
         </button>
@@ -114,15 +62,17 @@ export default function PackageInventory() {
         {nodes.map(n => (
           <button
             key={n}
-            onClick={() => setSelectedNode(n)}
+            onClick={() => setNode(n)}
             className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 ${
-              selectedNode === n ? 'bg-harmony-500 text-white' : 'bg-[#2a2a4a] text-gray-300 hover:bg-[#3a3a5a]'
+              node === n ? 'bg-harmony-500 text-white' : 'bg-[#2a2a4a] text-gray-300 hover:bg-[#3a3a5a]'
             }`}
           >
             <Server size={13} />{n}
           </button>
         ))}
       </div>
+
+      <LoadError message={error} />
 
       {/* KPIs */}
       <div className="grid grid-cols-3 gap-4">
@@ -180,7 +130,6 @@ export default function PackageInventory() {
                 <th className="text-left px-4 py-3">Arch</th>
                 <th className="text-left px-4 py-3">Section</th>
                 <th className="text-left px-4 py-3">Upgrade</th>
-                <th className="text-left px-4 py-3">Installé le</th>
               </tr>
             </thead>
             <tbody>
@@ -207,13 +156,12 @@ export default function PackageInventory() {
                       <span className="text-xs text-gray-600">—</span>
                     )}
                   </td>
-                  <td className="px-4 py-2.5 text-gray-400 text-xs">{pkg.installed_at}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        {filtered.length === 0 && (
+        {filtered.length === 0 && !error && !loading && (
           <div className="text-center py-10 text-gray-500 text-sm">Aucun package trouvé.</div>
         )}
       </div>

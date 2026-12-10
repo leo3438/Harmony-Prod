@@ -48,125 +48,97 @@ class PfSenseClient:
 
     def get_system_info(self) -> dict:
         """Retourne les informations système pfSense."""
-        try:
-            info = self._call('pfsense.host_firmware_version')
-            if not isinstance(info, dict):
-                info = {}
-            return {
-                'hostname': info.get('hostname', self.host),
-                'version': info.get('version', 'unknown'),
-                'uptime': info.get('uptime', '—'),
-                'cpu_load': info.get('load_average', '—'),
-            }
-        except Exception as e:
-            logger.warning(f'[pfsense] get_system_info: {e}')
-            return {'hostname': self.host, 'version': 'unknown', 'uptime': '—', 'cpu_load': '—'}
+        info = self._call('pfsense.host_firmware_version')
+        if not isinstance(info, dict):
+            info = {}
+        return {
+            'hostname': info.get('hostname', self.host),
+            'version': info.get('version', 'unknown'),
+            'uptime': info.get('uptime', '—'),
+            'cpu_load': info.get('load_average', '—'),
+        }
 
     def get_interfaces(self) -> list:
         """Retourne la liste des interfaces réseau."""
-        try:
-            result = self._call('pfsense.get_configuration_file', 'interfaces')
-            if not isinstance(result, dict):
-                return []
-            ifaces = []
-            for name, data in result.items():
-                if not isinstance(data, dict):
-                    continue
-                iface_type = 'wan' if name == 'wan' else ('lan' if name == 'lan' else 'opt')
-                ifaces.append({
-                    'name': data.get('if', name),
-                    'descr': data.get('descr', name.upper()),
-                    'ipaddr': data.get('ipaddr', ''),
-                    'subnet': data.get('subnet', ''),
-                    'status': 'up',
-                    'type': iface_type,
-                })
-            return ifaces
-        except Exception as e:
-            logger.warning(f'[pfsense] get_interfaces: {e}')
+        result = self._call('pfsense.get_configuration_file', 'interfaces')
+        if not isinstance(result, dict):
             return []
+        ifaces = []
+        for name, data in result.items():
+            if not isinstance(data, dict):
+                continue
+            iface_type = 'wan' if name == 'wan' else ('lan' if name == 'lan' else 'opt')
+            ifaces.append({
+                'name': data.get('if', name),
+                'descr': data.get('descr', name.upper()),
+                'ipaddr': data.get('ipaddr', ''),
+                'subnet': data.get('subnet', ''),
+                'status': 'up' if 'enable' in data else 'down',
+                'type': iface_type,
+            })
+        return ifaces
 
     def get_firewall_rules(self) -> list:
         """Retourne les règles firewall."""
-        try:
-            result = self._call('pfsense.get_configuration_file', 'filter')
-            if not isinstance(result, dict):
-                return []
-            rules_raw = result.get('rule', [])
-            if not isinstance(rules_raw, list):
-                rules_raw = [rules_raw]
-            rules = []
-            for r in rules_raw:
-                if not isinstance(r, dict):
-                    continue
-                rules.append({
-                    'tracker': r.get('tracker', ''),
-                    'interface': r.get('interface', ''),
-                    'action': r.get('type', 'pass'),
-                    'protocol': r.get('protocol', 'any'),
-                    'src': r.get('source', {}).get('any', '') or r.get('source', {}).get('address', 'any'),
-                    'dst': r.get('destination', {}).get('any', '') or r.get('destination', {}).get('address', 'any'),
-                    'dst_port': r.get('destination', {}).get('port', ''),
-                    'descr': r.get('descr', ''),
-                    'enabled': r.get('disabled', '') == '',
-                })
-            return rules
-        except Exception as e:
-            logger.warning(f'[pfsense] get_firewall_rules: {e}')
+        result = self._call('pfsense.get_configuration_file', 'filter')
+        if not isinstance(result, dict):
             return []
+        rules_raw = result.get('rule', [])
+        if not isinstance(rules_raw, list):
+            rules_raw = [rules_raw]
+        rules = []
+        for r in rules_raw:
+            if not isinstance(r, dict):
+                continue
+            rules.append({
+                'tracker': r.get('tracker', ''),
+                'interface': r.get('interface', ''),
+                'action': r.get('type', 'pass'),
+                'protocol': r.get('protocol', 'any'),
+                'src': r.get('source', {}).get('any', '') or r.get('source', {}).get('address', 'any'),
+                'dst': r.get('destination', {}).get('any', '') or r.get('destination', {}).get('address', 'any'),
+                'dst_port': r.get('destination', {}).get('port', ''),
+                'descr': r.get('descr', ''),
+                'enabled': r.get('disabled', '') == '',
+            })
+        return rules
 
     def create_firewall_rule(self, rule: dict) -> bool:
         """Ajoute une règle firewall."""
-        try:
-            self._call('pfsense.add_firewall_rule', rule)
-            return True
-        except Exception as e:
-            logger.warning(f'[pfsense] create_firewall_rule: {e}')
-            return False
+        self._call('pfsense.add_firewall_rule', rule)
+        return True
 
     def delete_firewall_rule(self, tracker: str) -> bool:
         """Supprime une règle par tracker ID."""
-        try:
-            self._call('pfsense.delete_firewall_rule', tracker)
-            return True
-        except Exception as e:
-            logger.warning(f'[pfsense] delete_firewall_rule: {e}')
-            return False
+        self._call('pfsense.delete_firewall_rule', tracker)
+        return True
 
     def get_dhcp_leases(self) -> list:
         """Retourne les baux DHCP actifs."""
-        try:
-            result = self._call('pfsense.get_dhcp_leases')
-            if not isinstance(result, list):
-                return []
-            return [
-                {
-                    'ip': l.get('ip', ''),
-                    'mac': l.get('mac', ''),
-                    'hostname': l.get('hostname', ''),
-                    'starts': l.get('start', ''),
-                    'ends': l.get('end', ''),
-                }
-                for l in result if isinstance(l, dict)
-            ]
-        except Exception as e:
-            logger.warning(f'[pfsense] get_dhcp_leases: {e}')
+        result = self._call('pfsense.get_dhcp_leases')
+        if not isinstance(result, list):
             return []
+        return [
+            {
+                'ip': l.get('ip', ''),
+                'mac': l.get('mac', ''),
+                'hostname': l.get('hostname', ''),
+                'starts': l.get('start', ''),
+                'ends': l.get('end', ''),
+            }
+            for l in result if isinstance(l, dict)
+        ]
 
     def get_routes(self) -> list:
         """Retourne la table de routage."""
-        try:
-            result = self._call('pfsense.get_routes')
-            if not isinstance(result, list):
-                return []
-            return [
-                {
-                    'destination': r.get('network', ''),
-                    'gateway': r.get('gateway', ''),
-                    'interface': r.get('interface', ''),
-                }
-                for r in result if isinstance(r, dict)
-            ]
-        except Exception as e:
-            logger.warning(f'[pfsense] get_routes: {e}')
+        result = self._call('pfsense.get_routes')
+        if not isinstance(result, list):
             return []
+        return [
+            {
+                'destination': r.get('network', ''),
+                'gateway': r.get('gateway', ''),
+                'interface': r.get('interface', ''),
+            }
+            for r in result if isinstance(r, dict)
+        ]

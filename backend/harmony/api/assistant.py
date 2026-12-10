@@ -11,53 +11,30 @@ import logging
 from datetime import datetime, timezone
 
 from flask import Blueprint, jsonify, request
+from harmony.api.errors import report_errors
 
 import harmony.db as db
+from harmony.integrations import kb_engine
+from harmony.proxmox import manager as mgr
 
 logger = logging.getLogger('harmony.api.assistant')
 
 bp = Blueprint('assistant', __name__)
-
-# ── Demo answers ───────────────────────────────────────────────────────────────
-
-DEMO_ANSWERS: list[tuple[list[str], str]] = [
-    (['cpu'],           "D'après les données du cluster, pve02 affiche 87% CPU. Cause probable : boucle applicative dans VM 105."),
-    (['mémoire', 'ram', 'memoire'], "La mémoire globale est à 72%. Nœud pve01 disponible pour migration."),
-    (['alerte', 'alert'], "3 alertes actives : CPU pve02 >85%, Snapshot échoué VM 103, Disque local-lvm >90%."),
-    (['backup', 'sauvegarde'], "Dernière sauvegarde réussie : VM 100 nginx-prod il y a 6h. VM 103 postgres : échec il y a 2h."),
-    (['migration'],     "Aucune migration en cours. 4 VMs éligibles pour migration inter-nœud."),
-]
-
-DEFAULT_ANSWER = "Bonjour ! Je suis votre assistant Harmony. Posez-moi des questions sur vos VMs, nœuds, alertes ou performances."
-
-
-def _demo_answer(message: str) -> str:
-    """Return a demo answer based on keywords in the message."""
-    lower = message.lower()
-    for keywords, answer in DEMO_ANSWERS:
-        if any(k in lower for k in keywords):
-            return answer
-    return DEFAULT_ANSWER
-
+report_errors(bp)
 
 def _get_infra_context() -> dict:
-    """Fetch a minimal infra snapshot from the cluster manager."""
-    try:
-        from harmony.proxmox.manager import mgr
-        clusters = mgr.get_all()
-        node_count = sum(len(c.nodes) for c in clusters.values() if hasattr(c, 'nodes'))
-        vm_count = 0
-        for c in clusters.values():
-            if hasattr(c, 'vms'):
-                vm_count += len(c.vms)
-        return {
-            'cluster_count': len(clusters),
-            'node_count': node_count,
-            'vm_count': vm_count,
-        }
-    except Exception as exc:
-        logger.debug('Could not fetch infra context: %s', exc)
-        return {'cluster_count': 2, 'node_count': 4, 'vm_count': 12}
+    """Ce que Proxmox répond ; un cluster injoignable n'est pas compté."""
+    ctx = {'cluster_count': 0, 'node_count': 0, 'vm_count': 0}
+    for cid, client in mgr.all_clients().items():
+        try:
+            kinds = [r.get('type') for r in client.cluster_resources()]
+        except Exception as exc:
+            logger.warning(f'[assistant] cluster {cid} : {exc}')
+            continue
+        ctx['cluster_count'] += 1
+        ctx['node_count'] += kinds.count('node')
+        ctx['vm_count'] += kinds.count('qemu') + kinds.count('lxc')
+    return ctx
 
 
 def _build_system_prompt(ctx: dict) -> str:
@@ -82,61 +59,28 @@ def get_context():
 def chat():
     data = request.get_json(force=True, silent=True) or {}
     message: str = (data.get('message') or '').strip()
-    history: list = data.get('history') or []
-
     if not message:
         return jsonify({'error': 'message is required'}), 400
 
-    # Limit history to last 6 exchanges
-    history = history[-6:]
+    cfg = db.get_kb_config() or {}
+    provider = cfg.get('llm_provider', 'none')
+    if provider not in ('claude', 'ollama'):
+        return jsonify({'error': "Aucun modèle d'IA configuré : "
+                                 'à régler dans la base de connaissances.'}), 503
 
-    # Try to use configured LLM
-    try:
-        kb_cfg = db.get_kb_config()
-        provider = (kb_cfg or {}).get('llm_provider', 'none')
-    except Exception:
-        provider = 'none'
-
-    answer = None
-    context_used = False
+    lines = [_build_system_prompt(_get_infra_context()), '']
+    for h in (data.get('history') or [])[-6:]:
+        if h.get('role') in ('user', 'assistant') and h.get('content'):
+            lines.append(f"{'Utilisateur' if h['role'] == 'user' else 'Assistant'} : {h['content']}")
+    lines.append(f'Utilisateur : {message}')
+    prompt = '\n'.join(lines)
 
     if provider == 'claude':
-        try:
-            from harmony.integrations.kb_engine import _generate_claude  # type: ignore[import]
-            ctx = _get_infra_context()
-            sys_prompt = _build_system_prompt(ctx)
-            messages = []
-            for h in history:
-                role = h.get('role', 'user')
-                content = h.get('content', '')
-                if role in ('user', 'assistant') and content:
-                    messages.append({'role': role, 'content': content})
-            messages.append({'role': 'user', 'content': message})
-            answer = _generate_claude(sys_prompt, messages, kb_cfg)
-            context_used = True
-        except Exception as exc:
-            logger.warning('Claude generation failed: %s', exc)
-
-    elif provider == 'ollama':
-        try:
-            from harmony.integrations.kb_engine import _generate_ollama  # type: ignore[import]
-            ctx = _get_infra_context()
-            sys_prompt = _build_system_prompt(ctx)
-            messages = []
-            for h in history:
-                role = h.get('role', 'user')
-                content = h.get('content', '')
-                if role in ('user', 'assistant') and content:
-                    messages.append({'role': role, 'content': content})
-            messages.append({'role': 'user', 'content': message})
-            answer = _generate_ollama(sys_prompt, messages, kb_cfg)
-            context_used = True
-        except Exception as exc:
-            logger.warning('Ollama generation failed: %s', exc)
-
-    # Fallback to demo
-    if answer is None:
-        answer = _demo_answer(message)
-        context_used = False
-
-    return jsonify({'answer': answer, 'context_used': context_used})
+        answer = kb_engine._generate_claude(prompt, cfg.get('claude_api_key', ''))
+    else:
+        answer = kb_engine._generate_ollama(
+            prompt, cfg.get('ollama_url', 'http://localhost:11434'), cfg.get('ollama_model', 'llama3'))
+    # kb_engine rend ses erreurs sous forme de texte entre crochets
+    if not answer or answer.startswith(('[Erreur', '[Claude API key', '[requests')):
+        return jsonify({'error': answer.strip('[]') or 'Réponse vide du modèle'}), 502
+    return jsonify({'answer': answer, 'context_used': True})

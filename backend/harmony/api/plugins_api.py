@@ -125,8 +125,7 @@ def test_plugin(plugin_id):
                 return jsonify({'success': ok, 'message': msg})
             except Exception as e:
                 return jsonify({'success': False, 'message': str(e)})
-        # Fallback générique
-        return jsonify({'success': True, 'message': 'Test non implémenté pour ce plugin (démo OK)'})
+        return jsonify({'success': False, 'message': 'Pas de test disponible pour ce plugin'})
     except Exception as e:
         logger.warning(f'test_plugin {plugin_id}: {e}')
         return jsonify({'success': False, 'message': str(e)})

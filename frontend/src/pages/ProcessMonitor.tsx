@@ -1,11 +1,14 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import {
   Cpu, MemoryStick, Server, RefreshCw, Search,
   Loader2, Skull, X, AlertTriangle
 } from 'lucide-react'
 import { useAppStore } from '../store/appStore'
-import { useClusterNodes } from '../hooks/useClusterNodes'
+import { useNodeChoice } from '../hooks/useNodeChoice'
+import { useFetch } from '../hooks/useFetch'
+import { LoadError } from '../components/ui/LoadError'
 import api from '../api/client'
+import { errorMessage } from '../api/errors'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -15,30 +18,11 @@ interface Process {
   user: string
   cpu: number
   mem: number
-  vsz: string
-  rss: string
+  vsz: number
+  rss: number
   state: string
   cmd: string
 }
-
-// ── Données démo ──────────────────────────────────────────────────────────────
-
-const DEMO_PROCESSES: Process[] = [
-  { pid: 1,    name: 'systemd',       user: 'root',     cpu: 0.1,  mem: 0.2,  vsz: '168 MB', rss: '12 MB',  state: 'S', cmd: '/sbin/init' },
-  { pid: 524,  name: 'kworker',       user: 'root',     cpu: 0.3,  mem: 0.0,  vsz: '0 B',    rss: '0 B',    state: 'S', cmd: 'kworker/u4:2-events' },
-  { pid: 1042, name: 'sshd',          user: 'root',     cpu: 0.0,  mem: 0.1,  vsz: '15 MB',  rss: '4 MB',   state: 'S', cmd: '/usr/sbin/sshd -D' },
-  { pid: 2310, name: 'nginx',         user: 'www-data', cpu: 1.2,  mem: 0.9,  vsz: '55 MB',  rss: '18 MB',  state: 'S', cmd: 'nginx: master process' },
-  { pid: 3412, name: 'postgres',      user: 'postgres', cpu: 4.5,  mem: 7.1,  vsz: '380 MB', rss: '142 MB', state: 'S', cmd: 'postgres: checkpointer' },
-  { pid: 4201, name: 'redis-server',  user: 'redis',    cpu: 0.8,  mem: 0.5,  vsz: '62 MB',  rss: '9 MB',   state: 'S', cmd: '/usr/bin/redis-server *:6379' },
-  { pid: 5010, name: 'node',          user: 'deploy',   cpu: 12.4, mem: 4.3,  vsz: '910 MB', rss: '87 MB',  state: 'R', cmd: 'node /app/server.js' },
-  { pid: 5501, name: 'python3',       user: 'deploy',   cpu: 8.7,  mem: 2.1,  vsz: '420 MB', rss: '42 MB',  state: 'R', cmd: 'python3 worker.py --daemon' },
-  { pid: 6012, name: 'java',          user: 'elastic',  cpu: 18.2, mem: 22.4, vsz: '5.1 GB', rss: '450 MB', state: 'S', cmd: 'java -Xms512m -jar elasticsearch.jar' },
-  { pid: 7200, name: 'defunct',       user: 'root',     cpu: 0.0,  mem: 0.0,  vsz: '0 B',    rss: '0 B',    state: 'Z', cmd: '[defunct]' },
-  { pid: 7340, name: 'fail2ban',      user: 'root',     cpu: 0.2,  mem: 1.1,  vsz: '75 MB',  rss: '22 MB',  state: 'S', cmd: '/usr/bin/python3 /usr/bin/fail2ban-server' },
-  { pid: 8000, name: 'pvestatd',      user: 'root',     cpu: 0.5,  mem: 0.8,  vsz: '65 MB',  rss: '16 MB',  state: 'S', cmd: 'pvestatd' },
-]
-
-const NODES = ['pve01', 'pve02']
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -71,49 +55,26 @@ function CpuBar({ value }: { value: number }) {
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function ProcessMonitor() {
-  const { clusters, selectedCluster, addToast } = useAppStore()
-  const cluster = selectedCluster ?? clusters[0]?.id ?? 'pve-prod'
-
-  const realNodes = useClusterNodes(cluster)
-  const nodes = realNodes.length ? realNodes : NODES
-  const [selectedNode, setSelectedNode] = useState<string>('')
-  const [processes, setProcesses]       = useState<Process[]>(DEMO_PROCESSES)
-  const [loading, setLoading]           = useState(false)
+  const { addToast } = useAppStore()
+  const { cluster, nodes, node, setNode } = useNodeChoice()
+  const { data, error, loading, reload } = useFetch<Process[]>(node ? `/processes/${cluster}/${node}` : null)
+  const processes = data ?? []
   const [search, setSearch]             = useState('')
   const [sortBy, setSortBy]             = useState<'cpu' | 'mem'>('cpu')
   const [killTarget, setKillTarget]     = useState<number | null>(null)
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   useEffect(() => {
-    if (nodes.length && !nodes.includes(selectedNode)) setSelectedNode(nodes[0])
-  }, [nodes, selectedNode])
-
-  const fetchProcesses = useCallback(async () => {
-    if (!selectedNode) return
-    setLoading(true)
-    try {
-      const { data } = await api.get<Process[]>(`/processes/${cluster}/${selectedNode}`)
-      setProcesses(data)
-    } catch {
-      setProcesses(DEMO_PROCESSES)
-    } finally {
-      setLoading(false)
-    }
-  }, [cluster, selectedNode])
-
-  useEffect(() => {
-    fetchProcesses()
-    intervalRef.current = setInterval(fetchProcesses, 5000)
-    return () => { if (intervalRef.current) clearInterval(intervalRef.current) }
-  }, [fetchProcesses])
+    const timer = setInterval(reload, 5000)
+    return () => clearInterval(timer)
+  }, [reload])
 
   async function killProcess(pid: number) {
     try {
-      await api.post(`/processes/${cluster}/${selectedNode}/${pid}/kill`)
-      addToast(`PID ${pid} tué`, 'success')
-      setProcesses(p => p.filter(x => x.pid !== pid))
-    } catch {
-      addToast(`Erreur lors du kill du PID ${pid}`, 'error')
+      await api.post(`/processes/${cluster}/${node}/${pid}/kill`)
+      addToast(`Arrêt demandé au PID ${pid}`, 'success')
+      reload()
+    } catch (e) {
+      addToast(`Kill du PID ${pid} : ${errorMessage(e)}`, 'error')
     } finally {
       setKillTarget(null)
     }
@@ -139,10 +100,10 @@ export default function ProcessMonitor() {
           </div>
           <div>
             <h1 className="text-xl font-bold text-white">Process Monitor</h1>
-            <p className="text-xs text-gray-400">Actualisation auto toutes les 5s · {cluster} · {selectedNode}</p>
+            <p className="text-xs text-gray-400">Actualisation auto toutes les 5s · {cluster} · {node}</p>
           </div>
         </div>
-        <button onClick={fetchProcesses} className="btn-primary flex items-center gap-2" disabled={loading}>
+        <button onClick={reload} className="btn-primary flex items-center gap-2" disabled={loading}>
           {loading ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}
           Rafraîchir
         </button>
@@ -153,15 +114,17 @@ export default function ProcessMonitor() {
         {nodes.map(n => (
           <button
             key={n}
-            onClick={() => setSelectedNode(n)}
+            onClick={() => setNode(n)}
             className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 ${
-              selectedNode === n ? 'bg-harmony-500 text-white' : 'bg-[#2a2a4a] text-gray-300 hover:bg-[#3a3a5a]'
+              node === n ? 'bg-harmony-500 text-white' : 'bg-[#2a2a4a] text-gray-300 hover:bg-[#3a3a5a]'
             }`}
           >
             <Server size={13} />{n}
           </button>
         ))}
       </div>
+
+      <LoadError message={error} />
 
       {/* Top 3 CPU */}
       <div className="grid grid-cols-3 gap-4">
@@ -244,7 +207,7 @@ export default function ProcessMonitor() {
             </tbody>
           </table>
         </div>
-        {filtered.length === 0 && (
+        {filtered.length === 0 && !error && !loading && (
           <div className="text-center py-10 text-gray-500 text-sm">Aucun processus trouvé.</div>
         )}
       </div>

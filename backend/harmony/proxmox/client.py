@@ -166,7 +166,7 @@ class ProxmoxClient(BaseHypervisorClient):
     # Plusieurs blueprints (health_score, hw_health, config_drift, log_aggregation,
     # restore_wizard, process_monitor…) appellent client.get()/post() directement.
     # On expose des alias publics vers les méthodes privées pour éviter
-    # AttributeError → fallback démo systématique.
+    # une AttributeError.
     def get(self, path: str, params: Dict = None) -> Any:
         return self._get(path, params)
 

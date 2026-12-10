@@ -84,3 +84,20 @@ class ZammadClient:
     def search_tickets_by_tag(self, tag: str, limit: int = 50) -> list:
         """Cherche les tickets par tag."""
         return self.list_tickets(query=f'tag:{tag}', limit=limit)
+
+    # Les lectures ci-dessous remontent leurs erreurs
+
+    def _get(self, path: str, **params):
+        r = requests.get(f'{self.base}/api/v1/{path}', params=params,
+                         headers=self.headers, verify=self.verify, timeout=10)
+        r.raise_for_status()
+        return r.json()
+
+    def closed_tickets(self, limit: int = 100) -> list:
+        return self._get('tickets/search', query='state.name:closed', limit=limit, expand='true')
+
+    def get_ticket(self, ticket_id) -> dict:
+        return self._get(f'tickets/{int(ticket_id)}')
+
+    def get_ticket_articles(self, ticket_id) -> list:
+        return self._get(f'ticket_articles/by_ticket/{int(ticket_id)}')

@@ -9,40 +9,11 @@ POST /api/clusters/<cid>/vms/import-yaml
 import logging
 from flask import Blueprint, jsonify, request, Response
 from harmony.proxmox import manager as mgr
+from harmony.api.errors import report_errors
 
 logger = logging.getLogger('harmony.api.vm_yaml')
 bp = Blueprint('vm_yaml', __name__, url_prefix='/api/clusters')
-
-DEMO_YAML = """vms:
-  - name: nginx-prod
-    type: qemu
-    node: pve01
-    vmid: 100
-    cores: 4
-    memory: 2048
-    disk: 50
-    tags: web,prod
-    network: vmbr0
-  - name: postgres-db
-    type: qemu
-    node: pve01
-    vmid: 101
-    cores: 2
-    memory: 4096
-    disk: 100
-    tags: db,prod
-    network: vmbr0
-  - name: nginx-ct
-    type: lxc
-    node: pve02
-    vmid: 200
-    cores: 2
-    memory: 512
-    disk: 10
-    tags: web
-    network: vmbr0
-"""
-
+report_errors(bp)
 
 def _try_yaml():
     """Tente d'importer yaml, retourne None si non disponible."""
@@ -56,56 +27,17 @@ def _try_yaml():
 @bp.route('/<cluster_id>/vms/export-yaml', methods=['GET'])
 def export_yaml(cluster_id):
     """Exporte toutes les VMs/LXC en YAML."""
-    client = mgr.get(cluster_id)
-    if not client:
-        return Response(DEMO_YAML, mimetype='text/plain',
-                        headers={'Content-Disposition': 'attachment; filename="fleet.yaml"'})
-
     yaml = _try_yaml()
-    vms_data = []
-
-    try:
-        nodes = client.get_nodes()
-        for node in nodes:
-            node_name = node.get('node', node.get('name', 'pve'))
-
-            try:
-                for vm in client.get_vms(node_name):
-                    vms_data.append({
-                        'name': vm.get('name', f"vm{vm.get('vmid', 0)}"),
-                        'type': 'qemu',
-                        'node': node_name,
-                        'vmid': vm.get('vmid', 0),
-                        'cores': vm.get('cpus', vm.get('maxcpu', 1)),
-                        'memory': vm.get('maxmem', 512 * 1024 * 1024) // (1024 * 1024),
-                        'disk': max(1, vm.get('maxdisk', 10 * 1024 * 1024 * 1024) // (1024 * 1024 * 1024)),
-                        'tags': vm.get('tags', ''),
-                        'network': 'vmbr0',
-                    })
-            except Exception:
-                pass
-
-            try:
-                for ct in client.get_containers(node_name):
-                    vms_data.append({
-                        'name': ct.get('name', f"ct{ct.get('vmid', 0)}"),
-                        'type': 'lxc',
-                        'node': node_name,
-                        'vmid': ct.get('vmid', 0),
-                        'cores': ct.get('cpus', ct.get('maxcpu', 1)),
-                        'memory': ct.get('maxmem', 256 * 1024 * 1024) // (1024 * 1024),
-                        'disk': max(1, ct.get('maxdisk', 5 * 1024 * 1024 * 1024) // (1024 * 1024 * 1024)),
-                        'tags': ct.get('tags', ''),
-                        'network': 'vmbr0',
-                    })
-            except Exception:
-                pass
-    except Exception:
-        pass
-
-    if not vms_data:
-        return Response(DEMO_YAML, mimetype='text/plain',
-                        headers={'Content-Disposition': 'attachment; filename="fleet.yaml"'})
+    vms_data = [{
+        'name': vm.get('name') or f"vm{vm['vmid']}",
+        'type': vm['type'],
+        'node': vm['node'],
+        'vmid': vm['vmid'],
+        'cores': vm.get('maxcpu', 1),
+        'memory': vm.get('maxmem', 0) // (1024 * 1024),
+        'disk': max(1, vm.get('maxdisk', 0) // (1024 ** 3)),
+        'tags': vm.get('tags', ''),
+    } for vm in mgr.require(cluster_id).cluster_resources('vm')]
 
     if yaml:
         content = yaml.dump({'vms': vms_data}, default_flow_style=False, allow_unicode=True)
@@ -132,6 +64,7 @@ def import_yaml(cluster_id):
     if not yaml_content:
         return jsonify({'error': 'yaml_content est requis'}), 400
 
+    client = mgr.require(cluster_id)
     yaml = _try_yaml()
     created = []
     errors = []
@@ -147,7 +80,6 @@ def import_yaml(cluster_id):
         if not vms:
             return jsonify({'error': 'Aucune VM définie dans le YAML'}), 400
 
-        client = mgr.get(cluster_id)
 
         for vm in vms:
             name = vm.get('name', '').strip()
@@ -160,14 +92,9 @@ def import_yaml(cluster_id):
                 errors.append({'name': name, 'error': f'type invalide: {vm_type} (qemu ou lxc attendu)'})
                 continue
 
-            if not client:
-                # Mode démo — simuler la création
-                created.append({'name': name, 'vmid': 100 + len(created), 'node': vm.get('node', 'pve01')})
-                continue
-
             try:
                 # Tenter de créer la VM via le client
-                node = vm.get('node', 'pve01')
+                node = vm['node']
                 result = client.create_vm(node, {
                     'name': name,
                     'type': vm_type,

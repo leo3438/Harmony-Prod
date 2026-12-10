@@ -34,6 +34,19 @@ def get(cluster_id: str) -> Optional[Any]:
         return _clients.get(cluster_id)
 
 
+class ClusterNotConnected(RuntimeError):
+    pass
+
+
+def require(cluster_id: str) -> Any:
+    """Comme get(), mais un cluster absent est une erreur."""
+    client = get(cluster_id)
+    if not client:
+        raise ClusterNotConnected(f'Cluster {cluster_id} non connecté' if cluster_id
+                                  else 'Aucun cluster choisi')
+    return client
+
+
 def all_clients() -> Dict[str, Any]:
     with _lock:
         return dict(_clients)

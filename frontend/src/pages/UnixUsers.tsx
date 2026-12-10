@@ -1,11 +1,10 @@
-import { useState, useEffect, useCallback } from 'react'
 import {
   Users, Server, RefreshCw, Loader2,
   ShieldCheck, Lock, UserCog, UserCheck
 } from 'lucide-react'
-import { useAppStore } from '../store/appStore'
-import { useClusterNodes } from '../hooks/useClusterNodes'
-import api from '../api/client'
+import { useNodeChoice } from '../hooks/useNodeChoice'
+import { useFetch } from '../hooks/useFetch'
+import { LoadError } from '../components/ui/LoadError'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -18,54 +17,14 @@ interface UnixUser {
   sudo: boolean
   locked: boolean
   last_login: string | null
-  gecos: string
 }
-
-// ── Données démo ──────────────────────────────────────────────────────────────
-
-const DEMO_USERS: UnixUser[] = [
-  { username: 'root',      uid: 0,    gid: 0,    shell: '/bin/bash',            home: '/root',          sudo: true,  locked: false, last_login: '2024-03-15 09:42', gecos: 'root' },
-  { username: 'deploy',    uid: 1001, gid: 1001, shell: '/bin/bash',            home: '/home/deploy',   sudo: true,  locked: false, last_login: '2024-03-14 18:30', gecos: 'Deploy user' },
-  { username: 'alice',     uid: 1002, gid: 1002, shell: '/bin/bash',            home: '/home/alice',    sudo: false, locked: false, last_login: '2024-03-10 11:15', gecos: 'Alice Martin' },
-  { username: 'bob',       uid: 1003, gid: 1003, shell: '/bin/bash',            home: '/home/bob',      sudo: false, locked: true,  last_login: '2024-01-05 08:00', gecos: 'Bob Dupont' },
-  { username: 'postgres',  uid: 999,  gid: 999,  shell: '/usr/sbin/nologin',   home: '/var/lib/postgres',sudo: false,locked: false, last_login: null,               gecos: 'PostgreSQL admin' },
-  { username: 'www-data',  uid: 33,   gid: 33,   shell: '/usr/sbin/nologin',   home: '/var/www',       sudo: false, locked: false, last_login: null,               gecos: 'www-data' },
-  { username: 'redis',     uid: 998,  gid: 998,  shell: '/usr/sbin/nologin',   home: '/var/lib/redis', sudo: false, locked: false, last_login: null,               gecos: 'Redis Server' },
-  { username: 'oldadmin',  uid: 1004, gid: 1004, shell: '/bin/bash',            home: '/home/oldadmin', sudo: true,  locked: true,  last_login: '2023-11-20 14:22', gecos: 'Old Admin' },
-]
-
-const NODES = ['pve01', 'pve02']
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function UnixUsers() {
-  const { clusters, selectedCluster } = useAppStore()
-  const cluster = selectedCluster ?? clusters[0]?.id ?? 'pve-prod'
-
-  const realNodes = useClusterNodes(cluster)
-  const nodes = realNodes.length ? realNodes : NODES
-  const [selectedNode, setSelectedNode] = useState<string>('')
-  const [users, setUsers]               = useState<UnixUser[]>(DEMO_USERS)
-  const [loading, setLoading]           = useState(false)
-
-  useEffect(() => {
-    if (nodes.length && !nodes.includes(selectedNode)) setSelectedNode(nodes[0])
-  }, [nodes, selectedNode])
-
-  const fetchUsers = useCallback(async () => {
-    if (!selectedNode) return
-    setLoading(true)
-    try {
-      const { data } = await api.get<UnixUser[]>(`/unix-users/${cluster}/${selectedNode}`)
-      setUsers(data)
-    } catch {
-      setUsers(DEMO_USERS)
-    } finally {
-      setLoading(false)
-    }
-  }, [cluster, selectedNode])
-
-  useEffect(() => { fetchUsers() }, [fetchUsers])
+  const { cluster, nodes, node, setNode } = useNodeChoice()
+  const { data, error, loading, reload } = useFetch<UnixUser[]>(node ? `/unix-users/${cluster}/${node}` : null)
+  const users = data ?? []
 
   const isService = (u: UnixUser) => u.shell === '/usr/sbin/nologin' || u.shell === '/bin/false'
 
@@ -84,10 +43,10 @@ export default function UnixUsers() {
           </div>
           <div>
             <h1 className="text-xl font-bold text-white">Utilisateurs Unix</h1>
-            <p className="text-xs text-gray-400">{cluster} · {selectedNode}</p>
+            <p className="text-xs text-gray-400">{cluster} · {node}</p>
           </div>
         </div>
-        <button onClick={fetchUsers} className="btn-primary flex items-center gap-2" disabled={loading}>
+        <button onClick={reload} className="btn-primary flex items-center gap-2" disabled={loading}>
           {loading ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}
           Actualiser
         </button>
@@ -98,15 +57,17 @@ export default function UnixUsers() {
         {nodes.map(n => (
           <button
             key={n}
-            onClick={() => setSelectedNode(n)}
+            onClick={() => setNode(n)}
             className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 ${
-              selectedNode === n ? 'bg-harmony-500 text-white' : 'bg-[#2a2a4a] text-gray-300 hover:bg-[#3a3a5a]'
+              node === n ? 'bg-harmony-500 text-white' : 'bg-[#2a2a4a] text-gray-300 hover:bg-[#3a3a5a]'
             }`}
           >
             <Server size={13} />{n}
           </button>
         ))}
       </div>
+
+      <LoadError message={error} />
 
       {/* KPIs */}
       <div className="grid grid-cols-4 gap-4">

@@ -2,7 +2,7 @@
 """
 Configuration pytest partagée pour les smoke tests du backend Harmony.
 
-Objectif : exercer les blueprints Flask en mode démo/fallback, SANS aucun
+Objectif : exercer les blueprints Flask SANS aucun
 accès réseau réel vers un cluster Proxmox et SANS toucher la base de données
 de production (``./data/harmony.db``).
 

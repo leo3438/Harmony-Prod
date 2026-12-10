@@ -1,3 +1,4 @@
+import { errorMessage } from '../api/errors'
 import { useState, useEffect, useRef } from 'react'
 import { Wrench, Play, Square, Loader2, CheckCircle, XCircle, Clock, ChevronRight } from 'lucide-react'
 import { useAppStore } from '../store/appStore'
@@ -92,8 +93,8 @@ export default function NodeMaintenance() {
       setShowStartModal(false)
       loadStatus()
       startPolling(session_id)
-    } catch {
-      addToast('Erreur lors du démarrage', 'error')
+    } catch (e) {
+      addToast(`Maintenance non démarrée : ${errorMessage(e)}`, 'error')
     } finally {
       setStarting(false)
     }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Header } from '../components/layout/Header'
 import { listConfigSnapshots, createConfigSnapshot, deleteConfigSnapshot } from '../api/sysadmin'
 import type { ConfigSnapshot } from '../api/sysadmin'
+import { errorMessage } from '../api/errors'
 import { useAppStore } from '../store/appStore'
 import { GitCompare, Trash2, CheckCircle, AlertTriangle, Camera, Columns } from 'lucide-react'
 
@@ -110,11 +111,11 @@ export default function ConfigDrift() {
   const takeSnapshot = async () => {
     setSnapping(true)
     try {
-      const snap = await createConfigSnapshot(activeCluster)
-      setSnaps(prev => [snap, ...prev])
-      setSelected(snap)
-      addToast('Snapshot pris', 'success')
-    } catch { addToast('Snapshot (démo)', 'info') }
+      const { saved, errors } = await createConfigSnapshot(activeCluster)
+      setSnaps(await listConfigSnapshots(activeCluster))
+      if (errors.length) addToast(`${errors.length} VM non relevée(s) : ${errors[0]}`, 'error')
+      else addToast(`Configuration de ${saved} VM enregistrée`, 'success')
+    } catch (e) { addToast(`Relevé impossible : ${errorMessage(e)}`, 'error') }
     finally { setSnapping(false) }
   }
 

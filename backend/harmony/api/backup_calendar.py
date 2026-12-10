@@ -1,164 +1,101 @@
 # -*- coding: utf-8 -*-
 """
-Harmony — Backup Calendar API.
+Harmony — calendrier des backups, d'après Proxmox.
 
 GET /api/backup-calendar?cluster_id=&month=2026-05
-    → Retourne {scheduled: [...], executed: [...]}
+    → {scheduled: [...], executed: [...], errors: [...]}
 """
 
 import logging
-import uuid
-import random
-from datetime import datetime, timedelta, timezone, date
+from datetime import datetime
+
 from flask import Blueprint, jsonify, request
-from harmony import db
+
+from harmony.api.errors import message, report_errors
+from harmony.proxmox import manager as mgr
 
 logger = logging.getLogger('harmony.api.backup_calendar')
 bp = Blueprint('backup_calendar', __name__)
+report_errors(bp)
 
 
-def _demo_calendar(month: str, cluster_id: str) -> dict:
-    """
-    Génère des données de démonstration de backup sur les 30 derniers jours
-    et les 30 prochains jours.
-    """
-    try:
-        year, mon = map(int, month.split('-'))
-    except Exception:
-        now = datetime.now(timezone.utc)
-        year, mon = now.year, now.month
+def _bounds(month: str):
+    """Début du mois et début du suivant, en secondes."""
+    start = datetime.strptime(month, '%Y-%m')
+    end = start.replace(year=start.year + start.month // 12, month=start.month % 12 + 1)
+    return int(start.timestamp()), int(end.timestamp())
 
-    today = date.today()
-    scheduled = []
-    executed = []
 
-    vm_names = ['nginx-prod', 'postgres-db', 'k8s-master', 'k8s-worker-01', 'nginx-ct']
-    policies = ['daily-full', 'weekly-incremental', 'nightly-snapshot']
+def _entry(cluster_id, ts, vm_name, policy, status, kind):
+    return {
+        'date': datetime.fromtimestamp(ts).date().isoformat(),
+        'cluster_id': cluster_id,
+        'vm_name': vm_name,
+        'policy_name': policy,
+        'status': status,
+        'size_bytes': None,
+        'type': kind,
+    }
 
-    # Générer 30 derniers jours d'exécutions
-    for day_offset in range(1, 31):
-        d = today - timedelta(days=day_offset)
-        if d.month != mon or d.year != year:
+
+def _executed(cluster_id, client, start, end, names):
+    entries = []
+    for node in client.nodes():
+        if node.get('status') != 'online':
             continue
-        d_str = d.isoformat()
-        # 1 à 3 backups par jour
-        num = random.randint(1, 3)
-        for _ in range(num):
-            vm = random.choice(vm_names)
-            status = 'success' if random.random() > 0.1 else 'error'
-            size = random.randint(1, 50) * 1024 * 1024 * 1024  # 1-50 GB
-            executed.append({
-                'date': d_str,
-                'cluster_id': cluster_id or 'demo-cluster',
-                'vm_name': vm,
-                'policy_name': random.choice(policies),
-                'status': status,
-                'size_bytes': size if status == 'success' else None,
-                'type': 'executed',
-            })
+        for task in client.get(f"/nodes/{node['node']}/tasks", params={
+                'typefilter': 'vzdump', 'since': start, 'until': end - 1, 'limit': 500}) or []:
+            status = task.get('status') or ''
+            if not status:
+                continue  # encore en cours
+            vmid = str(task.get('id') or '')
+            ok = status == 'OK' or status.startswith('WARNINGS')
+            entries.append(_entry(
+                cluster_id, task['starttime'],
+                names.get(vmid, f'VM {vmid}') if vmid else f"Plusieurs VM ({node['node']})",
+                None, 'success' if ok else 'error', 'executed'))
+    return entries
 
-    # Générer 30 prochains jours de planifications
-    for day_offset in range(0, 31):
-        d = today + timedelta(days=day_offset)
-        if d.month != mon or d.year != year:
+
+def _scheduled(cluster_id, client, start, end, names):
+    entries = []
+    for job in client.get('/cluster/backup') or []:
+        # Proxmox ne donne que le prochain passage
+        ts = job.get('next-run')
+        if not ts or not start <= ts < end or not int(job.get('enabled', 1)):
             continue
-        d_str = d.isoformat()
-        if random.random() > 0.5:
-            vm = random.choice(vm_names)
-            scheduled.append({
-                'date': d_str,
-                'cluster_id': cluster_id or 'demo-cluster',
-                'vm_name': vm,
-                'policy_name': random.choice(policies),
-                'status': 'planned',
-                'size_bytes': None,
-                'type': 'planned',
-            })
-
-    return {'scheduled': scheduled, 'executed': executed}
+        ids = str(job.get('vmid') or '').split(',')
+        target = names.get(ids[0], f'VM {ids[0]}') if len(ids) == 1 and ids[0] else (
+            f'{len(ids)} VM' if ids[0] else 'Toutes les VM')
+        entries.append(_entry(cluster_id, ts, target,
+                              job.get('comment') or job.get('id'), 'planned', 'planned'))
+    return entries
 
 
 @bp.route('/api/backup-calendar', methods=['GET'])
 def backup_calendar():
-    """
-    Retourne les backups planifiés et exécutés pour le mois donné.
-    """
-    cluster_id = request.args.get('cluster_id', '').strip() or None
-    month = request.args.get('month', '').strip()
-
-    if not month:
-        now = datetime.now(timezone.utc)
-        month = f'{now.year}-{now.month:02d}'
-
+    """Backups faits dans le mois et prochains passages prévus."""
+    cluster_id = request.args.get('cluster_id', '').strip()
+    month = request.args.get('month', '').strip() or datetime.now().strftime('%Y-%m')
     try:
-        scheduled_list = []
-        executed_list = []
+        start, end = _bounds(month)
+    except ValueError:
+        return jsonify({'error': 'mois invalide'}), 400
 
-        # Tenter de lire les backup policies réelles
+    clients = {cluster_id: mgr.require(cluster_id)} if cluster_id else mgr.all_clients()
+    scheduled, executed, errors = [], [], []
+    for cid, client in clients.items():
         try:
-            policies = db.load_backup_policies() or []
-            if policies:
-                # Calculer les prochaines exécutions pour ce mois
-                try:
-                    year, mon = map(int, month.split('-'))
-                except Exception:
-                    year, mon = datetime.now().year, datetime.now().month
-
-                for policy in policies:
-                    if cluster_id and policy.get('cluster_id') != cluster_id:
-                        continue
-                    vm_name = policy.get('vm_name', policy.get('name', 'VM inconnue'))
-                    # Simplification : ajouter une entrée planifiée par semaine dans le mois
-                    import calendar as cal_module
-                    _, days_in_month = cal_module.monthrange(year, mon)
-                    for day in range(1, days_in_month + 1, 7):
-                        d_str = f'{year}-{mon:02d}-{day:02d}'
-                        scheduled_list.append({
-                            'date': d_str,
-                            'cluster_id': policy.get('cluster_id', cluster_id or ''),
-                            'vm_name': vm_name,
-                            'policy_name': policy.get('name', 'backup'),
-                            'status': 'planned',
-                            'size_bytes': None,
-                            'type': 'planned',
-                        })
+            names = {str(r.get('vmid')): r.get('name') or f"VM {r.get('vmid')}"
+                     for r in client.cluster_resources('vm')}
+            done = _executed(cid, client, start, end, names)
+            planned = _scheduled(cid, client, start, end, names)
         except Exception as exc:
-            logger.debug(f'[backup_calendar] policies: {exc}')
-
-        # Tenter de lire l'historique depuis l'audit log
-        try:
-            audit_entries = db.load_audit_log(limit=500) or []
-            for entry in audit_entries:
-                path = entry.get('path', '')
-                if 'backup' not in path.lower() and 'vzdump' not in path.lower():
-                    continue
-                ts_raw = entry.get('ts') or entry.get('created_at')
-                if not ts_raw:
-                    continue
-                try:
-                    dt = datetime.fromisoformat(str(ts_raw).replace('Z', '+00:00'))
-                    entry_month = f'{dt.year}-{dt.month:02d}'
-                    if entry_month != month:
-                        continue
-                    executed_list.append({
-                        'date': dt.date().isoformat(),
-                        'cluster_id': cluster_id or '',
-                        'vm_name': entry.get('vm_name', 'VM'),
-                        'status': 'success',
-                        'size_bytes': None,
-                        'type': 'executed',
-                    })
-                except Exception:
-                    pass
-        except Exception as exc:
-            logger.debug(f'[backup_calendar] audit: {exc}')
-
-        # Fallback démo si pas de données réelles
-        if not scheduled_list and not executed_list:
-            return jsonify(_demo_calendar(month, cluster_id or 'demo-cluster'))
-
-        return jsonify({'scheduled': scheduled_list, 'executed': executed_list})
-
-    except Exception as exc:
-        logger.warning(f'[backup_calendar] Fallback démo: {exc}')
-        return jsonify(_demo_calendar(month, cluster_id or 'demo-cluster'))
+            logger.warning(f'[backup_calendar] {cid} : {exc}')
+            errors.append(f'{cid} : {message(exc)}')
+            continue
+        executed += done
+        scheduled += planned
+    if errors and len(errors) == len(clients):
+        raise RuntimeError(' ; '.join(errors))
+    return jsonify({'scheduled': scheduled, 'executed': executed, 'errors': errors})

@@ -42,10 +42,10 @@ export function SysadminWidget() {
   const a = useSysadminAlerts()
 
   const sslColor = a.sslExpired > 0 ? '#ef4444' : a.sslExpiring > 0 ? '#f97316' : '#10b981'
-  const patchColor = a.patchSecurity > 0 ? '#ef4444' : a.patchTotal > 0 ? '#f59e0b' : '#10b981'
-  const slaColor = a.slaLow > 0 ? '#f97316' : '#10b981'
+  const patchColor = a.patchTotal > 0 ? '#f59e0b' : '#10b981'
+  const slaColor = a.slaLow > 0 ? '#f97316' : a.avgUptime === null ? '#9ca3af' : '#10b981'
 
-  const totalIssues = a.sslExpired + a.sslExpiring + a.patchSecurity + a.slaLow
+  const totalIssues = a.sslExpired + a.sslExpiring + a.slaLow
   const statusColor = totalIssues === 0 ? (a.incomplete ? '#9ca3af' : '#10b981') : totalIssues <= 2 ? '#f59e0b' : '#ef4444'
   const statusLabel = totalIssues === 0 ? (a.incomplete ? 'Données incomplètes' : 'Tout est sain') : `${totalIssues} point${totalIssues > 1 ? 's' : ''} d'attention`
 
@@ -81,17 +81,17 @@ export function SysadminWidget() {
           to="/patch-manager"
           icon={<Cpu size={13} />}
           label="Patches disponibles"
-          value={a.patchSecurity > 0 ? `${a.patchSecurity} sécurité` : a.patchTotal > 0 ? `${a.patchTotal} total` : 'À jour'}
+          value={a.patchTotal > 0 ? `${a.patchTotal} total` : a.incomplete ? '—' : 'À jour'}
           sub={a.patchTotal > 0 ? `${a.patchTotal} mise${a.patchTotal > 1 ? 's' : ''} à jour au total` : undefined}
           color={patchColor}
-          badge={a.patchSecurity || undefined}
+          badge={a.patchTotal || undefined}
         />
         <Row
           to="/sla"
           icon={<Activity size={13} />}
           label="SLA & Uptime"
-          value={`${a.avgUptime.toFixed(2)}%`}
-          sub={a.slaLow > 0 ? `${a.slaLow} VM${a.slaLow > 1 ? 's' : ''} sous 99%` : 'Toutes les VMs OK'}
+          value={a.avgUptime === null ? '—' : `${a.avgUptime.toFixed(2)}%`}
+          sub={a.slaLow > 0 ? `${a.slaLow} VM${a.slaLow > 1 ? 's' : ''} sous 99%` : a.avgUptime === null ? 'Aucune mesure' : 'Toutes les VMs OK'}
           color={slaColor}
           badge={a.slaLow || undefined}
         />

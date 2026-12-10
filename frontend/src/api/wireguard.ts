@@ -25,7 +25,7 @@ export interface WgPeerConfig {
   qr_code?: string
 }
 
-export async function getWgStatus(clusterId: string, node: string): Promise<{ installed: boolean; server?: WgServer; active_peers: number }> {
+export async function getWgStatus(clusterId: string, node: string): Promise<{ installed: boolean; server?: WgServer; active_peers: number | null }> {
   try {
     const r = await api.get(`/clusters/${clusterId}/nodes/${node}/wireguard/status`)
     return r.data

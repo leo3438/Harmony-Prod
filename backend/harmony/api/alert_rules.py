@@ -2,45 +2,21 @@
 import uuid, datetime, json
 from flask import Blueprint, request, jsonify
 from harmony import db
+from harmony.api.errors import report_errors
 from harmony.proxmox import manager as mgr
 
 bp = Blueprint('alert_rules', __name__, url_prefix='/api/alert-rules')
-
-DEMO_RULES = [
-    {
-        'id': 'rule-demo-1', 'name': 'CPU VM élevé',
-        'metric': 'cpu', 'operator': 'gt', 'threshold': 85.0,
-        'scope': 'vm', 'target': '', 'cluster_id': '',
-        'enabled': 1, 'created_at': '2026-01-01T00:00:00'
-    },
-    {
-        'id': 'rule-demo-2', 'name': 'Mémoire nœud saturée',
-        'metric': 'memory', 'operator': 'gt', 'threshold': 90.0,
-        'scope': 'node', 'target': '', 'cluster_id': '',
-        'enabled': 1, 'created_at': '2026-02-01T00:00:00'
-    },
-    {
-        'id': 'rule-demo-3', 'name': 'Disque presque plein',
-        'metric': 'disk', 'operator': 'gt', 'threshold': 80.0,
-        'scope': 'cluster', 'target': '', 'cluster_id': '',
-        'enabled': 1, 'created_at': '2026-03-01T00:00:00'
-    },
-]
-
+report_errors(bp)
 
 @bp.route('', methods=['GET'])
 def list_rules():
-    rules = db.list_alert_rules_cfg()
-    return jsonify(rules if rules else DEMO_RULES)
+    return jsonify(db.list_alert_rules_cfg())
 
 
 @bp.route('/<rule_id>', methods=['GET'])
 def get_rule(rule_id: str):
     r = db.get_alert_rule_cfg(rule_id)
     if not r:
-        demo = next((d for d in DEMO_RULES if d['id'] == rule_id), None)
-        if demo:
-            return jsonify(demo)
         return jsonify({'error': 'not found'}), 404
     return jsonify(r)
 
@@ -53,31 +29,19 @@ def create_rule():
     data['id'] = uuid.uuid4().hex[:8]
     data['created_at'] = datetime.datetime.utcnow().isoformat()
     data.setdefault('enabled', 1)
-    try:
-        r = db.save_alert_rule_cfg(data)
-        return jsonify(r), 201
-    except Exception:
-        return jsonify(data), 201
+    return jsonify(db.save_alert_rule_cfg(data)), 201
 
 
 @bp.route('/<rule_id>', methods=['PUT'])
 def update_rule(rule_id: str):
     data = request.json or {}
     data['id'] = rule_id
-    try:
-        r = db.save_alert_rule_cfg(data)
-        return jsonify(r)
-    except Exception:
-        data.setdefault('created_at', datetime.datetime.utcnow().isoformat())
-        return jsonify(data)
+    return jsonify(db.save_alert_rule_cfg(data))
 
 
 @bp.route('/<rule_id>', methods=['DELETE'])
 def delete_rule(rule_id: str):
-    try:
-        db.delete_alert_rule_cfg(rule_id)
-    except Exception:
-        pass
+    db.delete_alert_rule_cfg(rule_id)
     return jsonify({'ok': True})
 
 

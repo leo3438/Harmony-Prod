@@ -1,11 +1,14 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState } from 'react'
 import {
   Activity, Play, Square, RotateCw, Server, CheckCircle2,
   XCircle, AlertCircle, Loader2, RefreshCw
 } from 'lucide-react'
 import { useAppStore } from '../store/appStore'
-import { useClusterNodes } from '../hooks/useClusterNodes'
+import { useNodeChoice } from '../hooks/useNodeChoice'
+import { useFetch } from '../hooks/useFetch'
+import { LoadError } from '../components/ui/LoadError'
 import api from '../api/client'
+import { errorMessage } from '../api/errors'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -13,31 +16,11 @@ interface ServiceEntry {
   name: string
   status: 'active' | 'inactive' | 'failed'
   enabled: boolean
-  pid: number | null
-  memory: string
-  uptime: string
 }
 
 type Filter = 'all' | 'active' | 'inactive' | 'failed'
 
-// ── Données démo ──────────────────────────────────────────────────────────────
-
-const DEMO_SERVICES: ServiceEntry[] = [
-  { name: 'ssh.service',            status: 'active',   enabled: true,  pid: 1042,  memory: '4.2 MB',  uptime: '12j 4h' },
-  { name: 'nginx.service',          status: 'active',   enabled: true,  pid: 2310,  memory: '18.7 MB', uptime: '5j 22h' },
-  { name: 'postgresql.service',     status: 'active',   enabled: true,  pid: 3412,  memory: '142 MB',  uptime: '12j 4h' },
-  { name: 'redis.service',          status: 'active',   enabled: true,  pid: 4201,  memory: '9.1 MB',  uptime: '12j 4h' },
-  { name: 'cron.service',           status: 'active',   enabled: true,  pid: 1204,  memory: '1.8 MB',  uptime: '12j 4h' },
-  { name: 'fail2ban.service',       status: 'active',   enabled: true,  pid: 2988,  memory: '22.4 MB', uptime: '12j 3h' },
-  { name: 'docker.service',         status: 'inactive', enabled: false, pid: null,  memory: '—',       uptime: '—'      },
-  { name: 'ufw.service',            status: 'inactive', enabled: true,  pid: null,  memory: '—',       uptime: '—'      },
-  { name: 'pve-ha-lrm.service',     status: 'failed',   enabled: true,  pid: null,  memory: '—',       uptime: '—'      },
-  { name: 'smartmontools.service',  status: 'failed',   enabled: true,  pid: null,  memory: '—',       uptime: '—'      },
-]
-
 // ── Helpers ───────────────────────────────────────────────────────────────────
-
-const NODES = ['pve01', 'pve02']
 
 function StatusBadge({ status }: { status: ServiceEntry['status'] }) {
   if (status === 'active')
@@ -50,45 +33,21 @@ function StatusBadge({ status }: { status: ServiceEntry['status'] }) {
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function SystemdServices() {
-  const { clusters, selectedCluster, addToast } = useAppStore()
-  const cluster = selectedCluster ?? clusters[0]?.id ?? 'pve-prod'
-
-  const realNodes = useClusterNodes(cluster)
-  const nodes = realNodes.length ? realNodes : NODES
-  const [selectedNode, setSelectedNode] = useState<string>('')
-  const [services, setServices]         = useState<ServiceEntry[]>(DEMO_SERVICES)
-  const [loading, setLoading]           = useState(false)
+  const { addToast } = useAppStore()
+  const { cluster, nodes, node, setNode } = useNodeChoice()
+  const { data, error, loading, reload } = useFetch<ServiceEntry[]>(node ? `/systemd/${cluster}/${node}` : null)
+  const services = data ?? []
   const [filter, setFilter]             = useState<Filter>('all')
   const [actioning, setActioning]       = useState<string | null>(null)
-
-  // Sélectionne le 1er nœud réel dès qu'il est connu
-  useEffect(() => {
-    if (nodes.length && !nodes.includes(selectedNode)) setSelectedNode(nodes[0])
-  }, [nodes, selectedNode])
-
-  const fetchServices = useCallback(async () => {
-    if (!selectedNode) return
-    setLoading(true)
-    try {
-      const { data } = await api.get<ServiceEntry[]>(`/systemd/${cluster}/${selectedNode}`)
-      setServices(data)
-    } catch {
-      setServices(DEMO_SERVICES)
-    } finally {
-      setLoading(false)
-    }
-  }, [cluster, selectedNode])
-
-  useEffect(() => { fetchServices() }, [fetchServices])
 
   async function runAction(name: string, action: 'start' | 'stop' | 'restart') {
     setActioning(`${name}-${action}`)
     try {
-      await api.post(`/systemd/${cluster}/${selectedNode}/${name}/action`, { action })
+      await api.post(`/systemd/${cluster}/${node}/${name}/action`, { action })
       addToast(`${action} → ${name}`, 'success')
-      fetchServices()
-    } catch {
-      addToast(`Erreur lors de ${action} sur ${name}`, 'error')
+      reload()
+    } catch (e) {
+      addToast(`${action} ${name} : ${errorMessage(e)}`, 'error')
     } finally {
       setActioning(null)
     }
@@ -109,10 +68,10 @@ export default function SystemdServices() {
           </div>
           <div>
             <h1 className="text-xl font-bold text-white">Services systemd</h1>
-            <p className="text-xs text-gray-400">{cluster} · {selectedNode}</p>
+            <p className="text-xs text-gray-400">{cluster} · {node}</p>
           </div>
         </div>
-        <button onClick={fetchServices} className="btn-primary flex items-center gap-2" disabled={loading}>
+        <button onClick={reload} className="btn-primary flex items-center gap-2" disabled={loading}>
           {loading ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}
           Actualiser
         </button>
@@ -123,9 +82,9 @@ export default function SystemdServices() {
         {nodes.map(n => (
           <button
             key={n}
-            onClick={() => setSelectedNode(n)}
+            onClick={() => setNode(n)}
             className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 ${
-              selectedNode === n
+              node === n
                 ? 'bg-harmony-500 text-white'
                 : 'bg-[#2a2a4a] text-gray-300 hover:bg-[#3a3a5a]'
             }`}
@@ -134,6 +93,8 @@ export default function SystemdServices() {
           </button>
         ))}
       </div>
+
+      <LoadError message={error} />
 
       {/* KPIs */}
       <div className="grid grid-cols-3 gap-4">
@@ -174,9 +135,6 @@ export default function SystemdServices() {
               <tr className="border-b border-[#2a2a4a] text-xs text-gray-400 uppercase tracking-wide">
                 <th className="text-left px-4 py-3">Nom</th>
                 <th className="text-left px-4 py-3">Statut</th>
-                <th className="text-left px-4 py-3">PID</th>
-                <th className="text-left px-4 py-3">Mémoire</th>
-                <th className="text-left px-4 py-3">Uptime</th>
                 <th className="text-right px-4 py-3">Actions</th>
               </tr>
             </thead>
@@ -185,9 +143,6 @@ export default function SystemdServices() {
                 <tr key={svc.name} className="border-b border-[#2a2a4a]/50 hover:bg-white/[0.02] transition-colors">
                   <td className="px-4 py-3 font-mono text-xs text-white">{svc.name}</td>
                   <td className="px-4 py-3"><StatusBadge status={svc.status} /></td>
-                  <td className="px-4 py-3 text-gray-300 font-mono text-xs">{svc.pid ?? '—'}</td>
-                  <td className="px-4 py-3 text-gray-300 text-xs">{svc.memory}</td>
-                  <td className="px-4 py-3 text-gray-300 text-xs">{svc.uptime}</td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-1 justify-end">
                       {(['start', 'stop', 'restart'] as const).map(action => {
@@ -222,7 +177,7 @@ export default function SystemdServices() {
             </tbody>
           </table>
         </div>
-        {filtered.length === 0 && (
+        {filtered.length === 0 && !error && !loading && (
           <div className="text-center py-10 text-gray-500 text-sm">Aucun service pour ce filtre.</div>
         )}
       </div>

@@ -9,9 +9,11 @@ from datetime import datetime, timezone
 from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
 from flask import Blueprint, request, jsonify
 from harmony import db
+from harmony.api.errors import message, report_errors
 from harmony.plugins.guard import require_plugin
 
 bp = Blueprint('wireguard', __name__)
+report_errors(bp)
 logger = logging.getLogger('harmony.api.wireguard')
 PLUGIN_ID = 'plugin-wireguard'
 
@@ -53,36 +55,20 @@ def _parse_wg_show(output: str) -> dict:
     return {'interfaces': interfaces, 'active_peers': sum(len(i.get('peers', [])) for i in interfaces)}
 
 
-DEMO_WG_STATUS = {
-    'installed': True,
-    'server': {
-        'id': 'demo-wg-server',
-        'cluster_id': 'demo',
-        'node': 'pve01',
-        'public_key': 'DEMO+PublicKey+WireGuard=',
-        'port': 51820,
-        'subnet': '10.8.0.0/24',
-        'status': 'active',
-    },
-    'active_peers': 2,
-}
-
-
 @bp.route('/api/clusters/<cluster_id>/nodes/<node>/wireguard/status', methods=['GET'])
 @require_plugin(PLUGIN_ID)
 def wg_status(cluster_id, node):
+    server = db.get_wg_server(cluster_id, node)
+    if not server:
+        return jsonify({'installed': False})
+    # Ni le mot de passe SSH ni la clé privée ne sortent du serveur
+    public = {k: v for k, v in server.items() if k not in ('ssh_password', 'private_key')}
     try:
-        server = db.get_wg_server(cluster_id, node)
-        if not server:
-            return jsonify({'installed': False})
-        try:
-            out, _ = _ssh_exec(server['ssh_host'], server['ssh_user'], server['ssh_password'], 22, 'wg show')
-            info = _parse_wg_show(out)
-            return jsonify({'installed': True, 'server': server, 'active_peers': info['active_peers']})
-        except Exception:
-            return jsonify({'installed': True, 'server': server, 'active_peers': 0})
-    except Exception:
-        return jsonify(DEMO_WG_STATUS), 200
+        out, _ = _ssh_exec(server['ssh_host'], server['ssh_user'], server['ssh_password'], 22, 'wg show')
+    except Exception as e:
+        return jsonify({'installed': True, 'server': public, 'active_peers': None, 'error': message(e)})
+    return jsonify({'installed': True, 'server': public,
+                    'active_peers': _parse_wg_show(out)['active_peers']})
 
 
 @bp.route('/api/clusters/<cluster_id>/nodes/<node>/wireguard/setup', methods=['POST'])
@@ -156,17 +142,13 @@ echo $PUBLIC
 @bp.route('/api/clusters/<cluster_id>/nodes/<node>/wireguard/peers', methods=['GET'])
 @require_plugin(PLUGIN_ID)
 def list_peers(cluster_id, node):
-    try:
-        server = db.get_wg_server(cluster_id, node)
-        if not server:
-            return jsonify([])
-        peers = db.list_wg_peers(server['id'])
-        # Masquer private_key
-        for p in peers:
-            p.pop('private_key', None)
-        return jsonify(peers)
-    except Exception:
-        return jsonify([]), 200
+    server = db.get_wg_server(cluster_id, node)
+    if not server:
+        return jsonify([])
+    peers = db.list_wg_peers(server['id'])
+    for p in peers:
+        p.pop('private_key', None)
+    return jsonify(peers)
 
 
 @bp.route('/api/clusters/<cluster_id>/nodes/<node>/wireguard/peers', methods=['POST'])

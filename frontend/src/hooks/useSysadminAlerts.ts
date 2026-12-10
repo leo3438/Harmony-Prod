@@ -5,10 +5,9 @@ import { useAppStore } from '../store/appStore'
 export interface SysadminAlerts {
   sslExpired: number
   sslExpiring: number       // < 30 jours
-  patchSecurity: number
   patchTotal: number
   slaLow: number            // uptime < 99%
-  avgUptime: number
+  avgUptime: number | null  // null: nothing measured
   loading: boolean
   /** Part of the data could not be read */
   incomplete: boolean
@@ -16,8 +15,8 @@ export interface SysadminAlerts {
 
 const EMPTY: SysadminAlerts = {
   sslExpired: 0, sslExpiring: 0,
-  patchSecurity: 0, patchTotal: 0,
-  slaLow: 0, avgUptime: 100,
+  patchTotal: 0,
+  slaLow: 0, avgUptime: null,
   loading: true,
   incomplete: false,
 }
@@ -58,18 +57,18 @@ export function useSysadminAlerts(): SysadminAlerts {
       const sslExpiring = certs.filter(c => { const d = daysUntil(c.expires_at); return d >= 0 && d < 30 }).length
 
       const nodes = patchData.nodes ?? []
-      const patchSecurity = nodes.reduce((s, n) => s + n.packages.filter(p => p.severity === 'security').length, 0)
       const patchTotal = nodes.reduce((s, n) => s + n.packages.length, 0)
 
       const slaLow = slaData.filter(d => d.uptime_pct < 99).length
       const avgUptime = slaData.length
         ? slaData.reduce((s, d) => s + d.uptime_pct, 0) / slaData.length
-        : 100
+        : null
 
       const result: SysadminAlerts = {
-        sslExpired, sslExpiring, patchSecurity, patchTotal,
+        sslExpired, sslExpiring, patchTotal,
         slaLow, avgUptime, loading: false,
-        incomplete: [sslRes, slaRes, patchRes].some(r => r.status === 'rejected'),
+        incomplete: [sslRes, slaRes, patchRes].some(r => r.status === 'rejected')
+          || nodes.some(n => n.error),
       }
       _cache = result
       _cacheTs = Date.now()

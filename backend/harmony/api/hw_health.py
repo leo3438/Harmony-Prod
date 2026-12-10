@@ -3,24 +3,13 @@ import json as _json
 import re
 from flask import Blueprint, request, jsonify
 from harmony.proxmox import manager as mgr
-from harmony.proxmox.ssh_exec import ssh_exec_safe
+from harmony.api.errors import message, report_errors
+from harmony.proxmox.ssh_exec import ssh_read
 import logging
 
 logger = logging.getLogger('harmony.api.hw_health')
 bp = Blueprint('hw_health', __name__, url_prefix='/api/hw-health')
-
-DEMO_HW = [
-    {'node': 'pve01', 'cpu_temp': 48, 'motherboard_temp': 35, 'nvme_temp': 41, 'fan_speed': 1200, 'disks': [
-        {'device': '/dev/sda', 'model': 'Samsung 870 EVO 1TB',   'size': '1.0 TB', 'temperature': 34, 'smart_status': 'PASSED', 'reallocated_sectors': 0},
-        {'device': '/dev/nvme0', 'model': 'Samsung 980 Pro 512GB','size': '512 GB', 'temperature': 41, 'smart_status': 'PASSED', 'reallocated_sectors': 0},
-    ]},
-    {'node': 'pve02', 'cpu_temp': 62, 'motherboard_temp': 42, 'nvme_temp': 0, 'fan_speed': 1800, 'disks': [
-        {'device': '/dev/sda', 'model': 'WD Red 4TB', 'size': '4.0 TB', 'temperature': 38, 'smart_status': 'PASSED', 'reallocated_sectors': 2},
-    ]},
-    {'node': 'pve03', 'cpu_temp': 45, 'motherboard_temp': 33, 'nvme_temp': 44, 'fan_speed': 1100, 'disks': [
-        {'device': '/dev/nvme0', 'model': 'Kingston NV2 1TB', 'size': '1.0 TB', 'temperature': 44, 'smart_status': 'FAILED', 'reallocated_sectors': 15},
-    ]},
-]
+report_errors(bp)
 
 # Commande combinée : capteurs (JSON) + liste disques + SMART par disque
 _HW_CMD = (
@@ -116,30 +105,19 @@ def _parse_disks(disks_section: str, smart_section: str):
 @bp.route('', methods=['GET'])
 def get_hw_health():
     cluster_id = request.args.get('cluster_id', '')
-    client = mgr.get(cluster_id) if cluster_id else None
-    if not client:
-        return jsonify(DEMO_HW)
-    try:
-        raw_nodes = client.get('/nodes') or []
-    except Exception as exc:
-        logger.warning(f'hw_health nodes fallback: {exc}')
-        return jsonify(DEMO_HW)
+    raw_nodes = mgr.require(cluster_id).nodes()
 
     results = []
-    any_real = False
     for n in raw_nodes:
         node_name = n.get('node', '')
-        # Bug #4 : nœud offline → pas de SSH (timeout)
-        if n.get('status') != 'online':
+        try:
+            if n.get('status') != 'online':
+                raise RuntimeError('Nœud hors ligne')
+            out = ssh_read(cluster_id, _HW_CMD, node_name, timeout=14)
+        except Exception as exc:
             results.append({'node': node_name, 'cpu_temp': 0, 'motherboard_temp': 0,
-                            'nvme_temp': 0, 'fan_speed': 0, 'disks': [], 'offline': True})
+                            'nvme_temp': 0, 'fan_speed': 0, 'disks': [], 'error': message(exc)})
             continue
-        out = ssh_exec_safe(cluster_id, _HW_CMD, node_name, timeout=14)
-        if out is None:
-            results.append({'node': node_name, 'cpu_temp': 0, 'motherboard_temp': 0,
-                            'nvme_temp': 0, 'fan_speed': 0, 'disks': [], 'ssh': False})
-            continue
-        any_real = True
         sensors_part = out.split('===DISKS===', 1)[0]
         rest = out.split('===DISKS===', 1)[1] if '===DISKS===' in out else ''
         disks_part, smart_part = (rest.split('===SMART===', 1) + [''])[:2]
@@ -148,7 +126,4 @@ def get_hw_health():
         results.append({'node': node_name, 'cpu_temp': cpu, 'motherboard_temp': mb,
                         'nvme_temp': nvme, 'fan_speed': fan, 'disks': disks})
 
-    # Si rien de réel (SSH KO partout) et aucun nœud → démo
-    if not results:
-        return jsonify(DEMO_HW)
     return jsonify(results)

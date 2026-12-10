@@ -3,7 +3,6 @@
 Harmony — API Base de connaissances RAG.
 
 Toutes les routes sont préfixées /api/kb.
-Mode démo si Zammad non configuré.
 """
 
 import logging
@@ -14,79 +13,15 @@ from flask import Blueprint, jsonify, request
 
 import harmony.db as db
 from harmony.integrations import kb_engine
+from harmony.api.errors import report_errors
 from harmony.plugins.guard import require_plugin
 
 logger = logging.getLogger('harmony.api.kb')
 
 bp = Blueprint('knowledge_base', __name__)
+report_errors(bp)
 
 PLUGIN_ID = 'plugin-knowledge-base'
-
-# ── Demo tickets ───────────────────────────────────────────────────────────────
-
-DEMO_TICKETS = [
-    {
-        'id': 'demo-1',
-        'content': 'CPU node pve02 > 90%\nProblème: La VM k8s-worker-01 consomme 100% CPU depuis 2h\nSolution: Redémarrage de la VM + ajout de 4 vCPU. Cause racine: boucle infinie dans un pod applicatif.',
-        'source': 'ticket',
-        'metadata': {'title': 'CPU pve02 > 90%', 'status': 'closed'},
-    },
-    {
-        'id': 'demo-2',
-        'content': 'Disque /var/log plein\nProblème: Le disque racine de nginx-prod est plein à 100%\nSolution: Rotation des logs avec logrotate, suppression des logs > 30j. Ajout monitoring espace disque.',
-        'source': 'ticket',
-        'metadata': {'title': 'Disque /var/log plein', 'status': 'closed'},
-    },
-    {
-        'id': 'demo-3',
-        'content': 'VM postgres-db ne démarre plus\nProblème: Après snapshot, la VM refuse de démarrer (erreur QEMU)\nSolution: Supprimer le snapshot corrompu, restaurer depuis backup J-1.',
-        'source': 'ticket',
-        'metadata': {'title': 'VM postgres-db KO', 'status': 'closed'},
-    },
-    {
-        'id': 'demo-4',
-        'content': 'Migration VM échoue avec erreur réseau\nSolution: Vérifier que le bridge vmbr1 existe sur le nœud cible. Recréer le bridge et relancer la migration.',
-        'source': 'ticket',
-        'metadata': {'title': 'Migration réseau KO', 'status': 'closed'},
-    },
-    {
-        'id': 'demo-5',
-        'content': 'pfSense bloque les connexions SSH\nProblème: Impossible de SSH vers les VMs du LAN depuis WAN\nSolution: Ajouter règle firewall pfSense : interface WAN, proto TCP, port 22, destination réseau LAN.',
-        'source': 'ticket',
-        'metadata': {'title': 'SSH bloqué pfSense', 'status': 'closed'},
-    },
-    {
-        'id': 'demo-6',
-        'content': 'Snapshot Proxmox échoue avec erreur QEMU lock\nProblème: La création de snapshots sur VM Windows échoue avec "got timeout waiting for disk lock"\nSolution: Désactiver le balloon driver Windows. Ajouter balloon=0 dans la config VM.',
-        'source': 'ticket',
-        'metadata': {'title': 'Snapshot QEMU lock error', 'status': 'closed'},
-    },
-    {
-        'id': 'demo-7',
-        'content': 'Nœud Proxmox hors cluster après reboot\nProblème: Le nœud pve03 est marqué offline après un reboot maintenance\nSolution: Relancer pvecm updatecerts et redémarrer le service corosync.',
-        'source': 'ticket',
-        'metadata': {'title': 'Nœud hors cluster', 'status': 'closed'},
-    },
-    {
-        'id': 'demo-8',
-        'content': 'Haute disponibilité HA ne migre pas la VM\nProblème: La VM critique ne bascule pas automatiquement après crash nœud\nSolution: Vérifier que le watchdog est activé et que ha-manager est en mode master sur le bon nœud.',
-        'source': 'ticket',
-        'metadata': {'title': 'HA migration KO', 'status': 'closed'},
-    },
-    {
-        'id': 'demo-9',
-        'content': 'Stockage Ceph dégradé\nProblème: Pool data affiche HEALTH_WARN avec des PGs degraded\nSolution: Attendre la reconstruction OU forcer avec ceph osd repair. Vérifier espace libre > 20%.',
-        'source': 'ticket',
-        'metadata': {'title': 'Ceph HEALTH_WARN', 'status': 'closed'},
-    },
-    {
-        'id': 'demo-10',
-        'content': 'LXC container réseau non fonctionnel\nProblème: Container LXC créé sans accès réseau\nSolution: Vérifier que le bridge vmbr0 est configuré dans /etc/network/interfaces et que net0 est défini dans la config LXC.',
-        'source': 'ticket',
-        'metadata': {'title': 'LXC réseau KO', 'status': 'closed'},
-    },
-]
-
 
 # ── Config ─────────────────────────────────────────────────────────────────────
 
@@ -162,41 +97,28 @@ def test_llm():
 def sync_kb():
     t0 = time.time()
     zammad_cfg = db.get_zammad_config()
-    tickets_to_index = []
+    if not (zammad_cfg.get('enabled') and zammad_cfg.get('url') and zammad_cfg.get('token')):
+        return jsonify({'error': 'Zammad non configuré : aucun ticket à lire'}), 503
 
-    if zammad_cfg.get('enabled') and zammad_cfg.get('url') and zammad_cfg.get('token'):
-        # Mode réel : fetcher les tickets Zammad fermés
-        try:
-            from harmony.integrations.zammad_client import ZammadClient
-            client = ZammadClient(zammad_cfg['url'], zammad_cfg['token'])
-            raw_tickets = client.list_tickets(state='closed') or []
-            for t in raw_tickets:
-                content = f"{t.get('title', '')}\n"
-                # Fetcher les articles du ticket si possible
-                try:
-                    articles = client.get_ticket_articles(t['id']) or []
-                    for a in articles:
-                        body = a.get('body', '')
-                        if body:
-                            content += body[:500] + '\n'
-                except Exception:
-                    pass
-                tickets_to_index.append({
-                    'id': f"zammad-{t['id']}",
-                    'content': content[:2000],
-                    'source': 'ticket',
-                    'metadata': {
-                        'title': t.get('title', ''),
-                        'status': t.get('state', 'closed'),
-                        'ticket_id': t.get('id'),
-                    }
-                })
-        except Exception as e:
-            logger.warning(f'[kb] Zammad fetch error: {e}, using demo data')
-            tickets_to_index = DEMO_TICKETS
-    else:
-        # Mode démo
-        tickets_to_index = DEMO_TICKETS
+    from harmony.integrations.zammad_client import ZammadClient
+    client = ZammadClient(zammad_cfg['url'], zammad_cfg['token'])
+    tickets_to_index = []
+    for t in client.closed_tickets():
+        content = f"{t.get('title', '')}\n"
+        for a in client.get_ticket_articles(t['id']):
+            body = a.get('body', '')
+            if body:
+                content += body[:500] + '\n'
+        tickets_to_index.append({
+            'id': f"zammad-{t['id']}",
+            'content': content[:2000],
+            'source': 'ticket',
+            'metadata': {
+                'title': t.get('title', ''),
+                'status': t.get('state', 'closed'),
+                'ticket_id': t.get('id'),
+            }
+        })
 
     indexed = kb_engine.index_documents(tickets_to_index)
 
@@ -331,21 +253,13 @@ def list_articles():
 @require_plugin(PLUGIN_ID)
 def generate_article(ticket_id: str):
     """Génère un article KB depuis un ticket Zammad."""
-    ticket = {'id': ticket_id, 'title': f'Ticket #{ticket_id}', 'articles': []}
-
-    # Essayer de fetcher le ticket réel
-    try:
-        zammad_cfg = db.get_zammad_config()
-        if zammad_cfg.get('enabled') and zammad_cfg.get('url'):
-            from harmony.integrations.zammad_client import ZammadClient
-            client = ZammadClient(zammad_cfg['url'], zammad_cfg['token'])
-            t = client.get_ticket(ticket_id)
-            if t:
-                ticket = t
-                articles_raw = client.get_ticket_articles(ticket_id) or []
-                ticket['articles'] = articles_raw
-    except Exception as e:
-        logger.warning(f'[kb] Ticket fetch error: {e}')
+    zammad_cfg = db.get_zammad_config()
+    if not (zammad_cfg.get('enabled') and zammad_cfg.get('url')):
+        return jsonify({'error': 'Zammad non configuré'}), 503
+    from harmony.integrations.zammad_client import ZammadClient
+    client = ZammadClient(zammad_cfg['url'], zammad_cfg['token'])
+    ticket = client.get_ticket(ticket_id)
+    ticket['articles'] = client.get_ticket_articles(ticket_id)
 
     generated = kb_engine.generate_article_from_ticket(ticket)
 
@@ -390,7 +304,7 @@ def mark_helpful(article_id: str):
 def get_stats():
     cfg = db.get_kb_config()
     articles = db.list_kb_articles(limit=1000)
-    backend_name = 'demo'
+    backend_name = 'none'
     try:
         backend_name = kb_engine._get_backend().name
     except Exception:

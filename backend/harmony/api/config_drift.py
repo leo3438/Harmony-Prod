@@ -2,62 +2,25 @@
 import json
 from flask import Blueprint, request, jsonify
 from harmony import db
+from harmony.api.errors import message, report_errors
 from harmony.proxmox import manager as mgr
 import logging
 
 logger = logging.getLogger('harmony.api.config_drift')
 bp = Blueprint('config_drift', __name__, url_prefix='/api/config-drift')
+report_errors(bp)
 
 
 def _diff_configs(ref: dict, current: dict) -> list:
     diffs = []
-    all_keys = set(ref) | set(current)
+    # « digest » est une empreinte : il change dès qu'un autre réglage change
+    all_keys = (set(ref) | set(current)) - {'digest'}
     for k in sorted(all_keys):
         r_val = ref.get(k)
         c_val = current.get(k)
         if r_val != c_val:
             diffs.append({'key': k, 'reference': str(r_val), 'current': str(c_val)})
     return diffs
-
-
-@bp.route('/<cluster_id>/vms/<int:vmid>/snapshot', methods=['POST'])
-def take_snapshot(cluster_id: str, vmid: int):
-    data = request.json or {}
-    label = data.get('label', 'manual')
-    try:
-        client = mgr.get(cluster_id)
-        node = data.get('node', '')
-        vmtype = data.get('type', 'qemu')
-        if client and node:
-            config = client.get(f'/nodes/{node}/{vmtype}/{vmid}/config') or {}
-        else:
-            config = {'cores': 4, 'memory': 4096, 'onboot': 1, 'net0': 'virtio,bridge=vmbr0'}
-        snap = db.save_config_snapshot(cluster_id, vmid, data.get('vm_name', str(vmid)), config, label)
-        return jsonify(snap), 201
-    except Exception as exc:
-        logger.warning(f'snapshot fallback: {exc}')
-        return jsonify({'error': str(exc)}), 500
-
-
-@bp.route('/<cluster_id>/vms/<int:vmid>/diff', methods=['GET'])
-def diff_vm(cluster_id: str, vmid: int):
-    """Compare le dernier snapshot (référence) avec la config actuelle."""
-    node = request.args.get('node', '')
-    vmtype = request.args.get('type', 'qemu')
-    snaps = db.list_config_snapshots(cluster_id, vmid)
-    if not snaps:
-        return jsonify({'drifted': False, 'diffs': [], 'message': 'Aucun snapshot de référence'})
-    ref_config = json.loads(snaps[-1]['config'])
-    try:
-        client = mgr.get(cluster_id)
-        if client and node:
-            current = client.get(f'/nodes/{node}/{vmtype}/{vmid}/config') or {}
-        else:
-            current = ref_config
-        diffs = _diff_configs(ref_config, current)
-        return jsonify({'drifted': len(diffs) > 0, 'diffs': diffs, 'reference_date': snaps[-1]['snapped_at']})
-    except Exception as exc:
-        return jsonify({'drifted': False, 'diffs': [], 'error': str(exc)})
 
 
 @bp.route('/<cluster_id>/vms/<int:vmid>/snapshots', methods=['GET'])
@@ -72,54 +35,71 @@ def delete_snapshot(snap_id: str):
 
 
 # Flat endpoints used by new ConfigDrift.tsx page
+
+
+def _config(client, vm: dict) -> dict:
+    return client.get(f"/nodes/{vm['node']}/{vm['type']}/{vm['vmid']}/config") or {}
+
+
+def _find_vm(client, vmid: int) -> dict:
+    for vm in client.vms():
+        if vm['vmid'] == vmid:
+            return vm
+    raise RuntimeError(f'VM {vmid} introuvable')
+
+
+@bp.route('/<cluster_id>/vms/<int:vmid>/snapshot', methods=['POST'])
+def take_snapshot(cluster_id: str, vmid: int):
+    data = request.get_json(silent=True) or {}
+    client = mgr.require(cluster_id)
+    vm = _find_vm(client, vmid)
+    return jsonify(db.save_config_snapshot(
+        cluster_id, vmid, vm['name'], _config(client, vm), data.get('label', 'manual'))), 201
+
+
+@bp.route('/<cluster_id>/vms/<int:vmid>/diff', methods=['GET'])
+def diff_vm(cluster_id: str, vmid: int):
+    """Compare le premier relevé (référence) avec la config actuelle."""
+    snaps = db.list_config_snapshots(cluster_id, vmid)
+    if not snaps:
+        return jsonify({'drifted': False, 'diffs': [], 'message': 'Aucun snapshot de référence'})
+    client = mgr.require(cluster_id)
+    diffs = _diff_configs(json.loads(snaps[-1]['config']), _config(client, _find_vm(client, vmid)))
+    return jsonify({'drifted': bool(diffs), 'diffs': diffs, 'reference_date': snaps[-1]['snapped_at']})
+
+
 @bp.route('/snapshots', methods=['GET'])
 def list_all_snapshots():
+    """Dernier relevé de chaque VM, comparé à son premier (la référence)."""
     cluster_id = request.args.get('cluster_id')
-    raw = db.list_all_snapshots_latest()
-    # Filtre par cluster + mappe l'ancien schéma (config/snapped_at) vers le nouveau
-    snaps = []
-    for s in raw:
-        if cluster_id and s.get('cluster_id') != cluster_id:
+    result = []
+    for s in db.list_all_snapshots_latest():
+        if cluster_id and s['cluster_id'] != cluster_id:
             continue
-        snaps.append({
-            'id': s.get('id'), 'cluster_id': s.get('cluster_id'),
-            'vmid': s.get('vmid'), 'vm_name': s.get('vm_name'),
-            'config_data': s.get('config', '{}'), 'diff': '{}',
-            'has_drift': False, 'taken_at': s.get('snapped_at', ''),
+        reference = db.list_config_snapshots(s['cluster_id'], s['vmid'])[-1]
+        diffs = _diff_configs(json.loads(reference['config']), json.loads(s['config']))
+        result.append({
+            'id': s['id'], 'cluster_id': s['cluster_id'],
+            'vmid': s['vmid'], 'vm_name': s['vm_name'],
+            'config_data': s['config'],
+            'diff': json.dumps({d['key']: {'old': d['reference'], 'new': d['current']} for d in diffs}),
+            'has_drift': bool(diffs), 'taken_at': s['snapped_at'],
         })
-    # Enrich with has_drift flag
-    DEMO_SNAPS = [
-        {
-            'id': 'snap-demo-1', 'cluster_id': 'pve-prod', 'vmid': 100, 'vm_name': 'nginx-prod',
-            'config_data': '{"cores":4,"memory":4096,"net0":"virtio,bridge=vmbr0"}',
-            'diff': '{"cores":{"old":2,"new":4}}', 'has_drift': True,
-            'taken_at': '2026-05-30T10:00:00'
-        },
-        {
-            'id': 'snap-demo-2', 'cluster_id': 'pve-prod', 'vmid': 101, 'vm_name': 'db-master',
-            'config_data': '{"cores":8,"memory":16384,"net0":"virtio,bridge=vmbr0"}',
-            'diff': '{}', 'has_drift': False,
-            'taken_at': '2026-05-30T10:05:00'
-        },
-        {
-            'id': 'snap-demo-3', 'cluster_id': 'pve-prod', 'vmid': 102, 'vm_name': 'api-gateway',
-            'config_data': '{"cores":2,"memory":2048,"net0":"virtio,bridge=vmbr1"}',
-            'diff': '{"net0":{"old":"virtio,bridge=vmbr0","new":"virtio,bridge=vmbr1"},"memory":{"old":4096,"new":2048}}',
-            'has_drift': True,
-            'taken_at': '2026-05-31T08:30:00'
-        },
-    ]
-    return jsonify(snaps if snaps else DEMO_SNAPS)
+    return jsonify(result)
 
 
 @bp.route('/snapshots', methods=['POST'])
 def take_global_snapshot():
-    data = request.json or {}
-    cluster_id = data.get('cluster_id', 'demo')
-    import uuid, datetime
-    snap = {
-        'id': str(uuid.uuid4()), 'cluster_id': cluster_id, 'vmid': 0, 'vm_name': 'Cluster snapshot',
-        'config_data': '{}', 'diff': '{}', 'has_drift': False,
-        'taken_at': datetime.datetime.utcnow().isoformat()
-    }
-    return jsonify(snap), 201
+    """Relève la configuration de toutes les VM du cluster."""
+    cluster_id = (request.get_json(silent=True) or {}).get('cluster_id') or ''
+    client = mgr.require(cluster_id)
+    saved, errors = 0, []
+    for vm in client.vms():
+        try:
+            db.save_config_snapshot(cluster_id, vm['vmid'], vm['name'], _config(client, vm), 'manual')
+            saved += 1
+        except Exception as exc:
+            errors.append(f"{vm['name']} : {message(exc)}")
+    if errors and not saved:
+        raise RuntimeError(' ; '.join(errors))
+    return jsonify({'saved': saved, 'errors': errors}), 201
