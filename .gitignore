@@ -1,2 +1,28 @@
-# Root tooling (husky, commitlint)
-/node_modules/
+# Dependencies
+node_modules/
+.venv/
+venv/
+
+# Build output and caches
+dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+.vite/
+*.tsbuildinfo
+
+# Local data and secrets
+/backend/data/
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.*
+!.env.example
+
+# Personal Claude Code settings
+.claude/settings.local.json
+
+# Logs and OS files
+*.log
+.DS_Store
