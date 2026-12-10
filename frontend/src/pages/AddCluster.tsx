@@ -1,9 +1,10 @@
 import { errorMessage } from '../api/errors'
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
 import type { HypervisorType } from '../api/types'
 import type { AddClusterPayload } from '../api/clusters'
-import { addCluster, getClusters } from '../api/clusters'
+import { addCluster, getClusters, getClusterSettings, updateCluster } from '../api/clusters'
+import { LoadError } from '../components/ui/LoadError'
 import { HypervisorBadge } from '../components/ui/HypervisorBadge'
 import { useAppStore } from '../store/appStore'
 import { Server, Cloud, Container, Box, Cpu, MonitorPlay, Globe } from 'lucide-react'
@@ -15,7 +16,7 @@ const HYPERVISOR_OPTIONS: Array<{ type: HypervisorType; label: string; icon: Rea
   { type: 'vmware',  label: 'VMware vSphere',   icon: <MonitorPlay size={18} />, desc: 'vCenter / ESXi port 443' },
   { type: 'libvirt', label: 'KVM / libvirt',    icon: <Cpu size={18} />,         desc: 'Via SSH ou socket' },
   { type: 'xcpng',   label: 'XCP-ng',           icon: <Box size={18} />,         desc: 'XenAPI port 443' },
-  { type: 'hyperv',  label: 'Hyper-V',          icon: <Server size={18} />,      desc: 'WinRM / PowerShell' },
+  { type: 'hyperv',  label: 'Hyper-V',          icon: <Server size={18} />,      desc: 'WinRM HTTPS port 5986' },
   { type: 'docker',  label: 'Docker',           icon: <Container size={18} />,   desc: 'Docker Engine API' },
   { type: 'aws',     label: 'AWS EC2',          icon: <Cloud size={18} />,       desc: 'AWS API (IAM keys)' },
 ]
@@ -43,6 +44,8 @@ interface FormState {
   verify_ssl: boolean
   ssh_key: string
   tls: boolean
+  client_cert: string
+  client_key: string
   region: string
 }
 
@@ -51,7 +54,7 @@ const DEFAULT_PORTS: Record<HypervisorType, string> = {
   vmware:  '443',
   libvirt: '22',
   xcpng:   '443',
-  hyperv:  '5985',
+  hyperv:  '5986',
   docker:  '2376',
   aws:     '',
 }
@@ -68,7 +71,9 @@ const INITIAL_STATE: FormState = {
   token_secret: '',
   verify_ssl: false, // Proxmox signs its own certificate unless told otherwise
   ssh_key: '',
-  tls: false,
+  tls: true,
+  client_cert: '',
+  client_key: '',
   region: 'eu-west-1',
 }
 
@@ -119,12 +124,37 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: 
 }
 
 export default function AddCluster() {
+  const { id } = useParams()
+  return <ClusterForm key={id ?? 'new'} id={id} />
+}
+
+/** Adds a cluster, or edits the one given */
+function ClusterForm({ id }: { id?: string }) {
   const navigate = useNavigate()
   const addToast = useAppStore(s => s.addToast)
   const setClusters = useAppStore(s => s.setClusters)
   const [form, setForm] = useState<FormState>(INITIAL_STATE)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [ready, setReady] = useState(!id)
+  const [saved, setSaved] = useState<string[]>([])
+
+  useEffect(() => {
+    if (!id) return
+    getClusterSettings(id).then(c => {
+      setForm({
+        ...INITIAL_STATE,
+        name: c.name, type: c.type, host: c.host, port: String(c.port), verify_ssl: c.verify_ssl,
+        username: c.username ?? '', token_id: c.token_id ?? '', auth: c.token_id ? 'token' : 'password',
+        region: c.region ?? INITIAL_STATE.region, tls: Boolean(c.tls), client_cert: c.client_cert ?? '',
+      })
+      setSaved(c.saved_secrets)
+      setReady(true)
+    }).catch(e => setLoadError(errorMessage(e)))
+  }, [id])
+
+  const secretHint = (key: string, hint: string) => saved.includes(key) ? 'Laisser vide pour ne pas changer' : hint
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm(prev => ({ ...prev, [key]: value }))
@@ -160,17 +190,20 @@ export default function AddCluster() {
       verify_ssl: form.type !== 'docker' ? form.verify_ssl : undefined,
       ssh_key: form.type === 'libvirt' && form.ssh_key ? form.ssh_key : undefined,
       tls: form.type === 'docker' ? form.tls : undefined,
+      client_cert: form.type === 'docker' && form.client_cert ? form.client_cert : undefined,
+      client_key: form.type === 'docker' && form.client_key ? form.client_key : undefined,
       region: form.type === 'aws' ? form.region : undefined,
     }
 
     try {
-      await addCluster(payload)
+      if (id) await updateCluster(id, payload)
+      else await addCluster(payload)
     } catch (e) {
-      setError(`Hyperviseur non ajouté : ${errorMessage(e)}`)
+      setError(`Hyperviseur non ${id ? 'modifié' : 'ajouté'} : ${errorMessage(e)}`)
       setLoading(false)
       return
     }
-    addToast(`Hyperviseur « ${form.name} » ajouté`, 'success')
+    addToast(`Hyperviseur « ${form.name} » ${id ? 'modifié' : 'ajouté'}`, 'success')
     try {
       setClusters(await getClusters())
     } catch (e) {
@@ -188,14 +221,15 @@ export default function AddCluster() {
       {/* Header */}
       <div className="flex items-center gap-3 px-6 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
         <Globe size={18} style={{ color }} />
-        <h1 className="text-lg font-semibold text-white">Ajouter un hyperviseur</h1>
+        <h1 className="text-lg font-semibold text-white">{id ? 'Modifier un hyperviseur' : 'Ajouter un hyperviseur'}</h1>
       </div>
 
       <div className="flex-1 overflow-auto p-6">
-        <form onSubmit={handleSubmit} className="max-w-2xl space-y-6">
+        <LoadError message={loadError} />
+        {ready && <form onSubmit={handleSubmit} className="max-w-2xl space-y-6">
 
           {/* Sélecteur de type */}
-          <section className="card space-y-4">
+          {!id && <section className="card space-y-4">
             <h2 className="font-semibold text-white text-sm">Type d'hyperviseur</h2>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
               {HYPERVISOR_OPTIONS.map(opt => {
@@ -219,7 +253,7 @@ export default function AddCluster() {
                 )
               })}
             </div>
-          </section>
+          </section>}
 
           {/* Champs communs */}
           <section className="card space-y-4">
@@ -242,7 +276,7 @@ export default function AddCluster() {
                     <TextInput value={form.username} onChange={v => set('username', v)} placeholder="AKIAIOSFODNN7EXAMPLE" />
                   </Field>
                   <Field label="Secret Access Key">
-                    <TextInput value={form.password} onChange={v => set('password', v)} type="password" placeholder="••••••••" />
+                    <TextInput value={form.password} onChange={v => set('password', v)} type="password" placeholder={secretHint('password', '••••••••')} />
                   </Field>
                   <Field label="Région AWS">
                     <TextInput value={form.region} onChange={v => set('region', v)} placeholder="eu-west-1" />
@@ -279,7 +313,7 @@ export default function AddCluster() {
                         <TextInput value={form.token_id} onChange={v => set('token_id', v)} placeholder="root@pam!harmony" />
                       </Field>
                       <Field label="Secret du jeton">
-                        <TextInput value={form.token_secret} onChange={v => set('token_secret', v)} type="password" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" />
+                        <TextInput value={form.token_secret} onChange={v => set('token_secret', v)} type="password" placeholder={secretHint('token_secret', 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx')} />
                       </Field>
                       <p className="col-span-2 text-xs text-gray-500">
                         À créer dans Proxmox : Datacenter › Permissions › API Tokens, sans « Privilege Separation ».
@@ -305,7 +339,7 @@ export default function AddCluster() {
                     />
                   </Field>
                   <Field label={form.type === 'proxmox' && form.auth === 'token' ? 'Mot de passe SSH (facultatif)' : 'Mot de passe'}>
-                    <TextInput value={form.password} onChange={v => set('password', v)} type="password" placeholder="••••••••" />
+                    <TextInput value={form.password} onChange={v => set('password', v)} type="password" placeholder={secretHint('password', '••••••••')} />
                   </Field>
                 </>
               )}
@@ -317,7 +351,7 @@ export default function AddCluster() {
                     <textarea
                       value={form.ssh_key}
                       onChange={e => set('ssh_key', e.target.value)}
-                      placeholder="-----BEGIN OPENSSH PRIVATE KEY-----..."
+                      placeholder={secretHint('ssh_key', '-----BEGIN OPENSSH PRIVATE KEY-----...')}
                       rows={4}
                       className="w-full text-gray-200 text-xs font-mono rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500 resize-none"
                       style={INPUT_STYLE}
@@ -326,16 +360,40 @@ export default function AddCluster() {
                 </div>
               )}
 
+              {form.type === 'docker' && form.tls && ([
+                ['client_cert', 'Certificat client (cert.pem)', '-----BEGIN CERTIFICATE-----...'],
+                ['client_key', 'Clé du certificat (key.pem)', secretHint('client_key', '-----BEGIN PRIVATE KEY-----...')],
+              ] as const).map(([key, label, hint]) => (
+                <div key={key} className="col-span-2">
+                  <Field label={label}>
+                    <textarea
+                      value={form[key]}
+                      onChange={e => set(key, e.target.value)}
+                      placeholder={hint}
+                      rows={3}
+                      className="w-full text-gray-200 text-xs font-mono rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500 resize-none"
+                      style={INPUT_STYLE}
+                    />
+                  </Field>
+                </div>
+              ))}
+
               {/* Toggles */}
               <div className="col-span-2 flex flex-wrap gap-6 pt-1">
-                {['proxmox', 'vmware', 'xcpng'].includes(form.type) && (
+                {['proxmox', 'vmware', 'xcpng', 'hyperv'].includes(form.type) && (
                   <Toggle checked={form.verify_ssl} onChange={v => set('verify_ssl', v)} label="Exiger un certificat garanti par une autorité (Let's Encrypt…)" />
                 )}
-                {['proxmox', 'vmware', 'xcpng'].includes(form.type) && !form.verify_ssl && (
+                {['proxmox', 'vmware', 'xcpng', 'hyperv'].includes(form.type) && !form.verify_ssl && (
                   <p className="text-xs text-gray-500">Harmony retiendra le certificat actuel du serveur et refusera de s'y connecter s'il change.</p>
                 )}
                 {form.type === 'docker' && (
                   <Toggle checked={form.tls} onChange={v => set('tls', v)} label="TLS activé" />
+                )}
+                {form.type === 'docker' && !form.tls && (
+                  <p className="text-xs text-gray-500">Sans TLS, seul le Docker de la machine de Harmony (localhost) est accepté.</p>
+                )}
+                {form.type === 'hyperv' && form.port === '5985' && (
+                  <p className="text-xs text-yellow-400">Le port 5985 ne vérifie pas l'identité du serveur. Préférer WinRM en HTTPS (5986).</p>
                 )}
               </div>
             </div>
@@ -355,7 +413,7 @@ export default function AddCluster() {
               disabled={loading}
               className="btn-primary flex items-center gap-2 disabled:opacity-50"
             >
-              {loading ? 'Ajout en cours…' : 'Ajouter l\'hyperviseur'}
+              {loading ? 'Connexion en cours…' : id ? 'Enregistrer' : 'Ajouter l\'hyperviseur'}
             </button>
             <button
               type="button"
@@ -366,7 +424,7 @@ export default function AddCluster() {
               Annuler
             </button>
           </div>
-        </form>
+        </form>}
       </div>
     </div>
   )

@@ -124,6 +124,7 @@ export default function App() {
           <Route path="/scheduler"            element={<Scheduler />} />
           <Route path="/audit"               element={<Audit />} />
           <Route path="/add-cluster"         element={<AddCluster />} />
+          <Route path="/edit-cluster/:id"    element={<AddCluster />} />
           <Route path="/hypervisor-overview" element={<HypervisorOverview />} />
           <Route path="/ceph"           element={<Ceph />} />
           <Route path="/zfs"            element={<ZfsManager />} />

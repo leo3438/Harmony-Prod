@@ -10,9 +10,12 @@ import json
 import logging
 from typing import Any
 
+from harmony import trust
 from harmony.plugins.base import BaseHypervisorClient
 
 logger = logging.getLogger('harmony.plugin.hyperv')
+
+HTTP_PORT = 5985
 
 # Mapping états Hyper-V → statut normalisé
 _STATE_MAP = {
@@ -44,12 +47,15 @@ class HyperVClient(BaseHypervisorClient):
     """
 
     def __init__(self, host: str, username: str = '', password: str = '',
-                 transport: str = 'ntlm', timeout: int = 30):
+                 transport: str = 'ntlm', timeout: int = 30,
+                 port: int = 5986, verify_ssl: bool = False):
         self.host = host
         self.username = username
         self.password = password
         self.transport = transport
         self.timeout = timeout
+        self.port = port
+        self.verify_ssl = verify_ssl
 
     def _get_session(self):
         """Crée et retourne une session WinRM."""
@@ -57,13 +63,21 @@ class HyperVClient(BaseHypervisorClient):
             import winrm
         except ImportError:
             raise RuntimeError('pywinrm requis pour le plugin Hyper-V (pip install pywinrm)')
-        return winrm.Session(
-            self.host,
+        # 5985 est le port HTTP de Windows : le mot de passe n'y circule pas, les échanges sont
+        # chiffrés par NTLM, mais l'identité du serveur n'est pas vérifiée. Ailleurs : HTTPS.
+        http = self.port == HTTP_PORT
+        session = winrm.Session(
+            f'{"http" if http else "https"}://{self.host}:{self.port}/wsman',
             auth=(self.username, self.password),
             transport=self.transport,
-            read_timeout_sec=self.timeout,
+            message_encryption='always' if http else 'auto',
+            # pywinrm exige une attente plus longue que la commande
+            read_timeout_sec=self.timeout + 10,
             operation_timeout_sec=self.timeout,
         )
+        if not http and not self.verify_ssl:
+            trust.pin(session.protocol.transport.build_session())
+        return session
 
     def _run_ps(self, script: str) -> str:
         """Exécute un script PowerShell et retourne stdout. Lève RuntimeError si erreur."""

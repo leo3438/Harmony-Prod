@@ -5,6 +5,7 @@ Harmony — API gestion des clusters Proxmox.
 GET  /api/clusters               liste des clusters enregistrés + statut
 POST /api/clusters               ajouter un cluster
 GET  /api/clusters/<id>          détail + noeuds
+GET  /api/clusters/<id>/settings réglages, sans les secrets
 PUT  /api/clusters/<id>          mettre à jour
 DELETE /api/clusters/<id>        supprimer
 POST /api/clusters/<id>/ping     tester la connexion
@@ -68,12 +69,16 @@ def _make_client(conf: dict):
             conf['host'],
             creds.get('username', conf.get('username', '')),
             creds.get('password', conf.get('password', '')),
+            port=conf.get('port') or 5986,
+            verify_ssl=conf.get('verify_ssl', False),
         )
     elif cluster_type == 'docker':
         from harmony.plugins.docker_plugin import DockerClient
         return DockerClient(
             conf['host'], conf.get('port', 2376),
             tls=creds.get('tls', False),
+            client_cert=creds.get('client_cert', ''),
+            client_key=creds.get('client_key', ''),
         )
     elif cluster_type == 'aws':
         from harmony.plugins.aws_plugin import AWSClient
@@ -143,7 +148,8 @@ def list_clusters():
 
 
 DEFAULT_PORTS = {'proxmox': 8006, 'vmware': 443, 'libvirt': 22, 'xcpng': 443,
-                 'hyperv': 5985, 'docker': 2376, 'aws': 443}
+                 'hyperv': 5986, 'docker': 2376, 'aws': 443}
+SECRETS = ('password', 'token_secret', 'ssh_key', 'client_key')
 TOKEN_ID = re.compile(r'[^@!\s]+@[^@!\s]+![^@!\s]+')
 
 
@@ -172,7 +178,12 @@ def _read_credentials(cluster_type: str, body: dict) -> dict:
             raise ValueError("Jeton d'API ou mot de passe requis")
         return login
     if cluster_type == 'docker':
-        return {'tls': bool(body.get('tls'))}
+        cert, key = _text(body, 'client_cert'), _text(body, 'client_key')
+        if not body.get('tls'):
+            return {'tls': False}
+        if bool(cert) != bool(key):
+            raise ValueError('Certificat client et clé vont ensemble')
+        return {'tls': True, **({'client_cert': cert, 'client_key': key} if cert else {})}
     if cluster_type == 'libvirt':
         key = _text(body, 'ssh_key')
         if not password and not key:
@@ -203,41 +214,56 @@ def _try(client, cluster_type: str) -> str:
     return f'Connexion impossible : {msg}'
 
 
-@bp.route('', methods=['POST'])
-def add_cluster():
-    """N'enregistre le cluster que si l'on arrive à s'y connecter."""
-    body = request.get_json(silent=True) or {}
-    cluster_type = body.get('type') or 'proxmox'
-    if cluster_type not in DEFAULT_PORTS:
-        return jsonify({'error': "Type d'hyperviseur inconnu"}), 400
+def _read_form(cluster_type: str, body: dict) -> dict:
+    """Réglages du formulaire. ValueError s'ils sont incomplets."""
     name, host = _text(body, 'name'), _text(body, 'host')
     if cluster_type != 'docker':  # une adresse copiée depuis le navigateur
         host = re.sub(r'^https?://|/.*$', '', host)
+    creds = _read_credentials(cluster_type, body)
     try:
-        creds = _read_credentials(cluster_type, body)
         port = int(body.get('port') or DEFAULT_PORTS[cluster_type])
-        if not 1 <= port <= 65535:
-            raise ValueError('Port invalide')
-    except (TypeError, ValueError) as e:
-        return jsonify({'error': str(e)}), 400
+    except (TypeError, ValueError):
+        port = 0
     if cluster_type == 'aws':
         host = creds['region']
     elif cluster_type in ('proxmox', 'vmware') and (pasted := re.fullmatch(r'([^:]+):(\d+)', host)):
         host, port = pasted[1], int(pasted[2])
+    if not 1 <= port <= 65535:
+        raise ValueError('Port invalide')
     if not name or not host:
-        return jsonify({'error': 'Nom et hôte requis'}), 400
+        raise ValueError('Nom et hôte requis')
+    return {'name': name, 'host': host, 'port': port, 'type': cluster_type,
+            'credentials': creds, 'verify_ssl': bool(body.get('verify_ssl', False))}
 
-    conf = {
-        'id': str(uuid.uuid4())[:8], 'name': name, 'host': host, 'port': port, 'type': cluster_type,
-        'credentials': creds, 'verify_ssl': bool(body.get('verify_ssl', False)),
-    }
+
+def _connect_and_save(conf: dict):
+    """N'enregistre le cluster que si l'on arrive à s'y connecter. ValueError sinon."""
     client = _make_client(conf)
-    if problem := _try(client, cluster_type):
-        return jsonify({'error': problem}), 400
-    db.save_cluster(conf['id'], name, host, port, 'token' if 'token_id' in creds else 'password',
-                    creds, conf['verify_ssl'], cluster_type=cluster_type)
+    if problem := _try(client, conf['type']):
+        raise ValueError(problem)
+    _save(conf)
     mgr.register(conf['id'], client)
-    return jsonify({'id': conf['id'], 'name': name, 'host': host, 'type': cluster_type,
+
+
+def _save(conf: dict):
+    creds = conf['credentials']
+    db.save_cluster(conf['id'], conf['name'], conf['host'], conf['port'],
+                    'token' if 'token_id' in creds else 'password',
+                    creds, conf['verify_ssl'], cluster_type=conf['type'])
+
+
+@bp.route('', methods=['POST'])
+def add_cluster():
+    body = request.get_json(silent=True) or {}
+    cluster_type = body.get('type') or 'proxmox'
+    if cluster_type not in DEFAULT_PORTS:
+        return jsonify({'error': "Type d'hyperviseur inconnu"}), 400
+    try:
+        conf = {'id': str(uuid.uuid4())[:8], **_read_form(cluster_type, body)}
+        _connect_and_save(conf)
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 400
+    return jsonify({'id': conf['id'], 'name': conf['name'], 'host': conf['host'], 'type': cluster_type,
                     'status': 'connected'}), 201
 
 
@@ -249,22 +275,47 @@ def get_cluster(cluster_id):
     return jsonify(_enrich(conf))
 
 
-@bp.route('/<cluster_id>', methods=['PUT'])
-def update_cluster(cluster_id):
+@bp.route('/<cluster_id>/settings', methods=['GET'])
+def get_settings(cluster_id):
     conf = db.get_cluster(cluster_id)
     if not conf:
         return jsonify({'error': 'Cluster introuvable'}), 404
+    creds = conf['credentials']
+    return jsonify({
+        **{k: conf[k] for k in ('id', 'name', 'type', 'host', 'port', 'verify_ssl')},
+        **{k: creds.get(k) for k in ('username', 'token_id', 'region', 'client_cert', 'tls')},
+        'saved_secrets': [k for k in SECRETS if creds.get(k)],
+    })
+
+
+@bp.route('/<cluster_id>', methods=['PUT'])
+def update_cluster(cluster_id):
+    """Un secret laissé vide est conservé, sauf si le serveur change."""
+    old = db.get_cluster(cluster_id)
+    if not old:
+        return jsonify({'error': 'Cluster introuvable'}), 404
     body = request.get_json(silent=True) or {}
-    name = body.get('name', conf['name'])
-    host = body.get('host', conf['host'])
-    port = int(body.get('port', conf['port']))
-    auth_type = body.get('auth_type', conf['auth_type'])
-    creds = body.get('credentials', conf['credentials'])
-    verify_ssl = bool(body.get('verify_ssl', conf['verify_ssl']))
-    cluster_type = body.get('type', conf.get('type', 'proxmox'))
-    db.save_cluster(cluster_id, name, host, port, auth_type, creds, verify_ssl,
-                    cluster_type=cluster_type)
-    mgr.unregister(cluster_id)
+    creds = old['credentials']
+    kept = {k: creds[k] for k in SECRETS if creds.get(k) and not body.get(k)}
+    # Un secret sans ce qui l'accompagne n'est plus utilisé
+    if not body.get('token_id'):
+        kept.pop('token_secret', None)
+    elif not body.get('username'):
+        kept.pop('password', None)
+    if not body.get('client_cert'):
+        kept.pop('client_key', None)
+    try:
+        conf = {'id': cluster_id, **_read_form(old['type'], {**body, **kept})}
+        same_server = all(conf[k] == old[k] for k in ('host', 'port', 'verify_ssl'))
+        if kept and old['type'] != 'aws' and not same_server:
+            raise ValueError("L'adresse ou la vérification du certificat change : saisir à nouveau les mots de passe "
+                             "et clés, pour ne pas envoyer les anciens à un autre serveur")
+        if same_server and conf['credentials'] == creds:
+            _save(conf)  # seul le nom change : possible même si le serveur est éteint
+        else:
+            _connect_and_save(conf)
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 400
     return jsonify({'ok': True})
 
 

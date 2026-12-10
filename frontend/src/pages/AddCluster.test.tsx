@@ -11,6 +11,10 @@ import Settings from './Settings'
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
 const CLUSTER = { id: 'c1', name: 'Prod', host: 'pve', status: 'connected' as const }
+const SETTINGS = {
+  ...CLUSTER, type: 'proxmox', port: 8006, verify_ssl: true, username: null, token_id: 'root@pam!harmony',
+  region: null, client_cert: null, tls: null, saved_secrets: ['token_secret'],
+}
 let root: Root
 let host: HTMLElement
 let refuse: string | null
@@ -25,7 +29,7 @@ beforeEach(() => {
   api.defaults.adapter = async config => {
     const get = config.method === 'get'
     if (!get) sent.push([`${config.method} ${config.url}`, config.data && JSON.parse(config.data)])
-    const data = config.url === '/clusters' ? [CLUSTER] : {}
+    const data = config.url === '/clusters' ? [CLUSTER] : config.url === '/clusters/c1/settings' ? SETTINGS : {}
     const response = { status: 200, statusText: '', data, headers: {}, config }
     if (get || !refuse) return response
     throw new AxiosError('400', 'ERR', config, null, { ...response, status: 400, data: { error: refuse } })
@@ -43,7 +47,7 @@ afterEach(() => {
 
 const show = (path: string) => act(async () => root.render(
   <MemoryRouter initialEntries={[path]}><Routes>
-    <Route path="/add-cluster" element={<AddCluster />} /><Route path="/settings" element={<Settings />} />
+    <Route path="/add-cluster" element={<AddCluster />} /><Route path="/edit-cluster/:id" element={<AddCluster />} /><Route path="/settings" element={<Settings />} />
   </Routes></MemoryRouter>))
 const click = (label: string) => act(async () =>
   [...host.querySelectorAll('button')].find(b => b.textContent?.trim() === label || b.title === label)!.click())
@@ -106,4 +110,36 @@ it('removes a cluster once confirmed, and only if the server agrees', async () =
   await click('Retirer Prod')
   expect(sent[sent.length - 1][0]).toBe('delete /clusters/c1')
   expect(useAppStore.getState().clusters).toEqual([])
+})
+
+it('edits a cluster, keeping the secret that was not retyped', async () => {
+  useAppStore.setState({ clusters: [CLUSTER] })
+  await show('/settings')
+  await click('Modifier Prod')
+  expect(field('Identifiant du jeton')!.value).toBe('root@pam!harmony')
+  expect(field('Secret du jeton')!.value).toBe('')
+  expect(field('Secret du jeton')!.placeholder).toContain('ne pas changer')
+  expect(host.textContent).not.toContain("Type d'hyperviseur")
+  await fill('Nom du cluster', 'Prod 2')
+  refuse = 'Connexion impossible'
+  await click('Enregistrer')
+  expect(host.textContent).toContain('non modifié : Connexion impossible')
+  refuse = null
+  await click('Enregistrer')
+  expect(sent[1][0]).toBe('put /clusters/c1')
+  expect(sent[1][1]).toMatchObject({ name: 'Prod 2', token_id: 'root@pam!harmony', verify_ssl: true })
+  expect(sent[1][1]!.token_secret).toBeFalsy()
+  expect(host.textContent).toContain('Paramètres')
+})
+
+it('sends the Docker client certificate, and warns about unencrypted choices', async () => {
+  await start()
+  await act(async () => [...host.querySelectorAll('button')].find(b => b.textContent?.startsWith('Docker'))!.click())
+  const areas = [...host.querySelectorAll('textarea')]
+  for (const [i, text] of ['CERT', 'KEY'].entries()) await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(areas[i], text)
+    areas[i].dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await click("Ajouter l'hyperviseur")
+  expect(sent[0][1]).toMatchObject({ type: 'docker', tls: true, client_cert: 'CERT', client_key: 'KEY' })
 })

@@ -11,6 +11,7 @@ from harmony import db, trust
 from harmony.api import clusters
 from harmony.proxmox import manager as mgr
 from harmony.proxmox.client import PveApiError
+from test_trust import certificate, https  # noqa: F401
 
 BASE = {'name': 'Prod', 'host': '10.0.0.1'}
 TOKEN = {'token_id': 'root@pam!harmony', 'token_secret': 'abc'}
@@ -133,7 +134,7 @@ def test_remove(client, pve):
 
 
 @pytest.mark.parametrize('body,check', [
-    ({'type': 'docker', 'host': 'd', 'tls': True}, lambda c: c.tls is True),
+    ({'type': 'docker', 'host': 'd', 'tls': True}, lambda c: c.tls is True and c._session.verify is False),
     ({'type': 'aws', 'host': '', 'username': 'k', 'password': 's', 'region': 'eu-west-3'},
      lambda c: c.region == 'eu-west-3'),
     ({'type': 'libvirt', 'host': 'k', 'ssh_key': '-----BEGIN', 'port': 2222},
@@ -143,6 +144,152 @@ def test_other_hypervisors_keep_their_settings(client, pve, monkeypatch, body, c
     monkeypatch.setattr(clusters, '_try', lambda *_: '')
     assert add(client, **body).status_code == 201
     assert check(clusters._make_client(saved()[0]))  # relu comme au redémarrage
+
+
+# ── Modifier ─────────────────────────────────────────────────────────────────
+
+def edit(client, cid, **body):
+    return client.put(f'/api/clusters/{cid}', json={**BASE, **body})
+
+
+def test_settings_never_show_a_secret(client, pve):
+    cid = add(client, **TOKEN, username='root', password='mdp-ssh').get_json()['id']
+    r = client.get(f'/api/clusters/{cid}/settings')
+    assert r.get_json()['token_id'] == 'root@pam!harmony' and r.get_json()['username'] == 'root@pam'
+    assert r.get_json()['saved_secrets'] == ['password', 'token_secret']
+    assert '"abc"' not in r.text and 'mdp-ssh' not in r.text
+
+
+def test_unknown_cluster(client, pve):
+    assert client.get('/api/clusters/rien/settings').status_code == 404
+    assert edit(client, 'rien', **TOKEN).status_code == 404
+
+
+def test_new_token(client, pve):
+    cid = add(client, **TOKEN).get_json()['id']
+    pve.sent.clear()
+    assert edit(client, cid, **{**TOKEN, 'token_secret': 'neuf'}).status_code == 200
+    assert pve.sent[0][1]['Authorization'].endswith('=neuf')
+    assert saved()[0]['credentials']['token_secret'] == 'neuf'
+    assert mgr.get(cid)._headers()['Authorization'].endswith('=neuf')
+
+
+def test_refused_change_keeps_everything(client, pve):
+    cid = add(client, **TOKEN).get_json()['id']
+    before, running = saved(), mgr.get(cid)
+    pve.error = PveApiError(401, 'invalid token')
+    assert edit(client, cid, **{**TOKEN, 'token_secret': 'faux'}).status_code == 400
+    assert saved() == before and mgr.get(cid) is running
+    pve.error = None
+
+
+def test_rename_while_the_server_is_down(client, pve):
+    cid = add(client, **TOKEN).get_json()['id']
+    pve.error = requests.ConnectionError('éteint')
+    assert edit(client, cid, token_id=TOKEN['token_id'], name='Nouveau').status_code == 200
+    assert (saved()[0]['name'], saved()[0]['credentials']) == ('Nouveau', TOKEN)
+    pve.error = None
+
+
+def test_old_secret_is_not_sent_to_another_server(client, pve):
+    cid = add(client, **TOKEN).get_json()['id']
+    pve.sent.clear()
+    for change in ({'host': 'autre'}, {'port': 9000}, {'verify_ssl': True}):
+        assert edit(client, cid, token_id=TOKEN['token_id'], **change).status_code == 400
+    assert pve.sent == []
+    assert edit(client, cid, **TOKEN, host='autre').status_code == 200
+    assert saved()[0]['host'] == 'autre'
+
+
+def test_switching_between_token_and_password(client, pve):
+    cid = add(client, **TOKEN, username='root', password='mdp').get_json()['id']
+    assert edit(client, cid, username='root@pam').status_code == 200
+    assert saved()[0]['credentials'] == {'username': 'root@pam', 'password': 'mdp'}
+    assert saved()[0]['auth_type'] == 'password'
+    assert edit(client, cid, token_id='root@pam!x').status_code == 400  # jamais de jeton sans secret
+    assert edit(client, cid, **TOKEN).status_code == 200  # utilisateur SSH vidé : mot de passe oublié
+    assert saved()[0]['credentials'] == TOKEN
+
+
+# ── Chiffrement (Hyper-V, Docker) ────────────────────────────────────────────
+
+def hyperv_session(port, verify_ssl=False):
+    client = clusters._make_client({'type': 'hyperv', 'host': 'localhost', 'port': port, 'verify_ssl': verify_ssl,
+                                    'credentials': {'username': 'D\\u', 'password': 'secret'}})
+    return client, client._get_session().protocol.transport
+
+
+def test_hyperv_uses_https_unless_windows_http_port():
+    _, transport = hyperv_session(5986)
+    assert transport.endpoint == 'https://localhost:5986/wsman'
+    assert transport.session.verify is False  # certificat retenu
+    _, transport = hyperv_session(5986, verify_ssl=True)
+    assert transport.server_cert_validation == 'validate' and transport.session is None
+    _, transport = hyperv_session(5985)
+    assert transport.endpoint.startswith('http://') and transport.message_encryption == 'always'
+
+
+def test_hyperv_password_never_reaches_an_impostor(https):
+    trust.tls_connect('localhost', https.port).close()
+    https.certificate = https.two
+    ok, message = hyperv_session(https.port)[0].ping()
+    assert not ok and 'a changé' in message and https.seen == []
+
+
+def test_docker_without_tls_only_on_this_machine():
+    from harmony.plugins.docker_plugin import DockerClient
+    ok, message = DockerClient('10.0.0.1', 2375).ping()
+    assert not ok and 'TLS' in message
+    assert DockerClient('localhost', 2375)._base_url().startswith('http://localhost')
+
+
+def test_docker_impostor_receives_nothing(https):
+    from harmony.plugins.docker_plugin import DockerClient
+    docker = DockerClient('localhost', https.port, tls=True)
+    assert docker.ping()[0]
+    https.certificate, https.seen[:] = https.two, []
+    ok, message = docker.ping()
+    assert not ok and 'a changé' in message and https.seen == []
+
+
+def test_docker_client_certificate(tmp_path):
+    """Docker n'accepte que les certificats qu'il connaît."""
+    import http.server
+    import ssl
+    import threading
+    from harmony.plugins.docker_plugin import DockerClient
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b'{"Version": "29"}')
+
+        def log_message(self, *_):
+            pass
+    mine = certificate(tmp_path, 'moi')
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(certificate(tmp_path, 'serveur'))
+    context.load_verify_locations(mine)
+    context.verify_mode = ssl.CERT_REQUIRED
+    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    server.handle_error = lambda *_: None
+    server.socket = context.wrap_socket(server.socket, server_side=True)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        pem = open(mine).read()
+        key, cert = pem[:pem.index('-----BEGIN CERT')], pem[pem.index('-----BEGIN CERT'):]
+        port = server.server_address[1]
+        assert not DockerClient('localhost', port, tls=True).ping()[0]
+        assert DockerClient('localhost', port, tls=True, client_cert=cert, client_key=key).ping()[0]
+    finally:
+        server.shutdown()
+
+
+@pytest.mark.parametrize('body', [{'client_cert': 'x', 'client_key': 'y'}, {'client_cert': 'x'}, {'client_key': 'y'}])
+def test_bad_client_certificate(client, pve, body):
+    assert add(client, type='docker', tls=True, **body).status_code == 400
+    assert saved() == []
 
 
 @pytest.mark.parametrize('key', [paramiko.RSAKey.generate(2048), paramiko.ECDSAKey.generate()])

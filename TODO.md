@@ -39,9 +39,9 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [x] 1.22 🟠 Service worker : la page d'accueil est gardée en cache sans fin, une mise à jour peut ne pas apparaître
 - [ ] 1.23 🟡 Sessions : les jetons sont en clair en base (n'en garder qu'une empreinte)
 - [ ] 1.24 🟡 2FA : aucune commande de secours si on perd son téléphone (`manage.py`)
-- [ ] 1.25 🟡 Hyper-V et Docker distant : vérifier que les identifiants ne passent pas en HTTP sans chiffrement
+- [x] 1.25 🟡 Hyper-V et Docker distant : vérifier que les identifiants ne passent pas en HTTP sans chiffrement
 - [x] 1.26 🔴 Ajouter un cluster Proxmox depuis l'interface ne marche pas : la page n'envoie pas le type de connexion (le mot de passe est perdu), ne propose pas de jeton d'API, et annonce « ajouté avec succès »
-- [ ] 1.27 🟠 Modifier un cluster depuis l'interface (mot de passe ou jeton changé) : aujourd'hui il faut le retirer et l'ajouter à nouveau
+- [x] 1.27 🟠 Modifier un cluster depuis l'interface (mot de passe ou jeton changé) : aujourd'hui il faut le retirer et l'ajouter à nouveau
 
 ## Étape 2 — Build et déploiement
 - [x] 2.1 🔴 Corriger les 16 erreurs TypeScript

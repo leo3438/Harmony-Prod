@@ -31,6 +31,7 @@ ADMIN_BLUEPRINTS = frozenset({
 ADMIN_ENDPOINTS = frozenset({
     'alerts.list_rules',             # URL de webhooks
     'kubernetes.list_k8s_clusters',  # tokens
+    'clusters.get_settings',         # identifiants (sans les secrets)
     'marketplace.get_plugin_settings_route',
     'zammad.get_config',
     'knowledge_base.get_kb_config',

@@ -17,6 +17,7 @@ import io
 import os
 import socket
 import ssl
+import tempfile
 import threading
 import xmlrpc.client
 from urllib.parse import urlsplit
@@ -206,6 +207,15 @@ def _target(url: str):
 class _PinnedAdapter(requests.adapters.HTTPAdapter):
     """N'envoie rien à un serveur HTTPS dont le certificat n'est pas celui retenu."""
 
+    def __init__(self, context: ssl.SSLContext = None):
+        self._context = context
+        super().__init__()
+
+    def init_poolmanager(self, *args, **kwargs):
+        if self._context:
+            kwargs['ssl_context'] = self._context
+        super().init_poolmanager(*args, **kwargs)
+
     def build_connection_pool_key_attributes(self, request, verify, cert=None):
         host_params, pool_kwargs = super().build_connection_pool_key_attributes(request, verify, cert)
         pool_kwargs['assert_fingerprint'] = db.get_trusted_certificate(*_target(request.url))
@@ -236,11 +246,28 @@ class _PinnedAdapter(requests.adapters.HTTPAdapter):
             return super().send(request, **kwargs)
 
 
-def pin(session: requests.Session) -> requests.Session:
+def pin(session: requests.Session, client_context: ssl.SSLContext = None) -> requests.Session:
     """Session pour des serveurs internes, au certificat retenu plutôt que garanti."""
     session.verify = False
-    session.mount('https://', _PinnedAdapter())
+    session.mount('https://', _PinnedAdapter(client_context))
     return session
+
+
+def client_context(certificate: str, key: str) -> ssl.SSLContext:
+    """Pour s'identifier par un certificat (texte PEM). À passer à `pin`. ValueError s'il est illisible."""
+    context = ssl.create_default_context()
+    context.check_hostname = False
+    context.verify_mode = UNVERIFIED
+    # Python ne sait lire la clé que dans un fichier : privé, et aussitôt effacé
+    with tempfile.NamedTemporaryFile('w', suffix='.pem') as f:
+        f.write(f'{certificate.strip()}\n{key.strip()}\n')
+        f.flush()
+        try:
+            context.load_cert_chain(f.name, password='')  # sinon une clé protégée attendrait une saisie
+        except (OSError, ValueError):
+            raise ValueError('Certificat client ou clé illisible (une clé protégée par mot de passe '
+                             "n'est pas acceptée)") from None
+    return context
 
 
 class _PinnedConnection(http.client.HTTPSConnection):

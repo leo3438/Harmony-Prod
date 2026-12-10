@@ -16,11 +16,35 @@ export interface AddClusterPayload {
   verify_ssl?: boolean
   ssh_key?: string
   tls?: boolean
+  client_cert?: string
+  client_key?: string
   region?: string
 }
 
 export const addCluster = (payload: AddClusterPayload) =>
   api.post<Cluster>('/clusters', payload, { timeout: 60_000 }).then(r => r.data)
+
+export interface ClusterSettings {
+  name: string
+  type: HypervisorType
+  host: string
+  port: number
+  verify_ssl: boolean
+  username: string | null
+  token_id: string | null
+  region: string | null
+  client_cert: string | null
+  tls: boolean | null
+  /** Names of the secrets the server keeps and never shows */
+  saved_secrets: string[]
+}
+
+export const getClusterSettings = (id: string) =>
+  api.get<ClusterSettings>(`/clusters/${id}/settings`).then(r => r.data)
+
+/** A secret left out keeps its current value */
+export const updateCluster = (id: string, payload: AddClusterPayload): Promise<void> =>
+  api.put(`/clusters/${id}`, payload, { timeout: 60_000 }).then(() => undefined)
 
 export const deleteCluster = (id: string): Promise<void> =>
   api.delete(`/clusters/${id}`).then(() => undefined)

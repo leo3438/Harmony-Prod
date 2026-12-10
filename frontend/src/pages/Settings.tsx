@@ -3,7 +3,7 @@ import { deleteCluster } from '../api/clusters'
 import { LoadError } from '../components/ui/LoadError'
 import { useAppStore } from '../store/appStore'
 import { useState, useEffect } from 'react'
-import { Plus, Trash2, RefreshCw, ShieldCheck, KeyRound, ExternalLink, Mail, Eye, EyeOff } from 'lucide-react'
+import { Plus, Pencil, Trash2, RefreshCw, ShieldCheck, KeyRound, ExternalLink, Mail, Eye, EyeOff } from 'lucide-react'
 import { getSmtpConfig, saveSmtpConfig, testSmtp } from '../api/clientReports'
 import { useNavigate } from 'react-router-dom'
 import { HypervisorBadge } from '../components/ui/HypervisorBadge'
@@ -222,6 +222,7 @@ export default function Settings() {
                   <span className={`text-xs ${c.status === 'connected' ? 'text-emerald-400' : 'text-red-400'}`}>
                     {c.status === 'connected' ? 'connecté' : 'injoignable'}
                   </span>
+                  <button title={`Modifier ${c.name}`} onClick={() => navigate(`/edit-cluster/${c.id}`)} className="p-1 text-gray-500 hover:text-gray-200"><Pencil size={14} /></button>
                   <button title={`Retirer ${c.name}`} onClick={() => remove(c.id, c.name)} className="p-1 text-gray-500 hover:text-red-400"><Trash2 size={14} /></button>
                 </div>
               </div>

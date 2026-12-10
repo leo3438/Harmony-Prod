@@ -8,13 +8,14 @@ Supporte mode standalone et mode Swarm (nœuds via /swarm).
 
 import logging
 import requests
-import urllib3
 from typing import Any
 
+from harmony import trust
 from harmony.plugins.base import BaseHypervisorClient
 
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 logger = logging.getLogger('harmony.plugin.docker')
+
+LOCAL = ('localhost', '127.0.0.1')
 
 # Mapping états Docker → statut normalisé
 _STATE_MAP = {
@@ -49,19 +50,25 @@ class DockerClient(BaseHypervisorClient):
 
     def __init__(self, host: str, port: int = 2376,
                  tls: bool = False, timeout: int = 15,
-                 api_version: str = 'v1.43'):
+                 api_version: str = 'v1.43',
+                 client_cert: str = '', client_key: str = ''):
         self.host = host
         self.port = port
         self.tls = tls
         self.timeout = timeout
         self.api_version = api_version
         self._session = requests.Session()
+        if tls:
+            trust.pin(self._session, trust.client_context(client_cert, client_key) if client_cert else None)
 
     def _base_url(self) -> str:
         if self.host.startswith('unix://'):
             # Socket Unix — on utilise requests-unixsocket ou http+unix://
             socket_path = self.host.replace('unix://', '')
             return f'http+unix://{socket_path.replace("/", "%2F")}/{self.api_version}'
+        if not self.tls and self.host not in LOCAL:
+            # Sans TLS, Docker donne tous les droits à quiconque atteint son port
+            raise RuntimeError("Docker sans TLS n'est accepté que sur la machine de Harmony : activer le TLS")
         scheme = 'https' if self.tls else 'http'
         return f'{scheme}://{self.host}:{self.port}/{self.api_version}'
 
