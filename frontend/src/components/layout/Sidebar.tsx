@@ -214,7 +214,7 @@ export function Sidebar({ onMobileClose, isMobileOpen }: SidebarProps) {
       {/* Logo */}
       <div className="flex items-center gap-2 px-3 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
         <div className="w-8 h-8 rounded-lg bg-harmony-500 flex items-center justify-center flex-shrink-0">
-          <span className="text-white text-xs font-bold">AP</span>
+          <span className="text-white text-xs font-bold">H</span>
         </div>
         {expanded && (
           <span className="font-semibold text-white text-sm leading-tight flex-1">

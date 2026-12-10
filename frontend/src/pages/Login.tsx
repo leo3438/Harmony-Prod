@@ -168,7 +168,7 @@ export default function Login() {
         {/* Logo */}
         <div className="text-center mb-8">
           <div className="w-14 h-14 rounded-2xl bg-harmony-600 flex items-center justify-center mx-auto mb-4">
-            <span className="text-white text-xl font-bold">AP</span>
+            <span className="text-white text-xl font-bold">H</span>
           </div>
           <h1 className="text-2xl font-bold text-white">
             Harmony
