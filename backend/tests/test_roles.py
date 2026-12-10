@@ -11,7 +11,7 @@ WS_HEADERS = {'Upgrade': 'websocket', 'Connection': 'Upgrade'}
 ACCOUNT = {'auth.me', 'auth.change_password', 'auth.totp_setup', 'auth.totp_confirm', 'auth.totp_disable'}
 PUBLIC = {'auth.login', 'auth.logout', 'auth.oidc_authorize', 'auth.oidc_callback',
     'auth.oidc_status', 'auth.oidc_session',
-          'health', 'prometheus_metrics'}
+          'health'}
 PORTAL = {'portal.portal_me', 'portal.portal_vms'}
 
 # Lectures qui livrent des secrets ou donnent la main sur une machine.

@@ -12,7 +12,7 @@ from conftest import PASSWORD, bearer
 EXPECTED_PUBLIC = {
     'auth.login', 'auth.logout', 'auth.oidc_authorize', 'auth.oidc_callback',
     'auth.oidc_status', 'auth.oidc_session',
-    'health', 'prometheus_metrics',
+    'health',
 }
 WS_HEADERS = {'Upgrade': 'websocket', 'Connection': 'Upgrade'}
 
@@ -187,3 +187,57 @@ def test_sso_callback_is_never_guessed(secured_app):
     """Sans adresse enregistrée, le backend n'en invente pas une fausse."""
     from harmony import db
     assert db.get_oidc_config()['redirect_uri'] == ''
+
+
+# ── /metrics (Prometheus) ────────────────────────────────────────────────────
+
+def test_metrics_need_a_session_or_a_key(anon, browser):
+    from harmony import db
+    assert anon.get('/metrics').status_code == 401
+    token = _login(browser).get_json()['token']
+    assert browser.get('/metrics').status_code == 200  # ouvert dans un onglet
+    key = anon.post('/api/auth/api-keys', headers=bearer(token), json={'name': 'prometheus', 'role': 'viewer'}).get_json()
+    response = anon.get('/metrics', headers=bearer(key['key_secret']))
+    assert response.status_code == 200 and 'harmony_info' in response.text
+    for k in db.list_api_keys():
+        db.revoke_api_key(k['id'])
+    assert anon.get('/metrics', headers=bearer(key['key_secret'])).status_code == 401
+
+
+# ── Journal d'audit : qui a fait quoi ────────────────────────────────────────
+
+def _last():
+    from harmony import db
+    entry = db.load_audit_log(limit=1)[0]
+    return entry['path'], entry['status'], entry['username']
+
+
+def test_audit_names_the_account(anon, browser):
+    from harmony import db
+    from harmony.auth import manager
+    token = _login(browser).get_json()['token']
+    assert _last() == ('/api/auth/login', 200, 'admin')
+    anon.post('/api/clusters', headers=bearer(token), json={})
+    assert _last() == ('/api/clusters', 400, 'admin')
+
+    key = anon.post('/api/auth/api-keys', headers=bearer(token), json={'name': 'nuit', 'role': 'viewer'}).get_json()
+    anon.post('/api/clusters', headers=bearer(key['key_secret']), json={})
+    assert _last() == ('/api/clusters', 403, 'clé nuit')  # même refusée
+
+    uid = manager.create_user('parti', PASSWORD)
+    gone = manager.open_session(uid)
+    anon.post('/api/clusters', headers=bearer(gone), json={})
+    db.remove_user(uid)
+    assert _last() == ('/api/clusters', 400, 'parti')  # reste après la suppression du compte
+
+    anon.post('/api/auth/logout', headers=bearer(token))
+    assert _last() == ('/api/auth/logout', 200, 'admin')
+    anon.post('/api/clusters', headers=bearer(token), json={})
+    assert _last() == ('/api/clusters', 401, '')
+    for k in db.list_api_keys():
+        db.revoke_api_key(k['id'])
+
+
+def test_failed_login_is_not_attributed(anon):
+    anon.post('/api/auth/login', json={'username': 'admin', 'password': 'faux'})
+    assert _last() == ('/api/auth/login', 401, '')

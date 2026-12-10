@@ -23,7 +23,7 @@ HARMONY_AUTH_ENABLED=false désactive l'authentification.
 import logging
 import functools
 import math
-from flask import Blueprint, jsonify, redirect, request
+from flask import Blueprint, g, jsonify, redirect, request
 from harmony import db
 from harmony.auth import manager as auth_mgr
 from harmony.auth.guard import (
@@ -112,6 +112,7 @@ def login():
     # Créer la session
     token = auth_mgr.open_session(user['id'])
     throttle.succeed(ip, username)
+    g.audit_user = user['username']
     logger.info(f'[auth] Login réussi: {username}')
     response = jsonify({
         'token': token,
@@ -125,6 +126,8 @@ def login():
 def logout():
     for token in {_get_bearer_token(), request.cookies.get(SESSION_COOKIE, '')}:
         if token:
+            if user := auth_mgr.verify_token(token):
+                g.audit_user = user['username']
             auth_mgr.logout(token)
     response = jsonify({'status': 'ok'})
     response.delete_cookie(SESSION_COOKIE)
@@ -529,6 +532,7 @@ def oidc_session():
     if not user:
         return jsonify({'error': 'Connexion SSO expirée, recommencez'}), 401
     token = auth_mgr.open_session(user['id'])
+    g.audit_user = user['username']
     logger.info('[sso] Login réussi : %r', user['username'])
     response = jsonify({'token': token, 'user': _safe_user(user)})
     set_session_cookie(response, token)

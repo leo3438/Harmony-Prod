@@ -26,7 +26,7 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [x] 1.9 🟠 Clés API : les vérifier vraiment, ou retirer la page
 - [x] 1.10 🟠 Limiter les tentatives de connexion
 - [x] 1.11 🟠 Vérifier l'identité des serveurs SSH et les certificats TLS
-- [ ] 1.12 🟡 Protéger `/metrics`
+- [x] 1.12 🟡 Protéger `/metrics`
 - [x] 1.13 🔴 Journal d'audit : masquer tous les secrets (`ssh_password`, `token_secret`…) et purger ceux déjà enregistrés
 - [x] 1.14 🟡 Empêcher la suppression du dernier admin
 - [x] 1.15 🟠 Page de gestion des comptes Harmony (aujourd'hui seulement par l'API)
@@ -42,7 +42,8 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [x] 1.25 🟡 Hyper-V et Docker distant : vérifier que les identifiants ne passent pas en HTTP sans chiffrement
 - [x] 1.26 🔴 Ajouter un cluster Proxmox depuis l'interface ne marche pas : la page n'envoie pas le type de connexion (le mot de passe est perdu), ne propose pas de jeton d'API, et annonce « ajouté avec succès »
 - [x] 1.27 🟠 Modifier un cluster depuis l'interface (mot de passe ou jeton changé) : aujourd'hui il faut le retirer et l'ajouter à nouveau
-- [ ] 1.28 🟠 Journal d'audit : il n'indique pas quel utilisateur (ou quelle clé d'API) a fait l'action
+- [x] 1.28 🟠 Journal d'audit : il n'indique pas quel utilisateur (ou quelle clé d'API) a fait l'action
+- [ ] 1.29 🟡 Journal d'audit : l'ouverture d'un terminal ou d'une console n'y apparaît pas
 
 ## Étape 2 — Build et déploiement
 - [x] 2.1 🔴 Corriger les 16 erreurs TypeScript
@@ -75,7 +76,7 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [x] 4.5 🟠 Webhooks : créer, activer, tester, supprimer ; tous les événements proposés sont vraiment envoyés
 - [x] 4.6 🟠 Pools, templates, réseau et Ceph
 - [ ] 4.7 🟠 Exports Terraform (stockage et réseau écrits en dur) et import YAML (création impossible) ; afficher les clusters illisibles dans la recherche, les coûts et l'IPAM
-- [ ] 4.8 🟠 Connexion LDAP
+- [x] 4.8 🟠 Connexion LDAP (faite avec la 1.20)
 - [ ] 4.9 🟡 Test automatique : chaque appel du front a une route backend
 - [ ] 4.10 🟠 Ansible : choisir le compte et la clé SSH, sans mot de passe en clair
 - [x] 4.11 🔴 Proxmox : se reconnecter quand le ticket expire (2 h), et afficher la vraie raison d'un refus

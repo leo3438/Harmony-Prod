@@ -8,6 +8,7 @@ export interface AuditEntry {
   status: number
   duration_ms: number
   ip: string
+  username: string
   user_agent: string
   body_summary: string
 }

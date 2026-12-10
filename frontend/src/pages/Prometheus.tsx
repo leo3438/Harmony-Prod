@@ -9,6 +9,7 @@ import { useAppStore } from '../store/appStore'
 import api from '../api/client'
 import { backendOrigin } from '../utils/backend'
 import clsx from 'clsx'
+import { Link } from 'react-router-dom'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -121,10 +122,8 @@ export default function Prometheus() {
   const fetchPreview = async () => {
     setLoadingPrev(true)
     try {
-      const res = await fetch(metricsUrl)
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const text = await res.text()
-      setPreview(text)
+      const { data } = await api.get<string>(metricsUrl, { responseType: 'text' })
+      setPreview(data)
       setError(null)
     } catch (e) {
       setPreview(null)
@@ -153,7 +152,9 @@ scrape_configs:
     static_configs:
       - targets: ['${backend.host}']
     scheme: ${backend.protocol.replace(':', '')}
-    metrics_path: /metrics`
+    metrics_path: /metrics
+    authorization:
+      credentials: 'harmony_VOTRE_CLE'`
 
   const grafanaQueries = [
     { title: 'CPU moyen par cluster',   query: 'avg by (cluster) (harmony_vm_cpu_ratio)' },
@@ -202,6 +203,10 @@ scrape_configs:
           Ajoutez ce bloc dans votre fichier <span className="font-mono text-gray-300">prometheus.yml</span> :
         </p>
         <CodeBlock code={promConfig} lang="yaml" />
+        <p className="text-xs text-gray-400">
+          Remplacez <span className="font-mono text-gray-300">harmony_VOTRE_CLE</span> par une{' '}
+          <Link to="/api-keys" className="text-harmony-400 hover:underline">clé d'API</Link> en lecture seule.
+        </p>
       </Section>
 
       {/* Queries Grafana */}

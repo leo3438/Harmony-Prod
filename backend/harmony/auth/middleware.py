@@ -31,5 +31,6 @@ def init_audit(app):
                 ip=client_ip(),
                 user_agent=request.headers.get('User-Agent', '')[:100],
                 body_summary=body,
+                username=getattr(g, 'audit_user', ''),
             )
         return response

@@ -162,9 +162,14 @@ def init(data_dir: str = None):
                 duration_ms  INTEGER,
                 ip           TEXT,
                 user_agent   TEXT,
-                body_summary TEXT
+                body_summary TEXT,
+                username     TEXT DEFAULT ''
             )
         ''')
+        try:
+            c.execute("ALTER TABLE audit_log ADD COLUMN username TEXT DEFAULT ''")
+        except sqlite3.OperationalError:
+            pass  # colonne déjà présente
         c.execute('''
             CREATE TABLE IF NOT EXISTS harmony_users (
                 id            TEXT PRIMARY KEY,
@@ -969,12 +974,12 @@ def get_schedule(sid: str) -> Optional[Dict]:
 # ── CRUD audit_log ────────────────────────────────────────────────────────────
 
 def save_audit_entry(method: str, path: str, status: int, duration_ms: int,
-                     ip: str, user_agent: str = '', body_summary: str = ''):
+                     ip: str, user_agent: str = '', body_summary: str = '', username: str = ''):
     with _lock, _conn() as c:
         c.execute('''
-            INSERT INTO audit_log (method, path, status, duration_ms, ip, user_agent, body_summary)
-            VALUES (?,?,?,?,?,?,?)
-        ''', (method, path, status, duration_ms, ip, user_agent, body_summary))
+            INSERT INTO audit_log (method, path, status, duration_ms, ip, user_agent, body_summary, username)
+            VALUES (?,?,?,?,?,?,?,?)
+        ''', (method, path, status, duration_ms, ip, user_agent, body_summary, username))
         c.commit()
 
 
@@ -982,12 +987,12 @@ def load_audit_log(limit: int = 200, method_filter: str = None) -> List[Dict]:
     with _lock, _conn() as c:
         if method_filter:
             rows = c.execute(
-                'SELECT * FROM audit_log WHERE method=? ORDER BY ts DESC LIMIT ?',
+                'SELECT * FROM audit_log WHERE method=? ORDER BY id DESC LIMIT ?',
                 (method_filter.upper(), limit)
             ).fetchall()
         else:
             rows = c.execute(
-                'SELECT * FROM audit_log ORDER BY ts DESC LIMIT ?',
+                'SELECT * FROM audit_log ORDER BY id DESC LIMIT ?',
                 (limit,)
             ).fetchall()
     return [dict(r) for r in rows]

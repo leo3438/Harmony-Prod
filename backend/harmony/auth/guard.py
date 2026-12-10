@@ -31,7 +31,6 @@ PUBLIC_ENDPOINTS = frozenset({
     'auth.oidc_callback',
     'auth.oidc_session',
     'health',
-    'prometheus_metrics',
 })
 
 
@@ -106,6 +105,7 @@ def init_guard(app):
             user = auth_mgr.verify_api_key(bearer_token())
         if not user:
             return jsonify({'error': 'Authentification requise'}), 401
+        g.audit_user = user['username']  # même si l'action est refusée ensuite
         if _is_websocket() and not _websocket_origin_allowed():
             return jsonify({'error': 'Origine non autorisée'}), 403
         if 'api_key' in user and request.blueprint in KEY_FORBIDDEN:

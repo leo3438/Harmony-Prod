@@ -81,4 +81,4 @@ npm install && npm run build
 - Pare-feu Proxmox
 - Migrations inter-cluster
 - Authentification 2FA TOTP
-- Export Prometheus `/metrics`
+- Export Prometheus `/metrics` (avec une clé d'API en lecture seule)

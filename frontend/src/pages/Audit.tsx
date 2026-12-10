@@ -11,8 +11,9 @@ import { fr } from 'date-fns/locale'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
+// The server stores UTC, without saying so
 function fmtDate(s: string) {
-  try { return format(parseISO(s), 'dd MMM HH:mm:ss', { locale: fr }) }
+  try { return format(parseISO(`${s.replace(' ', 'T')}Z`), 'dd MMM HH:mm:ss', { locale: fr }) }
   catch { return s }
 }
 
@@ -85,7 +86,7 @@ export default function Audit() {
   const filtered = entries.filter(e => {
     const matchMethod = methodFilter === 'ALL' || e.method === methodFilter
     const q = search.toLowerCase()
-    const matchSearch = !q || e.path.toLowerCase().includes(q) || e.ip.includes(q) || e.body_summary.toLowerCase().includes(q)
+    const matchSearch = !q || e.path.toLowerCase().includes(q) || e.ip.includes(q) || (e.username ?? '').toLowerCase().includes(q) || e.body_summary.toLowerCase().includes(q)
     return matchMethod && matchSearch
   })
 
@@ -127,7 +128,7 @@ export default function Audit() {
           <input
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="Filtrer par chemin, IP, contenu…"
+            placeholder="Filtrer par utilisateur, chemin, IP, contenu…"
             className="w-full text-sm text-gray-200 rounded-lg pl-8 pr-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
             style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
           />
@@ -171,6 +172,7 @@ export default function Audit() {
                 <tr className="text-left text-gray-500 text-xs"
                     style={{ borderBottom: '1px solid #2a2a4a', backgroundColor: '#12121f' }}>
                   <th className="px-4 py-2 font-medium">Date</th>
+                  <th className="px-4 py-2 font-medium">Utilisateur</th>
                   <th className="px-4 py-2 font-medium">Méthode</th>
                   <th className="px-4 py-2 font-medium">Chemin</th>
                   <th className="px-4 py-2 font-medium">Statut</th>
@@ -193,6 +195,7 @@ export default function Audit() {
                         <td className="px-4 py-2 text-gray-400 text-xs font-mono whitespace-nowrap">
                           {fmtDate(e.ts)}
                         </td>
+                        <td className="px-4 py-2 text-gray-300 text-xs">{e.username || '—'}</td>
                         <td className="px-4 py-2">
                           <MethodBadge method={e.method} />
                         </td>
@@ -212,7 +215,7 @@ export default function Audit() {
                       </tr>
                       {isExpanded && (
                         <tr key={`${e.id}-detail`} style={{ backgroundColor: '#12121f', borderBottom: '1px solid #2a2a4a' }}>
-                          <td colSpan={7} className="px-6 py-3 text-xs text-gray-400 space-y-1">
+                          <td colSpan={8} className="px-6 py-3 text-xs text-gray-400 space-y-1">
                             <div><span className="text-gray-500">User-Agent : </span>{e.user_agent}</div>
                             {e.body_summary && (
                               <div><span className="text-gray-500">Corps : </span>

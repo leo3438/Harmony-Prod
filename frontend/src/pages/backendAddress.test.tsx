@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, it } from 'vitest'
 import api from '../api/client'
+import Audit from './Audit'
 import ApiDocs from './ApiDocs'
 import OidcSettings from './OidcSettings'
 import Prometheus from './Prometheus'
@@ -25,9 +26,24 @@ afterEach(() => {
 })
 
 it('Prometheus shows the real metrics address and target', async () => {
-  const host = await show(<Prometheus />)
+  const host = await show(<Prometheus />, 'harmony_test_metric 1')
   expect(host.innerHTML).toContain(`${window.location.origin}/metrics`)
   expect(host.textContent).toContain(`targets: ['${window.location.host}']`)
+  expect(host.textContent).toContain('credentials:')
+  // Read through the API client, which sends the session
+  await act(async () => [...host.querySelectorAll('button')].find(b => b.textContent?.includes('Charger les métriques'))!.click())
+  expect(host.querySelector('pre:last-of-type')).not.toBeNull()
+  expect(host.textContent).toContain('harmony_test_metric')
+})
+
+it('the audit log says who did what, in local time', async () => {
+  const host = await show(<Audit />, { entries: [{
+    id: 1, ts: '2026-07-01 10:00:00', method: 'POST', path: '/api/x', status: 200, duration_ms: 1,
+    ip: '10.0.0.1', username: 'alix', user_agent: '', body_summary: '',
+  }] })
+  expect(host.textContent).toContain('alix')
+  const local = new Date('2026-07-01T10:00:00Z')
+  expect(host.textContent).toContain(`${String(local.getHours()).padStart(2, '0')}:00:00`)
 })
 
 it('API docs show the real address', async () => {

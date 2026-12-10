@@ -68,6 +68,7 @@ curl -s -m 10 -o /dev/null -D - "$URL$ASSET" | grep -qi '^cache-control:.*immuta
 expect 'ancien fichier absent' 404 "$URL/assets/ancien.js"
 echo 'ok : une mise à jour est vue tout de suite'
 expect 'santé de l API' 200 "$URL/api/health"
+expect 'métriques fermées sans connexion' 401 "$URL/metrics"
 expect 'API fermée sans connexion' 401 "$URL/api/clusters"
 expect 'mauvais mot de passe refusé' 401 -X POST "$URL/api/auth/login" \
   -H 'Content-Type: application/json' -d '{"username":"admin","password":"harmony"}'
@@ -88,6 +89,7 @@ KEY=$(curl -s -m 10 -H "Authorization: Bearer $TOKEN" -H 'Content-Type: applicat
   sed -n 's/.*"key_secret": *"\([^"]*\)".*/\1/p')
 [ -n "$KEY" ] || fail 'création de la clé API'
 expect 'clé API acceptée' 200 -H "Authorization: Bearer $KEY" "$URL/api/clusters"
+expect 'métriques avec une clé API' 200 -H "Authorization: Bearer $KEY" "$URL/metrics"
 expect 'clé API sans pouvoir sur les comptes' 403 -H "Authorization: Bearer $KEY" "$URL/api/auth/users"
 
 # Le conteneur du backend joue un visiteur, ou un proxy placé devant Harmony
