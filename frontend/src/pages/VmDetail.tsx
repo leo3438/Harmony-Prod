@@ -343,7 +343,7 @@ export default function VmDetail() {
     if (clusterId && vmidNum && vmType === 'qemu') {
       detectPfSense(clusterId, vmidNum)
         .then(res => { if (res.is_pfsense) setIsPfSense(true) })
-        .catch(() => {})
+        .catch(e => addToast(`Détection pfSense impossible : ${errorMessage(e)}`, 'error'))
     }
   }, [clusterId, vmType, vmidNum, node])
 
@@ -385,7 +385,9 @@ export default function VmDetail() {
     try {
       const d = await getDiscovery(clusterId, vmType, vmidNum)
       setDiscovery(d)
-    } catch { /* ignore */ }
+    } catch (e) {
+      addToast(`Services illisibles : ${errorMessage(e)}`, 'error')
+    }
   }
 
   const handleRunDiscovery = async () => {

@@ -70,14 +70,11 @@ def _do_migrations(session_id: str, cluster_id: str, node: str, vm_list: list, t
 
 @bp.route('/api/clusters/<cluster_id>/nodes/<node>/maintenance', methods=['GET'])
 def get_maintenance_status(cluster_id, node):
-    try:
-        sess = db.get_active_maintenance(cluster_id, node)
-        if sess:
-            sess['vm_migrations'] = json.loads(sess.get('vm_migrations', '[]'))
-            sess['target_nodes'] = json.loads(sess.get('target_nodes', '[]'))
-        return jsonify(sess)
-    except Exception as e:
-        return jsonify(None), 200
+    sess = db.get_active_maintenance(cluster_id, node)
+    if sess:
+        sess['vm_migrations'] = json.loads(sess.get('vm_migrations', '[]'))
+        sess['target_nodes'] = json.loads(sess.get('target_nodes', '[]'))
+    return jsonify(sess)
 
 
 @bp.route('/api/clusters/<cluster_id>/nodes/<node>/maintenance/start', methods=['POST'])
@@ -141,11 +138,8 @@ def end_maintenance(cluster_id, node, session_id):
 
 @bp.route('/api/clusters/<cluster_id>/maintenance/sessions', methods=['GET'])
 def list_sessions(cluster_id):
-    try:
-        sessions = db.list_maintenance_sessions(cluster_id)
-        for s in sessions:
-            s['vm_migrations'] = json.loads(s.get('vm_migrations', '[]'))
-            s['target_nodes'] = json.loads(s.get('target_nodes', '[]'))
-        return jsonify(sessions)
-    except Exception as e:
-        return jsonify([]), 200
+    sessions = db.list_maintenance_sessions(cluster_id)
+    for s in sessions:
+        s['vm_migrations'] = json.loads(s.get('vm_migrations', '[]'))
+        s['target_nodes'] = json.loads(s.get('target_nodes', '[]'))
+    return jsonify(sessions)

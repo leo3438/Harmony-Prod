@@ -1,3 +1,5 @@
+import { errorMessage } from '../../api/errors'
+import { LoadError } from '../../components/ui/LoadError'
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -49,6 +51,7 @@ export function FirewallDrawer({ vm, onClose }: Props) {
   const [showAdd, setShowAdd] = useState(false)
   const [deleting, setDeleting] = useState<number | null>(null)
   const [togglingFw, setTogglingFw] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const [newRule, setNewRule] = useState<{
     type: 'in' | 'out'
@@ -64,12 +67,13 @@ export function FirewallDrawer({ vm, onClose }: Props) {
   const reload = () => {
     setLoading(true)
     Promise.all([
-      listVmRules(vm.cluster_id, vm.type, vm.vmid, vm.node).catch(() => []),
-      getVmFwOptions(vm.cluster_id, vm.type, vm.vmid, vm.node).catch(() => ({ enable: 0 })),
+      listVmRules(vm.cluster_id, vm.type, vm.vmid, vm.node),
+      getVmFwOptions(vm.cluster_id, vm.type, vm.vmid, vm.node),
     ]).then(([r, o]) => {
       setRules(r as FirewallRule[])
       setOptions(o as FirewallOptions)
-    }).finally(() => setLoading(false))
+      setError(null)
+    }).catch(e => setError(errorMessage(e))).finally(() => setLoading(false))
   }
 
   useEffect(reload, [vm.vmid])
@@ -84,7 +88,7 @@ export function FirewallDrawer({ vm, onClose }: Props) {
       setOptions(o => ({ ...o, enable: o.enable ? 0 : 1 }))
       addToast(`Firewall ${options.enable ? 'désactivé' : 'activé'}`, 'success')
     } catch (e: unknown) {
-      addToast(e instanceof Error ? e.message : 'Erreur', 'error')
+      addToast(errorMessage(e), 'error')
     } finally {
       setTogglingFw(false)
     }
@@ -97,7 +101,7 @@ export function FirewallDrawer({ vm, onClose }: Props) {
       addToast('Règle supprimée', 'success')
       reload()
     } catch (e: unknown) {
-      addToast(e instanceof Error ? e.message : 'Erreur', 'error')
+      addToast(errorMessage(e), 'error')
     } finally {
       setDeleting(null)
     }
@@ -123,7 +127,7 @@ export function FirewallDrawer({ vm, onClose }: Props) {
       setNewRule({ ...EMPTY_RULE })
       reload()
     } catch (e: unknown) {
-      addToast(e instanceof Error ? e.message : 'Erreur', 'error')
+      addToast(errorMessage(e), 'error')
     }
   }
 
@@ -162,7 +166,7 @@ export function FirewallDrawer({ vm, onClose }: Props) {
             <div className="flex items-center gap-2 text-gray-500 py-8 justify-center text-sm">
               <Loader2 size={16} className="animate-spin" /> Chargement…
             </div>
-          ) : (
+          ) : error ? <LoadError message={error} /> : (
             <>
               {/* Toggle firewall */}
               <div className="flex items-center justify-between p-3.5 rounded-xl"

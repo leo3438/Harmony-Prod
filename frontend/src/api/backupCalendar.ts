@@ -13,6 +13,7 @@ export interface CalendarEntry {
 export interface BackupCalendarData {
   scheduled: CalendarEntry[]
   executed: CalendarEntry[]
+  errors?: string[]
 }
 
 export const getBackupCalendar = (

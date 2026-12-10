@@ -1,3 +1,5 @@
+import { errorMessage } from '../api/errors'
+import { LoadError } from '../components/ui/LoadError'
 import { useLocation } from 'react-router-dom'
 import { Header } from '../components/layout/Header'
 import { MigrationWizard } from '../components/migration/MigrationWizard'
@@ -10,10 +12,14 @@ export default function Migration() {
   const location = useLocation()
   const initialVm = location.state?.vm as Vm | undefined
   const [jobs, setJobs] = useState<MigrationJob[]>([])
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    listJobs().then(setJobs).catch(() => {})
-    const iv = setInterval(() => listJobs().then(setJobs).catch(() => {}), 5000)
+    const load = () => listJobs()
+      .then(j => { setJobs(j); setError(null) })
+      .catch(e => setError(errorMessage(e)))
+    load()
+    const iv = setInterval(load, 5000)
     return () => clearInterval(iv)
   }, [])
 
@@ -41,7 +47,8 @@ export default function Migration() {
               Historique des migrations
             </h2>
             <div className="space-y-2">
-              {jobs.length === 0 ? (
+              <LoadError message={error} />
+              {jobs.length === 0 ? !error && (
                 <p className="text-sm text-gray-500 card">Aucune migration récente</p>
               ) : (
                 jobs.map(j => (

@@ -1,3 +1,5 @@
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useEffect, useState } from 'react'
 import { Header } from '../components/layout/Header'
 import { listSslCerts, createSslCert, updateSslCert, deleteSslCert } from '../api/sysadmin'
@@ -31,10 +33,15 @@ export default function SslCerts() {
   const [certs, setCerts] = useState<SslCert[]>([])
   const [loading, setLoading] = useState(false)
   const [modal, setModal] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState<Partial<SslCert>>(EMPTY)
   const addToast = useAppStore(s => s.addToast)
 
-  const load = () => { setLoading(true); listSslCerts().then(setCerts).catch(() => {}).finally(() => setLoading(false)) }
+  const load = () => { setLoading(true); listSslCerts()
+      .then(r => { setCerts(r); setError(null) })
+      .catch(e => { setCerts([]); setError(errorMessage(e)) })
+      .finally(() => setLoading(false))
+  }
   useEffect(() => { load() }, [])
 
   const save = async () => {
@@ -43,13 +50,17 @@ export default function SslCerts() {
       else { const c = await createSslCert(editing); setCerts(prev => [...prev, c]) }
       setModal(false); setEditing(EMPTY)
       addToast('Certificat sauvegardé', 'success')
-    } catch { addToast('Erreur sauvegarde', 'error') }
+    } catch (e) { addToast(`Certificat non sauvegardé : ${errorMessage(e)}`, 'error') }
   }
 
   const del = async (id: string) => {
-    await deleteSslCert(id).catch(() => {})
-    setCerts(prev => prev.filter(c => c.id !== id))
-    addToast('Certificat supprimé', 'info')
+    try {
+      await deleteSslCert(id)
+      setCerts(prev => prev.filter(c => c.id !== id))
+      addToast('Certificat supprimé', 'info')
+    } catch (e) {
+      addToast(`Certificat non supprimé : ${errorMessage(e)}`, 'error')
+    }
   }
 
   const expiring30 = certs.filter(c => { const d = daysUntil(c.expires_at); return d >= 0 && d < 30 })
@@ -59,6 +70,7 @@ export default function SslCerts() {
     <div className="flex flex-col h-full">
       <Header title="Certificats SSL" loading={loading} onRefresh={load} />
       <div className="flex-1 overflow-auto p-6 space-y-6">
+        <LoadError message={error} />
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold text-white">Certificats SSL</h1>
@@ -125,7 +137,7 @@ export default function SslCerts() {
           ))}
         </div>
 
-        {certs.length === 0 && !loading && (
+        {certs.length === 0 && !loading && !error && (
           <div className="rounded-xl p-12 text-center" style={CARD}>
             <Shield size={40} className="mx-auto mb-3 text-gray-700" />
             <p className="text-gray-400">Aucun certificat suivi</p>

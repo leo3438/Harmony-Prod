@@ -1,3 +1,5 @@
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useEffect, useState } from 'react'
 import { Header } from '../components/layout/Header'
 import { listRunbooks, getRunbook, createRunbook, updateRunbook, deleteRunbook } from '../api/sysadmin'
@@ -24,19 +26,27 @@ export default function Runbooks() {
   const [form, setForm] = useState<Partial<Runbook>>(EMPTY)
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const addToast = useAppStore(s => s.addToast)
 
   const load = () => {
     setLoading(true)
-    listRunbooks().then(setBooks).catch(() => {}).finally(() => setLoading(false))
+    listRunbooks()
+      .then(r => { setBooks(r); setError(null) })
+      .catch(e => { setBooks([]); setError(errorMessage(e)) })
+      .finally(() => setLoading(false))
   }
   useEffect(() => { load() }, [])
 
   const openNew = () => { setForm(EMPTY); setSelected(null); setEditing(true) }
 
   const openEdit = async (rb: Runbook) => {
-    const full = await getRunbook(rb.id).catch(() => rb)
-    setForm(full); setEditing(true)
+    try {
+      setForm(await getRunbook(rb.id))
+      setEditing(true)
+    } catch (e) {
+      addToast(`Runbook illisible : ${errorMessage(e)}`, 'error')
+    }
   }
 
   const save = async () => {
@@ -52,14 +62,18 @@ export default function Runbooks() {
       }
       setEditing(false)
       addToast('Runbook sauvegardé', 'success')
-    } catch { addToast('Erreur sauvegarde', 'error') }
+    } catch (e) { addToast(`Runbook non sauvegardé : ${errorMessage(e)}`, 'error') }
   }
 
   const del = async (id: string) => {
-    await deleteRunbook(id).catch(() => {})
-    setBooks(prev => prev.filter(b => b.id !== id))
-    if (selected?.id === id) setSelected(null)
-    addToast('Runbook supprimé', 'info')
+    try {
+      await deleteRunbook(id)
+      setBooks(prev => prev.filter(b => b.id !== id))
+      if (selected?.id === id) setSelected(null)
+      addToast('Runbook supprimé', 'info')
+    } catch (e) {
+      addToast(`Runbook non supprimé : ${errorMessage(e)}`, 'error')
+    }
   }
 
   const filtered = books.filter(b =>
@@ -100,7 +114,7 @@ export default function Runbooks() {
                 {rb.description && <p className="text-xs text-gray-500 truncate mt-0.5">{rb.description}</p>}
               </button>
             ))}
-            {filtered.length === 0 && (
+            {filtered.length === 0 && !error && (
               <p className="text-center text-xs text-gray-600 py-8">Aucun runbook</p>
             )}
           </div>
@@ -108,6 +122,7 @@ export default function Runbooks() {
 
         {/* Right panel */}
         <main className="flex-1 overflow-auto">
+          {error && <div className="p-6"><LoadError message={error} /></div>}
           {editing ? (
             <div className="p-6 space-y-4 max-w-3xl">
               <div className="flex items-center justify-between">

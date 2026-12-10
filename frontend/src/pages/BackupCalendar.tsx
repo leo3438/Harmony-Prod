@@ -1,3 +1,5 @@
+import { errorMessage } from '../api/errors'
+import { LoadError } from '../components/ui/LoadError'
 import { useState, useEffect, useCallback } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
 import { getBackupCalendar } from '../api/backupCalendar'
@@ -25,6 +27,7 @@ export default function BackupCalendar() {
   const [entries, setEntries] = useState<{ scheduled: CalendarEntry[]; executed: CalendarEntry[] }>({ scheduled: [], executed: [] })
   const [loading, setLoading] = useState(false)
   const [selectedDay, setSelectedDay] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
 
   const monthStr = `${year}-${String(month + 1).padStart(2, '0')}`
 
@@ -33,8 +36,10 @@ export default function BackupCalendar() {
     try {
       const data = await getBackupCalendar(selectedCluster || undefined, monthStr)
       setEntries(data)
-    } catch {
+      setError(data.errors?.join(' ; ') || null)
+    } catch (e) {
       setEntries({ scheduled: [], executed: [] })
+      setError(errorMessage(e))
     } finally {
       setLoading(false)
     }
@@ -92,6 +97,7 @@ export default function BackupCalendar() {
       </div>
 
       <div className="flex-1 overflow-auto p-6 space-y-6 max-w-4xl">
+        <LoadError message={error} />
         {/* Navigation mois */}
         <div className="flex items-center justify-between">
           <button

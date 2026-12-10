@@ -1,3 +1,4 @@
+import { LoadError } from '../components/ui/LoadError'
 import { useEffect, useState } from 'react'
 import { Header } from '../components/layout/Header'
 import { listConfigSnapshots, createConfigSnapshot, deleteConfigSnapshot } from '../api/sysadmin'
@@ -100,11 +101,15 @@ export default function ConfigDrift() {
   const [compareB, setCompareB] = useState<ConfigSnapshot | null>(null)
   const [loading, setLoading] = useState(false)
   const [snapping, setSnapping] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const addToast = useAppStore(s => s.addToast)
 
   const load = () => {
     setLoading(true)
-    listConfigSnapshots(activeCluster).then(setSnaps).catch(() => {}).finally(() => setLoading(false))
+    listConfigSnapshots(activeCluster)
+      .then(r => { setSnaps(r); setError(null) })
+      .catch(e => { setSnaps([]); setError(errorMessage(e)) })
+      .finally(() => setLoading(false))
   }
   useEffect(() => { load() }, [activeCluster])
 
@@ -120,9 +125,13 @@ export default function ConfigDrift() {
   }
 
   const del = async (id: string) => {
-    await deleteConfigSnapshot(id).catch(() => {})
-    setSnaps(prev => prev.filter(s => s.id !== id))
-    if (selected?.id === id) setSelected(null)
+    try {
+      await deleteConfigSnapshot(id)
+      setSnaps(prev => prev.filter(s => s.id !== id))
+      if (selected?.id === id) setSelected(null)
+    } catch (e) {
+      addToast(`Relevé non supprimé : ${errorMessage(e)}`, 'error')
+    }
   }
 
   const drifted = snaps.filter(s => s.has_drift)
@@ -184,12 +193,13 @@ export default function ConfigDrift() {
               </button>
               )
             })}
-            {snaps.length === 0 && <p className="text-center text-xs text-gray-600 py-8">Aucun snapshot</p>}
+            {snaps.length === 0 && !error && <p className="text-center text-xs text-gray-600 py-8">Aucun snapshot</p>}
           </div>
         </aside>
 
         {/* Right panel */}
         <main className="flex-1 overflow-auto">
+          {error && <div className="p-6"><LoadError message={error} /></div>}
           {compareMode && compareA && compareB ? (
             <div className="p-6 max-w-4xl space-y-4">
               <div className="flex items-center gap-3">

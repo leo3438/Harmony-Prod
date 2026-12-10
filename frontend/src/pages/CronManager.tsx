@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Server, RefreshCw, Loader2, CalendarClock } from 'lucide-react'
 import { useAppStore } from '../store/appStore'
-import { useClusterNodes } from '../hooks/useClusterNodes'
+import { useNodeOf } from '../hooks/useNodeChoice'
 import { useFetch } from '../hooks/useFetch'
 import { LoadError } from '../components/ui/LoadError'
 
@@ -20,7 +20,7 @@ interface CronEntry {
 export default function CronManager() {
   const { clusters, selectedCluster } = useAppStore()
   const cluster = selectedCluster ?? clusters[0]?.id ?? ''
-  const nodes = ['all', ...useClusterNodes(cluster)]
+  const nodes = ['all', ...useNodeOf(cluster).nodes]
   const [selectedNode, setSelectedNode] = useState('all')
   const { data, error, loading, reload } = useFetch<CronEntry[]>(
     cluster ? `/crons/${cluster}${selectedNode === 'all' ? '' : `?node=${encodeURIComponent(selectedNode)}`}` : null)

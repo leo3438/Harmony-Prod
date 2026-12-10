@@ -1,3 +1,5 @@
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useEffect, useState } from 'react'
 import { Header } from '../components/layout/Header'
 import { getSlaOverview } from '../api/sysadmin'
@@ -23,12 +25,16 @@ export default function SlaOverview() {
   const [data, setData] = useState<SlaEntry[]>([])
   const [days, setDays] = useState(30)
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
+  const load = () => {
     setLoading(true)
     getSlaOverview(activeCluster, days)
-      .then(setData).catch(() => {}).finally(() => setLoading(false))
-  }, [activeCluster, days])
+      .then(r => { setData(r); setError(null) })
+      .catch(e => { setData([]); setError(errorMessage(e)) })
+      .finally(() => setLoading(false))
+  }
+  useEffect(() => { load() }, [activeCluster, days])
 
   const avgUptime = data.length ? data.reduce((s, d) => s + d.uptime_pct, 0) / data.length : null
   const critical = data.filter(d => d.uptime_pct < 99)
@@ -36,8 +42,9 @@ export default function SlaOverview() {
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="SLA & Uptime" loading={loading} onRefresh={() => {}} />
+      <Header title="SLA & Uptime" loading={loading} onRefresh={load} />
       <div className="flex-1 overflow-auto p-6 space-y-6">
+        <LoadError message={error} />
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold text-white">SLA & Disponibilité</h1>
@@ -56,9 +63,9 @@ export default function SlaOverview() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {[
             { label: 'Uptime moyen', value: avgUptime === null ? '—' : `${avgUptime.toFixed(2)}%`, icon: Activity, color: '#10b981' },
-            { label: 'VMs parfaites', value: String(perfect.length), icon: CheckCircle, color: '#10b981' },
-            { label: 'VMs critiques', value: String(critical.length), icon: AlertTriangle, color: '#ef4444' },
-            { label: 'Total VMs', value: String(data.length), icon: TrendingDown, color: '#6366f1' },
+            { label: 'VMs parfaites', value: error ? '—' : String(perfect.length), icon: CheckCircle, color: '#10b981' },
+            { label: 'VMs critiques', value: error ? '—' : String(critical.length), icon: AlertTriangle, color: '#ef4444' },
+            { label: 'Total VMs', value: error ? '—' : String(data.length), icon: TrendingDown, color: '#6366f1' },
           ].map(({ label, value, icon: Icon, color }) => (
             <div key={label} className="rounded-xl p-4" style={CARD}>
               <div className="flex items-center gap-2 mb-2">
@@ -107,7 +114,7 @@ export default function SlaOverview() {
               ))}
             </tbody>
           </table>
-          {data.length === 0 && !loading && (
+          {data.length === 0 && !loading && !error && (
             <div className="text-center py-12 text-gray-500">
               <Activity size={32} className="mx-auto mb-3 text-gray-700" />
               <p>Aucune donnée SLA disponible</p>

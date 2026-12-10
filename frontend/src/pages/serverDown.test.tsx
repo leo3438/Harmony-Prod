@@ -21,12 +21,8 @@ const INVENTED = /nginx|postgres|k8s-|pve-?0\d|dev-ubuntu|backup-agent|Docker Sw
 // Pages whose text is documentation: the names there are examples
 const DOCS = ['ApiDocs', 'TechDocs', 'Prometheus']
 // Read nothing before the user asks, or only static content
-const IDLE = ['AddCluster', 'ApiDocs', 'Assistant', 'LogViewer', 'Login', 'Migration', 'MultiTerminal',
+const SILENT = ['AddCluster', 'ApiDocs', 'Assistant', 'HypervisorOverview', 'Login', 'MultiTerminal',
   'NodeMaintenance', 'Prometheus', 'TechDocs', 'Terminal', 'TerraformExport', 'TotpSetup', 'VmYaml']
-// Known defect (TODO 3.10): these hide the failure. This list may only shrink.
-const HIDES_FAILURE = ['BackupCalendar', 'ClientPortal', 'ConfigDrift', 'Heatmap', 'HypervisorOverview',
-  'OidcSettings', 'Runbooks', 'Settings', 'SlaOverview', 'SshKeyInventory', 'SslCerts']
-const SILENT = [...IDLE, ...HIDES_FAILURE]
 
 const pages = Object.entries(import.meta.glob<{ default: React.ComponentType }>('./*.tsx'))
   .map(([path, load]) => [path.slice(2, -4), load] as const)

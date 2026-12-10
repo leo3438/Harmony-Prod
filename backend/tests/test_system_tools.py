@@ -117,3 +117,105 @@ def test_wireguard_setup(client, plugins, monkeypatch):
     r = client.post('/api/clusters/c8/nodes/n8/wireguard/peers', json={'name': 'tel'})
     key = r.get_json()['config'].split('PrivateKey = ')[1].split('\n')[0]
     assert len(base64.b64decode(key)) == 32
+
+
+PEERS = '/api/clusters/c7/nodes/n7/wireguard/peers'
+
+
+@pytest.fixture()
+def wg_server(plugins, monkeypatch):
+    """Serveur WireGuard configuré ; rend les commandes reçues, échoue si `wg_server.down`."""
+    db.save_wg_server({'id': 's7', 'cluster_id': 'c7', 'node': 'n7', 'ssh_host': 'h', 'ssh_user': 'root',
+                       'ssh_password': 'x', 'public_key': 'k', 'private_key': 'k', 'port': 51820,
+                       'subnet': '10.8.0.0/24', 'dns': '1.1.1.1', 'status': 'active', 'created_at': ''})
+    for peer in db.list_wg_peers('s7'):
+        db.delete_wg_peer(peer['id'])
+    state = SimpleNamespace(commands=[], down=False)
+
+    def ssh(*args):
+        state.commands.append(args[-1])
+        if state.down:
+            raise OSError('injoignable')
+        return '', ''
+    monkeypatch.setattr(wireguard, '_ssh_exec', ssh)
+    return state
+
+
+def test_wireguard_peer_refused_by_the_server_is_not_saved(client, wg_server):
+    wg_server.down = True
+    r = client.post(PEERS, json={'name': 'tel'})
+    assert (r.status_code, r.get_json()) == (502, {'error': 'injoignable'})
+    assert db.list_wg_peers('s7') == []
+
+
+def test_wireguard_peer_keeps_showing_until_the_server_removes_it(client, wg_server):
+    r = client.post(PEERS, json={'name': 'tel', 'allowed_ips': '10.8.0.3/32, 10.8.0.4/32'})
+    assert r.status_code == 201 and 'Address = 10.8.0.3/24' in r.get_json()['config']
+    assert 'allowed-ips 10.8.0.3/32,10.8.0.4/32 ' in wg_server.commands[0]
+    peer, = db.list_wg_peers('s7')
+    wg_server.down = True
+    assert client.delete(f"{PEERS}/{peer['id']}").status_code == 502
+    assert len(db.list_wg_peers('s7')) == 1
+    wg_server.down = False
+    assert client.delete(f"{PEERS}/{peer['id']}").status_code == 200
+    assert db.list_wg_peers('s7') == []
+    assert client.delete(f"{PEERS}/{peer['id']}").status_code == 404
+
+
+def test_wireguard_start_and_stop_report_failures(client, wg_server):
+    url = '/api/clusters/c7/nodes/n7/wireguard/toggle'
+    wg_server.down = True
+    assert client.post(url, json={'action': 'stop'}).status_code == 502
+    assert db.get_wg_server('c7', 'n7')['status'] == 'active'
+    wg_server.down = False
+    assert client.post(url, json={'action': 'stop'}).status_code == 200
+    assert db.get_wg_server('c7', 'n7')['status'] == 'inactive'
+
+
+@pytest.mark.parametrize('body', [
+    {'public_key': 'x; reboot'}, {'allowed_ips': '10.8.0.2/32; reboot'}, {'allowed_ips': ''}, {'allowed_ips': None}])
+def test_wireguard_peer_cannot_smuggle_a_command(client, wg_server, body):
+    assert client.post(PEERS, json=body).status_code == 400
+    assert wg_server.commands == []
+
+
+def test_wireguard_setup_cannot_smuggle_a_command(client, wg_server):
+    r = client.post('/api/clusters/c7/nodes/n7/wireguard/setup', json={'subnet': '$(reboot).0/24'})
+    assert r.status_code == 400 and wg_server.commands == []
+
+
+@pytest.mark.parametrize('code', [0, 1])
+def test_failed_ssh_command_is_an_error(monkeypatch, code):
+    import paramiko
+
+    class Ssh:
+        __enter__ = lambda self: self
+        __exit__ = lambda self, *a: None
+        set_missing_host_key_policy = connect = lambda self, *a, **k: None
+
+        def exec_command(self, _):
+            def stream(text):
+                return SimpleNamespace(read=lambda: text, channel=SimpleNamespace(recv_exit_status=lambda: code))
+            return None, stream(b'sortie'), stream(b'refus')
+    monkeypatch.setattr(paramiko, 'SSHClient', Ssh)
+    if code:
+        with pytest.raises(RuntimeError, match='refus'):
+            wireguard._ssh_exec('h', 'u', 'p', 22, 'wg set')
+    else:
+        assert wireguard._ssh_exec('h', 'u', 'p', 22, 'wg set') == ('sortie', 'refus')
+
+
+# ── Base illisible ──────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize('function,url', [
+    ('list_change_freezes', '/api/change-freeze'),
+    ('get_active_freeze', '/api/change-freeze/active'),
+    ('get_active_maintenance', '/api/clusters/c/nodes/n/maintenance'),
+    ('list_maintenance_sessions', '/api/clusters/c/maintenance/sessions'),
+])
+def test_unreadable_is_not_empty(client, monkeypatch, function, url):
+    def broken(*_):
+        raise RuntimeError('base illisible')
+    monkeypatch.setattr(db, function, broken)
+    r = client.get(url)
+    assert (r.status_code, r.get_json()) == (502, {'error': 'base illisible'})

@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Blueprint wireguard — gestion WireGuard via SSH."""
 import base64
+import ipaddress
 import re
 import uuid
 import logging
@@ -30,16 +31,34 @@ def _generate_keys():
 
 
 def _ssh_exec(host, user, password, port, command):
-    """Exécute une commande SSH et retourne stdout."""
+    """Exécute une commande SSH et rend (stdout, stderr) ; lève une erreur si elle échoue."""
     import paramiko
-    ssh = paramiko.SSHClient()
-    ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    ssh.connect(hostname=host, port=port, username=user, password=password, timeout=30, allow_agent=False, look_for_keys=False)
-    stdin, stdout, stderr = ssh.exec_command(command)
-    out = stdout.read().decode()
-    err = stderr.read().decode()
-    ssh.close()
+    with paramiko.SSHClient() as ssh:
+        ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+        ssh.connect(hostname=host, port=port, username=user, password=password, timeout=30, allow_agent=False, look_for_keys=False)
+        _, stdout, stderr = ssh.exec_command(command)
+        out = stdout.read().decode()
+        err = stderr.read().decode()
+        code = stdout.channel.recv_exit_status()
+    if code:
+        raise RuntimeError(err.strip() or f'commande refusée par le serveur (code {code})')
     return out, err
+
+
+def _on_server(server, command):
+    return _ssh_exec(server['ssh_host'], server['ssh_user'], server['ssh_password'], 22, command)
+
+
+def _valid_key(key) -> bool:
+    return isinstance(key, str) and re.fullmatch(r'[A-Za-z0-9+/]{43}=', key) is not None
+
+
+def _valid_networks(text) -> bool:
+    """« 10.8.0.2/32, 10.9.0.0/24 » : ce texte finit dans une commande root."""
+    try:
+        return all(ipaddress.ip_network(part.strip(), strict=False) for part in text.split(','))
+    except (ValueError, AttributeError):
+        return False
 
 
 def _parse_wg_show(output: str) -> dict:
@@ -64,7 +83,7 @@ def wg_status(cluster_id, node):
     # Ni le mot de passe SSH ni la clé privée ne sortent du serveur
     public = {k: v for k, v in server.items() if k not in ('ssh_password', 'private_key')}
     try:
-        out, _ = _ssh_exec(server['ssh_host'], server['ssh_user'], server['ssh_password'], 22, 'wg show')
+        out, _ = _on_server(server, 'wg show')
     except Exception as e:
         return jsonify({'installed': True, 'server': public, 'active_peers': None, 'error': message(e)})
     return jsonify({'installed': True, 'server': public,
@@ -82,6 +101,8 @@ def wg_setup(cluster_id, node):
         port = int(data.get('port', 51820))
         subnet = data.get('subnet', '10.8.0.0/24')
         dns = data.get('dns', '1.1.1.1')
+        if not _valid_networks(subnet):
+            return jsonify({'error': f'Réseau invalide : {subnet}'}), 400
         server_ip = subnet.split('/')[0].rsplit('.', 1)[0] + '.1'
 
         try:
@@ -106,7 +127,7 @@ echo $PUBLIC
 """
             out, err = _ssh_exec(ssh_host, ssh_user, ssh_password, 22, setup_cmd)
             public_key = out.strip().splitlines()[-1] if out.strip() else ''
-            if not re.fullmatch(r'[A-Za-z0-9+/]{43}=', public_key):
+            if not _valid_key(public_key):
                 raise RuntimeError(err.strip() or 'clé publique absente')
             priv_out, _ = _ssh_exec(ssh_host, ssh_user, ssh_password, 22, 'cat /etc/wireguard/private.key')
             private_key = priv_out.strip()
@@ -154,45 +175,38 @@ def list_peers(cluster_id, node):
 @bp.route('/api/clusters/<cluster_id>/nodes/<node>/wireguard/peers', methods=['POST'])
 @require_plugin(PLUGIN_ID)
 def add_peer(cluster_id, node):
-    try:
-        data = request.get_json() or {}
-        server = db.get_wg_server(cluster_id, node)
-        if not server:
-            return jsonify({'error': 'Serveur WireGuard non configuré'}), 400
+    data = request.get_json() or {}
+    server = db.get_wg_server(cluster_id, node)
+    if not server:
+        return jsonify({'error': 'Serveur WireGuard non configuré'}), 400
 
-        name = data.get('name', 'peer')
-        allowed_ips = data.get('allowed_ips', '10.8.0.2/32')
-        provided_pubkey = data.get('public_key', '')
+    allowed_ips = data.get('allowed_ips', '10.8.0.2/32')
+    public_key, private_key = (data.get('public_key') or '').strip(), ''
+    if not public_key:
+        private_key, public_key = _generate_keys()
+    elif not _valid_key(public_key):
+        return jsonify({'error': 'Clé publique invalide'}), 400
+    if not _valid_networks(allowed_ips):
+        return jsonify({'error': f'Adresses invalides : {allowed_ips}'}), 400
+    allowed_ips = allowed_ips.replace(' ', '')
 
-        if provided_pubkey:
-            public_key = provided_pubkey
-            private_key = ''
-        else:
-            private_key, public_key = _generate_keys()
+    # Le serveur d'abord : un client qu'il n'a pas accepté n'est pas enregistré
+    _on_server(server, f'wg set wg0 peer {public_key} allowed-ips {allowed_ips} && wg-quick save wg0'
+                       f' || {{ wg set wg0 peer {public_key} remove; exit 1; }}')
+    db.save_wg_peer({
+        'id': str(uuid.uuid4()),
+        'server_id': server['id'],
+        'name': data.get('name', 'peer'),
+        'public_key': public_key,
+        'private_key': private_key,
+        'allowed_ips': allowed_ips,
+        'created_at': _utcnow(),
+    })
 
-        peer_id = str(uuid.uuid4())
-        peer = {
-            'id': peer_id,
-            'server_id': server['id'],
-            'name': name,
-            'public_key': public_key,
-            'private_key': private_key,
-            'allowed_ips': allowed_ips,
-            'created_at': _utcnow(),
-        }
-        db.save_wg_peer(peer)
-
-        # Ajouter le peer sur le serveur WireGuard via SSH
-        try:
-            cmd = f"wg set wg0 peer {public_key} allowed-ips {allowed_ips} && wg-quick save wg0"
-            _ssh_exec(server['ssh_host'], server['ssh_user'], server['ssh_password'], 22, cmd)
-        except Exception as e:
-            logger.warning(f'[wireguard] could not add peer via SSH: {e}')
-
-        # Générer config client
-        server_ip = server.get('ssh_host', 'SERVER_IP')
-        client_ip = allowed_ips.split('/')[0]
-        wg_conf = f"""[Interface]
+    # Générer config client
+    server_ip = server.get('ssh_host', 'SERVER_IP')
+    client_ip = allowed_ips.split('/')[0]
+    wg_conf = f"""[Interface]
 PrivateKey = {private_key if private_key else 'YOUR_PRIVATE_KEY'}
 Address = {client_ip}/24
 DNS = {server.get('dns', '1.1.1.1')}
@@ -204,62 +218,44 @@ Endpoint = {server_ip}:{server.get('port', 51820)}
 PersistentKeepalive = 25
 """
 
-        qr_code = None
-        try:
-            import qrcode
-            import io
-            import base64
-            qr = qrcode.make(wg_conf)
-            buf = io.BytesIO()
-            qr.save(buf, format='PNG')
-            qr_code = 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode()
-        except Exception:
-            pass
+    qr_code = None
+    try:
+        import qrcode
+        import io
+        import base64
+        qr = qrcode.make(wg_conf)
+        buf = io.BytesIO()
+        qr.save(buf, format='PNG')
+        qr_code = 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode()
+    except Exception:
+        pass
 
-        return jsonify({'config': wg_conf, 'qr_code': qr_code}), 201
-
-    except Exception as e:
-        logger.exception(e)
-        return jsonify({'error': str(e)}), 500
+    return jsonify({'config': wg_conf, 'qr_code': qr_code}), 201
 
 
 @bp.route('/api/clusters/<cluster_id>/nodes/<node>/wireguard/peers/<peer_id>', methods=['DELETE'])
 @require_plugin(PLUGIN_ID)
 def remove_peer(cluster_id, node, peer_id):
-    try:
-        # Récupérer le peer pour avoir la pubkey
-        server = db.get_wg_server(cluster_id, node)
-        if server:
-            peers = db.list_wg_peers(server['id'])
-            peer = next((p for p in peers if p['id'] == peer_id), None)
-            if peer and peer.get('public_key'):
-                try:
-                    cmd = f"wg set wg0 peer {peer['public_key']} remove && wg-quick save wg0"
-                    _ssh_exec(server['ssh_host'], server['ssh_user'], server['ssh_password'], 22, cmd)
-                except Exception as e:
-                    logger.warning(f'[wireguard] remove peer SSH: {e}')
-        db.delete_wg_peer(peer_id)
-        return jsonify({'ok': True})
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
+    server = db.get_wg_server(cluster_id, node)
+    peers = db.list_wg_peers(server['id']) if server else []
+    peer = next((p for p in peers if p['id'] == peer_id), None)
+    if not peer:
+        return jsonify({'error': 'Client WireGuard introuvable'}), 404
+    # Le serveur d'abord : oublié ici mais pas là-bas, il garderait son accès au VPN
+    _on_server(server, f"wg set wg0 peer {peer['public_key']} remove && wg-quick save wg0")
+    db.delete_wg_peer(peer_id)
+    return jsonify({'ok': True})
 
 
 @bp.route('/api/clusters/<cluster_id>/nodes/<node>/wireguard/toggle', methods=['POST'])
 @require_plugin(PLUGIN_ID)
 def toggle_wg(cluster_id, node):
-    try:
-        data = request.get_json() or {}
-        action = data.get('action', 'start')
-        server = db.get_wg_server(cluster_id, node)
-        if not server:
-            return jsonify({'error': 'Serveur non configuré'}), 400
-        try:
-            cmd = f"systemctl {'start' if action == 'start' else 'stop'} wg-quick@wg0"
-            _ssh_exec(server['ssh_host'], server['ssh_user'], server['ssh_password'], 22, cmd)
-            new_status = 'active' if action == 'start' else 'inactive'
-            db.save_wg_server({**server, 'status': new_status})
-        except Exception as e:
-            logger.warning(f'[wireguard] toggle SSH: {e}')
-        return jsonify({'ok': True})
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
+    action = (request.get_json() or {}).get('action', 'start')
+    if action not in ('start', 'stop'):
+        return jsonify({'error': f'Action invalide : {action}'}), 400
+    server = db.get_wg_server(cluster_id, node)
+    if not server:
+        return jsonify({'error': 'Serveur non configuré'}), 400
+    _on_server(server, f'systemctl {action} wg-quick@wg0')
+    db.save_wg_server({**server, 'status': 'active' if action == 'start' else 'inactive'})
+    return jsonify({'ok': True})

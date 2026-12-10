@@ -1,3 +1,6 @@
+import { useAppStore } from '../store/appStore'
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useEffect, useState } from 'react'
 import { Key, Save, TestTube, ExternalLink, Check, AlertCircle, Eye, EyeOff, Copy } from 'lucide-react'
 import { getOidcConfig, saveOidcConfig, testOidcConnection, type OidcConfig } from '../api/oidcSettings'
@@ -28,12 +31,13 @@ export default function OidcSettings() {
   const [saveOk, setSaveOk] = useState(false)
   const [showSecret, setShowSecret] = useState(false)
   const [uriCopied, setUriCopied] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const addToast = useAppStore(s => s.addToast)
 
   useEffect(() => {
     getOidcConfig().then(c => {
       setCfg({ ...c, redirect_uri: oidcRedirectUri(c.redirect_uri) })
-      setLoading(false)
-    })
+    }).catch(e => setError(errorMessage(e))).finally(() => setLoading(false))
   }, [])
 
   const selectProvider = (providerId: string) => {
@@ -48,10 +52,15 @@ export default function OidcSettings() {
 
   const handleSave = async () => {
     setSaving(true)
-    await saveOidcConfig(cfg).catch(() => {})
-    setSaving(false)
-    setSaveOk(true)
-    setTimeout(() => setSaveOk(false), 2500)
+    try {
+      await saveOidcConfig(cfg)
+      setSaveOk(true)
+      setTimeout(() => setSaveOk(false), 2500)
+    } catch (e) {
+      addToast(`Configuration non sauvegardée : ${errorMessage(e)}`, 'error')
+    } finally {
+      setSaving(false)
+    }
   }
 
   const handleTest = async () => {
@@ -77,6 +86,9 @@ export default function OidcSettings() {
       </div>
     )
   }
+
+  // Without the real settings, saving this form would overwrite them
+  if (error) return <div className="p-6"><LoadError message={error} /></div>
 
   return (
     <div className="p-6 space-y-6 max-w-2xl" style={{ backgroundColor: '#0f0f1a', minHeight: '100vh' }}>

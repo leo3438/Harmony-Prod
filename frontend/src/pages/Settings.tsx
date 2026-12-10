@@ -1,3 +1,5 @@
+import { errorMessage } from '../api/errors'
+import { LoadError } from '../components/ui/LoadError'
 import { useAppStore } from '../store/appStore'
 import { useState, useEffect } from 'react'
 import { Plus, Trash2, RefreshCw, ShieldCheck, KeyRound, ExternalLink, Mail, Eye, EyeOff } from 'lucide-react'
@@ -53,6 +55,7 @@ function SmtpSection() {
   const [testEmail, setTestEmail] = useState('')
   const [saving, setSaving]     = useState(false)
   const [testing, setTesting]   = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [msg, setMsg]           = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
 
   useEffect(() => {
@@ -62,7 +65,7 @@ function SmtpSection() {
       setUsername(cfg.username || '')
       setFromAddr(cfg.from_addr || '')
       setUseTls(Boolean(cfg.use_tls))
-    }).catch(() => {})
+    }).catch(e => setLoadError(errorMessage(e)))
   }, [])
 
   const handleSave = async () => {
@@ -71,8 +74,8 @@ function SmtpSection() {
       await saveSmtpConfig({ host, port, username, password: password || undefined, from_addr: fromAddr, use_tls: useTls })
       setPassword('')
       setMsg({ type: 'ok', text: 'Configuration SMTP sauvegardée.' })
-    } catch {
-      setMsg({ type: 'err', text: 'Erreur lors de la sauvegarde.' })
+    } catch (e) {
+      setMsg({ type: 'err', text: `Configuration non sauvegardée : ${errorMessage(e)}` })
     } finally { setSaving(false) }
   }
 
@@ -95,6 +98,7 @@ function SmtpSection() {
         <h2 className="font-semibold text-white">Configuration SMTP</h2>
       </div>
       <p className="text-xs text-gray-500">Utilisé pour l'envoi automatique des rapports clients par email.</p>
+      <LoadError message={loadError} />
 
       <div className="grid grid-cols-2 gap-3">
         <div>
@@ -137,7 +141,7 @@ function SmtpSection() {
       </label>
 
       <div className="flex items-center gap-2">
-        <button onClick={handleSave} disabled={saving}
+        <button onClick={handleSave} disabled={saving || !!loadError}
           className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded text-sm font-medium transition-colors disabled:opacity-50">
           {saving ? 'Sauvegarde…' : 'Sauvegarder'}
         </button>

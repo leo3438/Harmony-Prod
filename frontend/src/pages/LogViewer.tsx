@@ -4,7 +4,7 @@ import { useAppStore } from '../store/appStore'
 import { Trash2, Play, Pause } from 'lucide-react'
 import api from '../api/client'
 import { errorMessage } from '../api/errors'
-import { useClusterNodes } from '../hooks/useClusterNodes'
+import { useNodeOf } from '../hooks/useNodeChoice'
 import { LoadError } from '../components/ui/LoadError'
 import clsx from 'clsx'
 
@@ -23,7 +23,7 @@ const LEVEL_COLORS: Record<string, string> = {
 export default function LogViewer() {
   const clusters = useAppStore(s => s.clusters)
   const [selectedCluster, setSelectedCluster] = useState(clusters[0]?.id ?? '')
-  const nodes = useClusterNodes(selectedCluster)
+  const { nodes, nodesError } = useNodeOf(selectedCluster)
   const [chosenNode, setSelectedNode] = useState('')
   const selectedNode = nodes.includes(chosenNode) ? chosenNode : nodes[0] ?? ''
   const [vmtype, setVmtype] = useState('qemu')
@@ -137,7 +137,7 @@ export default function LogViewer() {
           </div>
         </div>
 
-        <LoadError message={error} />
+        <LoadError message={nodesError ?? error} />
 
         {/* Terminal */}
         <div

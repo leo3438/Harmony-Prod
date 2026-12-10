@@ -1,5 +1,4 @@
 import api from './client'
-import { oidcRedirectUri } from '../utils/backend'
 
 export interface OidcConfig {
   enabled: number
@@ -13,20 +12,7 @@ export interface OidcConfig {
 }
 
 export const getOidcConfig = (): Promise<OidcConfig> =>
-  api.get('/auth/oidc/config').then(r => r.data).catch(() => ({
-    enabled: 0,
-    provider_name: 'custom',
-    client_id: '',
-    client_secret: '',
-    discovery_url: '',
-    redirect_uri: oidcRedirectUri(),
-    button_label: 'Se connecter avec SSO',
-    discovery_urls: {
-      google: 'https://accounts.google.com/.well-known/openid-configuration',
-      keycloak: 'https://{host}/realms/{realm}/.well-known/openid-configuration',
-      authentik: 'https://{host}/application/o/{slug}/.well-known/openid-configuration',
-    },
-  }))
+  api.get('/auth/oidc/config').then(r => r.data)
 
 export const saveOidcConfig = (cfg: Partial<OidcConfig>): Promise<OidcConfig> =>
   api.put('/auth/oidc/config', cfg).then(r => r.data)

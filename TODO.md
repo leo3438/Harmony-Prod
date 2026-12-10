@@ -11,7 +11,7 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [x] 0.3 Husky + commitlint, règles dans `CLAUDE.md`
 - [x] 0.4 `.gitignore` et nettoyage du dépôt
 - [x] 0.5 Sauvegarder la base et auditer le projet
-- [ ] 0.6 🔴 👤 Changer les accès Proxmox et les mots de passe présents dans l'historique Git
+- [ ] 0.6 🔴 👤 Changer les accès Proxmox et les mots de passe présents dans l'historique Git — **à faire à la fin, avant la mise en production**
 - [ ] 0.7 🟠 👤 Décider si on purge l'historique Git (push forcé)
 
 ## Étape 1 — Sécurité
@@ -55,8 +55,8 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [x] 3.6 🟠 Logs, ports, services, processus, patches : erreur au lieu de données inventées
 - [x] 3.7 🔴 Retirer les données de démo du reste du backend
 - [x] 3.8 🔴 Retirer les données de démo du reste du front
-- [ ] 3.9 🟠 WireGuard : signaler l'échec d'ajout d'un client au lieu d'annoncer un succès
-- [ ] 3.10 🟠 Erreurs encore cachées : certificats SSL, clés SSH, runbooks, SLA, OIDC, dérive de configuration, calendrier des sauvegardes… (liste `HIDES_FAILURE` dans `serverDown.test.tsx`), avec de faux « supprimé » ; pare-feu d'une VM affiché désactivé si illisible ; côté serveur, gel des changements et historique de maintenance vides en cas d'erreur
+- [x] 3.9 🟠 WireGuard : signaler l'échec d'ajout, de suppression et de démarrage, et refuser les commandes glissées dans les champs
+- [x] 3.10 🟠 Erreurs cachées : plus de faux « supprimé » ni de fausse liste vide (pages, pare-feu d'une VM, gel des changements, maintenance)
 
 ## Étape 4 — Réparer ce qui est cassé
 - [x] 4.1 🔴 Création de VM et conteneurs : un seul assistant, branché sur Proxmox
@@ -79,6 +79,8 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [ ] 4.18 🟠 Plan de reprise (DR) : le bouton « test » ne teste rien, il marque seulement le plan comme testé
 - [ ] 4.19 🟡 YAML : simulation avant déploiement (bouton retiré : il déployait pour de vrai)
 - [ ] 4.20 🟡 Scripts post-installation : historique global (retiré : aucune route côté serveur)
+- [ ] 4.21 🟠 Gel des changements : une VM reste modifiable si le gel ne peut pas être lu (`actions.py`)
+- [ ] 4.22 🟡 WireGuard : reconfigurer un nœud crée un second serveur, et Harmony continue de lire l'ancien
 
 ## Étape 5 — Qualité et finitions
 - [x] 5.1 🟠 Installer Vitest (au plus tard à la première tâche front, 1.4)

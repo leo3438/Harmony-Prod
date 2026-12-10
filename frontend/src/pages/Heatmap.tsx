@@ -1,3 +1,5 @@
+import { errorMessage } from '../api/errors'
+import { LoadError } from '../components/ui/LoadError'
 import { useState, useEffect } from 'react'
 import { LayoutGrid, X, Cpu, MemoryStick } from 'lucide-react'
 import { useAppStore } from '../store/appStore'
@@ -7,7 +9,6 @@ import type { PveNode } from '../api/types'
 interface HeatmapNode extends PveNode {
   cluster_id: string
   cluster_name: string
-  vm_count: number
 }
 
 function cpuColor(pct: number, status: string): string {
@@ -29,6 +30,7 @@ export default function Heatmap() {
 
   const [nodes,    setNodes]    = useState<HeatmapNode[]>([])
   const [selected, setSelected] = useState<HeatmapNode | null>(null)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     let mounted = true
@@ -37,14 +39,18 @@ export default function Heatmap() {
     Promise.allSettled(
       allClusters.map(c =>
         getClusterNodes(c.id).then(ns =>
-          ns.map(n => ({ ...n, cluster_id: c.id, cluster_name: c.name, vm_count: 0 })),
+          ns.map(n => ({ ...n, cluster_id: c.id, cluster_name: c.name })),
         ),
       ),
     ).then(settled => {
-      for (const r of settled) {
+      const failures: string[] = []
+      settled.forEach((r, i) => {
         if (r.status === 'fulfilled') results.push(...r.value)
-      }
-      if (mounted) setNodes(results)
+        else failures.push(`${allClusters[i].name} : ${errorMessage(r.reason)}`)
+      })
+      if (!mounted) return
+      setNodes(results)
+      setError(failures.join(' ; ') || null)
     })
 
     return () => { mounted = false }
@@ -72,6 +78,7 @@ export default function Heatmap() {
 
       <div className="flex flex-1 overflow-hidden">
         <div className="flex-1 overflow-auto p-6 space-y-8">
+          <LoadError message={error} />
           {Object.entries(byCluster).map(([cid, cnodes]) => (
             <section key={cid}>
               <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3">
@@ -156,10 +163,6 @@ export default function Heatmap() {
                 <p className="text-xs text-gray-500">
                   {fmtMem(selected.mem)} / {fmtMem(selected.maxmem)}
                 </p>
-              </div>
-              <div className="space-y-2">
-                <p className="text-xs text-gray-500 uppercase tracking-wide">VMs actives</p>
-                <p className="text-2xl font-bold" style={{ color: '#818cf8' }}>{selected.vm_count}</p>
               </div>
               <div className="space-y-2">
                 <p className="text-xs text-gray-500 uppercase tracking-wide">Statut</p>

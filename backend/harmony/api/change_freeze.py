@@ -13,20 +13,17 @@ import logging
 from datetime import datetime, timezone
 from flask import Blueprint, jsonify, request
 from harmony import db
+from harmony.api.errors import report_errors
 
 logger = logging.getLogger('harmony.api.change_freeze')
 bp = Blueprint('change_freeze', __name__, url_prefix='/api/change-freeze')
+report_errors(bp)
 
 
 @bp.route('', methods=['GET'])
 def list_freezes():
     """Liste tous les gels des changements."""
-    try:
-        freezes = db.list_change_freezes()
-        return jsonify(freezes)
-    except Exception as e:
-        logger.warning(f'[change_freeze] list error: {e}')
-        return jsonify([])
+    return jsonify(db.list_change_freezes())
 
 
 @bp.route('', methods=['POST'])
@@ -58,20 +55,11 @@ def create_freeze():
 @bp.route('/active', methods=['GET'])
 def get_active():
     """Retourne le gel actif maintenant, ou null."""
-    try:
-        freeze = db.get_active_freeze()
-        return jsonify(freeze)
-    except Exception as e:
-        logger.warning(f'[change_freeze] active error: {e}')
-        return jsonify(None)
+    return jsonify(db.get_active_freeze())
 
 
 @bp.route('/<freeze_id>', methods=['DELETE'])
 def delete_freeze(freeze_id):
     """Supprime un gel des changements."""
-    try:
-        db.delete_change_freeze(freeze_id)
-        return jsonify({'status': 'deleted'})
-    except Exception as e:
-        logger.warning(f'[change_freeze] delete error: {e}')
-        return jsonify({'error': str(e)}), 500
+    db.delete_change_freeze(freeze_id)
+    return jsonify({'status': 'deleted'})

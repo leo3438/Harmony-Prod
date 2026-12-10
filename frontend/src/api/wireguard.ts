@@ -1,5 +1,8 @@
 import api from './client'
 
+// These wait for SSH, and the setup installs packages
+const SLOW = { timeout: 120_000 }
+
 export interface WgServer {
   id: string
   cluster_id: string
@@ -26,7 +29,7 @@ export interface WgPeerConfig {
 }
 
 export async function getWgStatus(clusterId: string, node: string): Promise<{ installed: boolean; server?: WgServer; active_peers: number | null }> {
-  const r = await api.get(`/clusters/${clusterId}/nodes/${node}/wireguard/status`)
+  const r = await api.get(`/clusters/${clusterId}/nodes/${node}/wireguard/status`, SLOW)
   return r.data
 }
 
@@ -34,7 +37,7 @@ export async function setupWireguard(
   clusterId: string, node: string,
   params: object
 ): Promise<WgServer> {
-  const r = await api.post(`/clusters/${clusterId}/nodes/${node}/wireguard/setup`, params)
+  const r = await api.post(`/clusters/${clusterId}/nodes/${node}/wireguard/setup`, params, SLOW)
   return r.data
 }
 
@@ -47,14 +50,14 @@ export async function addPeer(
   clusterId: string, node: string,
   params: { name: string; allowed_ips: string; public_key?: string }
 ): Promise<WgPeerConfig> {
-  const r = await api.post(`/clusters/${clusterId}/nodes/${node}/wireguard/peers`, params)
+  const r = await api.post(`/clusters/${clusterId}/nodes/${node}/wireguard/peers`, params, SLOW)
   return r.data
 }
 
 export async function deletePeer(clusterId: string, node: string, peerId: string): Promise<void> {
-  await api.delete(`/clusters/${clusterId}/nodes/${node}/wireguard/peers/${peerId}`)
+  await api.delete(`/clusters/${clusterId}/nodes/${node}/wireguard/peers/${peerId}`, SLOW)
 }
 
 export async function toggleWg(clusterId: string, node: string, action: 'start' | 'stop'): Promise<void> {
-  await api.post(`/clusters/${clusterId}/nodes/${node}/wireguard/toggle`, { action })
+  await api.post(`/clusters/${clusterId}/nodes/${node}/wireguard/toggle`, { action }, SLOW)
 }

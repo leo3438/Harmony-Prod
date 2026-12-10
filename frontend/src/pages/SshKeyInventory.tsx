@@ -1,3 +1,5 @@
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useEffect, useState } from 'react'
 import { Header } from '../components/layout/Header'
 import { listSshKeys, createSshKey, deleteSshKey } from '../api/sysadmin'
@@ -13,11 +15,16 @@ export default function SshKeyInventory() {
   const [keys, setKeys] = useState<SshKey[]>([])
   const [loading, setLoading] = useState(false)
   const [modal, setModal] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [form, setForm] = useState<Partial<SshKey>>(EMPTY)
   const [search, setSearch] = useState('')
   const addToast = useAppStore(s => s.addToast)
 
-  const load = () => { setLoading(true); listSshKeys().then(setKeys).catch(() => {}).finally(() => setLoading(false)) }
+  const load = () => { setLoading(true); listSshKeys()
+      .then(r => { setKeys(r); setError(null) })
+      .catch(e => { setKeys([]); setError(errorMessage(e)) })
+      .finally(() => setLoading(false))
+  }
   useEffect(() => { load() }, [])
 
   const save = async () => {
@@ -27,12 +34,16 @@ export default function SshKeyInventory() {
       setKeys(prev => [k, ...prev])
       setModal(false); setForm(EMPTY)
       addToast('Clé SSH ajoutée', 'success')
-    } catch { addToast('Erreur ajout clé', 'error') }
+    } catch (e) { addToast(`Clé non ajoutée : ${errorMessage(e)}`, 'error') }
   }
 
   const del = async (id: string) => {
-    await deleteSshKey(id).catch(() => {})
-    setKeys(prev => prev.filter(k => k.id !== id))
+    try {
+      await deleteSshKey(id)
+      setKeys(prev => prev.filter(k => k.id !== id))
+    } catch (e) {
+      addToast(`Clé non supprimée : ${errorMessage(e)}`, 'error')
+    }
   }
 
   const copy = (text: string) => { navigator.clipboard.writeText(text); addToast('Copié !', 'info') }
@@ -47,6 +58,7 @@ export default function SshKeyInventory() {
     <div className="flex flex-col h-full">
       <Header title="Clés SSH" loading={loading} onRefresh={load} />
       <div className="flex-1 overflow-auto p-6 space-y-6">
+        <LoadError message={error} />
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold text-white">Inventaire Clés SSH</h1>
@@ -110,7 +122,7 @@ export default function SshKeyInventory() {
               ))}
             </tbody>
           </table>
-          {filtered.length === 0 && (
+          {filtered.length === 0 && !error && (
             <div className="text-center py-12 text-gray-500">
               <Key size={32} className="mx-auto mb-3 text-gray-700" />
               <p>Aucune clé SSH enregistrée</p>

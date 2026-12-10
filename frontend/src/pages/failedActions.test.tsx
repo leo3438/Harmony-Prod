@@ -5,11 +5,17 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import api from '../api/client'
 import { useAppStore } from '../store/appStore'
+import { FirewallDrawer } from '../components/vm/FirewallDrawer'
 import ApiKeys from './ApiKeys'
+import Heatmap from './Heatmap'
 import LiveMigration from './LiveMigration'
 import NodeMaintenance from './NodeMaintenance'
+import OidcSettings from './OidcSettings'
 import Pools from './Pools'
 import Reports from './Reports'
+import Runbooks from './Runbooks'
+import SshKeyInventory from './SshKeyInventory'
+import SslCerts from './SslCerts'
 import VmDetail from './VmDetail'
 import VmYaml from './VmYaml'
 
@@ -139,4 +145,55 @@ it('offers no dry run, which used to deploy for real', async () => {
   await show(VmYaml)
   await click(button('Import'))
   expect(text()).not.toMatch(/dry-run/i)
+})
+
+it.each([
+  ['SslCerts', SslCerts, { id: 'x', name: 'mon-cert', domain: 'd', expires_at: '2099-01-01' }],
+  ['SshKeyInventory', SshKeyInventory, { id: 'x', name: 'ma-cle', vm_name: '', fingerprint: '', username: 'root' }],
+])('%s keeps what could not be deleted', async (_, Page, row) => {
+  const refuse = api.defaults.adapter as any
+  api.defaults.adapter = async config => config.method === 'get'
+    ? { status: 200, statusText: '', data: [row], headers: {}, config } : refuse(config)
+  await show(Page)
+  await click(host.querySelector('.lucide-trash2, .lucide-trash-2')?.closest('button'))
+  expectOnlyErrors()
+  expect(text()).toContain(row.name)
+})
+
+it('does not open an unreadable runbook, which saving would empty', async () => {
+  replies['get /runbooks'] = [{ id: 'x', title: 'mon-runbook', category: 'general', tags: '', description: '', content: '' }]
+  await show(Runbooks)
+  await click([...host.querySelectorAll('button')].find(b => b.textContent?.includes('mon-runbook')))
+  await click([...host.querySelectorAll('button')].find(b => b.textContent?.includes('Modifier') || b.querySelector('[class*=lucide-edit], [class*=lucide-pen]')))
+  expectOnlyErrors()
+  expect(button('Sauvegarder')).toBeUndefined()
+})
+
+it('does not offer to overwrite SSO settings it could not read', async () => {
+  await show(OidcSettings)
+  expect(text()).toContain('Refusé par Proxmox')
+  expect(button('Sauvegarder')).toBeUndefined()
+})
+
+it('reports SSO settings that were not saved', async () => {
+  replies['get /auth/oidc/config'] = { enabled: 0, provider_name: 'custom', client_id: '', client_secret: '', discovery_url: '', redirect_uri: '', button_label: '' }
+  await show(OidcSettings)
+  await click(button('Sauvegarder'))
+  expectOnlyErrors()
+  expect(text()).not.toContain('Sauvegardé !')
+})
+
+it('does not call a firewall disabled when it cannot be read', async () => {
+  const vm = { ...VMS[0], cluster_id: 'c1' } as any
+  await show(() => <FirewallDrawer vm={vm} onClose={() => {}} />)
+  expect(text()).toContain('Refusé par Proxmox')
+  expect(text()).not.toMatch(/désactivé|trafic est autorisé/)
+})
+
+it('names the cluster whose nodes cannot be read', async () => {
+  useAppStore.setState({ clusters: [...useAppStore.getState().clusters, { id: 'c2', name: 'En panne', host: 'h', status: 'error' }] })
+  replies['get /clusters/c1/nodes'] = { data: [{ node: 'n1', status: 'online', cpu: 0, maxcpu: 1, mem: 0, maxmem: 1 }] }
+  await show(Heatmap)
+  expect(text()).toContain('En panne : Refusé par Proxmox')
+  expect(text()).toContain('n1')
 })

@@ -1,3 +1,6 @@
+import { isAxiosError } from 'axios'
+import { errorMessage } from '../api/errors'
+import { LoadError } from '../components/ui/LoadError'
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Server, Cpu, MemoryStick, HardDrive, LogOut, RefreshCw, Clock } from 'lucide-react'
@@ -40,6 +43,7 @@ export default function ClientPortal() {
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const load = async (silent = false) => {
     if (!silent) setLoading(true)
@@ -48,10 +52,16 @@ export default function ClientPortal() {
       const [me, vmList] = await Promise.all([getPortalMe(), getPortalVms()])
       setPortalData(me)
       setVms(vmList)
-    } catch {
-      // session expirée
-      clearAuth()
-      navigate('/login')
+      setError(null)
+    } catch (e) {
+      if (isAxiosError(e) && [401, 403].includes(e.response?.status ?? 0)) {
+        // session expirée
+        clearAuth()
+        navigate('/login')
+        return
+      }
+      setVms([])
+      setError(errorMessage(e))
     } finally {
       setLoading(false)
       setRefreshing(false)
@@ -118,7 +128,7 @@ export default function ClientPortal() {
             <RefreshCw size={24} className="animate-spin mr-3" />
             Chargement…
           </div>
-        ) : (
+        ) : error ? <LoadError message={error} /> : (
           <>
             {/* Résumé */}
             <div className="grid grid-cols-3 gap-4 mb-8">
@@ -132,7 +142,7 @@ export default function ClientPortal() {
               </div>
               <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
                 <p className="text-xs text-gray-400 uppercase tracking-wide mb-1">Arrêtées</p>
-                <p className="text-3xl font-bold text-gray-400">{vms.length - runningCount}</p>
+                <p className="text-3xl font-bold text-gray-400">{vms.filter(v => v.status === 'stopped').length}</p>
               </div>
             </div>
 
