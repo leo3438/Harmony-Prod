@@ -11,14 +11,14 @@
   },
   "dependencies": {
     "@xyflow/react": "^12.3.0",
-    "axios": "^1.7.4",
+    "axios": "^1.22.0",
     "clsx": "^2.1.1",
     "date-fns": "^3.6.0",
     "humanize-duration": "^3.32.1",
     "lucide-react": "^0.447.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.26.0",
+    "react-router-dom": "^7.18.7",
     "recharts": "^2.12.7",
     "tailwind-merge": "^2.5.2",
     "zustand": "^4.5.5"
@@ -26,13 +26,13 @@
   "devDependencies": {
     "@types/react": "^18.3.5",
     "@types/react-dom": "^18.3.0",
-    "@vitejs/plugin-react": "^4.3.1",
+    "@vitejs/plugin-react": "^5.2.0",
     "autoprefixer": "^10.4.20",
     "jsdom": "^26.1.0",
-    "postcss": "^8.4.45",
+    "postcss": "^8.5.34",
     "tailwindcss": "^3.4.11",
     "typescript": "^5.5.3",
-    "vite": "^5.4.2",
-    "vitest": "^3.2.7"
+    "vite": "^7.3.8",
+    "vitest": "^4.1.12"
   }
 }
