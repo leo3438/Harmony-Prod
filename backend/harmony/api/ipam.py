@@ -8,6 +8,7 @@ GET  /api/ipam/reservations
 DELETE /api/ipam/reservations/<id>
 """
 
+import ipaddress
 import logging
 import subprocess
 import platform
@@ -162,13 +163,20 @@ def ping_ip():
     ip = body.get('ip', '').strip()
     if not ip:
         return jsonify({'error': 'ip requis'}), 400
+    try:
+        ip = str(ipaddress.ip_address(ip))
+    except ValueError:
+        # Refuse aussi une option glissée à la place de l'adresse (« -f »)
+        return jsonify({'error': 'adresse IP invalide'}), 400
 
     try:
         is_win = platform.system() == 'Windows'
         if is_win:
             cmd = ['ping', '-n', '1', '-w', '1000', ip]
         else:
-            cmd = ['ping', '-c', '1', '-W', '1', ip]
+            # Délai d'une seconde : macOS le compte en millisecondes
+            wait = '1000' if platform.system() == 'Darwin' else '1'
+            cmd = ['ping', '-c', '1', '-W', wait, ip]
 
         result = subprocess.run(cmd, capture_output=True, text=True, timeout=5)
         output = result.stdout + result.stderr
@@ -187,6 +195,8 @@ def ping_ip():
                 pass
 
         return jsonify({'alive': alive, 'latency_ms': latency_ms})
+    except FileNotFoundError:
+        return jsonify({'error': "la commande ping n'est pas installée"}), 503
     except subprocess.TimeoutExpired:
         return jsonify({'alive': False, 'latency_ms': None})
     except Exception as e:

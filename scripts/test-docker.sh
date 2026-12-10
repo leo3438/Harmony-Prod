@@ -68,6 +68,25 @@ TOKEN=$(login); [ -n "$TOKEN" ] || fail 'connexion admin'
 echo 'ok : connexion admin'
 expect 'API ouverte une fois connecté' 200 -H "Authorization: Bearer $TOKEN" "$URL/api/clusters"
 
+echo '--- Outils'
+post() { curl -s -m 20 -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$2" "$URL/api$1"; }
+post /ipam/ping '{"ip":"127.0.0.1"}' | grep -q '"alive": *true' || fail 'ping'
+echo 'ok : ping'
+post /plugins/plugin-ansible/enable '{}' >/dev/null
+PLAYBOOK=$(post /ansible/playbooks '{"name":"test","content":"- hosts: \"{{ hosts }}\"\n  tasks:\n    - ping:\n    - debug: msg=cle[{{ lookup(\"env\", \"HARMONY_SECRET_KEY\") }}]\n"}' |
+  sed -n 's/.*"id": *"\([^"]*\)".*/\1/p')
+JOB=$(post /ansible/run "{\"playbook_id\":\"$PLAYBOOK\",\"hosts\":\"localhost ansible_connection=local\"}" |
+  sed -n 's/.*"job_id": *"\([^"]*\)".*/\1/p')
+[ -n "$JOB" ] || fail 'lancement Ansible'
+for _ in $(seq 40); do
+  RESULT=$(curl -s -m 10 -H "Authorization: Bearer $TOKEN" "$URL/api/ansible/jobs/$JOB")
+  echo "$RESULT" | grep -q '"status": *"running"' || break
+  sleep 1
+done
+echo "$RESULT" | grep -q '"status": *"success"' || fail "Ansible : $RESULT"
+echo "$RESULT" | grep -qF 'cle[]' || fail 'Ansible voit la clé de chiffrement'
+echo 'ok : Ansible, sans accès à la clé'
+
 echo '--- WebSockets'
 ws() { # libellé, code attendu, chemin, origine, cookie
   expect "$1" "$2" --http1.1 -m 3 -H 'Connection: Upgrade' -H 'Upgrade: websocket' \

@@ -109,6 +109,19 @@ def get_job(job_id):
 
 # ── Run ───────────────────────────────────────────────────────────────────────
 
+def _ansible_env() -> dict:
+    """Environnement d'ansible-playbook : sans les secrets d'Harmony."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith('HARMONY_')}
+    # Retenir l'identité de chaque serveur au premier contact, puis refuser si elle change
+    known_hosts = os.path.join(
+        os.path.abspath(os.environ.get('HARMONY_DATA_DIR', './data')), 'known_hosts')
+    env.setdefault('ANSIBLE_SSH_COMMON_ARGS',
+                   '-o StrictHostKeyChecking=accept-new '
+                   f'-o UserKnownHostsFile="{known_hosts}"')
+    env.setdefault('ANSIBLE_NOCOLOR', '1')
+    return env
+
+
 def _run_ansible(job_id: str, playbook_content: str, hosts: str, extra_vars: dict):
     """Exécute ansible-playbook dans un thread daemon et met à jour le job en DB."""
     tmp_playbook = None
@@ -134,8 +147,8 @@ def _run_ansible(job_id: str, playbook_content: str, hosts: str, extra_vars: dic
 
         # Construire la commande
         cmd = ['ansible-playbook', tmp_playbook, '-i', tmp_inventory]
-        if extra_vars:
-            cmd += ['--extra-vars', json.dumps(extra_vars)]
+        # `hosts: "{{ hosts }}"` dans un playbook désigne les machines choisies
+        cmd += ['--extra-vars', json.dumps({'hosts': 'harmony_targets', **extra_vars})]
 
         # Lancer le process
         proc = subprocess.Popen(
@@ -143,6 +156,7 @@ def _run_ansible(job_id: str, playbook_content: str, hosts: str, extra_vars: dic
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
+            env=_ansible_env(),
         )
         output_lines = []
         for line in proc.stdout:
@@ -153,6 +167,9 @@ def _run_ansible(job_id: str, playbook_content: str, hosts: str, extra_vars: dic
         status = 'success' if proc.returncode == 0 else 'failed'
         db.update_ansible_job(job_id, status=status, output=final_output)
 
+    except FileNotFoundError:
+        db.update_ansible_job(job_id, status='error',
+                              output="Ansible n'est pas installé sur le serveur Harmony.")
     except Exception as e:
         logger.warning(f'ansible run job {job_id}: {e}')
         db.update_ansible_job(job_id, status='error', output=str(e))

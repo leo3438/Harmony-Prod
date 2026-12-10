@@ -1,9 +1,12 @@
 # -*- coding: utf-8 -*-
 """Blueprint wireguard — gestion WireGuard via SSH."""
+import base64
+import re
 import uuid
 import logging
 from datetime import datetime, timezone
 
+from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
 from flask import Blueprint, request, jsonify
 from harmony import db
 from harmony.plugins.guard import require_plugin
@@ -15,6 +18,13 @@ PLUGIN_ID = 'plugin-wireguard'
 
 def _utcnow():
     return datetime.now(timezone.utc).isoformat()
+
+
+def _generate_keys():
+    """Paire de clés (privée, publique), comme `wg genkey` et `wg pubkey`."""
+    key = X25519PrivateKey.generate()
+    return (base64.b64encode(key.private_bytes_raw()).decode(),
+            base64.b64encode(key.public_key().public_bytes_raw()).decode())
 
 
 def _ssh_exec(host, user, password, port, command):
@@ -109,20 +119,14 @@ systemctl enable --now wg-quick@wg0 2>/dev/null || true
 echo $PUBLIC
 """
             out, err = _ssh_exec(ssh_host, ssh_user, ssh_password, 22, setup_cmd)
-            public_key = out.strip().splitlines()[-1] if out.strip() else 'UNKNOWN'
+            public_key = out.strip().splitlines()[-1] if out.strip() else ''
+            if not re.fullmatch(r'[A-Za-z0-9+/]{43}=', public_key):
+                raise RuntimeError(err.strip() or 'clé publique absente')
             priv_out, _ = _ssh_exec(ssh_host, ssh_user, ssh_password, 22, 'cat /etc/wireguard/private.key')
             private_key = priv_out.strip()
         except Exception as e:
-            logger.warning(f'[wireguard] setup SSH failed: {e}, using demo keys')
-            import subprocess, os
-            try:
-                r = subprocess.run(['wg', 'genkey'], capture_output=True, text=True)
-                private_key = r.stdout.strip()
-                r2 = subprocess.run(['wg', 'pubkey'], input=private_key, capture_output=True, text=True)
-                public_key = r2.stdout.strip()
-            except Exception:
-                private_key = 'DEMO_PRIVATE_KEY'
-                public_key = 'DEMO_PUBLIC_KEY='
+            logger.warning(f'[wireguard] installation échouée : {e}')
+            return jsonify({'error': f'Installation de WireGuard impossible : {e}'}), 502
 
         server = {
             'id': str(uuid.uuid4()),
@@ -182,15 +186,7 @@ def add_peer(cluster_id, node):
             public_key = provided_pubkey
             private_key = ''
         else:
-            try:
-                import subprocess
-                r = subprocess.run(['wg', 'genkey'], capture_output=True, text=True)
-                private_key = r.stdout.strip()
-                r2 = subprocess.run(['wg', 'pubkey'], input=private_key, capture_output=True, text=True)
-                public_key = r2.stdout.strip()
-            except Exception:
-                private_key = 'CLIENT_PRIVATE_KEY'
-                public_key = 'CLIENT_PUBLIC_KEY='
+            private_key, public_key = _generate_keys()
 
         peer_id = str(uuid.uuid4())
         peer = {

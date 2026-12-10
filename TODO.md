@@ -42,7 +42,7 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [x] 2.6 🟡 Script de lancement local durable (port 5050, base de développement)
 - [x] 2.7 🟡 Docker : remplacer Node 20, qui n'est plus maintenu
 - [x] 2.8 🟠 Docker : vrai serveur web (celui de développement est utilisé) et conteneur sans droits root
-- [ ] 2.9 🟡 Docker : ajouter les outils que le backend appelle (ping, Ansible, WireGuard)
+- [x] 2.9 🟡 Docker : ajouter les outils que le backend appelle (ping, Ansible, WireGuard)
 
 ## Étape 3 — Séparer la démo du réel
 - [ ] 3.1 🔴 Mode démo explicite (désactivé par défaut, bandeau visible)
@@ -53,6 +53,7 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [ ] 3.6 🟠 Logs, ports, services, processus, patches : erreur au lieu de données inventées
 - [ ] 3.7 🟠 Retirer les données de démo des autres modules backend
 - [ ] 3.8 🟠 Retirer les données de démo du front
+- [ ] 3.9 🟠 WireGuard : signaler l'échec d'ajout d'un client au lieu d'annoncer un succès
 
 ## Étape 4 — Réparer ce qui est cassé
 - [ ] 4.1 🔴 Création de VM et conteneurs (assistant et page Provision)
@@ -64,6 +65,7 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [ ] 4.7 🟠 Recherche, coûts, IPAM, exports Terraform et YAML
 - [ ] 4.8 🟠 Connexion LDAP
 - [ ] 4.9 🟡 Test automatique : chaque appel du front a une route backend
+- [ ] 4.10 🟠 Ansible : choisir le compte et la clé SSH, sans mot de passe en clair
 
 ## Étape 5 — Qualité et finitions
 - [x] 5.1 🟠 Installer Vitest (au plus tard à la première tâche front, 1.4)
