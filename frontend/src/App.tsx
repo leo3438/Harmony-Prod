@@ -95,17 +95,21 @@ import RestoreWizard from './pages/RestoreWizard'
 import LogAggregation from './pages/LogAggregation'
 import { getClusters } from './api/clusters'
 import { useAppStore, DEMO_CLUSTERS } from './store/appStore'
+import { AUTH_ENABLED, useAuthStore } from './store/authStore'
 
 export default function App() {
   const setClusters = useAppStore(s => s.setClusters)
+  const token = useAuthStore(s => s.token)
+  const isClient = useAuthStore(s => s.user?.role === 'client')
 
-  // Chargement des clusters réels au démarrage
+  // Chargement des clusters réels au démarrage, puis à chaque connexion
   // Si le backend est indisponible, on bascule sur les clusters démo
   useEffect(() => {
+    if (AUTH_ENABLED && (!token || isClient)) return
     getClusters()
       .then(data => { setClusters(data?.length ? data : DEMO_CLUSTERS) })
       .catch(() => { setClusters(DEMO_CLUSTERS) })
-  }, [setClusters])
+  }, [setClusters, token, isClient])
 
   return (
     <BrowserRouter>
@@ -113,7 +117,7 @@ export default function App() {
         {/* Page de connexion — hors layout */}
         <Route path="/login" element={<Login />} />
         {/* Portail client — hors layout admin */}
-        <Route path="/portal" element={<ClientPortal />} />
+        <Route path="/portal" element={<AuthGuard><ClientPortal /></AuthGuard>} />
 
         {/* Layout principal — protégé par AuthGuard */}
         <Route element={<AuthGuard><AppLayout /></AuthGuard>}>

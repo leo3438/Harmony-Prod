@@ -16,6 +16,7 @@ import { GlobalHealthBar } from './GlobalHealthBar'
 import { useAppStore } from '../../store/appStore'
 import { useAuthStore } from '../../store/authStore'
 import { logout } from '../../api/auth'
+import { canOpen } from '../../store/roles'
 import { ThemeToggle } from '../ui/ThemeToggle'
 import { usePlugins } from '../../hooks/usePlugins'
 import { useSysadminAlerts } from '../../hooks/useSysadminAlerts'
@@ -254,10 +255,11 @@ export function Sidebar({ onMobileClose, isMobileOpen }: SidebarProps) {
 
         {/* Groupes pliables */}
         {NAV_GROUPS.map(group => {
+          const items = group.items.filter(i => canOpen(user, i.to))
           const open = expanded ? (groupOpen[group.id] ?? false) : false
-          const extraPlugins = pluginsForGroup(group.id)
+          const extraPlugins = pluginsForGroup(group.id).filter(p => canOpen(user, p.to))
           const GroupIcon = group.icon
-          const groupBadgeTotal = group.items.reduce((s, item) => s + (alertBadge[item.to] ?? 0), 0)
+          const groupBadgeTotal = items.reduce((s, item) => s + (alertBadge[item.to] ?? 0), 0)
           return (
             <div key={group.id}>
               {/* En-tête du groupe */}
@@ -291,7 +293,7 @@ export function Sidebar({ onMobileClose, isMobileOpen }: SidebarProps) {
               {/* Items du groupe (visibles si ouvert OU sidebar collapsed) */}
               {(open || !expanded) && (
                 <div className={clsx('space-y-0.5', expanded && 'pl-2')}>
-                  {group.items.map(({ to, icon: Icon, label }) => {
+                  {items.map(({ to, icon: Icon, label }) => {
                     const badge = alertBadge[to] ?? 0
                     return (
                       <NavLink key={to} to={to} onClick={() => onMobileClose?.()} className={navLinkClass}>
@@ -328,7 +330,7 @@ export function Sidebar({ onMobileClose, isMobileOpen }: SidebarProps) {
         })}
 
         {/* Plugins sans groupe assigné */}
-        {PLUGIN_NAV.filter(p => !p.group && isEnabled(p.pluginId)).map(({ to, icon: Icon, label }) => (
+        {PLUGIN_NAV.filter(p => !p.group && isEnabled(p.pluginId) && canOpen(user, p.to)).map(({ to, icon: Icon, label }) => (
           <NavLink key={to} to={to} onClick={() => onMobileClose?.()} className={navLinkClass}>
             <Icon size={16} className="flex-shrink-0 text-harmony-400/70" />
             {expanded && <span className="text-harmony-300/80">{label}</span>}

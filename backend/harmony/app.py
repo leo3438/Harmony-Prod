@@ -18,9 +18,10 @@ def create_app() -> Flask:
     app = Flask(__name__)
 
     # CORS — autoriser le frontend Vite en dev, nginx en prod
-    origins = os.environ.get('CORS_ORIGINS', '').split(',')
-    origins = [o.strip() for o in origins if o.strip()]
-    CORS(app, origins=origins if origins else '*', supports_credentials=True)
+    # Cookies partagés seulement avec des origines explicitement autorisées
+    from harmony.auth.guard import auth_enabled, cors_origins, init_guard
+    origins = cors_origins()
+    CORS(app, origins=origins or '*', supports_credentials=bool(origins))
 
     # Initialiser la base de données
     db.init(os.environ.get('HARMONY_DATA_DIR', './data'))
@@ -59,12 +60,16 @@ def create_app() -> Flask:
     from harmony.migration import executor as migration_exec
     migration_exec.start()
 
-    # Activer le middleware d'audit des requêtes
+    # Activer le middleware d'audit des requêtes (avant le contrôle d'accès,
+    # pour journaliser aussi les tentatives refusées)
     from harmony.auth.middleware import init_audit
     init_audit(app)
 
+    # Exiger une session sur toutes les routes non publiques
+    init_guard(app)
+
     # Créer un user admin par défaut si l'auth est activée et qu'aucun user n'existe
-    if os.environ.get('HARMONY_AUTH_ENABLED', '').lower() == 'true':
+    if auth_enabled():
         from harmony.auth import manager as auth_mgr
         users = db.load_harmony_users()
         if not users:

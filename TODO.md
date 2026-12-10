@@ -13,25 +13,28 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [ ] 0.7 🟠 👤 Décider si on purge l'historique Git (push forcé)
 
 ## Étape 1 — Sécurité
-- [ ] 1.1 🔴 Exiger la connexion sur toutes les routes API et WebSocket, sauf liste blanche (login, santé, SSO)
-- [ ] 1.2 🔴 Rôles : réserver l'administration aux admins, limiter les clients à leur portail
+- [x] 1.1 🔴 Exiger la connexion sur toutes les routes API et WebSocket, sauf liste blanche (login, santé, SSO)
+- [x] 1.2 🔴 Rôles : réserver l'administration aux admins, limiter les clients à leur portail
 - [ ] 1.3 🔴 Ne plus renvoyer les secrets 2FA dans les réponses API
-- [ ] 1.4 🔴 Front : login obligatoire par défaut, retour au login sur erreur 401
+- [x] 1.4 🔴 Front : login obligatoire par défaut, retour au login sur erreur 401
 - [ ] 1.5 🔴 Refuser de démarrer avec une clé ou un mot de passe par défaut hors développement
 - [ ] 1.6 🔴 Rechiffrer les identifiants existants avec une vraie clé (dépend de 1.5)
-- [ ] 1.7 🟠 SSO : vérifier le `state`, ne plus créer d'admin d'office, ne plus passer le token dans l'URL
+- [ ] 1.7 🟠 SSO : vérifier le `state`, ne plus créer d'admin d'office, ne plus passer le token dans l'URL, afficher le bouton SSO hors connexion
 - [ ] 1.8 🟠 Supprimer le mot de passe `harmony` des conteneurs créés
 - [ ] 1.9 🟠 Clés API : les vérifier vraiment, ou retirer la page
 - [ ] 1.10 🟠 Limiter les tentatives de connexion
 - [ ] 1.11 🟠 Vérifier l'identité des serveurs SSH et les certificats TLS
 - [ ] 1.12 🟡 Protéger `/metrics`
+- [ ] 1.13 🔴 Journal d'audit : masquer tous les secrets (`ssh_password`, `token_secret`…) et purger ceux déjà enregistrés
+- [ ] 1.14 🟡 Empêcher la suppression du dernier admin
+- [ ] 1.15 🟠 Page de gestion des comptes Harmony (aujourd'hui seulement par l'API)
 
 ## Étape 2 — Build et déploiement
 - [ ] 2.1 🔴 Corriger les 16 erreurs TypeScript
 - [ ] 2.2 🟠 Corriger les 6 vulnérabilités npm
 - [ ] 2.3 🟠 Docker : ajouter `.dockerignore`, activer l'authentification, valider le lancement complet
 - [ ] 2.4 🟠 Nginx : WebSocket sous `/api/` (terminal, VNC)
-- [ ] 2.5 🟠 Front : retirer `localhost:5000` codé en dur
+- [ ] 2.5 🟠 Front : retirer `localhost:5000` codé en dur (fait pour les métriques temps réel)
 - [ ] 2.6 🟡 Script de lancement local durable (port 5050, base de développement)
 
 ## Étape 3 — Séparer la démo du réel
@@ -56,7 +59,7 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [ ] 4.9 🟡 Test automatique : chaque appel du front a une route backend
 
 ## Étape 5 — Qualité et finitions
-- [ ] 5.1 🟠 Installer Vitest (au plus tard à la première tâche front, 1.4)
+- [x] 5.1 🟠 Installer Vitest (au plus tard à la première tâche front, 1.4)
 - [ ] 5.2 🟠 Hooks Husky : lint, types et tests
 - [ ] 5.3 🟠 Intégration continue
 - [ ] 5.4 🟠 Valider sur un vrai Proxmox de test

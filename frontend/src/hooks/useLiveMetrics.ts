@@ -17,14 +17,17 @@ export function useLiveMetrics() {
   const wsRef = useRef<WebSocket | null>(null)
 
   useEffect(() => {
-    const wsUrl = (import.meta.env.VITE_WS_URL ?? 'ws://localhost:5000') + '/ws/metrics'
+    // Même origine que le frontend : le cookie de session n'est envoyé qu'à elle
+    const origin = window.location.origin.replace(/^http/, 'ws')
+    const wsUrl = (import.meta.env.VITE_WS_URL ?? origin) + '/ws/metrics'
+    let closed = false
 
     const connect = () => {
       try {
         const ws = new WebSocket(wsUrl)
         wsRef.current = ws
         ws.onopen = () => setConnected(true)
-        ws.onclose = () => { setConnected(false); setTimeout(connect, 3000) }
+        ws.onclose = () => { setConnected(false); if (!closed) setTimeout(connect, 3000) }
         ws.onerror = () => ws.close()
         ws.onmessage = (e) => {
           try {
@@ -36,7 +39,7 @@ export function useLiveMetrics() {
     }
 
     connect()
-    return () => { wsRef.current?.close() }
+    return () => { closed = true; wsRef.current?.close() }
   }, [])
 
   return { data, connected }

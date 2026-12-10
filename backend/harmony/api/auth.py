@@ -12,44 +12,35 @@ POST   /api/auth/totp/setup      — génère un secret TOTP (retourne secret, u
 POST   /api/auth/totp/verify     — vérifie le code et active la 2FA
 DELETE /api/auth/totp            — désactive la 2FA
 
-Si HARMONY_AUTH_ENABLED n'est pas 'true', toutes les routes restent accessibles
-sans authentification (rétrocompatibilité).
+L'accès est contrôlé pour toute l'API dans harmony/auth/guard.py.
+HARMONY_AUTH_ENABLED=false désactive l'authentification.
 """
 
-import os
 import logging
 import functools
 from flask import Blueprint, jsonify, request
 from harmony import db
 from harmony.auth import manager as auth_mgr
+from harmony.auth.guard import (
+    SESSION_COOKIE, auth_enabled as _auth_enabled, bearer_token as _get_bearer_token,
+    request_token, set_session_cookie,
+)
+from harmony.auth.roles import ASSIGNABLE_ROLES, VIEWER
 
 logger = logging.getLogger('harmony.api.auth')
 bp = Blueprint('auth', __name__, url_prefix='/api/auth')
 
-_AUTH_ENABLED_ENV = 'HARMONY_AUTH_ENABLED'
-
-
-def _auth_enabled() -> bool:
-    return os.environ.get(_AUTH_ENABLED_ENV, '').lower() == 'true'
-
-
-def _get_bearer_token() -> str:
-    auth_header = request.headers.get('Authorization', '')
-    if auth_header.startswith('Bearer '):
-        return auth_header[7:].strip()
-    return ''
-
 
 def _current_user():
-    """Retourne l'utilisateur courant depuis le token Bearer, ou None."""
-    token = _get_bearer_token()
+    """Retourne l'utilisateur de la session courante, ou None."""
+    token = request_token()
     if not token:
         return None
     return auth_mgr.verify_token(token)
 
 
 def require_auth(f):
-    """Décorateur qui vérifie le token Bearer si HARMONY_AUTH_ENABLED=true."""
+    """Décorateur qui vérifie le token Bearer si l'authentification est active."""
     @functools.wraps(f)
     def decorated(*args, **kwargs):
         if not _auth_enabled():
@@ -99,18 +90,22 @@ def login():
         return jsonify({'error': 'Identifiants invalides'}), 401
 
     logger.info(f'[auth] Login réussi: {username}')
-    return jsonify({
+    response = jsonify({
         'token': token,
         'user': _safe_user(user),
     })
+    set_session_cookie(response, token)
+    return response
 
 
 @bp.route('/logout', methods=['POST'])
 def logout():
-    token = _get_bearer_token()
-    if token:
-        auth_mgr.logout(token)
-    return jsonify({'status': 'ok'})
+    for token in {_get_bearer_token(), request.cookies.get(SESSION_COOKIE, '')}:
+        if token:
+            auth_mgr.logout(token)
+    response = jsonify({'status': 'ok'})
+    response.delete_cookie(SESSION_COOKIE)
+    return response
 
 
 @bp.route('/me', methods=['GET'])
@@ -137,10 +132,12 @@ def create_user():
     body = request.get_json(silent=True) or {}
     username = (body.get('username') or '').strip()
     password = body.get('password') or ''
-    role = (body.get('role') or 'admin').strip()
+    role = body.get('role') or VIEWER
 
     if not username or not password:
         return jsonify({'error': 'username et password sont requis'}), 400
+    if role not in ASSIGNABLE_ROLES:
+        return jsonify({'error': f'Rôle invalide, attendu : {", ".join(ASSIGNABLE_ROLES)}'}), 400
 
     # Vérifier si le username existe déjà
     existing = db.get_harmony_user_by_username(username)

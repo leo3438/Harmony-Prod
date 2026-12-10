@@ -5,10 +5,10 @@ import { useNavigate } from 'react-router-dom'
 import api from '../api/client'
 import { HypervisorBadge } from '../components/ui/HypervisorBadge'
 import type { HypervisorType } from '../api/types'
+import { AUTH_ENABLED } from '../store/authStore'
 
 const INPUT_STYLE = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
 
-const AUTH_ENABLED = import.meta.env.VITE_AUTH_ENABLED === 'true'
 
 function TwoFASection() {
   const [step,       setStep]       = useState<'idle' | 'setup' | 'active'>('idle')
@@ -77,7 +77,7 @@ function TwoFASection() {
           <KeyRound size={16} style={{ color: '#818cf8' }} /> Authentification 2 facteurs
         </h2>
         <div className="rounded-lg px-4 py-3 text-sm text-yellow-400" style={{ backgroundColor: '#1a1500', border: '1px solid #78350f' }}>
-          L'authentification est désactivée (<code className="font-mono text-xs">VITE_AUTH_ENABLED</code> n'est pas à <code className="font-mono text-xs">true</code>).
+          L'authentification est désactivée (<code className="font-mono text-xs">VITE_AUTH_ENABLED</code> est à <code className="font-mono text-xs">false</code>).
           Le 2FA n'est disponible que lorsque l'authentification est activée.
         </div>
       </section>

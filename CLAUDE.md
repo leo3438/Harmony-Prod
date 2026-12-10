@@ -3,7 +3,7 @@
 ## Tests
 - Toute feature est livrée avec ses tests, dans le même changement.
 - Backend : pytest, dans `backend/tests/`. Lancer : `cd backend && .venv/bin/python -m pytest`.
-- Frontend : pas encore d'outil de test ; en installer un avec la première feature front.
+- Frontend : Vitest, fichiers `*.test.ts(x)` à côté du code. Lancer : `cd frontend && npm test`.
 - Ne jamais lancer `test_actions_*.py` ni `test_real_proxmox.py` (racine) sans accord :
   ils agissent sur de vrais serveurs Proxmox.
 

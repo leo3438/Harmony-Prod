@@ -17,7 +17,7 @@ Accès : http://localhost:3000
 # Backend
 cd backend
 pip install -r requirements.txt
-HARMONY_AUTH_ENABLED=true python main.py &
+python main.py &
 
 # Frontend
 cd frontend
@@ -29,7 +29,8 @@ npm install && npm run build
 | Variable | Défaut | Description |
 |---|---|---|
 | HARMONY_DATA_DIR | ./data | Répertoire SQLite |
-| HARMONY_AUTH_ENABLED | false | Activer l'authentification |
+| HARMONY_AUTH_ENABLED | true | `false` ouvre toute l'API sans connexion (déconseillé) |
+| VITE_AUTH_ENABLED | true | À mettre à `false` avec la précédente (frontend, au build) |
 | HARMONY_ADMIN_PASSWORD | harmony | Mot de passe admin initial |
 | HARMONY_SECRET_KEY | (dev key) | Clé Fernet pour chiffrement credentials |
 | CORS_ORIGINS | * | Origines autorisées |
