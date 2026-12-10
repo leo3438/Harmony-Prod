@@ -32,9 +32,10 @@ export const createUser = (username: string, password: string, role: 'admin' | '
 export const deleteUser = (userId: number): Promise<void> =>
   api.delete(`/auth/users/${userId}`).then(() => undefined)
 
-export const changeMyPassword = (currentPassword: string, newPassword: string): Promise<void> =>
-  api.post('/auth/change-password', { current_password: currentPassword, new_password: newPassword })
-     .then(() => undefined)
+/** Closes every session of the account; the answer holds the new one. */
+export const changeMyPassword = (currentPassword: string, newPassword: string): Promise<LoginResponse> =>
+  api.post<LoginResponse>('/auth/change-password', { current_password: currentPassword, new_password: newPassword })
+     .then(r => r.data)
 
 // ── TOTP 2FA ─────────────────────────────────────────────────────────────────
 

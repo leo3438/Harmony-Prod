@@ -64,7 +64,7 @@ const NAV_GROUPS: NavGroup[] = [
       { to: '/api-keys',     icon: Key,         label: 'API Keys & RBAC' },
       { to: '/credentials',  icon: Lock,        label: 'Coffre-fort'     },
       { to: '/audit',        icon: FileText,    label: 'Audit'           },
-      { to: '/totp-setup',   icon: ShieldCheck, label: 'Sécurité 2FA'   },
+      { to: '/totp-setup',   icon: ShieldCheck, label: 'Sécurité du compte'   },
       { to: '/oidc-settings',icon: Key,         label: 'SSO / OIDC'     },
       { to: '/change-freeze',icon: Ban,         label: 'Change Freeze'   },
       { to: '/ssl-certs',    icon: Shield,      label: 'Certificats SSL' },

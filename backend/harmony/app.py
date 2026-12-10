@@ -35,6 +35,9 @@ def create_app() -> Flask:
     # Enregistrer les blueprints API
     register_blueprints(app)
 
+    # Détecter les navigateurs partis sans fermer leur WebSocket
+    app.config['SOCK_SERVER_OPTIONS'] = {'ping_interval': 25}
+
     # Initialiser le terminal WebSocket SSH (flask-sock, doit être après register_blueprints)
     from harmony.api.terminal import init_terminal
     init_terminal(app)

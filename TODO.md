@@ -22,7 +22,7 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [x] 1.5 🔴 Refuser de démarrer avec une clé ou un mot de passe par défaut hors développement
 - [x] 1.6 🔴 Rechiffrer les identifiants existants avec une vraie clé (dépend de 1.5)
 - [ ] 1.7 🟠 SSO : vérifier le `state`, ne plus créer d'admin d'office, ne plus passer le token dans l'URL, afficher le bouton SSO hors connexion
-- [ ] 1.8 🟠 Supprimer le mot de passe `harmony` des conteneurs créés
+- [x] 1.8 🟠 Supprimer le mot de passe `harmony` des conteneurs créés
 - [ ] 1.9 🟠 Clés API : les vérifier vraiment, ou retirer la page
 - [ ] 1.10 🟠 Limiter les tentatives de connexion
 - [ ] 1.11 🟠 Vérifier l'identité des serveurs SSH et les certificats TLS
@@ -59,8 +59,8 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 
 ## Étape 4 — Réparer ce qui est cassé
 - [x] 4.1 🔴 Création de VM et conteneurs : un seul assistant, branché sur Proxmox
-- [ ] 4.2 🔴 Terminal SSH : même protocole des deux côtés, plus de mot de passe dans l'URL
-- [ ] 4.3 🔴 Changement de mot de passe
+- [x] 4.2 🔴 Terminal SSH : même protocole des deux côtés, plus de mot de passe dans l'URL
+- [x] 4.3 🔴 Changement de mot de passe
 - [ ] 4.4 🟠 Console VNC (dont `ws://` forcé, bloqué en HTTPS)
 - [ ] 4.5 🟠 Webhooks
 - [ ] 4.6 🟠 Pools, templates, réseau et Ceph

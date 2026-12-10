@@ -5,6 +5,7 @@ Harmony — API Auth (utilisateurs Harmony).
 POST   /api/auth/login           — connexion, retourne un token
 POST   /api/auth/logout          — déconnexion (Bearer token)
 GET    /api/auth/me              — utilisateur courant
+POST   /api/auth/change-password — changer son propre mot de passe
 GET    /api/auth/users           — liste les users (admin)
 POST   /api/auth/users           — créer un user
 DELETE /api/auth/users/<id>      — supprimer un user
@@ -106,6 +107,26 @@ def logout():
             auth_mgr.logout(token)
     response = jsonify({'status': 'ok'})
     response.delete_cookie(SESSION_COOKIE)
+    return response
+
+
+@bp.route('/change-password', methods=['POST'])
+def change_password():
+    """Body : {current_password, new_password}. Ferme les autres sessions du compte."""
+    user = _current_user()
+    if not user:
+        return jsonify({'error': 'Authentification requise'}), 401
+    body = request.get_json(silent=True) or {}
+    current, new = body.get('current_password'), body.get('new_password')
+    if not isinstance(current, str) or not isinstance(new, str):
+        return jsonify({'error': 'Mots de passe actuel et nouveau requis'}), 400
+    try:
+        token = auth_mgr.change_password(user, current, new)
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 400
+    logger.info('[auth] Mot de passe changé : %s', user['username'])
+    response = jsonify({'token': token, 'user': _safe_user(user)})
+    set_session_cookie(response, token)
     return response
 
 

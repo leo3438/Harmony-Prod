@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Server, Cpu, MemoryStick, HardDrive, LogOut, RefreshCw, Clock } from 'lucide-react'
 import { useAuthStore } from '../store/authStore'
 import { logout } from '../api/auth'
+import { ChangePassword } from '../components/auth/ChangePassword'
 import { getPortalMe, getPortalVms, type PortalVm, type PortalMe } from '../api/portal'
 
 function formatBytes(bytes: number) {
@@ -38,6 +39,7 @@ export default function ClientPortal() {
   const [vms, setVms] = useState<PortalVm[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
 
   const load = async (silent = false) => {
     if (!silent) setLoading(true)
@@ -94,6 +96,12 @@ export default function ClientPortal() {
             <RefreshCw size={16} />
           </button>
           <button
+            onClick={() => setShowPassword(s => !s)}
+            className="px-3 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-white text-sm transition-colors"
+          >
+            Mot de passe
+          </button>
+          <button
             onClick={handleLogout}
             className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-800 hover:bg-red-900/50 text-gray-400 hover:text-red-400 text-sm transition-colors"
           >
@@ -104,6 +112,7 @@ export default function ClientPortal() {
       </header>
 
       <main className="max-w-5xl mx-auto px-6 py-8">
+        {showPassword && <div className="max-w-xl mb-8"><ChangePassword /></div>}
         {loading ? (
           <div className="flex items-center justify-center py-24 text-gray-500">
             <RefreshCw size={24} className="animate-spin mr-3" />

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { ShieldCheck, ShieldOff, Copy, CheckCircle, XCircle, Loader2, QrCode } from 'lucide-react'
 import { getTotpSetup, confirmTotp, disableTotp } from '../api/auth'
 import type { TotpSetupData } from '../api/auth'
+import { ChangePassword } from '../components/auth/ChangePassword'
 import { useAppStore } from '../store/appStore'
 
 export default function TotpSetup() {
@@ -84,10 +85,13 @@ export default function TotpSetup() {
     <div className="flex flex-col h-full">
       <div className="flex items-center gap-3 px-6 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
         <ShieldCheck size={20} className="text-harmony-400" />
-        <h1 className="text-lg font-semibold text-white">Authentification à deux facteurs</h1>
+        <h1 className="text-lg font-semibold text-white">Sécurité du compte</h1>
       </div>
 
-      <div className="flex-1 overflow-auto p-6 max-w-xl">
+      <div className="flex-1 overflow-auto p-6 max-w-xl space-y-6">
+        <ChangePassword />
+
+        <h2 className="text-sm font-semibold text-white">Authentification à deux facteurs</h2>
 
         {/* État initial loading */}
         {hasTotp === null && (

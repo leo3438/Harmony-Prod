@@ -13,6 +13,7 @@ from datetime import datetime, timedelta, timezone
 from werkzeug.security import generate_password_hash, check_password_hash
 from harmony import db
 from harmony.auth.ldap_provider import ldap_provider
+from harmony.settings import password_problem
 
 try:
     import pyotp
@@ -38,10 +39,7 @@ def authenticate(username: str, password: str):
     # Authentification locale
     user = db.get_harmony_user_by_username(username)
     if user and check_password_hash(user['password_hash'], password):
-        token = secrets.token_urlsafe(32)
-        expires = (datetime.now(timezone.utc) + timedelta(hours=TOKEN_TTL_HOURS)).isoformat()
-        db.save_harmony_session(token, user['id'], expires)
-        return token
+        return open_session(user['id'])
 
     # Fallback LDAP si activé
     if ldap_provider.is_enabled():
@@ -49,13 +47,33 @@ def authenticate(username: str, password: str):
         if ldap_user:
             # Créer une session éphémère pour l'utilisateur LDAP
             # (pas de stockage permanent en base — ID basé sur le DN LDAP)
-            token = secrets.token_urlsafe(32)
-            expires = (datetime.now(timezone.utc) + timedelta(hours=TOKEN_TTL_HOURS)).isoformat()
             # Utiliser l'ID LDAP comme user_id de session
-            db.save_harmony_session(token, ldap_user['id'], expires)
-            return token
+            return open_session(ldap_user['id'])
 
     return None
+
+
+def open_session(user_id: str) -> str:
+    """Crée une session et retourne son token."""
+    token = secrets.token_urlsafe(32)
+    expires = (datetime.now(timezone.utc) + timedelta(hours=TOKEN_TTL_HOURS)).isoformat()
+    db.save_harmony_session(token, user_id, expires)
+    return token
+
+
+def change_password(user: dict, current: str, new: str) -> str:
+    """
+    Change le mot de passe, ferme toutes les sessions du compte et en ouvre une
+    neuve, dont le token est retourné. ValueError si c'est refusé.
+    """
+    if not check_password_hash(user['password_hash'], current):
+        raise ValueError('Mot de passe actuel incorrect')
+    if problem := password_problem(new):
+        raise ValueError(f'Nouveau mot de passe refusé : {problem}')
+    if new == current:
+        raise ValueError("Le nouveau mot de passe est identique à l'ancien")
+    db.set_user_password(user['id'], generate_password_hash(new))
+    return open_session(user['id'])
 
 
 def verify_token(token: str):
