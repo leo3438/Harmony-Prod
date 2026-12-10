@@ -33,15 +33,16 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [x] 1.16 🟠 Chiffrer les secrets 2FA en base, et demander le mot de passe pour activer ou couper la 2FA
 - [x] 1.17 🟠 Chiffrer les autres secrets en base (SMTP, Zammad, Kubernetes, pfSense, WireGuard, SSO, clé IA, notifications)
 - [x] 1.18 🔴 👤 Définir la vraie `HARMONY_SECRET_KEY` au prochain démarrage sur la vraie base, et la sauvegarder
-- [ ] 1.19 🟡 Journal d'audit : avec Docker, il note l'adresse de nginx au lieu de celle de l'utilisateur
+- [x] 1.19 🟡 Journal d'audit : avec Docker, il note l'adresse de nginx au lieu de celle de l'utilisateur
 - [x] 1.20 🟠 LDAP : la page de connexion refuse tout compte sans mot de passe local, le LDAP n'est donc jamais interrogé
-- [ ] 1.21 🟡 Limite de connexion : derrière un second proxy (HTTPS), tous les visiteurs ont la même adresse pour nginx
+- [x] 1.21 🟡 Limite de connexion : derrière un second proxy (HTTPS), tous les visiteurs ont la même adresse pour nginx
 - [x] 1.22 🟠 Service worker : la page d'accueil est gardée en cache sans fin, une mise à jour peut ne pas apparaître
 - [x] 1.23 🟡 Sessions : les jetons sont en clair en base (n'en garder qu'une empreinte)
 - [x] 1.24 🟡 2FA : aucune commande de secours si on perd son téléphone (`manage.py`)
 - [x] 1.25 🟡 Hyper-V et Docker distant : vérifier que les identifiants ne passent pas en HTTP sans chiffrement
 - [x] 1.26 🔴 Ajouter un cluster Proxmox depuis l'interface ne marche pas : la page n'envoie pas le type de connexion (le mot de passe est perdu), ne propose pas de jeton d'API, et annonce « ajouté avec succès »
 - [x] 1.27 🟠 Modifier un cluster depuis l'interface (mot de passe ou jeton changé) : aujourd'hui il faut le retirer et l'ajouter à nouveau
+- [ ] 1.28 🟠 Journal d'audit : il n'indique pas quel utilisateur (ou quelle clé d'API) a fait l'action
 
 ## Étape 2 — Build et déploiement
 - [x] 2.1 🔴 Corriger les 16 erreurs TypeScript

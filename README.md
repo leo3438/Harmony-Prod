@@ -51,6 +51,7 @@ npm install && npm run build
 | CORS_ORIGINS | * | Origines autorisées |
 | FRONTEND_PORT | 3000 | Port exposé frontend |
 | LOG_LEVEL | INFO | Niveau de log |
+| TRUSTED_PROXY | — | Derrière un autre proxy (HTTPS) : son adresse IP, pour connaître celle des visiteurs (Docker) |
 | VITE_API_BASE_URL | /api | URL base backend (frontend) |
 
 ## Hyperviseurs supportés

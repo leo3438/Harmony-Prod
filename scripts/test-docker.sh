@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-export SECRET_KEY HARMONY_ADMIN_PASSWORD OLD_SECRET_KEY='' FRONTEND_PORT="${TEST_PORT:-3055}"
+export SECRET_KEY HARMONY_ADMIN_PASSWORD OLD_SECRET_KEY='' TRUSTED_PROXY='' FRONTEND_PORT="${TEST_PORT:-3055}"
 SECRET_KEY=$(openssl rand -hex 32)
 HARMONY_ADMIN_PASSWORD=$(openssl rand -hex 16)
 URL="http://localhost:$FRONTEND_PORT"
@@ -90,6 +90,14 @@ KEY=$(curl -s -m 10 -H "Authorization: Bearer $TOKEN" -H 'Content-Type: applicat
 expect 'clé API acceptée' 200 -H "Authorization: Bearer $KEY" "$URL/api/clusters"
 expect 'clé API sans pouvoir sur les comptes' 403 -H "Authorization: Bearer $KEY" "$URL/api/auth/users"
 
+# Le conteneur du backend joue un visiteur, ou un proxy placé devant Harmony
+audit_has() { curl -s -m 10 -H "Authorization: Bearer $TOKEN" "$URL/api/audit/" | grep -q "\"ip\": *\"$1\""; }
+as_proxy() { dc exec -T backend curl -s -m 10 -o /dev/null -X POST -H 'X-Forwarded-For: 198.51.100.7, 198.51.100.8' http://frontend:8080/api/auth/logout; }
+as_proxy
+! audit_has '198.51.100.[78]' && ! audit_has 203.0.113.9 || fail 'adresse du visiteur falsifiable'
+audit_has "$(dc exec -T backend hostname -i | tr -d '[:space:]')" || fail "adresse du visiteur absente du journal"
+echo 'ok : vraie adresse du visiteur'
+
 echo '--- Outils'
 post() { curl -s -m 20 -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$2" "$URL/api$1"; }
 post /ipam/ping '{"ip":"127.0.0.1"}' | grep -q '"alive": *true' || fail 'ping'
@@ -139,10 +147,15 @@ echo '--- Redémarrage'
 dc exec -T backend python manage.py generate-key >/dev/null || fail 'manage.py'
 dc exec -T backend python manage.py disable-2fa admin | grep -q 'pas active' || fail 'manage.py disable-2fa'
 PASSWORD=$HARMONY_ADMIN_PASSWORD
+TRUSTED_PROXY=$(docker network inspect -f '{{(index .IPAM.Config 0).Subnet}}' harmony-test_harmony-net)
 HARMONY_ADMIN_PASSWORD='' dc up -d --force-recreate --wait --wait-timeout 120 || fail 'redémarrage'
 HARMONY_ADMIN_PASSWORD=$PASSWORD
 [ -n "$(login)" ] || fail 'les données ne survivent pas au redémarrage'
 echo 'ok : données conservées'
+as_proxy
+audit_has 198.51.100.8 || fail 'adresse du visiteur derrière un proxy'
+audit_has 198.51.100.7 && fail 'adresse falsifiable derrière un proxy'
+echo 'ok : adresse du visiteur derrière un autre proxy'
 
 echo '--- Arrêt et mauvais réglage'
 start=$SECONDS
@@ -153,6 +166,11 @@ echo 'ok : arrêt propre'
 out=$(SECRET_KEY=court dc run --rm --no-deps -T backend 2>&1) && fail 'clé trop courte acceptée'
 echo "$out" | grep -q 'Démarrage refusé' || fail "message absent : $out"
 echo 'ok : clé trop courte expliquée'
+for bad in 0.0.0.0/0 'nom;deny'; do
+  out=$(TRUSTED_PROXY=$bad dc run --rm --no-deps -T frontend 2>&1) && fail "proxy accepté : $bad"
+  echo "$out" | grep -q 'Démarrage refusé' || fail "message absent : $out"
+done
+echo 'ok : mauvais proxy expliqué'
 
 echo '--- Mise à jour du backend seul'
 # Un conteneur prend l'ancienne adresse du backend, qui en reçoit donc une autre

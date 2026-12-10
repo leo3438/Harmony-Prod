@@ -103,3 +103,12 @@ def test_proxy_header_is_trusted_only_when_configured(anon, monkeypatch, trusted
     codes = [anon.post('/api/auth/login', json={'username': 'admin', 'password': 'faux'},
                        headers={'X-Real-IP': f'10.9.0.{i}'}).status_code for i in range(6)]
     assert codes[-1] == (401 if trusted else 429)
+
+
+@pytest.mark.parametrize('trusted,expected', [(False, '127.0.0.1'), (True, '10.9.0.1')])
+def test_audit_log_shows_the_visitor(anon, monkeypatch, trusted, expected):
+    from harmony import db
+    monkeypatch.setenv('HARMONY_TRUST_PROXY', str(trusted))
+    db.clear_audit_log()
+    anon.post('/api/auth/logout', headers={'X-Real-IP': '10.9.0.1'})
+    assert db.load_audit_log(limit=1)[0]['ip'] == expected

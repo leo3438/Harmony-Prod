@@ -9,6 +9,7 @@ import time
 from flask import request, g
 from harmony import db
 from harmony.auth.audit_filter import summarize_body
+from harmony.auth.throttle import client_ip
 
 
 def init_audit(app):
@@ -27,7 +28,7 @@ def init_audit(app):
                 path=request.path,
                 status=response.status_code,
                 duration_ms=dur,
-                ip=request.remote_addr or '',
+                ip=client_ip(),
                 user_agent=request.headers.get('User-Agent', '')[:100],
                 body_summary=body,
             )
