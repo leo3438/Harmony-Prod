@@ -1,19 +1,13 @@
 #!/usr/bin/env python3
 """
-Harmony — entry point.
+Harmony — serveur de développement. En production : `gunicorn run:app`.
 """
 
-import os
 import logging
-from harmony.app import create_app
+import os
+
 from harmony.settings import is_dev
-
-logging.basicConfig(
-    level=os.environ.get('HARMONY_LOG_LEVEL', 'INFO'),
-    format='%(asctime)s [%(levelname)s] %(name)s: %(message)s',
-)
-
-app = create_app()
+from run import app
 
 if __name__ == '__main__':
     # Mode développement (secrets par défaut) : pas d'exposition réseau d'office

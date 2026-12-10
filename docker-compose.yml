@@ -16,6 +16,9 @@ services:
       dockerfile: Dockerfile
     image: harmony-backend:latest
     restart: unless-stopped
+    # Aucun privilège système, même en cas de faille
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     # Arrêt propre : Python seul en PID 1 ignore le signal d'arrêt
     init: true
     # Pas de port publié : l'API n'est joignable qu'à travers nginx (frontend)
@@ -44,8 +47,11 @@ services:
       dockerfile: Dockerfile
     image: harmony-frontend:latest
     restart: unless-stopped
+    # Aucun privilège système, même en cas de faille
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     ports:
-      - "${FRONTEND_PORT:-3000}:80"
+      - "${FRONTEND_PORT:-3000}:8080"
     networks:
       - harmony-net
     depends_on:

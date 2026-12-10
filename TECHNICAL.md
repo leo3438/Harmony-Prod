@@ -696,25 +696,16 @@ cd frontend && npm install && npm run dev
 cd frontend && npm run build
 # → dist/ contient les assets statiques
 
-# Backend avec Gunicorn
-pip install gunicorn
+# Backend avec Gunicorn (réglages dans backend/gunicorn.conf.py)
+# Un seul processus : avec `-w 4`, chaque action planifiée partirait 4 fois.
 cd backend
-gunicorn -w 4 -k geventwebsocket.gunicorn.workers.GeventWebSocketWorker \
-  --bind 0.0.0.0:5000 "harmony.app:create_app()"
+gunicorn run:app
 ```
 
-### Docker (optionnel)
+### Docker (recommandé)
 
-```dockerfile
-# Dockerfile backend
-FROM python:3.11-slim
-WORKDIR /app
-COPY backend/requirements.txt .
-RUN pip install -r requirements.txt gunicorn
-COPY backend/ .
-EXPOSE 5000
-CMD ["gunicorn", "-w", "2", "-b", "0.0.0.0:5000", "harmony.app:app"]
-```
+Voir `docker-compose.yml` et le README. Les deux conteneurs tournent sans droits root.
+`scripts/test-docker.sh` valide l'ensemble.
 
 ### Nginx (reverse proxy)
 

@@ -1,7 +1,23 @@
-"""Harmony — gunicorn/production entry point."""
+"""Harmony — application WSGI, pour gunicorn (voir gunicorn.conf.py)."""
+
+import logging
+import os
+import sys
+
 from harmony.app import create_app
+from harmony.settings import ConfigError
 
-app = create_app()
+logging.basicConfig(
+    level=os.environ.get('HARMONY_LOG_LEVEL', 'INFO'),
+    format='%(asctime)s [%(levelname)s] %(name)s: %(message)s',
+)
 
-if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000, debug=False)
+# Code par lequel un processus gunicorn annonce qu'il ne pourra jamais démarrer.
+# Avec un autre, gunicorn le relancerait en boucle.
+BOOT_ERROR = 3
+
+try:
+    app = create_app()
+except ConfigError as e:
+    print(e, file=sys.stderr, flush=True)
+    sys.exit(BOOT_ERROR)

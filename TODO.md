@@ -31,6 +31,7 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [ ] 1.16 🟠 Chiffrer les secrets 2FA en base, et demander le mot de passe pour activer ou couper la 2FA
 - [ ] 1.17 🟠 Chiffrer les autres secrets en base (SMTP, Zammad, Kubernetes, pfSense, WireGuard, SSO, clé IA, notifications)
 - [x] 1.18 🔴 👤 Définir la vraie `HARMONY_SECRET_KEY` au prochain démarrage sur la vraie base, et la sauvegarder
+- [ ] 1.19 🟡 Journal d'audit : avec Docker, il note l'adresse de nginx au lieu de celle de l'utilisateur
 
 ## Étape 2 — Build et déploiement
 - [x] 2.1 🔴 Corriger les 16 erreurs TypeScript
@@ -39,8 +40,8 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [x] 2.4 🟠 Nginx : WebSocket sous `/api/` (terminal, VNC)
 - [x] 2.5 🟠 Front : retirer `localhost:5000` codé en dur (fait pour les métriques temps réel)
 - [x] 2.6 🟡 Script de lancement local durable (port 5050, base de développement)
-- [ ] 2.7 🟡 Docker : remplacer Node 20, qui n'est plus maintenu
-- [ ] 2.8 🟠 Docker : vrai serveur web (celui de développement est utilisé) et conteneur sans droits root
+- [x] 2.7 🟡 Docker : remplacer Node 20, qui n'est plus maintenu
+- [x] 2.8 🟠 Docker : vrai serveur web (celui de développement est utilisé) et conteneur sans droits root
 - [ ] 2.9 🟡 Docker : ajouter les outils que le backend appelle (ping, Ansible, WireGuard)
 
 ## Étape 3 — Séparer la démo du réel

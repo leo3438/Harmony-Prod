@@ -24,7 +24,7 @@ Pour repartir de zéro, supprimer ce dossier.
 # Backend
 cd backend
 pip install -r requirements.txt
-HARMONY_SECRET_KEY=... HARMONY_ADMIN_PASSWORD=... python main.py &
+HARMONY_SECRET_KEY=... HARMONY_ADMIN_PASSWORD=... gunicorn run:app &   # un seul processus : ne pas ajouter -w
 
 # Frontend
 cd frontend

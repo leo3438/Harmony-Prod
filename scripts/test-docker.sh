@@ -43,6 +43,20 @@ echo 'ok : ni base, ni secret, ni journal embarqué'
 [ -z "$(dc port backend 5000 2>/dev/null | grep -v ':0$' || true)" ] || fail 'le backend est exposé'
 echo 'ok : backend non exposé'
 
+for service in backend frontend; do
+  # Le processus 1 et ses enfants : tous sans droits root ni capacité système
+  rights=$(dc exec -T "$service" sh -c 'cat /proc/[0-9]*/status' |
+    awk '/^(Uid|CapEff|CapBnd):/ {print $1, $2}' | sort -u)
+  echo "$rights" | grep -q '^Uid: 0$' && fail "$service tourne en root"
+  [ "$(echo "$rights" | grep '^Cap' | grep -vc ' 0000000000000000$')" = 0 ] || fail "$service garde des privilèges : $rights"
+  echo "ok : $service sans privilèges"
+done
+dc exec -T backend sh -c 'touch /app/run.py' 2>/dev/null && fail 'code modifiable' || echo 'ok : code non modifiable'
+[ "$(dc exec -T backend sh -c 'cat /proc/[0-9]*/cmdline | tr "\0" " " | grep -o "gunicorn run:app" | wc -l')" -ge 1 ] || fail 'gunicorn absent'
+dc logs backend | grep -q 'development server' && fail 'serveur de développement'
+dc logs backend | grep -c 'Booting worker' | grep -qx 1 || fail 'plusieurs processus'
+echo 'ok : serveur de production, un seul processus'
+
 echo '--- Application'
 expect 'page accueil' 200 "$URL/"
 expect 'page interne (SPA)' 200 "$URL/vms"
@@ -64,6 +78,17 @@ VNC='/api/clusters/aucun/vms/qemu/100/vncws'
 ws 'métriques' 101 /ws/metrics "$URL" "$TOKEN"
 ws 'terminal' 101 /api/terminal/ssh "$URL" "$TOKEN"
 ws 'console VNC' 101 "$VNC" "$URL" "$TOKEN"
+# La connexion ne suffit pas : des données doivent arriver, même avec 20 clients
+dc exec -T -e TOKEN="$TOKEN" backend python - <<'PY' || fail 'données temps réel'
+import json, os, websocket
+clients = [websocket.create_connection('ws://frontend:8080/ws/metrics', timeout=10,
+                                       cookie='harmony_session=' + os.environ['TOKEN'])
+           for _ in range(20)]
+for ws in clients:
+    assert json.loads(ws.recv())['type'] == 'metrics'
+assert json.loads(clients[0].recv())['type'] == 'metrics'  # envoi suivant, 5 s après
+PY
+echo 'ok : données temps réel reçues'
 for path in /ws/metrics /api/terminal/ssh "$VNC"; do
   ws "refusé sans connexion : $path" 401 "$path" "$URL" ''
   ws "refusé depuis un autre site : $path" 403 "$path" http://evil.example "$TOKEN"
@@ -76,6 +101,16 @@ HARMONY_ADMIN_PASSWORD='' dc up -d --force-recreate --wait --wait-timeout 120 ||
 HARMONY_ADMIN_PASSWORD=$PASSWORD
 [ -n "$(login)" ] || fail 'les données ne survivent pas au redémarrage'
 echo 'ok : données conservées'
+
+echo '--- Arrêt et mauvais réglage'
+start=$SECONDS
+dc stop backend >/dev/null 2>&1
+[ $((SECONDS - start)) -lt 9 ] || fail 'arrêt trop lent'
+[ "$(dc ps -a --format '{{.ExitCode}}' backend)" = 0 ] || fail 'arrêt forcé'
+echo 'ok : arrêt propre'
+out=$(SECRET_KEY=court dc run --rm --no-deps -T backend 2>&1) && fail 'clé trop courte acceptée'
+echo "$out" | grep -q 'Démarrage refusé' || fail "message absent : $out"
+echo 'ok : clé trop courte expliquée'
 
 echo '--- Mise à jour du backend seul'
 # Un conteneur prend l'ancienne adresse du backend, qui en reçoit donc une autre

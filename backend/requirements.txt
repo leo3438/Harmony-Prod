@@ -3,6 +3,8 @@
 # Framework web
 flask>=3.0.3
 flask-cors>=6.0.0
+# Serveur web de production
+gunicorn>=23.0.0
 
 # Requêtes HTTP (communication avec l'API PVE)
 requests>=2.33.0

@@ -473,8 +473,7 @@ python -c "import secrets; print(secrets.token_hex(32))"`} />
 cd frontend && npm run build   # → dist/
 
 # Backend Gunicorn
-pip install gunicorn
-gunicorn -w 4 --bind 0.0.0.0:5000 "harmony.app:app"`} />
+cd backend && gunicorn run:app   # un seul processus : ne pas ajouter -w`} />
       <CodeBlock lang="nginx" code={`server {
   listen 443 ssl;
   server_name harmony.example.com;
