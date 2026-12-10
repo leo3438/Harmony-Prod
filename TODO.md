@@ -84,8 +84,8 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [ ] 4.23 🟠 Tâches planifiées : l'action « backup » ne peut pas marcher (elle appelle `status/backup`, absent de Proxmox)
 - [x] 4.24 🔴 Migration entre clusters : le VMID libre est cherché sur la destination
 - [ ] 4.25 🟡 Sauvegardes d'une VM : un stockage illisible est ignoré sans le dire
-- [ ] 4.26 🔴 Migration entre clusters : le nœud choisi est ignoré (la VM arrive sur le nœud auquel Harmony est connecté) et le pont réseau est choisi sans le dire
-- [ ] 4.27 🟠 Migration entre clusters : limite de débit affichée en MB/s mais lue en KiB/s par Proxmox ; connexion par mot de passe refusée par Proxmox (il faut un jeton) ; une tâche finie avec avertissements passe pour un échec
+- [x] 4.26 🔴 Migration entre clusters : la VM arrive sur le nœud choisi, et le pont réseau se choisit
+- [x] 4.27 🟠 Migration entre clusters : débit dans la bonne unité, jeton d'API exigé avant de lancer, avertissements et longues migrations bien suivis
 
 ## Étape 5 — Qualité et finitions
 - [x] 5.1 🟠 Installer Vitest (au plus tard à la première tâche front, 1.4)

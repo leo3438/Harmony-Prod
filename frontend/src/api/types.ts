@@ -114,7 +114,6 @@ export interface PreflightResult {
   ok: boolean
   checks: PreflightCheck[]
   suggested_dst_vmid?: number
-  dst_bridges?: string[]
 }
 
 export interface StorageInfo {

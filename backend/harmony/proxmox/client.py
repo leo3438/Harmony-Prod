@@ -829,30 +829,48 @@ class ProxmoxClient(BaseHypervisorClient):
 
     # ── Utilitaires ───────────────────────────────────────────────────────────
 
-    def get_tls_fingerprint(self) -> Optional[str]:
-        """Récupère le fingerprint SHA-256 du certificat TLS du serveur PVE."""
+    def migration_host(self, node: str) -> str:
+        """
+        Adresse où envoyer une VM pour qu'elle arrive sur ce nœud : Proxmox la
+        place sur le nœud qui reçoit la connexion.
+        """
+        entry = next((n for n in self.cluster_status()
+                      if n.get('type') == 'node' and n.get('name') == node), None)
+        if entry is None:
+            raise ValueError(f'Nœud {node} introuvable sur la destination')
+        if not entry.get('online'):
+            raise ValueError(f'Nœud {node} éteint')
+        if entry.get('local'):
+            return self.host
+        if not entry.get('ip'):
+            raise ValueError(f'Adresse du nœud {node} inconnue')
+        return entry['ip']
+
+    def get_tls_fingerprint(self, host: str = None) -> Optional[str]:
+        """Empreinte SHA-256 du certificat TLS d'un nœud (par défaut, celui de ce client)."""
+        host = host or self.host
         try:
             ctx = ssl.create_default_context()
             ctx.check_hostname = False
             ctx.verify_mode = ssl.CERT_NONE
-            with socket.create_connection((self.host, self.port), timeout=5) as raw:
-                with ctx.wrap_socket(raw, server_hostname=self.host) as s:
+            with socket.create_connection((host, self.port), timeout=5) as raw:
+                with ctx.wrap_socket(raw, server_hostname=host) as s:
                     der = s.getpeercert(binary_form=True)
                     h = hashlib.sha256(der).hexdigest()
                     return ':'.join(h[i:i+2].upper() for i in range(0, len(h), 2))
         except Exception as e:
-            logger.debug(f'[fingerprint] {self.host}: {e}')
+            logger.debug(f'[fingerprint] {host}: {e}')
             return None
 
-    def build_target_endpoint(self, fingerprint: str) -> str:
+    def has_api_token(self) -> bool:
+        return bool(self._token_id and self._token_secret)
+
+    def build_target_endpoint(self, fingerprint: str, host: str) -> str:
         """Construit la chaîne target-endpoint pour remote_migrate."""
-        if self._token_id and self._token_secret:
-            auth = f'apitoken=PVEAPIToken={self._token_id}={self._token_secret}'
-        elif self._username and self._password:
-            auth = f'username={self._username},password={self._password}'
-        else:
-            raise ValueError('Aucune credential disponible')
-        return f'{auth},host={self.host},port={self.port},fingerprint={fingerprint}'
+        if not self.has_api_token():
+            raise ValueError("Proxmox demande un jeton d'API sur le cluster de destination, pas un mot de passe")
+        return (f'apitoken=PVEAPIToken={self._token_id}={self._token_secret}'
+                f',host={host},port={self.port},fingerprint={fingerprint}')
 
     def node_pci_list(self, node: str) -> list:
         """Liste les devices PCI/PCIe du nœud (pour GPU passthrough)."""

@@ -2,7 +2,7 @@ import { LoadError } from '../../components/ui/LoadError'
 import { errorMessage } from '../../api/errors'
 import { useState, useEffect } from 'react'
 import { CheckCircle, XCircle, Loader2, ChevronRight, ChevronLeft } from 'lucide-react'
-import type { Vm, PreflightResult, MigrationJob } from '../../api/types'
+import type { Vm, PreflightResult, MigrationJob, StorageInfo } from '../../api/types'
 import { preflight, startMigration, getJobStatus, getTargetOptions } from '../../api/migration'
 import { useAppStore } from '../../store/appStore'
 import { MigrationProgress } from './MigrationProgress'
@@ -48,7 +48,7 @@ export function MigrationWizard({ initialVm }: Props) {
     delete_source: true,
   })
   const [targetNodes, setTargetNodes] = useState<string[]>([])
-  const [targetStorages, setTargetStorages] = useState<{ storage: string; type: string; avail: number }[]>([])
+  const [targetStorages, setTargetStorages] = useState<StorageInfo[]>([])
   const [targetBridges, setTargetBridges] = useState<string[]>([])
   const [preflightResult, setPreflightResult] = useState<PreflightResult | null>(null)
   const [preflightLoading, setPreflightLoading] = useState(false)
@@ -106,11 +106,11 @@ export function MigrationWizard({ initialVm }: Props) {
         dst_cluster: form.dst_cluster,
         dst_node: form.dst_node,
         dst_storage: form.dst_storage,
+        dst_bridge: form.dst_bridge,
       })
       setPreflightResult(result)
       // Always the latest: an earlier check may have been for another cluster
       set({ dst_vmid: result.suggested_dst_vmid ?? null })
-      if (!form.dst_bridge && result.dst_bridges?.[0]) set({ dst_bridge: result.dst_bridges[0] })
     } catch (e) {
       setError(`Vérification impossible : ${errorMessage(e)}`)
     } finally {
@@ -248,12 +248,12 @@ function StepSource({ form, set, clusters, onNext }: {
   clusters: { id: string; name: string }[]
   onNext: () => void
 }) {
-  const canNext = !!form.src_cluster && !!form.vmid && !!form.vm_type
+  const canNext = !!form.src_cluster && !!form.src_node && !!form.vmid && !!form.vm_type
   return (
     <div className="card space-y-4">
       <h2 className="font-semibold text-white">VM / LXC source</h2>
       <Field label="Cluster source">
-        <Select value={form.src_cluster} onChange={v => set({ src_cluster: v })} placeholder="Sélectionner…">
+        <Select value={form.src_cluster} onChange={v => set({ src_cluster: v, dst_cluster: '', dst_node: '', dst_storage: '', dst_bridge: '' })} placeholder="Sélectionner…">
           {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
         </Select>
       </Field>
@@ -268,7 +268,7 @@ function StepSource({ form, set, clusters, onNext }: {
       </Field>
       <div className="grid grid-cols-2 gap-4">
         <Field label="Type">
-          <Select value={form.vm_type} onChange={v => set({ vm_type: v })}>
+          <Select value={form.vm_type} onChange={v => set({ vm_type: v, dst_storage: '' })}>
             <option value="qemu">VM (QEMU)</option>
             <option value="lxc">Container (LXC)</option>
           </Select>
@@ -296,10 +296,12 @@ function StepSource({ form, set, clusters, onNext }: {
 function StepTarget({ form, set, clusters, nodes, storages, bridges, onBack, onNext }: {
   form: Form; set: (p: Partial<Form>) => void
   clusters: { id: string; name: string }[]
-  nodes: string[]; storages: { storage: string; type: string; avail: number }[]; bridges: string[]
+  nodes: string[]; storages: StorageInfo[]; bridges: string[]
   onBack: () => void; onNext: () => void
 }) {
-  const canNext = !!form.dst_cluster && !!form.dst_node && !!form.dst_storage
+  const canNext = !!form.dst_cluster && !!form.dst_node && !!form.dst_storage && !!form.dst_bridge
+  // Where Proxmox keeps the disks of a VM, or of a container
+  const content = form.vm_type === 'lxc' ? 'rootdir' : 'images'
   return (
     <div className="card space-y-4">
       <h2 className="font-semibold text-white">Cluster destination</h2>
@@ -315,11 +317,16 @@ function StepTarget({ form, set, clusters, nodes, storages, bridges, onBack, onN
       </Field>
       <Field label="Stockage destination">
         <Select value={form.dst_storage} onChange={v => set({ dst_storage: v })} placeholder="Sélectionner un stockage…">
-          {storages.map(s => (
+          {storages.filter(s => s.content.split(',').includes(content)).map(s => (
             <option key={s.storage} value={s.storage}>
               {s.storage} ({s.type}) — {(s.avail / 1e9).toFixed(0)} GB libre
             </option>
           ))}
+        </Select>
+      </Field>
+      <Field label="Pont réseau destination">
+        <Select value={form.dst_bridge} onChange={v => set({ dst_bridge: v })} placeholder="Sélectionner un pont…">
+          {bridges.map(b => <option key={b} value={b}>{b}</option>)}
         </Select>
       </Field>
       <div className="flex justify-between">
@@ -365,12 +372,13 @@ function StepOptions({ form, set, onBack, onNext }: {
           <p className="text-xs text-gray-500">Supprime la VM/LXC sur le serveur source une fois la migration réussie</p>
         </div>
       </label>
-      <Field label="Limite de bande passante (MB/s) — optionnel">
+      <Field label="Limite de débit (Mio/s) — optionnel">
         <input
           type="number"
           value={form.bwlimit ?? ''}
-          onChange={e => set({ bwlimit: e.target.value ? parseInt(e.target.value) : null })}
-          placeholder="Ex: 100 (0 = illimité)"
+          onChange={e => set({ bwlimit: parseInt(e.target.value) || null })}
+          min={1}
+          placeholder="Vide : pas de limite demandée"
           className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
             style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
         />
@@ -398,6 +406,9 @@ function StepPreflight({ result, loading, onBack, onLaunch, error }: {
     tls_fingerprint:          'Fingerprint TLS',
     free_vmid:                'VMID libre disponible',
     destination_storage:      'Stockage destination',
+    destination_node:         'Nœud destination',
+    destination_bridge:       'Pont réseau destination',
+    api_token:                "Jeton d'API sur la destination",
     pve_version:              'Version PVE compatible',
   }
 

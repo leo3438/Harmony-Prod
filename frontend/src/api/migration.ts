@@ -9,12 +9,13 @@ export interface PreflightParams {
   dst_cluster: string
   dst_node: string
   dst_storage: string
+  dst_bridge: string
 }
 
 export interface StartMigrationParams extends PreflightParams {
-  dst_bridge: string
   dst_vmid?: number
   online?: boolean
+  /** MiB/s */
   bwlimit?: number
   delete_source?: boolean
 }
