@@ -12,3 +12,7 @@
 - Messages de commit en anglais, au format Conventional Commits
   (`type(scope): subject`), vérifiés par commitlint via le hook Husky `commit-msg`.
 - Le hook ne détecte pas la langue : l'anglais est à respecter à la rédaction.
+
+## Suivi
+- `TODO.md` est la liste de référence : suivre l'ordre, cocher une tâche une fois codée et testée,
+  y ajouter ce qu'on découvre en route.
