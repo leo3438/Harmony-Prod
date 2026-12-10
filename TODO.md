@@ -79,13 +79,15 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [ ] 4.18 🟠 Plan de reprise (DR) : le bouton « test » ne teste rien, il marque seulement le plan comme testé
 - [ ] 4.19 🟡 YAML : simulation avant déploiement (bouton retiré : il déployait pour de vrai)
 - [ ] 4.20 🟡 Scripts post-installation : historique global (retiré : aucune route côté serveur)
-- [ ] 4.21 🟠 Gel des changements : une VM reste modifiable si le gel ne peut pas être lu (`actions.py`)
+- [x] 4.21 🟠 Gel des changements : bloque toutes les actions sur les VM, y compris si le gel est illisible, et à la bonne heure
 - [ ] 4.22 🟡 WireGuard : reconfigurer un nœud crée un second serveur, et Harmony continue de lire l'ancien
-- [ ] 4.23 🟠 Tâches planifiées : l'action « backup » ne peut pas marcher (elle appelle `status/backup`, absent de Proxmox)
+- [x] 4.23 🟠 Tâches planifiées : sauvegardes réparées, bon jour, bonne heure, et dernier échec affiché
 - [x] 4.24 🔴 Migration entre clusters : le VMID libre est cherché sur la destination
 - [ ] 4.25 🟡 Sauvegardes d'une VM : un stockage illisible est ignoré sans le dire
 - [x] 4.26 🔴 Migration entre clusters : la VM arrive sur le nœud choisi, et le pont réseau se choisit
 - [x] 4.27 🟠 Migration entre clusters : débit dans la bonne unité, jeton d'API exigé avant de lancer, avertissements et longues migrations bien suivis
+- [ ] 4.28 🔴 Fiche d'une VM, onglet « Planification » : les tâches sont enregistrées mais jamais lancées (rien ne lit `vm_schedules`)
+- [ ] 4.29 🟡 Tâches planifiées : les snapshots s'accumulent (aucune rotation), et la fin de la tâche Proxmox n'est pas suivie
 
 ## Étape 5 — Qualité et finitions
 - [x] 5.1 🟠 Installer Vitest (au plus tard à la première tâche front, 1.4)

@@ -1,86 +1,56 @@
 # -*- coding: utf-8 -*-
 """
-Harmony — Scheduler (planificateur d'actions VM).
+Harmony — planificateur d'actions VM.
 
-Thread daemon qui tourne toutes les 60 secondes et exécute les schedules
-configurés (start, stop, shutdown, reboot, snapshot).
+L'heure d'une tâche est celle du serveur (variable TZ avec Docker).
 """
 
-import time
-import threading
 import logging
-from datetime import datetime, timezone
+import threading
+import time
+from datetime import datetime, timedelta, timezone
 
-from harmony.events import emitter
-from harmony.proxmox import manager as mgr
 from harmony import db
+from harmony.scheduler import tasks
 
 logger = logging.getLogger('harmony.scheduler')
+TICK = 20
+MAX_LATE = timedelta(minutes=10)  # au-delà (machine en veille…), on ne rattrape pas
 _started = False
 
 
 def _run():
+    last = datetime.now(timezone.utc)
     while True:
+        time.sleep(TICK)
+        now = datetime.now(timezone.utc)
         try:
-            _check_schedules()
+            check(last, now)
         except Exception as e:
             logger.error(f'[scheduler] erreur: {e}')
-        time.sleep(60)
+        last = now
 
 
-def _check_schedules():
-    now = datetime.now(timezone.utc)
-    for s in db.load_schedules():
-        if not s.get('enabled'):
-            continue
-        # Parser les jours (stockés comme "0,1,2,3,4,5,6" ou liste)
-        raw_days = s.get('days', '0,1,2,3,4,5,6')
-        if isinstance(raw_days, str):
+def _is_due(s: dict, minute: datetime) -> bool:
+    local = minute.astimezone()
+    sunday_first = (local.weekday() + 1) % 7  # 0 = dimanche, comme dans l'interface
+    days = [int(d) for d in str(s['days']).split(',') if d.strip()]
+    return (s['hour'], s['minute']) == (local.hour, local.minute) and sunday_first in days
+
+
+def check(after: datetime, until: datetime):
+    """Lance les tâches prévues entre ces deux instants, sans sauter de minute ni lancer deux fois."""
+    after = max(after, until - MAX_LATE)
+    minute = after.replace(second=0, microsecond=0) + timedelta(minutes=1)
+    schedules = [s for s in db.load_schedules() if s.get('enabled')] if minute <= until else []
+    while minute <= until:
+        for s in schedules:
             try:
-                days = [int(d.strip()) for d in raw_days.split(',') if d.strip()]
-            except Exception:
-                days = list(range(7))
-        else:
-            days = list(raw_days)
-
-        # weekday() -> 0=lundi ... 6=dimanche
-        if now.weekday() not in days:
-            continue
-        if now.hour != s['hour'] or now.minute != s['minute']:
-            continue
-
-        # Vérifier last_run (éviter double exécution dans la même heure)
-        last = s.get('last_run')
-        if last:
-            try:
-                lr = datetime.fromisoformat(last).replace(tzinfo=timezone.utc)
-                if (now - lr).total_seconds() < 3600:
-                    continue
-            except Exception:
-                pass
-
-        # Récupérer le client Proxmox pour ce cluster
-        client = mgr.get(s['cluster_id'])
-        if not client:
-            logger.warning(f'[scheduler] {s["name"]} — cluster {s["cluster_id"]} non connecté')
-            continue
-
-        try:
-            if s['action'] == 'snapshot':
-                snap = s.get('snap_name') or f'sched-{now.strftime("%Y%m%d-%H%M")}'
-                client.vm_snapshot_create(
-                    s['node'], s['vm_type'], s['vmid'],
-                    snapname=snap,
-                    description='Snapshot planifié Harmony'
-                )
-            else:
-                client.vm_action(s['node'], s['vm_type'], s['vmid'], s['action'])
-            logger.info(f'[scheduler] {s["name"]} — {s["action"]} #{s["vmid"]} OK')
-            emitter.emit_vm(s['action'], s['cluster_id'], s['node'], s['vm_type'], s['vmid'])
-        except Exception as e:
-            logger.warning(f'[scheduler] {s["name"]} échec: {e}')
-        finally:
-            db.update_schedule_last_run(s['id'], now.isoformat())
+                if _is_due(s, minute):
+                    tasks.run(s)
+            except Exception as e:
+                logger.warning(f'[scheduler] {s["name"]} échec: {e}')
+        minute += timedelta(minutes=1)
 
 
 def start():
@@ -88,6 +58,5 @@ def start():
     if _started:
         return
     _started = True
-    t = threading.Thread(target=_run, daemon=True, name='harmony-scheduler')
-    t.start()
+    threading.Thread(target=_run, daemon=True, name='harmony-scheduler').start()
     logger.info('[scheduler] démarré')

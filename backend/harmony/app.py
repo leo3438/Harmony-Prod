@@ -74,6 +74,10 @@ def create_app() -> Flask:
     # Exiger une session sur toutes les routes non publiques
     init_guard(app)
 
+    # Gel des changements
+    from harmony.freeze import init_freeze
+    init_freeze(app)
+
     # Créer un user admin par défaut si l'auth est activée et qu'aucun user n'existe
     if auth_enabled():
         from harmony.auth import manager as auth_mgr

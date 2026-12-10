@@ -37,6 +37,17 @@ def create_freeze():
     if not title or not start_dt or not end_dt:
         return jsonify({'error': 'title, start_dt et end_dt sont requis'}), 400
 
+    try:
+        # En UTC, « 2026-12-24T18:00 »
+        valid = all(datetime.fromisoformat(d).tzinfo is None and len(d) == 16 for d in (start_dt, end_dt)) \
+            and start_dt < end_dt
+    except ValueError:
+        valid = False
+    if not valid:
+        return jsonify({'error': 'La fin doit être après le début'}), 400
+    if body.get('severity', 'soft') not in ('soft', 'hard'):
+        return jsonify({'error': 'Sévérité inconnue'}), 400
+
     freeze = {
         'id': str(uuid.uuid4()),
         'title': title,

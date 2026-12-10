@@ -26,6 +26,8 @@ services:
       - harmony-data:/app/data
     environment:
       - HARMONY_DATA_DIR=/app/data
+      # Heure des tâches planifiées
+      - TZ=${TZ:-Europe/Paris}
       - HARMONY_SECRET_KEY=${SECRET_KEY:?définir SECRET_KEY dans .env}
       - HARMONY_OLD_SECRET_KEY=${OLD_SECRET_KEY:-}
       - HARMONY_ADMIN_PASSWORD=${HARMONY_ADMIN_PASSWORD:-}

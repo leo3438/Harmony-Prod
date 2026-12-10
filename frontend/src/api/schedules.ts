@@ -11,15 +11,19 @@ export interface Schedule {
   node: string
   vm_type: 'qemu' | 'lxc'
   action: ScheduleAction
+  /** Snapshots: what their name starts with */
   snap_name?: string
+  /** Backups: where they go */
+  storage?: string
   hour: number
   minute: number
   days: DayOfWeek[]
   enabled: boolean
   last_run?: string | null
+  last_error?: string | null
 }
 
-export type ScheduleCreate = Omit<Schedule, 'id' | 'last_run'>
+export type ScheduleCreate = Omit<Schedule, 'id' | 'last_run' | 'last_error'>
 
 export const listSchedules = (): Promise<Schedule[]> =>
   api.get('/schedules').then(r => {
@@ -41,5 +45,5 @@ export const deleteSchedule = (id: string): Promise<void> =>
 export const toggleSchedule = (id: string): Promise<Schedule> =>
   api.post<{ schedule: Schedule }>(`/schedules/${id}/toggle`).then(r => r.data.schedule)
 
-export const runScheduleNow = (id: string): Promise<{ ok: boolean }> =>
-  api.post<{ ok: boolean }>(`/schedules/${id}/run`).then(r => r.data)
+export const runScheduleNow = (id: string): Promise<{ upid: string }> =>
+  api.post<{ upid: string }>(`/schedules/${id}/run`).then(r => r.data)

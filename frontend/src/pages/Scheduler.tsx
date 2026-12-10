@@ -1,3 +1,5 @@
+import { useFetch } from '../hooks/useFetch'
+import type { Vm } from '../api/types'
 import { LoadError } from '../components/ui/LoadError'
 import { errorMessage } from '../api/errors'
 import { useState, useEffect, useCallback } from 'react'
@@ -57,15 +59,24 @@ interface FormProps {
 function ScheduleForm({ clusters, onSave, onCancel }: FormProps) {
   const [name,      setName]      = useState('')
   const [clusterId, setClusterId] = useState(clusters[0]?.id ?? '')
-  const [vmid,      setVmid]      = useState('')
-  const [node,      setNode]      = useState('')
-  const [vmType,    setVmType]    = useState<'qemu' | 'lxc'>('qemu')
+  const [chosenVm,  setChosenVm]  = useState(0)
+  const [chosenStorage, setStorage] = useState('')
   const [action,    setAction]    = useState<ScheduleAction>('backup')
   const [snapName,  setSnapName]  = useState('auto')
   const [hour,      setHour]      = useState('2')
   const [minute,    setMinute]    = useState('0')
   const [days,      setDays]      = useState<Set<DayOfWeek>>(new Set([1,2,3,4,5]))
   const [saving,    setSaving]    = useState(false)
+
+  const { data: vmData, error: vmsError } = useFetch<{ vms: Vm[] }>(clusterId ? `/clusters/${clusterId}/vms` : null)
+  const vms = (vmData?.vms ?? []).filter(v => v.type === 'qemu' || v.type === 'lxc')
+  const vm = vms.find(v => v.vmid === chosenVm) ?? vms[0]
+  const isBackup = action === 'backup'
+  const { data: storageData, error: storagesError } = useFetch<{ storages: { storage: string }[] }>(
+    isBackup && vm ? `/clusters/${clusterId}/nodes/${vm.node}/backup-storages` : null)
+  const storages = (storageData?.storages ?? []).map(s => s.storage)
+  const storage = storages.includes(chosenStorage) ? chosenStorage : storages[0]
+  const ready = !!name && !!vm && days.size > 0 && (!isBackup || !!storage)
 
   const toggleDay = (d: DayOfWeek) => {
     setDays(prev => {
@@ -76,12 +87,13 @@ function ScheduleForm({ clusters, onSave, onCancel }: FormProps) {
   }
 
   const handleSubmit = async () => {
-    if (!name || !vmid || !node || days.size === 0) return
+    if (!ready) return
     setSaving(true)
     try {
       await onSave({
-        name, cluster_id: clusterId, vmid: parseInt(vmid), node, vm_type: vmType,
-        action, snap_name: (action === 'snapshot' || action === 'backup') ? snapName : undefined,
+        name, cluster_id: clusterId, vmid: vm.vmid, node: vm.node, vm_type: vm.type as 'qemu' | 'lxc', action,
+        snap_name: action === 'snapshot' ? snapName : undefined,
+        storage: isBackup ? storage : undefined,
         hour: parseInt(hour), minute: parseInt(minute),
         days: Array.from(days).sort() as DayOfWeek[],
         enabled: true,
@@ -94,6 +106,7 @@ function ScheduleForm({ clusters, onSave, onCancel }: FormProps) {
 
   return (
     <div className="space-y-3">
+      <LoadError message={vmsError ?? storagesError} />
       <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2">
           <label className="block text-xs text-gray-400 mb-1">Nom</label>
@@ -108,22 +121,11 @@ function ScheduleForm({ clusters, onSave, onCancel }: FormProps) {
           </select>
         </div>
         <div>
-          <label className="block text-xs text-gray-400 mb-1">Type</label>
-          <select value={vmType} onChange={e => setVmType(e.target.value as 'qemu' | 'lxc')}
+          <label className="block text-xs text-gray-400 mb-1">VM</label>
+          <select value={vm?.vmid ?? ''} onChange={e => setChosenVm(Number(e.target.value))}
                   className={inputCls} style={inputStyle}>
-            <option value="qemu">QEMU VM</option>
-            <option value="lxc">LXC Container</option>
+            {vms.map(v => <option key={v.vmid} value={v.vmid}>{v.vmid} — {v.name} ({v.node})</option>)}
           </select>
-        </div>
-        <div>
-          <label className="block text-xs text-gray-400 mb-1">VMID</label>
-          <input type="number" value={vmid} onChange={e => setVmid(e.target.value)}
-                 placeholder="ex: 100" className={inputCls} style={inputStyle} />
-        </div>
-        <div>
-          <label className="block text-xs text-gray-400 mb-1">Nœud</label>
-          <input value={node} onChange={e => setNode(e.target.value)}
-                 placeholder="ex: pve" className={inputCls} style={inputStyle} />
         </div>
         <div>
           <label className="block text-xs text-gray-400 mb-1">Action</label>
@@ -134,15 +136,27 @@ function ScheduleForm({ clusters, onSave, onCancel }: FormProps) {
             ))}
           </select>
         </div>
-        {(action === 'snapshot' || action === 'backup') && (
+        {action === 'snapshot' && (
           <div>
-            <label className="block text-xs text-gray-400 mb-1">Nom snap</label>
+            <label className="block text-xs text-gray-400 mb-1">Début du nom (la date est ajoutée)</label>
             <input value={snapName} onChange={e => setSnapName(e.target.value)}
                    placeholder="auto" className={inputCls} style={inputStyle} />
           </div>
         )}
+        {isBackup && (
+          <div>
+            <label className="block text-xs text-gray-400 mb-1">Stockage</label>
+            <select value={storage ?? ''} onChange={e => setStorage(e.target.value)}
+                    className={inputCls} style={inputStyle}>
+              {storages.map(s => <option key={s} value={s}>{s}</option>)}
+            </select>
+            {storageData && storages.length === 0 && (
+              <p className="text-xs text-yellow-300 mt-1">Aucun stockage de sauvegarde disponible sur {vm?.node}</p>
+            )}
+          </div>
+        )}
         <div>
-          <label className="block text-xs text-gray-400 mb-1">Heure</label>
+          <label className="block text-xs text-gray-400 mb-1">Heure (du serveur)</label>
           <input type="number" min="0" max="23" value={hour}
                  onChange={e => setHour(e.target.value)}
                  className={inputCls} style={inputStyle} />
@@ -193,7 +207,7 @@ function ScheduleForm({ clusters, onSave, onCancel }: FormProps) {
       <div className="flex gap-2 pt-1">
         <button
           onClick={handleSubmit}
-          disabled={!name || !vmid || !node || days.size === 0 || saving}
+          disabled={!ready || saving}
           className="btn-primary flex items-center gap-2 px-4 py-2 text-sm"
         >
           {saving ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}
@@ -308,9 +322,10 @@ export default function Scheduler() {
     setRunning(s.id)
     try {
       await runScheduleNow(s.id)
-      addToast(`"${s.name}" exécutée`, 'success')
+      addToast(`"${s.name}" lancée`, 'success')
       setTimeout(load, 1500)
     } catch (e) {
+      load()
       addToast(`Tâche non exécutée : ${errorMessage(e)}`, 'error')
     } finally { setRunning(null) }
   }
@@ -399,6 +414,7 @@ export default function Scheduler() {
                         <DayBadge key={d} day={d} active={s.days.includes(d as DayOfWeek)} />
                       ))}
                     </div>
+                    {s.last_error && <p className="text-xs text-red-400 mt-1">Dernier échec : {s.last_error}</p>}
                   </div>
                   {/* Actions */}
                   <div className="flex items-center gap-1 flex-shrink-0" onClick={e => e.stopPropagation()}>
@@ -438,8 +454,9 @@ export default function Scheduler() {
                       <span>Nœud : <span className="text-gray-300 font-mono">{s.node}</span></span>
                       <span>Type : <span className="text-gray-300">{s.vm_type.toUpperCase()}</span></span>
                       <span>VMID : <span className="text-gray-300 font-mono">{s.vmid}</span></span>
+                      {s.storage && <span>Stockage : <span className="text-gray-300 font-mono">{s.storage}</span></span>}
                       {s.snap_name && <span>Nom snap : <span className="text-gray-300 font-mono">{s.snap_name}</span></span>}
-                      <span>Dernière exécution : <span className="text-gray-300">{fmtDate(s.last_run)}</span></span>
+                      <span>Dernier lancement : <span className="text-gray-300">{fmtDate(s.last_run)}</span></span>
                     </div>
                   </div>
                 )}

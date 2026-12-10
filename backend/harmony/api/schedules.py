@@ -11,18 +11,39 @@ POST   /api/schedules/<id>/run     — exécution immédiate manuelle
 """
 
 import logging
+import re
 import uuid
 from flask import Blueprint, jsonify, request
-from harmony import db
-from harmony.events import emitter
-from harmony.proxmox import manager as mgr
-from datetime import datetime, timezone
+from harmony import db, freeze
+from harmony.api.errors import report_errors
+from harmony.scheduler import tasks
 
 logger = logging.getLogger('harmony.api.schedules')
 bp = Blueprint('schedules', __name__, url_prefix='/api/schedules')
+report_errors(bp)
 
 VALID_ACTIONS = {'start', 'stop', 'shutdown', 'reboot', 'snapshot', 'backup'}
 VALID_VM_TYPES = {'qemu', 'lxc'}
+
+
+SNAP_PREFIX = re.compile(r'[A-Za-z][A-Za-z0-9_-]{0,23}')  # laisse la place de la date (40 en tout)
+
+
+def _mistake(s: dict):
+    """Ce qui empêcherait la tâche de marcher, ou None."""
+    if s['vm_type'] not in VALID_VM_TYPES:
+        return 'Type de VM invalide'
+    if s['action'] not in VALID_ACTIONS:
+        return 'Action invalide'
+    if not 0 <= s['hour'] <= 23 or not 0 <= s['minute'] <= 59:
+        return 'Heure invalide'
+    if not re.fullmatch(r'[0-6](,[0-6])*', s['days']):
+        return 'Choisir au moins un jour'
+    if s['action'] == 'backup' and not s.get('storage'):
+        return 'Choisir le stockage de la sauvegarde'
+    if s['action'] == 'snapshot' and s.get('snap_name') and not SNAP_PREFIX.fullmatch(s['snap_name']):
+        return 'Préfixe de snapshot invalide (une lettre, puis lettres, chiffres, - ou _ ; 24 au plus)'
+    return None
 
 
 def _schedule_to_dict(s: dict) -> dict:
@@ -38,6 +59,7 @@ def _schedule_to_dict(s: dict) -> dict:
     return {**s, 'days': days, 'enabled': bool(s.get('enabled', True))}
 
 
+@bp.route('', methods=['GET'])
 @bp.route('/', methods=['GET'])
 def list_schedules():
     cluster_id = request.args.get('cluster_id')
@@ -45,6 +67,7 @@ def list_schedules():
     return jsonify({'schedules': [_schedule_to_dict(s) for s in schedules]})
 
 
+@bp.route('', methods=['POST'])
 @bp.route('/', methods=['POST'])
 def create_schedule():
     body = request.get_json(silent=True) or {}
@@ -54,11 +77,6 @@ def create_schedule():
     missing = [f for f in required if f not in body or body[f] is None]
     if missing:
         return jsonify({'error': f'Champs manquants : {missing}'}), 400
-
-    if body.get('vm_type') not in VALID_VM_TYPES:
-        return jsonify({'error': f'vm_type invalide. Valeurs: {VALID_VM_TYPES}'}), 400
-    if body.get('action') not in VALID_ACTIONS:
-        return jsonify({'error': f'action invalide. Valeurs: {VALID_ACTIONS}'}), 400
 
     days = body.get('days', list(range(7)))
     if isinstance(days, list):
@@ -76,12 +94,15 @@ def create_schedule():
         'vm_type': body['vm_type'],
         'action': body['action'],
         'snap_name': body.get('snap_name'),
+        'storage': body.get('storage'),
         'hour': int(body['hour']),
         'minute': int(body.get('minute', 0)),
         'days': days_str,
         'enabled': int(body.get('enabled', True)),
         'last_run': None,
     }
+    if mistake := _mistake(s):
+        return jsonify({'error': mistake}), 400
     db.save_schedule(s)
     logger.info(f'[schedules] Créé: {s["name"]} ({sid})')
     return jsonify({'schedule': _schedule_to_dict(db.get_schedule(sid))}), 201
@@ -95,15 +116,10 @@ def update_schedule(sid):
 
     body = request.get_json(silent=True) or {}
 
-    if 'vm_type' in body and body['vm_type'] not in VALID_VM_TYPES:
-        return jsonify({'error': f'vm_type invalide. Valeurs: {VALID_VM_TYPES}'}), 400
-    if 'action' in body and body['action'] not in VALID_ACTIONS:
-        return jsonify({'error': f'action invalide. Valeurs: {VALID_ACTIONS}'}), 400
-
     # Fusionner les modifications
     updated = {**existing}
     for field in ('name', 'cluster_id', 'vmid', 'node', 'vm_type', 'action',
-                  'snap_name', 'hour', 'minute', 'enabled'):
+                  'snap_name', 'storage', 'hour', 'minute', 'enabled'):
         if field in body:
             updated[field] = body[field]
 
@@ -123,6 +139,8 @@ def update_schedule(sid):
     if 'enabled' in updated:
         updated['enabled'] = int(bool(updated['enabled']))
 
+    if mistake := _mistake(updated):
+        return jsonify({'error': mistake}), 400
     db.save_schedule(updated)
     return jsonify({'schedule': _schedule_to_dict(db.get_schedule(sid))})
 
@@ -152,25 +170,7 @@ def run_schedule_now(sid):
     if not s:
         return jsonify({'error': 'Schedule non trouvé'}), 404
 
-    client = mgr.get(s['cluster_id'])
-    if not client:
-        return jsonify({'error': f'Cluster {s["cluster_id"]} non connecté'}), 503
-
-    now = datetime.now(timezone.utc)
     try:
-        if s['action'] == 'snapshot':
-            snap = s.get('snap_name') or f'sched-{now.strftime("%Y%m%d-%H%M")}'
-            result = client.vm_snapshot_create(
-                s['node'], s['vm_type'], s['vmid'],
-                snapname=snap,
-                description='Snapshot planifié Harmony (exécution manuelle)'
-            )
-        else:
-            result = client.vm_action(s['node'], s['vm_type'], s['vmid'], s['action'])
-        db.update_schedule_last_run(sid, now.isoformat())
-        logger.info(f'[schedules] Exécution manuelle: {s["name"]} — {s["action"]} #{s["vmid"]} OK')
-        emitter.emit_vm(s['action'], s['cluster_id'], s['node'], s['vm_type'], s['vmid'])
-        return jsonify({'status': 'ok', 'result': result or ''})
-    except Exception as e:
-        logger.warning(f'[schedules] Exécution manuelle échouée: {s["name"]}: {e}')
-        return jsonify({'error': str(e)}), 500
+        return jsonify({'upid': tasks.run(s) or ''})
+    except freeze.Frozen as e:
+        return jsonify({'error': str(e)}), e.status

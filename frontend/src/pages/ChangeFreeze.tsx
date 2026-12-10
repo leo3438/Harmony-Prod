@@ -22,9 +22,10 @@ function formatDuration(start: string, end: string): string {
   return `${hours}h ${mins}m`
 }
 
-function formatDt(dt: string): string {
-  return dt.replace('T', ' ').slice(0, 16)
-}
+// The server keeps UTC dates, such as "2026-12-24T17:00"
+const toUtc = (local: string) => new Date(local).toISOString().slice(0, 16)
+const formatDt = (utc: string) =>
+  new Date(utc + 'Z').toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
 
 export default function ChangeFreezeePage() {
   const [freezes, setFreezes] = useState<ChangeFreezeItem[]>([])
@@ -60,7 +61,7 @@ export default function ChangeFreezeePage() {
     if (!form.title || !form.start_dt || !form.end_dt) return
     setSaving(true)
     try {
-      await createFreeze(form)
+      await createFreeze({ ...form, start_dt: toUtc(form.start_dt), end_dt: toUtc(form.end_dt) })
       setShowModal(false)
       setForm({ title: '', start_dt: '', end_dt: '', reason: '', severity: 'soft' })
       load()

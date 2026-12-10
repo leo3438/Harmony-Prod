@@ -68,15 +68,6 @@ def vm_action(cluster_id, vm_type, vmid):
             return jsonify({'error': f'Action invalide. Valeurs possibles : {sorted(GENERIC_ACTIONS)}'}), 400
         vmid_val = vmid  # string vmid pour VMware/XCP-ng/Docker/etc.
 
-    # Vérifier si un gel HARD est actif
-    try:
-        from harmony.db import get_active_freeze
-        freeze = get_active_freeze()
-        if freeze and freeze.get('severity') == 'hard':
-            return jsonify({'error': f"Gel des changements actif : {freeze['title']}. Actions bloquées jusqu'au {freeze['end_dt']}."}), 423
-    except Exception:
-        pass  # Ne pas bloquer si la vérification échoue
-
     try:
         result = client.vm_action(node, vm_type, vmid_val, action)
         upid = result if isinstance(result, str) else result.get('upid', result.get('status', 'ok'))

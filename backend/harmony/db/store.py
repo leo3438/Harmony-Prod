@@ -133,6 +133,11 @@ def init(data_dir: str = None):
                 created_at  TEXT DEFAULT (datetime('now'))
             )
         ''')
+        for column in ('storage', 'last_error'):  # base d'avant la sauvegarde planifiée
+            try:
+                c.execute(f'ALTER TABLE schedules ADD COLUMN {column} TEXT')
+            except sqlite3.OperationalError:
+                pass  # colonne déjà présente
         c.execute('''
             CREATE TABLE IF NOT EXISTS audit_log (
                 id           INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -890,14 +895,14 @@ def save_schedule(s: Dict):
         c.execute('''
             INSERT INTO schedules
               (id, name, cluster_id, vmid, node, vm_type, action, snap_name,
-               hour, minute, days, enabled, last_run, created_at)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+               hour, minute, days, enabled, last_run, created_at, storage)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
             ON CONFLICT(id) DO UPDATE SET
               name=excluded.name, cluster_id=excluded.cluster_id,
               vmid=excluded.vmid, node=excluded.node, vm_type=excluded.vm_type,
               action=excluded.action, snap_name=excluded.snap_name,
               hour=excluded.hour, minute=excluded.minute, days=excluded.days,
-              enabled=excluded.enabled, last_run=excluded.last_run
+              enabled=excluded.enabled, last_run=excluded.last_run, storage=excluded.storage
         ''', (
             s['id'], s['name'], s['cluster_id'], int(s['vmid']),
             s['node'], s['vm_type'], s['action'], s.get('snap_name'),
@@ -906,6 +911,7 @@ def save_schedule(s: Dict):
             int(s.get('enabled', 1)),
             s.get('last_run'),
             s.get('created_at', 'now'),
+            s.get('storage'),
         ))
         c.commit()
 
@@ -928,9 +934,9 @@ def delete_schedule(sid: str):
         c.commit()
 
 
-def update_schedule_last_run(sid: str, ts: str):
+def update_schedule_last_run(sid: str, ts: str, error: str = None):
     with _lock, _conn() as c:
-        c.execute('UPDATE schedules SET last_run=? WHERE id=?', (ts, sid))
+        c.execute('UPDATE schedules SET last_run=?, last_error=? WHERE id=?', (ts, error, sid))
         c.commit()
 
 
@@ -2259,7 +2265,7 @@ def get_active_freeze() -> Optional[Dict]:
     now = _dt.utcnow().strftime('%Y-%m-%dT%H:%M')
     with _lock, _conn() as c:
         r = c.execute(
-            "SELECT * FROM change_freeze WHERE start_dt <= ? AND end_dt >= ? ORDER BY severity DESC LIMIT 1",
+            "SELECT * FROM change_freeze WHERE start_dt <= ? AND end_dt >= ? ORDER BY severity = 'hard' DESC LIMIT 1",
             (now, now)
         ).fetchone()
     return dict(r) if r else None
