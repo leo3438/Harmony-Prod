@@ -133,9 +133,9 @@ def _build_pdf(cluster_id: str) -> bytes:
     if not plans:
         story.append(Paragraph('Aucun plan DR enregistré.', body))
     else:
-        data = [['Nom', 'Priorité', 'RTO', 'RPO', 'Dernier test', 'Résultat']]
+        data = [['Nom', 'Priorité', 'RTO', 'RPO', 'Dernier contrôle', 'Résultat']]
         for p in plans:
-            result = p.get('test_result', '') or '—'
+            result = {'pass': 'OK', 'fail': 'Échec'}.get(p['test_result'], '—')
             data.append([
                 p.get('name', ''), p.get('priority', ''),
                 f"{p.get('rto_minutes', '?')} min", f"{p.get('rpo_minutes', '?')} min",

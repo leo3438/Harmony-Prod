@@ -313,7 +313,7 @@ function SectionDatabase() {
           ['`ssh_keys`', 'Inventaire clés SSH (fingerprint + public_key)'],
           ['`runbooks`', 'Procédures markdown avec catégories et tags'],
           ['`dr_plans`', 'Plans DR avec RTO/RPO, étapes, tests'],
-          ['`sla_events`', 'Événements d\'uptime/downtime par VM'],
+          ['`availability`', 'Périodes de marche et d\'arrêt de chaque VM'],
           ['`patch_status`', 'État patches apt/kernel par nœud'],
           ['`config_snapshots`', 'Snapshots config VM pour détecter la dérive'],
           ['`clients`', 'Clients multi-tenant (multi-tenant)'],

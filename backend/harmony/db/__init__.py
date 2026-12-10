@@ -65,7 +65,7 @@ from .store import (
     # Notes VM
     list_vm_notes, add_vm_note, delete_vm_note,
     # SLA
-    add_sla_event, list_sla_events, list_all_sla_events,
+    record_availability, load_availability, purge_availability,
     # SSL certs
     list_ssl_certs, get_ssl_cert, save_ssl_cert, delete_ssl_cert,
     # Config drift
@@ -78,7 +78,7 @@ from .store import (
     list_cmdb_entries, get_cmdb_entry, save_cmdb_entry, delete_cmdb_entry, CMDB_FIELDS,
     list_changes, save_change, delete_change, CHANGE_FIELDS,
     # DR plans
-    list_dr_plans, get_dr_plan, save_dr_plan, update_dr_plan_tested, delete_dr_plan,
+    list_dr_plans, get_dr_plan, create_dr_plan, update_dr_plan, save_dr_check, delete_dr_plan,
     # Patch status
     get_patch_status, save_patch_status, list_patch_status,
     # Règles d'alerte configurables (alert_rules_cfg)

@@ -81,12 +81,12 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [ ] 4.10 🟠 Ansible : choisir le compte et la clé SSH, sans mot de passe en clair
 - [x] 4.11 🔴 Proxmox : se reconnecter quand le ticket expire (2 h), et afficher la vraie raison d'un refus
 - [x] 4.12 🟠 CMDB et journal des changements : enregistrer en base (perdus à chaque redémarrage)
-- [ ] 4.13 🟠 SLA : mesurer vraiment la disponibilité (rien ne l'enregistre, et le calcul lit les événements à l'envers)
+- [x] 4.13 🟠 SLA : mesurer vraiment la disponibilité (rien ne l'enregistre, et le calcul lit les événements à l'envers)
 - [ ] 4.14 🟡 Tâches cron : pouvoir les modifier (la page est en lecture seule, l'ancienne édition ne faisait rien)
 - [ ] 4.15 🟠 pfSense : vérifier les appels sur un vrai pfSense (noms de méthodes douteux)
 - [ ] 4.16 🟡 Zammad : liste de tickets toujours vide, et échec de création de ticket caché
 - [ ] 4.17 🟠 Migration à chaud : le serveur répond « autorisée » même si Proxmox exclut la cible (la page le corrige, pas l'API)
-- [ ] 4.18 🟠 Plan de reprise (DR) : le bouton « test » ne teste rien, il marque seulement le plan comme testé
+- [x] 4.18 🟠 Plan de reprise (DR) : le bouton « test » ne teste rien, il marque seulement le plan comme testé
 - [ ] 4.19 🟡 YAML : simulation avant déploiement (bouton retiré : il déployait pour de vrai)
 - [ ] 4.20 🟡 Scripts post-installation : historique global (retiré : aucune route côté serveur)
 - [x] 4.21 🟠 Gel des changements : bloque toutes les actions sur les VM, y compris si le gel est illisible, et à la bonne heure

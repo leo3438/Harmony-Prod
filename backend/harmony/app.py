@@ -62,6 +62,10 @@ def create_app() -> Flask:
     from harmony.reports import scheduler as report_sched
     report_sched.start()
 
+    # Mesurer la disponibilité des VM
+    from harmony import availability
+    availability.start()
+
     # Démarrer l'exécuteur de migrations inter-hyperviseur
     from harmony.migration import executor as migration_exec
     migration_exec.start()

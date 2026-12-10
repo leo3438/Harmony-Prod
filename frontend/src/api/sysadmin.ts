@@ -4,6 +4,10 @@ import api from './client'
 export interface SlaEntry {
   cluster_id: string; vmid: number; vm_name: string
   uptime_pct: number; downtime_min: number; incidents: number; last_down: string | null
+  /** Time really observed: the rest of the period is unknown */
+  measured_min: number
+  /** Never seen running */
+  always_down: boolean
 }
 export const getSlaOverview = (clusterId?: string, days = 30) =>
   api.get<SlaEntry[]>('/sla', { params: { cluster_id: clusterId, days } }).then(r => r.data)
@@ -64,12 +68,13 @@ export interface DrPlan {
   rto_minutes: number; rpo_minutes: number; priority: string
   steps: string; vm_names: string; responsible: string
   last_tested: string | null; test_result: 'pass'|'fail'|null; created_at: string
+  test_details: { vm: string; ok: boolean; message: string }[]
 }
 export const listDrPlans = () => api.get<DrPlan[]>('/dr-plans').then(r => r.data)
 export const getDrPlan = (id: string) => api.get<DrPlan>(`/dr-plans/${id}`).then(r => r.data)
 export const createDrPlan = (data: Partial<DrPlan>) => api.post<DrPlan>('/dr-plans', data).then(r => r.data)
 export const updateDrPlan = (id: string, data: Partial<DrPlan>) => api.put<DrPlan>(`/dr-plans/${id}`, data).then(r => r.data)
-export const testDrPlan = (id: string) => api.post(`/dr-plans/${id}/test`).then(r => r.data)
+export const testDrPlan = (id: string) => api.post<DrPlan>(`/dr-plans/${id}/test`, undefined, { timeout: 60_000 }).then(r => r.data)
 export const deleteDrPlan = (id: string) => api.delete(`/dr-plans/${id}`).then(r => r.data)
 
 // ── HW Health ─────────────────────────────────────────────────────────────────

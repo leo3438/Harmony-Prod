@@ -58,6 +58,7 @@ export default function DrPlan() {
   }
 
   const del = async (id: string) => {
+    if (!confirm('Supprimer ce plan de reprise ?')) return
     try {
       await deleteDrPlan(id)
       setPlans(prev => prev.filter(p => p.id !== id))
@@ -71,13 +72,13 @@ export default function DrPlan() {
   const runTest = async (plan: DrPlan) => {
     setTesting(plan.id)
     try {
-      await testDrPlan(plan.id)
-      const updated = { ...plan, last_tested: new Date().toISOString(), test_result: 'pass' } as DrPlan
+      const updated = await testDrPlan(plan.id)
       setPlans(prev => prev.map(p => p.id === plan.id ? updated : p))
-      if (selected?.id === plan.id) setSelected(updated)
-      addToast(`Test DR "${plan.name}" réussi`, 'success')
+      setSelected(s => s?.id === plan.id ? updated : s)
+      if (updated.test_result === 'pass') addToast(`Plan « ${plan.name} » : sauvegardes à jour`, 'success')
+      else addToast(`Plan « ${plan.name} » : des machines ne sont pas couvertes`, 'error')
     } catch (e) {
-      addToast(`Test DR non enregistré : ${errorMessage(e)}`, 'error')
+      addToast(`Contrôle impossible : ${errorMessage(e)}`, 'error')
     } finally { setTesting(null) }
   }
 
@@ -184,12 +185,12 @@ export default function DrPlan() {
                     </span>
                     {selected.test_result === 'pass' && (
                       <span className="flex items-center gap-1 text-xs text-emerald-400 px-1.5 py-0.5 rounded" style={{ backgroundColor: '#10b98120' }}>
-                        <CheckCircle size={10} /> Testé OK
+                        <CheckCircle size={10} /> Sauvegardes OK
                       </span>
                     )}
                     {selected.test_result === 'fail' && (
                       <span className="flex items-center gap-1 text-xs text-red-400 px-1.5 py-0.5 rounded" style={{ backgroundColor: '#ef444420' }}>
-                        <AlertTriangle size={10} /> Test échoué
+                        <AlertTriangle size={10} /> Contrôle échoué
                       </span>
                     )}
                   </div>
@@ -200,7 +201,7 @@ export default function DrPlan() {
                   <button onClick={() => runTest(selected)} disabled={testing === selected.id}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-emerald-400 hover:bg-emerald-900/20 transition-colors disabled:opacity-50"
                     style={{ border: '1px solid rgba(16,185,129,0.3)' }}>
-                    <Play size={11} /> {testing === selected.id ? 'Test...' : 'Tester'}
+                    <Play size={11} /> {testing === selected.id ? 'Contrôle…' : 'Contrôler les sauvegardes'}
                   </button>
                   <button onClick={() => openEdit(selected)}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-harmony-400 hover:bg-harmony-900/20 transition-colors"
@@ -225,10 +226,24 @@ export default function DrPlan() {
                   <p className="text-2xl font-bold text-white">{selected.rpo_minutes}<span className="text-sm text-gray-500 ml-1">min</span></p>
                 </div>
                 <div className="rounded-xl p-4" style={CARD}>
-                  <div className="flex items-center gap-2 mb-1"><CheckCircle size={13} className="text-gray-400" /><span className="text-xs text-gray-400">Dernier test</span></div>
-                  <p className="text-sm font-medium text-white">{selected.last_tested ? new Date(selected.last_tested).toLocaleDateString('fr-FR') : '—'}</p>
+                  <div className="flex items-center gap-2 mb-1"><CheckCircle size={13} className="text-gray-400" /><span className="text-xs text-gray-400">Dernier contrôle</span></div>
+                  <p className="text-sm font-medium text-white">{selected.last_tested ? new Date(selected.last_tested).toLocaleString('fr-FR') : '—'}</p>
                 </div>
               </div>
+
+              {selected.test_details.length > 0 && (
+                <div className="rounded-xl p-4 space-y-2" style={CARD}>
+                  <p className="text-xs text-gray-400">Résultat du contrôle</p>
+                  {selected.test_details.map(d => (
+                    <p key={d.vm} className="flex items-center gap-2 text-sm text-gray-200">
+                      {d.ok ? <CheckCircle size={13} className="text-emerald-400" /> : <AlertTriangle size={13} className="text-red-400" />}
+                      <span className="font-medium">{d.vm}</span>
+                      <span className="text-gray-400">{d.message}</span>
+                    </p>
+                  ))}
+                  <p className="text-xs text-gray-500">Ce contrôle ne restaure rien : il ne remplace pas un vrai essai de reprise.</p>
+                </div>
+              )}
 
               {selected.vm_names && (
                 <div className="rounded-xl p-4" style={CARD}>

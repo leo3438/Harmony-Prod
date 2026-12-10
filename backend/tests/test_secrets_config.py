@@ -65,6 +65,7 @@ def test_dev_mode_must_be_explicit(env, flag):
 @pytest.fixture()
 def start(env, tmp_path):
     """Lance la vraie factory sur une base neuve, sans ses threads."""
+    from harmony import availability
     from harmony.alerts import evaluator
     from harmony.migration import executor
     from harmony.reports import scheduler as reports
@@ -72,7 +73,7 @@ def start(env, tmp_path):
     from harmony.app import create_app
     env.delenv('HARMONY_AUTH_ENABLED', raising=False)
     env.setenv('HARMONY_DATA_DIR', str(tmp_path))
-    for module in (evaluator, executor, reports, runner):
+    for module in (availability, evaluator, executor, reports, runner):
         env.setattr(module, 'start', lambda: None)
     return create_app
 

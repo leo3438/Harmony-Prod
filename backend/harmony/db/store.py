@@ -55,6 +55,23 @@ def _migrate_legacy_tables(c: sqlite3.Connection):
             c.execute(f'ALTER TABLE {old} RENAME TO {new}')
 
 
+def _migrate_dr_plans(c: sqlite3.Connection):
+    """L'ancienne table perdait une partie du plan, et notait des tests qui n'en étaient pas."""
+    if 'test_details' in {r['name'] for r in c.execute('PRAGMA table_info(dr_plans)')}:
+        return
+    for column in ("vm_names TEXT NOT NULL DEFAULT ''", "responsible TEXT NOT NULL DEFAULT ''",
+                   "priority TEXT NOT NULL DEFAULT 'medium'", 'test_result TEXT',
+                   "test_details TEXT NOT NULL DEFAULT '[]'"):
+        c.execute(f'ALTER TABLE dr_plans ADD COLUMN {column}')
+    for r in c.execute('SELECT id, steps FROM dr_plans').fetchall():
+        try:
+            steps = json.loads(r['steps'] or '""')
+        except ValueError:
+            steps = r['steps']
+        steps = steps if isinstance(steps, str) else '\n'.join(map(str, steps))
+        c.execute('UPDATE dr_plans SET steps=?, last_tested=NULL WHERE id=?', (steps, r['id']))
+
+
 def _purge_audit_secrets(c: sqlite3.Connection):
     """Une seule fois : retire les secrets que l'ancien journal d'audit gardait en clair."""
     if c.execute('PRAGMA user_version').fetchone()[0] >= 1:
@@ -624,15 +641,17 @@ def init(data_dir: str = None):
         ''')
         # ── SLA / Uptime tracking ─────────────────────────────────────────────
         c.execute('''
-            CREATE TABLE IF NOT EXISTS sla_events (
-                id          TEXT PRIMARY KEY,
-                cluster_id  TEXT NOT NULL,
-                vmid        INTEGER NOT NULL,
-                vm_name     TEXT DEFAULT '',
-                event       TEXT NOT NULL,
-                ts          TEXT DEFAULT (datetime('now'))
+            CREATE TABLE IF NOT EXISTS availability (  -- période pendant laquelle une VM est restée en marche, ou arrêtée
+                id         INTEGER PRIMARY KEY,
+                cluster_id TEXT NOT NULL,
+                vmid       INTEGER NOT NULL,
+                vm_name    TEXT NOT NULL,
+                up         INTEGER NOT NULL,
+                started    REAL NOT NULL,   -- secondes depuis 1970
+                ended      REAL NOT NULL
             )
         ''')
+        c.execute('CREATE INDEX IF NOT EXISTS availability_vm ON availability (cluster_id, vmid, id)')
         # ── SSL Certificates ──────────────────────────────────────────────────
         c.execute('''
             CREATE TABLE IF NOT EXISTS ssl_certificates (
@@ -706,6 +725,7 @@ def init(data_dir: str = None):
                 created_at      TEXT DEFAULT (datetime('now'))
             )
         ''')
+        _migrate_dr_plans(c)
         # ── Patch status cache ────────────────────────────────────────────────
         c.execute('''
             CREATE TABLE IF NOT EXISTS patch_status (
@@ -2653,30 +2673,38 @@ def delete_vm_note(note_id: str):
         c.commit()
 
 
-# ── SLA Events ────────────────────────────────────────────────────────────────
+# ── Disponibilité des VM ─────────────────────────────────────────────────────
 
-def add_sla_event(cluster_id: str, vmid: int, vm_name: str, event: str) -> Dict:
-    import uuid
-    eid = str(uuid.uuid4())
+def record_availability(cluster_id: str, states: list, now: float, max_gap: float):
+    """states : [(vmid, nom, en marche)]. Prolonge la période en cours de chaque VM, ou en ouvre une."""
     with _lock, _conn() as c:
-        c.execute('INSERT INTO sla_events (id,cluster_id,vmid,vm_name,event) VALUES (?,?,?,?,?)',
-                  (eid, cluster_id, vmid, vm_name, event))
+        last = {r['vmid']: r for r in c.execute(
+            'SELECT * FROM availability WHERE id IN '
+            '(SELECT MAX(id) FROM availability WHERE cluster_id=? GROUP BY vmid)', (cluster_id,))}
+        for vmid, name, up in states:
+            p = last.get(vmid)
+            if p and 0 < p['ended'] - now <= max_gap:  # l'horloge a un peu reculé
+                continue
+            follows = p is not None and 0 <= now - p['ended'] <= max_gap
+            if follows:
+                c.execute('UPDATE availability SET ended=?, vm_name=? WHERE id=?', (now, name, p['id']))
+            if not follows or bool(p['up']) != up:
+                c.execute('INSERT INTO availability (cluster_id, vmid, vm_name, up, started, ended)'
+                          ' VALUES (?,?,?,?,?,?)', (cluster_id, vmid, name, int(up), now, now))
         c.commit()
-        r = c.execute('SELECT * FROM sla_events WHERE id=?', (eid,)).fetchone()
-    return dict(r)
 
-def list_sla_events(cluster_id: str, vmid: int) -> List[Dict]:
-    with _lock, _conn() as c:
-        rows = c.execute('SELECT * FROM sla_events WHERE cluster_id=? AND vmid=? ORDER BY ts ASC', (cluster_id, vmid)).fetchall()
-    return [dict(r) for r in rows]
 
-def list_all_sla_events(cluster_id: Optional[str] = None) -> List[Dict]:
+def load_availability(cluster_id: str, since: float) -> List[Dict]:
     with _lock, _conn() as c:
-        if cluster_id:
-            rows = c.execute('SELECT * FROM sla_events WHERE cluster_id=? ORDER BY ts DESC LIMIT 1000', (cluster_id,)).fetchall()
-        else:
-            rows = c.execute('SELECT * FROM sla_events ORDER BY ts DESC LIMIT 1000').fetchall()
-    return [dict(r) for r in rows]
+        return [dict(r) for r in c.execute(
+            "SELECT * FROM availability WHERE (cluster_id=? OR ?='') AND ended > ? ORDER BY id",
+            (cluster_id, cluster_id, since))]
+
+
+def purge_availability(before: float):
+    with _lock, _conn() as c:
+        c.execute('DELETE FROM availability WHERE ended < ?', (before,))
+        c.commit()
 
 
 # ── SSL Certificates ──────────────────────────────────────────────────────────
@@ -2818,42 +2846,43 @@ def delete_runbook(rb_id: str):
 
 # ── DR Plans ──────────────────────────────────────────────────────────────────
 
+def _dr_plan(r) -> Dict:
+    return {**dict(r), 'test_details': json.loads(r['test_details'])}
+
+
 def list_dr_plans() -> List[Dict]:
     with _lock, _conn() as c:
-        rows = c.execute('SELECT * FROM dr_plans ORDER BY created_at DESC').fetchall()
-    return [dict(r) for r in rows]
+        return [_dr_plan(r) for r in c.execute('SELECT * FROM dr_plans ORDER BY created_at DESC, rowid DESC')]
+
 
 def get_dr_plan(plan_id: str) -> Optional[Dict]:
     with _lock, _conn() as c:
         r = c.execute('SELECT * FROM dr_plans WHERE id=?', (plan_id,)).fetchone()
-    return dict(r) if r else None
+    return _dr_plan(r) if r else None
 
-def save_dr_plan(plan: Dict) -> Dict:
-    import uuid
-    pid = plan.get('id') or str(uuid.uuid4())
-    with _lock, _conn() as c:
-        c.execute('''
-            INSERT INTO dr_plans (id,name,description,source_cluster,target_cluster,vms,steps,rto_minutes,rpo_minutes,status)
-            VALUES (?,?,?,?,?,?,?,?,?,?)
-            ON CONFLICT(id) DO UPDATE SET
-              name=excluded.name, description=excluded.description,
-              source_cluster=excluded.source_cluster, target_cluster=excluded.target_cluster,
-              vms=excluded.vms, steps=excluded.steps, rto_minutes=excluded.rto_minutes,
-              rpo_minutes=excluded.rpo_minutes, status=excluded.status
-        ''', (pid, plan.get('name',''), plan.get('description',''),
-              plan.get('source_cluster',''), plan.get('target_cluster',''),
-              json.dumps(plan.get('vms',[])), json.dumps(plan.get('steps',[])),
-              int(plan.get('rto_minutes',60)), int(plan.get('rpo_minutes',240)),
-              plan.get('status','draft')))
-        c.commit()
-        r = c.execute('SELECT * FROM dr_plans WHERE id=?', (pid,)).fetchone()
-    return dict(r)
 
-def update_dr_plan_tested(plan_id: str):
-    now = __import__('datetime').datetime.utcnow().isoformat()
+def create_dr_plan(plan_id: str, plan: Dict) -> Dict:
     with _lock, _conn() as c:
-        c.execute('UPDATE dr_plans SET last_tested=?, status="tested" WHERE id=?', (now, plan_id))
+        c.execute('INSERT INTO dr_plans (id, name) VALUES (?, ?)', (plan_id, plan['name']))
         c.commit()
+    return update_dr_plan(plan_id, plan)
+
+
+def update_dr_plan(plan_id: str, fields: Dict) -> Dict:
+    with _lock, _conn() as c:
+        c.execute(f"UPDATE dr_plans SET {', '.join(f'{k}=?' for k in fields)} WHERE id=?",
+                  [*fields.values(), plan_id])
+        c.commit()
+    return get_dr_plan(plan_id)
+
+
+def save_dr_check(plan_id: str, results: list) -> Dict:
+    return update_dr_plan(plan_id, {
+        'last_tested': datetime.now(timezone.utc).isoformat(),
+        'test_result': 'pass' if all(r['ok'] for r in results) else 'fail',
+        'test_details': json.dumps(results),
+    })
+
 
 def delete_dr_plan(plan_id: str):
     with _lock, _conn() as c:

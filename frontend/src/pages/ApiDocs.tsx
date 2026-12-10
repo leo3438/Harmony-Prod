@@ -58,7 +58,7 @@ const ENDPOINTS: Endpoint[] = [
 
   // DR Plans
   { method: 'GET',  path: '/api/dr-plans',         desc: 'Liste les plans DR', tag: 'DR Plans' },
-  { method: 'POST', path: '/api/dr-plans/{id}/test',desc: 'Marquer un plan DR comme testé', tag: 'DR Plans' },
+  { method: 'POST', path: '/api/dr-plans/{id}/test',desc: 'Contrôler les sauvegardes des machines d\'un plan DR', tag: 'DR Plans' },
 
   // SLA
   { method: 'GET',  path: '/api/sla',              desc: 'Vue SLA & uptime par VM', tag: 'SLA',

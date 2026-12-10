@@ -108,6 +108,7 @@ def bearer(token):
 def secured_app(tmp_path_factory):
     """Vraie factory de prod, sans ses threads d'arrière-plan."""
     from harmony import db
+    from harmony import availability
     from harmony.alerts import evaluator
     from harmony.migration import executor
     from harmony.reports import scheduler as reports
@@ -121,7 +122,7 @@ def secured_app(tmp_path_factory):
         mp.delenv('HARMONY_DEV', raising=False)
         mp.setenv('HARMONY_DATA_DIR', str(tmp_path_factory.mktemp('data')))
         mp.setenv('HARMONY_ADMIN_PASSWORD', PASSWORD)
-        for module in (evaluator, executor, reports, runner):
+        for module in (availability, evaluator, executor, reports, runner):
             mp.setattr(module, 'start', lambda: None)
         yield create_app()
     db.store._db_path = previous_db

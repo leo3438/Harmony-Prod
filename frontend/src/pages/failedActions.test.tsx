@@ -8,6 +8,8 @@ import { useAppStore } from '../store/appStore'
 import { FirewallDrawer } from '../components/vm/FirewallDrawer'
 import ApiKeys from './ApiKeys'
 import ChangeLog from './ChangeLog'
+import DrPlan from './DrPlan'
+import SlaOverview from './SlaOverview'
 import Heatmap from './Heatmap'
 import LiveMigration from './LiveMigration'
 import NodeMaintenance from './NodeMaintenance'
@@ -215,4 +217,37 @@ describe('change log', () => {
     expect(host.textContent).toContain('Migration')
     ask.mockRestore()
   })
+})
+
+describe('disaster recovery plan', () => {
+  const PLAN = { id: 'p', name: 'Reprise', priority: 'high', rto_minutes: 60, rpo_minutes: 60, steps: '', vm_names: 'web', description: '', responsible: '', last_tested: null, test_result: null, test_details: [], created_at: '' }
+  const press = (label: string) => act(async () => [...host.querySelectorAll('button')].find(b => b.textContent?.includes(label))!.click())
+  const open = async () => { replies['get /dr-plans'] = [PLAN]; await show(DrPlan); await press('Reprise') }
+  const last = () => useAppStore.getState().toasts.slice(-1)[0]
+
+  it('reports what the check found', async () => {
+    await open()
+    replies['post /dr-plans/p/test'] = { ...PLAN, last_tested: '2026-07-01T10:00:00+00:00', test_result: 'fail', test_details: [{ vm: 'web', ok: false, message: 'Aucune sauvegarde utilisable' }] }
+    await press('Contrôler')
+    expect(last().type).toBe('error')
+    expect(host.textContent).toContain('Aucune sauvegarde utilisable')
+    expect(host.textContent).toContain('Contrôle échoué')
+  })
+
+  it('does not call a plan checked when the server refused', async () => {
+    await open()
+    await press('Contrôler')
+    expect(last().message).toContain('Contrôle impossible')
+    expect(host.textContent).not.toContain('Sauvegardes OK')
+  })
+})
+
+it('availability: machines that are always off do not count in the average', async () => {
+  const row = { cluster_id: 'c1', vm_name: 'web', downtime_min: 0, incidents: 0, last_down: null, measured_min: 300, always_down: false }
+  replies['get /sla'] = [{ ...row, vmid: 1, uptime_pct: 99.5 }, { ...row, vmid: 2, vm_name: 'eteinte', uptime_pct: 0, downtime_min: 300, always_down: true }]
+  await show(SlaOverview)
+  expect(host.textContent).toContain('Uptime moyen99.50%')
+  expect(host.textContent).toContain('toujours arrêtée')
+  expect(host.textContent).toContain('Mon cluster')
+  expect(host.textContent).toContain('5 h')
 })
