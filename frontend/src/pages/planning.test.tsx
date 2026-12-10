@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import api from '../api/client'
 import { useAppStore } from '../store/appStore'
+import { SchedulePanel } from '../components/schedules/SchedulePanel'
 import ChangeFreeze from './ChangeFreeze'
 import Scheduler from './Scheduler'
 
@@ -63,6 +64,25 @@ it('plans a backup on a real VM and storage', async () => {
   await fill('VM', '101')
   await click('Créer la tâche')
   expect(sent['post /schedules']).toMatchObject({ vmid: 101, node: 'n2', vm_type: 'lxc', action: 'backup', storage: 'nas' })
+})
+
+it('plans and lists the tasks of one VM', async () => {
+  replies['get /schedules'] = { schedules: [
+    { ...SCHEDULE, id: 'a', name: 'la-mienne' },
+    { ...SCHEDULE, id: 'b', name: 'autre-vm', vmid: 100 },
+    { ...SCHEDULE, id: 'c', name: 'autre-cluster', cluster_id: 'c2' }] }
+  replies['get /clusters/c1/vms'] = { vms: [
+    { vmid: 100, name: 'a', type: 'qemu', node: 'n1' }, { vmid: 101, name: 'b', type: 'lxc', node: 'n2' }] }
+  replies['post /schedules'] = { schedule: { ...SCHEDULE, id: 'd', name: 'nouvelle' } }
+  await show(() => <SchedulePanel target={{ clusterId: 'c1', vmid: 101 }} />)
+  expect(host.textContent).toContain('la-mienne')
+  expect(host.textContent).not.toContain('autre-')
+  await click('Nouvelle tâche')
+  await fill('Nom', 'nouvelle')
+  await fill('Action', 'stop')
+  await click('Créer la tâche')
+  expect(sent['post /schedules']).toMatchObject({ cluster_id: 'c1', vmid: 101, node: 'n2', vm_type: 'lxc', action: 'stop' })
+  expect(host.textContent).toContain('nouvelle')
 })
 
 it('shows why the last run failed', async () => {

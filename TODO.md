@@ -86,7 +86,7 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [ ] 4.25 🟡 Sauvegardes d'une VM : un stockage illisible est ignoré sans le dire
 - [x] 4.26 🔴 Migration entre clusters : la VM arrive sur le nœud choisi, et le pont réseau se choisit
 - [x] 4.27 🟠 Migration entre clusters : débit dans la bonne unité, jeton d'API exigé avant de lancer, avertissements et longues migrations bien suivis
-- [ ] 4.28 🔴 Fiche d'une VM, onglet « Planification » : les tâches sont enregistrées mais jamais lancées (rien ne lit `vm_schedules`)
+- [x] 4.28 🔴 Fiche d'une VM, onglet « Planification » : mêmes tâches que le planificateur, donc vraiment lancées
 - [ ] 4.29 🟡 Tâches planifiées : les snapshots s'accumulent (aucune rotation), et la fin de la tâche Proxmox n'est pas suivie
 
 ## Étape 5 — Qualité et finitions
@@ -96,3 +96,13 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [ ] 5.4 🟠 Valider sur un vrai Proxmox de test
 - [ ] 5.5 🟡 Découper `store.py` et `VmDetail.tsx`
 - [ ] 5.6 🟡 Mettre à jour `TECHNICAL.md`, le README et le PDF
+
+## Étape 6 — Nouvelle interface (à la fin, décision du 10 décembre 2026)
+Maquette d'Arnaud : `~/Downloads/Harmony-maquette/` (ouvrir `index.html`).
+- [ ] 6.1 🟠 Base : couleurs des thèmes clair et sombre, police IBM Plex intégrée à l'appli, menu de gauche, barre du bas sur mobile
+- [ ] 6.2 🟠 Vue d'ensemble : « À traiter », clusters, activité récente
+- [ ] 6.3 🟠 Machines : filtres et actions groupées
+- [ ] 6.4 🟠 Fiche machine, avec confirmation de redémarrage qui rappelle la note
+- [ ] 6.5 🟠 Recherche ⌘K : machines, actions et toutes les pages hors du menu
+- [ ] 6.6 🟠 Passer les autres pages aux nouvelles couleurs
+- [ ] 6.7 🟡 👤 Écrans non dessinés : nœuds, sauvegardes, alertes, réglages, connexion

@@ -6,7 +6,7 @@ import {
   ChevronLeft, Play, Square, Power, RotateCw,
   Loader2, Camera, HardDrive, Settings2, Shield,
   Activity, Disc, Cloud, Monitor, ExternalLink,
-  Network, Info, Tag, Clock, Download, X as XIcon,
+  Network, Info, Tag, Clock, Download,
   Search, Terminal, ShieldCheck, RefreshCw, Trash2, Plus, MessageSquare, Sparkles
 } from 'lucide-react'
 import { listVmNotes, addVmNote, deleteVmNote } from '../api/vmNotes'
@@ -14,8 +14,7 @@ import type { VmNote } from '../api/vmNotes'
 import { HealthScoreBadge } from '../components/dashboard/HealthScoreBadge'
 import { getVmTickets, createTicket } from '../api/zammad'
 import type { ZammadTicket } from '../api/zammad'
-import { listVmSchedules, createVmSchedule, deleteVmSchedule, toggleVmSchedule } from '../api/vmSchedules'
-import type { VmSchedule } from '../api/vmSchedules'
+import { SchedulePanel } from '../components/schedules/SchedulePanel'
 import { useAppStore } from '../store/appStore'
 import { vmAction, getVmStatus } from '../api/actions'
 import { mergeVmStatus } from '../utils/vmStatus'
@@ -168,12 +167,6 @@ export default function VmDetail() {
   const [consoleOpen,   setConsoleOpen]   = useState(false)
   const [cloudInitOpen, setCloudInitOpen] = useState(false)
 
-  // VM Schedules
-  const [schedules, setSchedules] = useState<VmSchedule[]>([])
-  const [schedLoading, setSchedLoading] = useState(false)
-  const [showSchedForm, setShowSchedForm] = useState(false)
-  const [newSched, setNewSched] = useState({ action: 'stop', cron_expr: '0 22 * * *' })
-
   // Services (discovery)
   const [discovery, setDiscovery] = useState<DiscoveryResult | null>(null)
   const [discLoading, setDiscLoading] = useState(false)
@@ -219,12 +212,6 @@ export default function VmDetail() {
   // KB Copilot
   const [kbSuggestions, setKbSuggestions] = useState<KbSearchResult[]>([])
   const [kbQuery, setKbQuery] = useState('')
-
-  const CRON_PRESETS = [
-    { label: 'Tous les jours 8h', value: '0 8 * * *' },
-    { label: 'Tous les soirs 22h', value: '0 22 * * *' },
-    { label: 'Hebdo dimanche 3h', value: '0 3 * * 0' },
-  ]
 
   const vmidNum = vmid ? parseInt(vmid, 10) : 0
 
@@ -279,59 +266,6 @@ export default function VmDetail() {
     }
   }
 
-  const loadSchedules = async () => {
-    if (!clusterId || !vmidNum) return
-    setSchedLoading(true)
-    try {
-      const list = await listVmSchedules(clusterId, vmidNum)
-      setSchedules(list)
-    } catch (e) {
-      setSchedules([])
-      addToast(`Planifications illisibles : ${errorMessage(e)}`, 'error')
-    } finally {
-      setSchedLoading(false)
-    }
-  }
-
-  const handleCreateSchedule = async () => {
-    if (!clusterId || !node || !vmType || !vmidNum) return
-    try {
-      await createVmSchedule({
-        cluster_id: clusterId,
-        node,
-        vmtype: vmType,
-        vmid: vmidNum,
-        action: newSched.action,
-        cron_expr: newSched.cron_expr,
-        enabled: 1,
-      })
-      addToast('Schedule créé', 'success')
-      setShowSchedForm(false)
-      loadSchedules()
-    } catch (e) {
-      addToast(`Schedule non créé : ${errorMessage(e)}`, 'error')
-    }
-  }
-
-  const handleDeleteSchedule = async (id: string) => {
-    try {
-      await deleteVmSchedule(id)
-      setSchedules(prev => prev.filter(s => s.id !== id))
-      addToast('Schedule supprimé', 'success')
-    } catch (e) {
-      addToast(`Schedule non supprimé : ${errorMessage(e)}`, 'error')
-    }
-  }
-
-  const handleToggleSchedule = async (id: string) => {
-    try {
-      await toggleVmSchedule(id)
-      loadSchedules()
-    } catch (e) {
-      addToast(`Schedule non modifié : ${errorMessage(e)}`, 'error')
-    }
-  }
-
   useEffect(() => {
     // Another VM: nothing of the previous one may remain on screen
     setVm(null)
@@ -349,7 +283,6 @@ export default function VmDetail() {
 
   useEffect(() => {
     if (activeTab === 'metrics') loadRrd(rrdTf)
-    if (activeTab === 'planification') loadSchedules()
     if (activeTab === 'services') loadDiscovery()
     if (activeTab === 'postinstall') { loadPiScripts(); loadPiJobs() }
     if (activeTab === 'pfsense' && isPfSense) loadPfData()
@@ -1153,99 +1086,8 @@ export default function VmDetail() {
         )}
 
         {/* ── Planification ── */}
-        {activeTab === 'planification' && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-white">Actions planifiées</h2>
-              <button
-                onClick={() => setShowSchedForm(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-harmony-400 hover:bg-harmony-900/20 transition-colors"
-                style={{ border: '1px solid rgba(99,102,241,0.3)' }}
-              >
-                <Clock size={13} /> Ajouter un schedule
-              </button>
-            </div>
-
-            {showSchedForm && (
-              <div className="rounded-xl p-4 space-y-3" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs text-gray-400 block mb-1">Action</label>
-                    <select value={newSched.action} onChange={e => setNewSched(prev => ({ ...prev, action: e.target.value }))}
-                      className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
-                      style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}>
-                      {['start', 'stop', 'shutdown', 'reboot', 'snapshot'].map(a => (
-                        <option key={a} value={a}>{a}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="text-xs text-gray-400 block mb-1">Expression cron</label>
-                    <input value={newSched.cron_expr} onChange={e => setNewSched(prev => ({ ...prev, cron_expr: e.target.value }))}
-                      placeholder="0 22 * * *"
-                      className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 font-mono outline-none"
-                      style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }} />
-                  </div>
-                </div>
-                <div className="flex gap-2 flex-wrap">
-                  <span className="text-xs text-gray-500 mr-1">Présets :</span>
-                  {CRON_PRESETS.map(p => (
-                    <button key={p.value} onClick={() => setNewSched(prev => ({ ...prev, cron_expr: p.value }))}
-                      className="text-xs px-2 py-1 rounded text-gray-400 hover:text-gray-200 transition-colors"
-                      style={{ border: '1px solid #2a2a4a' }}>
-                      {p.label}
-                    </button>
-                  ))}
-                </div>
-                <div className="flex gap-2">
-                  <button onClick={handleCreateSchedule} className="btn-primary text-xs py-1.5">Créer</button>
-                  <button onClick={() => setShowSchedForm(false)} className="px-3 py-1.5 rounded-lg text-xs text-gray-400 hover:text-gray-200 transition-colors" style={{ border: '1px solid #2a2a4a' }}>Annuler</button>
-                </div>
-              </div>
-            )}
-
-            {schedLoading ? (
-              <div className="flex items-center justify-center py-8 gap-2 text-gray-500">
-                <Loader2 size={16} className="animate-spin" /> Chargement…
-              </div>
-            ) : schedules.length === 0 ? (
-              <div className="rounded-xl p-8 text-center" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
-                <Clock size={32} className="text-gray-700 mx-auto mb-3" />
-                <p className="text-sm text-gray-400">Aucun schedule pour cette VM</p>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {schedules.map(s => (
-                  <div key={s.id} className="flex items-center gap-4 rounded-xl px-4 py-3"
-                    style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium text-gray-200">{s.action}</span>
-                        <span className="font-mono text-xs text-harmony-400 px-2 py-0.5 rounded"
-                          style={{ backgroundColor: 'rgba(99,102,241,0.15)' }}>
-                          {s.cron_expr}
-                        </span>
-                      </div>
-                      {s.last_run && (
-                        <p className="text-xs text-gray-500 mt-0.5">
-                          Dernière exéc: {new Date(s.last_run).toLocaleString('fr-FR')}
-                        </p>
-                      )}
-                    </div>
-                    <button
-                      onClick={() => handleToggleSchedule(s.id)}
-                      className={`text-xs px-2 py-1 rounded-full transition-colors ${s.enabled ? 'text-emerald-400 bg-emerald-900/30' : 'text-gray-500 bg-gray-900/30'}`}
-                    >
-                      {s.enabled ? 'Actif' : 'Inactif'}
-                    </button>
-                    <button onClick={() => handleDeleteSchedule(s.id)} className="text-red-500 hover:text-red-400 transition-colors">
-                      <XIcon size={14} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+        {activeTab === 'planification' && clusterId && (
+          <SchedulePanel target={{ clusterId, vmid: vmidNum }} />
         )}
         {/* ── Services (Discovery) ── */}
         {activeTab === 'services' && (

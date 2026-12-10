@@ -291,20 +291,6 @@ def init(data_dir: str = None):
             )
         ''')
         c.execute('''
-            CREATE TABLE IF NOT EXISTS vm_schedules (
-                id         TEXT PRIMARY KEY,
-                cluster_id TEXT NOT NULL,
-                node       TEXT NOT NULL,
-                vmtype     TEXT NOT NULL,
-                vmid       INTEGER NOT NULL,
-                action     TEXT NOT NULL,
-                cron_expr  TEXT NOT NULL,
-                enabled    INTEGER DEFAULT 1,
-                last_run   TEXT,
-                created_at TEXT DEFAULT (datetime('now'))
-            )
-        ''')
-        c.execute('''
             CREATE TABLE IF NOT EXISTS postinstall_scripts (
                 id         TEXT PRIMARY KEY,
                 name       TEXT NOT NULL,
@@ -1537,66 +1523,6 @@ def delete_rbac_role(role_id: str):
     """Supprime un rôle RBAC."""
     with _lock, _conn() as c:
         c.execute('DELETE FROM rbac_roles WHERE id=?', (role_id,))
-        c.commit()
-
-
-# ── CRUD vm_schedules ─────────────────────────────────────────────────────────
-
-def save_vm_schedule(sched: Dict):
-    """Insère ou met à jour un schedule VM cron."""
-    with _lock, _conn() as c:
-        c.execute('''
-            INSERT INTO vm_schedules
-              (id, cluster_id, node, vmtype, vmid, action, cron_expr, enabled, last_run, created_at)
-            VALUES (?,?,?,?,?,?,?,?,?,?)
-            ON CONFLICT(id) DO UPDATE SET
-              cluster_id=excluded.cluster_id, node=excluded.node, vmtype=excluded.vmtype,
-              vmid=excluded.vmid, action=excluded.action, cron_expr=excluded.cron_expr,
-              enabled=excluded.enabled, last_run=excluded.last_run
-        ''', (
-            sched['id'], sched['cluster_id'], sched['node'],
-            sched['vmtype'], int(sched['vmid']), sched['action'],
-            sched['cron_expr'], int(sched.get('enabled', 1)),
-            sched.get('last_run'),
-            sched.get('created_at', 'now'),
-        ))
-        c.commit()
-
-
-def load_vm_schedules(cluster_id: str = None, vmid: int = None) -> List[Dict]:
-    """Retourne les schedules VM, filtrables."""
-    with _lock, _conn() as c:
-        if cluster_id and vmid is not None:
-            rows = c.execute(
-                'SELECT * FROM vm_schedules WHERE cluster_id=? AND vmid=? ORDER BY created_at',
-                (cluster_id, vmid)
-            ).fetchall()
-        elif cluster_id:
-            rows = c.execute(
-                'SELECT * FROM vm_schedules WHERE cluster_id=? ORDER BY created_at',
-                (cluster_id,)
-            ).fetchall()
-        elif vmid is not None:
-            rows = c.execute(
-                'SELECT * FROM vm_schedules WHERE vmid=? ORDER BY created_at',
-                (vmid,)
-            ).fetchall()
-        else:
-            rows = c.execute('SELECT * FROM vm_schedules ORDER BY created_at').fetchall()
-    return [dict(r) for r in rows]
-
-
-def delete_vm_schedule(sid: str):
-    """Supprime un schedule VM."""
-    with _lock, _conn() as c:
-        c.execute('DELETE FROM vm_schedules WHERE id=?', (sid,))
-        c.commit()
-
-
-def update_vm_schedule_last_run(sid: str, ts: float):
-    """Met à jour le timestamp de dernière exécution."""
-    with _lock, _conn() as c:
-        c.execute('UPDATE vm_schedules SET last_run=? WHERE id=?', (str(ts), sid))
         c.commit()
 
 

@@ -47,7 +47,6 @@ from .ipam            import bp as ipam_bp
 from .costs           import bp as costs_bp
 from .apikeys         import bp as apikeys_bp
 from .logstream       import bp as logstream_bp
-from .vm_schedules    import bp as vm_schedules_bp
 from .postinstall     import bp as postinstall_bp
 from .discovery       import bp as discovery_bp
 from .pfsense         import bp as pfsense_bp
@@ -145,7 +144,6 @@ def register_blueprints(app: Flask):
     app.register_blueprint(costs_bp)
     app.register_blueprint(apikeys_bp)
     app.register_blueprint(logstream_bp)
-    app.register_blueprint(vm_schedules_bp)
     # Phase 4 blueprints
     app.register_blueprint(postinstall_bp)
     app.register_blueprint(discovery_bp)
