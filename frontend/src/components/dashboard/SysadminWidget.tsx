@@ -46,8 +46,8 @@ export function SysadminWidget() {
   const slaColor = a.slaLow > 0 ? '#f97316' : '#10b981'
 
   const totalIssues = a.sslExpired + a.sslExpiring + a.patchSecurity + a.slaLow
-  const statusColor = totalIssues === 0 ? '#10b981' : totalIssues <= 2 ? '#f59e0b' : '#ef4444'
-  const statusLabel = totalIssues === 0 ? 'Tout est sain' : `${totalIssues} point${totalIssues > 1 ? 's' : ''} d'attention`
+  const statusColor = totalIssues === 0 ? (a.incomplete ? '#9ca3af' : '#10b981') : totalIssues <= 2 ? '#f59e0b' : '#ef4444'
+  const statusLabel = totalIssues === 0 ? (a.incomplete ? 'Données incomplètes' : 'Tout est sain') : `${totalIssues} point${totalIssues > 1 ? 's' : ''} d'attention`
 
   return (
     <div className="rounded-xl overflow-hidden" style={CARD}>

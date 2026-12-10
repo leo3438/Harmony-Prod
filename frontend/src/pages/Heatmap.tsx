@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { LayoutGrid, X, Cpu, MemoryStick } from 'lucide-react'
-import { useAppStore, DEMO_CLUSTERS } from '../store/appStore'
+import { useAppStore } from '../store/appStore'
 import { getClusterNodes } from '../api/clusters'
 import type { PveNode } from '../api/types'
 
@@ -9,16 +9,6 @@ interface HeatmapNode extends PveNode {
   cluster_name: string
   vm_count: number
 }
-
-const DEMO_NODES: HeatmapNode[] = [
-  { node: 'pve-01', status: 'online',  cpu: 0.72, maxcpu: 8,  mem: 22 * 1024**3, maxmem: 32 * 1024**3, disk: 0, maxdisk: 0, uptime: 86400 * 12, cluster_id: 'pve-prod',   cluster_name: 'Production',    vm_count: 8  },
-  { node: 'pve-02', status: 'online',  cpu: 0.35, maxcpu: 16, mem: 20 * 1024**3, maxmem: 64 * 1024**3, disk: 0, maxdisk: 0, uptime: 86400 * 5,  cluster_id: 'pve-prod',   cluster_name: 'Production',    vm_count: 6  },
-  { node: 'pve-03', status: 'online',  cpu: 0.55, maxcpu: 8,  mem: 10 * 1024**3, maxmem: 16 * 1024**3, disk: 0, maxdisk: 0, uptime: 86400 * 8,  cluster_id: 'pve-prod',   cluster_name: 'Production',    vm_count: 4  },
-  { node: 'dev-01', status: 'online',  cpu: 0.18, maxcpu: 4,  mem: 4  * 1024**3, maxmem: 8  * 1024**3, disk: 0, maxdisk: 0, uptime: 86400 * 3,  cluster_id: 'pve-dev',    cluster_name: 'Développement', vm_count: 3  },
-  { node: 'dev-02', status: 'offline', cpu: 0,    maxcpu: 4,  mem: 0,             maxmem: 8  * 1024**3, disk: 0, maxdisk: 0, uptime: 0,          cluster_id: 'pve-dev',    cluster_name: 'Développement', vm_count: 0  },
-  { node: 'bk-01',  status: 'online',  cpu: 0.88, maxcpu: 4,  mem: 3  * 1024**3, maxmem: 4  * 1024**3, disk: 0, maxdisk: 0, uptime: 86400 * 20, cluster_id: 'pve-backup', cluster_name: 'Backup / DR',   vm_count: 2  },
-  { node: 'bk-02',  status: 'online',  cpu: 0.28, maxcpu: 4,  mem: 1  * 1024**3, maxmem: 4  * 1024**3, disk: 0, maxdisk: 0, uptime: 86400 * 20, cluster_id: 'pve-backup', cluster_name: 'Backup / DR',   vm_count: 1  },
-]
 
 function cpuColor(pct: number, status: string): string {
   if (status === 'offline') return '#374151'
@@ -35,9 +25,9 @@ function fmtMem(bytes: number): string {
 
 export default function Heatmap() {
   const clusters = useAppStore(s => s.clusters)
-  const allClusters = clusters.length ? clusters : DEMO_CLUSTERS
+  const allClusters = clusters
 
-  const [nodes,    setNodes]    = useState<HeatmapNode[]>(DEMO_NODES)
+  const [nodes,    setNodes]    = useState<HeatmapNode[]>([])
   const [selected, setSelected] = useState<HeatmapNode | null>(null)
 
   useEffect(() => {
@@ -54,7 +44,7 @@ export default function Heatmap() {
       for (const r of settled) {
         if (r.status === 'fulfilled') results.push(...r.value)
       }
-      if (mounted && results.length) setNodes(results)
+      if (mounted) setNodes(results)
     })
 
     return () => { mounted = false }

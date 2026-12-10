@@ -5,45 +5,13 @@ import { fetchNodes, fetchNodeDetail } from '../api/nodes'
 import type { NodeDetail } from '../api/nodes'
 import { NodeCard } from '../components/nodes/NodeCard'
 
-// ── Demo data ──────────────────────────────────────────────────────────────────
-
-const DEMO_NODES = [
-  { node: 'pve-01', status: 'online',  cpu: 0.42, maxcpu: 8,  mem: 14 * 1024**3, maxmem: 32 * 1024**3, uptime: 86400 * 12 },
-  { node: 'pve-02', status: 'online',  cpu: 0.18, maxcpu: 16, mem: 8  * 1024**3, maxmem: 64 * 1024**3, uptime: 86400 * 5  },
-  { node: 'pve-03', status: 'offline', cpu: 0,    maxcpu: 8,  mem: 0,             maxmem: 16 * 1024**3, uptime: 0          },
-]
-
-const DEMO_DETAIL: NodeDetail = {
-  status: {
-    cpu: 0.42,
-    memory: { used: 14 * 1024**3, total: 32 * 1024**3, free: 18 * 1024**3 },
-    swap:   { used: 512 * 1024**2, total: 4 * 1024**3, free: 3.5 * 1024**3 },
-    loadavg: [1.24, 0.98, 0.85],
-    uptime: 86400 * 12,
-    pveversion: '8.1.4',
-    kversion: '6.5.11-7-pve SMP',
-    cpuinfo: { cpus: 8, model: 'Intel Xeon E-2236', mhz: '3400', sockets: 1, cores: 6, threads: 12 },
-    rootfs: { used: 8 * 1024**3, free: 22 * 1024**3, total: 30 * 1024**3, avail: 22 * 1024**3 },
-  },
-  network: [
-    { iface: 'vmbr0',  type: 'bridge', address: '192.168.1.10', active: 1, autostart: 1, bridge_ports: 'eno1' },
-    { iface: 'vmbr1',  type: 'bridge', address: '10.0.0.1',     active: 1, autostart: 1, bridge_ports: 'eno2' },
-    { iface: 'eno1',   type: 'eth',    active: 1, autostart: 1  },
-    { iface: 'eno2',   type: 'eth',    active: 1, autostart: 1  },
-  ],
-  storage: [
-    { storage: 'local',      type: 'dir',  content: 'iso,backup,vztmpl', active: 1, used: 48 * 1024**3, total: 120 * 1024**3, avail: 72  * 1024**3 },
-    { storage: 'local-lvm',  type: 'lvmthin', content: 'rootdir,images', active: 1, used: 180 * 1024**3, total: 500 * 1024**3, avail: 320 * 1024**3 },
-    { storage: 'backup-nfs', type: 'nfs', content: 'backup',             active: 1, used: 300 * 1024**3, total: 1024**4,       avail: 724 * 1024**3 },
-  ],
-}
-
 // ── Page principale ────────────────────────────────────────────────────────────
 
 export default function Nodes() {
   const clusters   = useAppStore(s => s.clusters)
+  const addToast   = useAppStore(s => s.addToast)
   const [clusterId, setClusterId]     = useState(() => clusters[0]?.id ?? '')
-  const [nodes,     setNodes]         = useState<typeof DEMO_NODES>([])
+  const [nodes,     setNodes]         = useState<{ node: string; status: string }[]>([])
   const [details,   setDetails]       = useState<Record<string, NodeDetail>>({})
   const [loading,   setLoading]       = useState(true)
   const [loadingDetail, setLoadingDetail] = useState<Record<string, boolean>>({})
@@ -56,18 +24,19 @@ export default function Nodes() {
 
   // Charger la liste des noeuds du cluster
   const loadNodes = useCallback(async () => {
-    if (!clusterId) return
+    if (!clusterId) { setLoading(false); return }
     setLoading(true)
     try {
       const raw = await fetchNodes(clusterId)
-      setNodes(raw.length > 0 ? raw : DEMO_NODES)
+      setNodes(raw)
     } catch {
-      setNodes(DEMO_NODES)
+      setNodes([])
+      addToast('Impossible de charger les nœuds', 'error')
     } finally {
       setLoading(false)
       setLastRefresh(new Date())
     }
-  }, [clusterId])
+  }, [clusterId, addToast])
 
   useEffect(() => { loadNodes() }, [loadNodes])
 
@@ -78,7 +47,7 @@ export default function Nodes() {
       setLoadingDetail(d => ({ ...d, [n.node]: true }))
       fetchNodeDetail(clusterId, n.node)
         .then(detail => setDetails(d => ({ ...d, [n.node]: detail })))
-        .catch(() => setDetails(d => ({ ...d, [n.node]: DEMO_DETAIL })))
+        .catch(() => {})
         .finally(() => setLoadingDetail(d => ({ ...d, [n.node]: false })))
     })
   }, [nodes, clusterId])

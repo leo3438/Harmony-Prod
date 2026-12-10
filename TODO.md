@@ -1,6 +1,8 @@
 # Harmony — liste des tâches
 
 On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et** testé.
+**Objectif : une vraie production, sans aucune démo, sur une base neuve.** Le développement ne sert qu'à tester.
+
 🔴 bloquant · 🟠 important · 🟡 confort · 👤 à faire par Arnaud
 
 ## Étape 0 — Mise en place
@@ -44,15 +46,15 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [x] 2.8 🟠 Docker : vrai serveur web (celui de développement est utilisé) et conteneur sans droits root
 - [x] 2.9 🟡 Docker : ajouter les outils que le backend appelle (ping, Ansible, WireGuard)
 
-## Étape 3 — Séparer la démo du réel
-- [ ] 3.1 🔴 Mode démo explicite (désactivé par défaut, bandeau visible)
-- [ ] 3.2 🔴 Vérification de backup : vraie vérification, ou retirer la fonction
+## Étape 3 — Supprimer la démo
+- [x] 3.1 🔴 Supprimer le socle de démo (faux clusters, VM, nœuds et accueil) et empêcher d'en rajouter
+- [x] 3.2 🔴 Vérification de backup : vraie vérification
 - [ ] 3.3 🔴 Restauration : afficher les échecs et utiliser la bonne route Proxmox
 - [ ] 3.4 🔴 Mise à jour en chaîne : agir vraiment sur le cluster
 - [ ] 3.5 🔴 Création de VM : ne plus annoncer un succès en cas d'erreur
 - [ ] 3.6 🟠 Logs, ports, services, processus, patches : erreur au lieu de données inventées
-- [ ] 3.7 🟠 Retirer les données de démo des autres modules backend
-- [ ] 3.8 🟠 Retirer les données de démo du front
+- [ ] 3.7 🔴 Retirer les données de démo du reste du backend (liste dans `test_no_demo.py`)
+- [ ] 3.8 🔴 Retirer les données de démo du reste du front (liste dans `noDemo.remaining.json`)
 - [ ] 3.9 🟠 WireGuard : signaler l'échec d'ajout d'un client au lieu d'annoncer un succès
 
 ## Étape 4 — Réparer ce qui est cassé

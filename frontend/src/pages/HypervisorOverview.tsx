@@ -4,8 +4,6 @@ import type { HypervisorType } from '../api/types'
 import { HypervisorBadge } from '../components/ui/HypervisorBadge'
 import { useAppStore } from '../store/appStore'
 
-// ── Demo data ─────────────────────────────────────────────────────────────────
-
 interface ClusterInfo {
   id: string
   name: string
@@ -15,16 +13,6 @@ interface ClusterInfo {
   node_count: number
   vm_count: number
 }
-
-const DEMO_CLUSTERS: ClusterInfo[] = [
-  { id: 'pve-prod',   name: 'Production',       host: '192.168.1.10', type: 'proxmox', status: 'connected',    node_count: 3,  vm_count: 18 },
-  { id: 'pve-dev',    name: 'Développement',    host: '192.168.1.20', type: 'proxmox', status: 'connected',    node_count: 1,  vm_count: 4  },
-  { id: 'pve-backup', name: 'Backup / DR',      host: '192.168.1.30', type: 'proxmox', status: 'disconnected', node_count: 2,  vm_count: 0  },
-  { id: 'vmw-vc',     name: 'vCenter',          host: '192.168.2.10', type: 'vmware',  status: 'connected',    node_count: 4,  vm_count: 32 },
-  { id: 'kvm-1',      name: 'KVM Node 1',       host: '192.168.3.10', type: 'libvirt', status: 'connected',    node_count: 1,  vm_count: 6  },
-  { id: 'docker-1',   name: 'Docker Swarm',     host: '192.168.4.10', type: 'docker',  status: 'connected',    node_count: 3,  vm_count: 24 },
-  { id: 'aws-eu',     name: 'AWS eu-west-1',    host: 'aws',          type: 'aws',     status: 'connected',    node_count: 0,  vm_count: 12 },
-]
 
 const HYPERVISOR_COLORS: Record<HypervisorType, string> = {
   proxmox: '#e4a11b',
@@ -52,21 +40,15 @@ export default function HypervisorOverview() {
   const navigate = useNavigate()
   const storeClusters = useAppStore(s => s.clusters)
 
-  // Merge store clusters (may have type field) with demo data
-  const allClusters: ClusterInfo[] = [
-    ...DEMO_CLUSTERS,
-    ...storeClusters
-      .filter(sc => !DEMO_CLUSTERS.find(d => d.id === sc.id))
-      .map(sc => ({
-        id: sc.id,
-        name: sc.name,
-        host: sc.host,
-        type: (sc.type ?? 'proxmox') as HypervisorType,
-        status: sc.status as 'connected' | 'disconnected' | 'error',
-        node_count: sc.node_count ?? 0,
-        vm_count: sc.vm_count ?? 0,
-      })),
-  ]
+  const allClusters: ClusterInfo[] = storeClusters.map(sc => ({
+    id: sc.id,
+    name: sc.name,
+    host: sc.host,
+    type: sc.type ?? 'proxmox',
+    status: sc.status,
+    node_count: sc.node_count ?? 0,
+    vm_count: sc.vm_count ?? 0,
+  }))
 
   // Group by type
   const grouped = allClusters.reduce<Record<HypervisorType, ClusterInfo[]>>(

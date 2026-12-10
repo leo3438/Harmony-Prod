@@ -94,27 +94,6 @@ def calculate_node_score(node: dict) -> tuple:
     return max(0, score), factors
 
 
-# ── Fallback démo ─────────────────────────────────────────────────────────────
-
-def _demo_health():
-    nodes = [
-        {'node': 'pve01', 'score': 95, 'factors': []},
-        {'node': 'pve02', 'score': 72, 'factors': [{'key': 'cpu_high', 'label': 'CPU élevé', 'impact': -20, 'value': '88%'}]},
-        {'node': 'pve03', 'score': 88, 'factors': []},
-    ]
-    vms = [
-        {'vmid': 100, 'name': 'nginx-prod',    'score': 98, 'factors': []},
-        {'vmid': 101, 'name': 'postgres-db',   'score': 75, 'factors': [{'key': 'memory_high', 'label': 'Mémoire haute', 'impact': -20, 'value': '91%'}]},
-        {'vmid': 102, 'name': 'k8s-master',    'score': 92, 'factors': []},
-        {'vmid': 103, 'name': 'k8s-worker-01', 'score': 58, 'factors': [{'key': 'cpu_high', 'label': 'CPU élevé', 'impact': -20, 'value': '87%'}, {'key': 'memory_high', 'label': 'Mémoire haute', 'impact': -20, 'value': '93%'}]},
-        {'vmid': 200, 'name': 'nginx-ct',      'score': 99, 'factors': []},
-        {'vmid': 201, 'name': 'backup-agent',  'score': 70, 'factors': [{'key': 'stopped', 'label': 'VM arrêtée', 'impact': -30}]},
-    ]
-    all_scores = [n['score'] for n in nodes] + [v['score'] for v in vms]
-    cluster_score = int(sum(all_scores) / len(all_scores)) if all_scores else 0
-    return {'nodes': nodes, 'vms': vms, 'cluster_score': cluster_score}
-
-
 # ── Routes ─────────────────────────────────────────────────────────────────────
 
 @bp.route('/<cid>/health', methods=['GET'])
@@ -123,7 +102,7 @@ def cluster_health(cid: str):
     try:
         client = mgr.get(cid)
         if not client:
-            return jsonify(_demo_health())
+            return jsonify({'error': 'Cluster non connecté'}), 404
 
         raw_nodes = client.get('/nodes') or []
         node_results = []
@@ -155,8 +134,8 @@ def cluster_health(cid: str):
         return jsonify({'nodes': node_results, 'vms': vm_results, 'cluster_score': cluster_score})
 
     except Exception as exc:
-        logger.warning(f'[health_score] Fallback démo: {exc}')
-        return jsonify(_demo_health())
+        logger.warning(f'[health_score] {cid}: {exc}')
+        return jsonify({'error': str(exc)}), 502
 
 
 @bp.route('/<cid>/nodes/<node>/health-score', methods=['GET'])
@@ -165,13 +144,15 @@ def node_health_score(cid: str, node: str):
     try:
         client = mgr.get(cid)
         if not client:
-            return jsonify({'node': node, 'score': 85, 'factors': []})
+            return jsonify({'error': 'Cluster non connecté'}), 404
 
         raw_nodes = client.get('/nodes') or []
-        node_data = next((n for n in raw_nodes if n.get('node') == node), {})
+        node_data = next((n for n in raw_nodes if n.get('node') == node), None)
+        if node_data is None:
+            return jsonify({'error': 'Nœud introuvable'}), 404
         s, f = calculate_node_score(node_data)
         return jsonify({'node': node, 'score': s, 'factors': f})
 
     except Exception as exc:
-        logger.warning(f'[health_score] node fallback: {exc}')
-        return jsonify({'node': node, 'score': 85, 'factors': []})
+        logger.warning(f'[health_score] {cid}/{node}: {exc}')
+        return jsonify({'error': str(exc)}), 502

@@ -699,6 +699,18 @@ def init(data_dir: str = None):
                 created_at  TEXT DEFAULT (datetime('now'))
             )
         ''')
+        c.execute('''
+            CREATE TABLE IF NOT EXISTS backup_verifications (
+                cluster_id  TEXT NOT NULL,
+                volid       TEXT NOT NULL,
+                status      TEXT NOT NULL,   -- ok | corrupt | failed
+                message     TEXT DEFAULT '',
+                size_bytes  INTEGER NOT NULL,
+                verified_at TEXT NOT NULL,
+                duration_s  INTEGER NOT NULL,
+                PRIMARY KEY (cluster_id, volid)
+            )
+        ''')
         c.commit()
         _purge_audit_secrets(c)
         count = crypto.reencrypt_database(c)
@@ -1005,6 +1017,27 @@ def set_user_password(uid: str, password_hash: str):
         c.execute('UPDATE harmony_users SET password_hash=? WHERE id=?', (password_hash, uid))
         c.execute('DELETE FROM harmony_sessions WHERE user_id=?', (uid,))
         c.commit()
+
+
+# ── Vérification des sauvegardes ─────────────────────────────────────────────
+
+def save_backup_verification(cluster_id: str, volid: str, status: str, message: str,
+                             size_bytes: int, verified_at: str, duration_s: int):
+    with _lock, _conn() as c:
+        c.execute('''
+            INSERT OR REPLACE INTO backup_verifications
+              (cluster_id, volid, status, message, size_bytes, verified_at, duration_s)
+            VALUES (?,?,?,?,?,?,?)
+        ''', (cluster_id, volid, status, message, size_bytes, verified_at, duration_s))
+        c.commit()
+
+
+def load_backup_verifications(cluster_id: str) -> Dict[str, Dict]:
+    """Derniers contrôles d'un cluster, par volid."""
+    with _lock, _conn() as c:
+        rows = c.execute('SELECT * FROM backup_verifications WHERE cluster_id=?',
+                         (cluster_id,)).fetchall()
+    return {r['volid']: dict(r) for r in rows}
 
 
 # ── CRUD harmony_sessions ──────────────────────────────────────────────────────

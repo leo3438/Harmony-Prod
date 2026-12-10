@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import { Menu } from 'lucide-react'
+import { ClusterGate } from './ClusterGate'
 import { Sidebar } from './Sidebar'
 import { ToastContainer } from '../ui/ToastContainer'
 import { CommandPalette } from '../ui/CommandPalette'
@@ -74,7 +75,7 @@ export function AppLayout() {
         </div>
 
         <main className="flex-1 overflow-auto">
-          <Outlet />
+          <ClusterGate><Outlet /></ClusterGate>
         </main>
       </div>
       <ToastContainer />

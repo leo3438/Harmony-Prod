@@ -10,6 +10,8 @@ export interface SysadminAlerts {
   slaLow: number            // uptime < 99%
   avgUptime: number
   loading: boolean
+  /** Part of the data could not be read */
+  incomplete: boolean
 }
 
 const EMPTY: SysadminAlerts = {
@@ -17,6 +19,7 @@ const EMPTY: SysadminAlerts = {
   patchSecurity: 0, patchTotal: 0,
   slaLow: 0, avgUptime: 100,
   loading: true,
+  incomplete: false,
 }
 
 function daysUntil(dateStr: string) {
@@ -66,6 +69,7 @@ export function useSysadminAlerts(): SysadminAlerts {
       const result: SysadminAlerts = {
         sslExpired, sslExpiring, patchSecurity, patchTotal,
         slaLow, avgUptime, loading: false,
+        incomplete: [sslRes, slaRes, patchRes].some(r => r.status === 'rejected'),
       }
       _cache = result
       _cacheTs = Date.now()

@@ -61,7 +61,6 @@ DEMO_ENDPOINTS = [
     "/api/changes",               # change_log.py    -> DEMO_CHANGES
     "/api/sla",                   # sla.py           -> DEMO_SLA
     "/api/hw-health",             # hw_health.py     -> DEMO_HW (pas de cluster)
-    "/api/backup-verify/results", # backup_verify.py -> DEMO_RESULTS
     "/api/clusters",              # clusters.py      -> [] (DB vide)
 ]
 

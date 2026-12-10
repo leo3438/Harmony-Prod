@@ -19,7 +19,7 @@ export function Header({ title, subtitle, onRefresh, loading }: Props) {
   useEffect(() => {
     countActiveAlerts()
       .then(setAlertCount)
-      .catch(() => setAlertCount(2)) // demo fallback
+      .catch(() => {})
     const t = setInterval(() => {
       countActiveAlerts().then(setAlertCount).catch(() => {})
     }, 30000)

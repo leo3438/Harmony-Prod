@@ -1,13 +1,5 @@
 import { create } from 'zustand'
 import type { Cluster, Vm } from '../api/types'
-import { DEMO_VMS } from '../data/demo'
-
-// Données démo affichées immédiatement (remplacées dès que le backend répond)
-export const DEMO_CLUSTERS: Cluster[] = [
-  { id: 'pve-prod',   name: 'Production',    host: '192.168.1.10', status: 'connected',    node_count: 3, vm_count: 18, ct_count: 7, type: 'proxmox' },
-  { id: 'pve-dev',    name: 'Développement', host: '192.168.1.20', status: 'connected',    node_count: 1, vm_count: 4,  ct_count: 2, type: 'proxmox' },
-  { id: 'pve-backup', name: 'Backup / DR',   host: '192.168.1.30', status: 'disconnected', node_count: 2, vm_count: 0,  ct_count: 0, type: 'proxmox' },
-]
 
 export type ToastType = 'success' | 'error' | 'info' | 'warning'
 
@@ -35,8 +27,7 @@ interface AppState {
 }
 
 export const useAppStore = create<AppState>((set) => ({
-  // Démarre vide — rempli par App.tsx dès que le backend répond
-  // Si le backend est indisponible, on bascule sur DEMO_CLUSTERS (voir App.tsx)
+  // Rempli par ClusterGate
   clusters: [],
   selectedCluster: null,
   vms: {},

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Globe, RefreshCw, Wifi, WifiOff } from 'lucide-react'
-import { useAppStore, DEMO_CLUSTERS } from '../store/appStore'
+import { useAppStore } from '../store/appStore'
 import { listNodeNetworks, listVmNetworks } from '../api/networks'
 import type { NodeNetworkIface, VmNetIface } from '../api/networks'
 
@@ -31,7 +31,7 @@ export default function NetworkManager() {
   const clusters = useAppStore(s => s.clusters)
   const vmsMap   = useAppStore(s => s.vms)
 
-  const allClusters = clusters.length ? clusters : DEMO_CLUSTERS
+  const allClusters = clusters
   const [clusterId, setClusterId] = useState(allClusters[0]?.id ?? '')
   const [node, setNode]           = useState('pve-01')
 

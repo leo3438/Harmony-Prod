@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { AppLayout } from './components/layout/AppLayout'
 import { AuthGuard } from './components/auth/AuthGuard'
@@ -93,24 +92,8 @@ import DrPlan from './pages/DrPlan'
 import HwHealth from './pages/HwHealth'
 import RestoreWizard from './pages/RestoreWizard'
 import LogAggregation from './pages/LogAggregation'
-import { getClusters } from './api/clusters'
-import { useAppStore, DEMO_CLUSTERS } from './store/appStore'
-import { AUTH_ENABLED, useAuthStore } from './store/authStore'
 
 export default function App() {
-  const setClusters = useAppStore(s => s.setClusters)
-  const token = useAuthStore(s => s.token)
-  const isClient = useAuthStore(s => s.user?.role === 'client')
-
-  // Chargement des clusters réels au démarrage, puis à chaque connexion
-  // Si le backend est indisponible, on bascule sur les clusters démo
-  useEffect(() => {
-    if (AUTH_ENABLED && (!token || isClient)) return
-    getClusters()
-      .then(data => { setClusters(data?.length ? data : DEMO_CLUSTERS) })
-      .catch(() => { setClusters(DEMO_CLUSTERS) })
-  }, [setClusters, token, isClient])
-
   return (
     <BrowserRouter>
       <Routes>

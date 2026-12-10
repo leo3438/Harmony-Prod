@@ -2,7 +2,7 @@ import api from './client'
 import type { Cluster, PveNode, Vm, TopologyData, NodeMetrics, HypervisorType } from './types'
 
 export const getClusters = () =>
-  api.get<Cluster[]>('/clusters').then(r => r.data)
+  api.get<Cluster[]>('/clusters', { timeout: 30_000 }).then(r => r.data)
 
 export interface AddClusterPayload {
   name: string

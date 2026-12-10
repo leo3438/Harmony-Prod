@@ -88,6 +88,8 @@ def _get_conn(cluster_id: str, host: str, timeout: int):
         timeout=timeout, banner_timeout=timeout, auth_timeout=timeout,
         allow_agent=False, look_for_keys=False,
     )
+    # Une commande longue et muette ne doit pas être prise pour une connexion morte
+    cli.get_transport().set_keepalive(30)
     with _lock:
         _pool[key] = cli
     logger.debug(f'[ssh] connecté {user}@{host}')

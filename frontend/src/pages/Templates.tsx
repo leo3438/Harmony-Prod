@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Package, HardDrive, Upload, X, RefreshCw } from 'lucide-react'
 import { createPortal } from 'react-dom'
-import { useAppStore, DEMO_CLUSTERS } from '../store/appStore'
+import { useAppStore } from '../store/appStore'
 import { listTemplates, deployTemplate } from '../api/templates'
 import type { Template } from '../api/templates'
 
@@ -111,7 +111,7 @@ function DeployModal({
 
 export default function Templates() {
   const clusters = useAppStore(s => s.clusters)
-  const allClusters = clusters.length ? clusters : DEMO_CLUSTERS
+  const allClusters = clusters
 
   const [clusterId,  setClusterId]  = useState(allClusters[0]?.id ?? '')
   const [node,       setNode]       = useState('pve-01')

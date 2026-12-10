@@ -32,7 +32,7 @@ export function GlobalHealthBar({ expanded }: Props) {
     if (!cid) return
     getClusterHealth(cid)
       .then(d => setScore(d.cluster_score))
-      .catch(() => setScore(85))
+      .catch(() => setScore(null))
   }, [clusters])
 
   if (score === null) return null

@@ -11,6 +11,8 @@ import { getClusterVms, getNodeMetrics } from '../api/clusters'
 import type { Vm, MetricPoint } from '../api/types'
 import { NavLink } from 'react-router-dom'
 import { CalendarClock, Terminal as TerminalIcon, Server, AlertTriangle, Cpu, MemoryStick, MessageSquare, Activity } from 'lucide-react'
+import { listEvents } from '../api/alerts'
+import type { AlertEvent } from '../api/alerts'
 import { listTickets } from '../api/zammad'
 import type { ZammadTicket } from '../api/zammad'
 import { getClusterHealth } from '../api/healthScore'
@@ -18,36 +20,21 @@ import type { ClusterHealth } from '../api/healthScore'
 import { HealthScoreBadge } from '../components/dashboard/HealthScoreBadge'
 import { SysadminWidget } from '../components/dashboard/SysadminWidget'
 
-const DEMO_ALERTS = [
-  { id: 1, msg: 'CPU pve02 > 90%', severity: 'critical', time: 'Il y a 5 min' },
-  { id: 2, msg: 'Disque /var/log presque plein', severity: 'warning', time: 'Il y a 12 min' },
-  { id: 3, msg: 'VM 103 mémoire > 85%', severity: 'warning', time: 'Il y a 1 h' },
-]
-
-// Données de démo pour les métriques
-function demoMetrics(count = 60, base = 30, noise = 20): MetricPoint[] {
-  const now = Date.now()
-  return Array.from({ length: count }, (_, i) => ({
-    ts: now - (count - i) * 15_000,
-    v: Math.max(0, Math.min(100, base + (Math.random() - 0.5) * noise * 2)),
-  }))
-}
-
 export default function Dashboard() {
   const { clusters, loading: clustersLoading, reload } = useClusters()
-  const { selectedCluster, setSelectedCluster, setClusters } = useAppStore()
+  const { selectedCluster, setSelectedCluster, addToast } = useAppStore()
   const { data: liveMetrics, connected: liveConnected } = useLiveMetrics()
   const [vms, setVms] = useState<Vm[]>([])
   const [vmsLoading, setVmsLoading] = useState(false)
-  const [cpuSeries, setCpuSeries] = useState<MetricPoint[]>(demoMetrics(60, 35))
-  const [memSeries, setMemSeries] = useState<MetricPoint[]>(demoMetrics(60, 55))
-  const [netinSeries, setNetinSeries] = useState<MetricPoint[]>(demoMetrics(60, 20, 15))
+  const [cpuSeries, setCpuSeries] = useState<MetricPoint[]>([])
+  const [memSeries, setMemSeries] = useState<MetricPoint[]>([])
+  const [netinSeries, setNetinSeries] = useState<MetricPoint[]>([])
   const [zammadTickets, setZammadTickets] = useState<ZammadTicket[]>([])
+  const [alerts, setAlerts] = useState<AlertEvent[] | null>([])
   const [clusterHealth, setClusterHealth] = useState<ClusterHealth | null>(null)
 
-  useEffect(() => { setClusters(clusters) }, [clusters, setClusters])
-
   useEffect(() => {
+    listEvents('active').then(setAlerts).catch(() => setAlerts(null))
     listTickets().then(t => setZammadTickets(t)).catch(() => {})
   }, [])
 
@@ -56,32 +43,26 @@ export default function Dashboard() {
   useEffect(() => {
     if (!activeCluster) return
     getClusterHealth(activeCluster)
-      .then(data => setClusterHealth(data))
-      .catch(() => {})
+      .then(setClusterHealth)
+      .catch(() => setClusterHealth(null))
   }, [activeCluster])
 
   useEffect(() => {
     if (!activeCluster) return
     setVmsLoading(true)
     getClusterVms(activeCluster)
-      .then(data => {
-        setVms(data)
-        // Démo VMs si pas de données réelles
-        if (!data.length) setVms(DEMO_VMS(activeCluster))
-      })
-      .catch(() => setVms(DEMO_VMS(activeCluster)))
+      .then(setVms)
+      .catch(() => { setVms([]); addToast('Impossible de charger les VM', 'error') })
       .finally(() => setVmsLoading(false))
 
     getNodeMetrics(activeCluster, 60)
       .then(data => {
         const nodes = Object.values(data)
-        if (nodes.length > 0) {
-          setCpuSeries(nodes[0].cpu ?? demoMetrics(60, 35))
-          setMemSeries(nodes[0].mem ?? demoMetrics(60, 55))
-          setNetinSeries(nodes[0].netin ?? demoMetrics(60, 20))
-        }
+        setCpuSeries(nodes[0]?.cpu ?? [])
+        setMemSeries(nodes[0]?.mem ?? [])
+        setNetinSeries(nodes[0]?.netin ?? [])
       })
-      .catch(() => {})
+      .catch(() => { setCpuSeries([]); setMemSeries([]); setNetinSeries([]) })
   }, [activeCluster])
 
   return (
@@ -101,7 +82,7 @@ export default function Dashboard() {
           <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
             Clusters Proxmox
           </h2>
-          {clustersLoading ? (
+          {clustersLoading && clusters.length === 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {[1,2,3].map(i => <div key={i} className="card animate-pulse h-24" />)}
             </div>
@@ -174,7 +155,7 @@ export default function Dashboard() {
                   </div>
                 </>
               ) : (
-                <p className="text-xs text-gray-600">Chargement…</p>
+                <p className="text-xs text-gray-600">Score indisponible</p>
               )}
             </div>
 
@@ -214,10 +195,12 @@ export default function Dashboard() {
                 <AlertTriangle size={14} className="text-yellow-400" />
                 <span className="text-xs font-semibold text-white">Alertes récentes</span>
               </div>
-              {DEMO_ALERTS.map(a => (
+              {alerts === null && <p className="text-xs text-red-400">Alertes indisponibles</p>}
+              {alerts?.length === 0 && <p className="text-xs text-gray-600">Aucune alerte</p>}
+              {alerts?.slice(0, 5).map(a => (
                 <div key={a.id} className="space-y-0.5">
-                  <p className={`text-xs ${a.severity === 'critical' ? 'text-red-400' : 'text-yellow-400'}`}>{a.msg}</p>
-                  <p className="text-[10px] text-gray-600">{a.time}</p>
+                  <p className={`text-xs ${a.severity === 'critical' ? 'text-red-400' : 'text-yellow-400'}`}>{a.rule_name} — {a.node}</p>
+                  <p className="text-[10px] text-gray-600">{new Date(a.fired_at).toLocaleString('fr-FR')}</p>
                 </div>
               ))}
             </div>
@@ -263,15 +246,4 @@ export default function Dashboard() {
       </div>
     </div>
   )
-}
-
-function DEMO_VMS(clusterId: string): Vm[] {
-  return [
-    { vmid: 100, name: 'nginx-prod',    type: 'qemu', status: 'running', node: 'pve01', cluster_id: clusterId, cpu: 0.12, maxcpu: 4,  mem: 512e6,  maxmem: 2e9,  disk: 10e9, maxdisk: 50e9, uptime: 86400*3, tags: 'web,prod' },
-    { vmid: 101, name: 'postgres-db',   type: 'qemu', status: 'running', node: 'pve01', cluster_id: clusterId, cpu: 0.45, maxcpu: 8,  mem: 4e9,    maxmem: 16e9, disk: 80e9, maxdisk: 200e9, uptime: 86400*14 },
-    { vmid: 102, name: 'k8s-master',    type: 'qemu', status: 'running', node: 'pve02', cluster_id: clusterId, cpu: 0.22, maxcpu: 4,  mem: 2e9,    maxmem: 8e9,  disk: 30e9, maxdisk: 100e9, uptime: 86400*7 },
-    { vmid: 103, name: 'k8s-worker-01', type: 'qemu', status: 'running', node: 'pve02', cluster_id: clusterId, cpu: 0.67, maxcpu: 16, mem: 12e9,   maxmem: 32e9, disk: 50e9, maxdisk: 200e9, uptime: 86400*7 },
-    { vmid: 200, name: 'nginx-ct',      type: 'lxc',  status: 'running', node: 'pve01', cluster_id: clusterId, cpu: 0.05, maxcpu: 2,  mem: 256e6,  maxmem: 512e6, disk: 5e9, maxdisk: 20e9, uptime: 86400*2 },
-    { vmid: 201, name: 'backup-agent',  type: 'lxc',  status: 'stopped', node: 'pve03', cluster_id: clusterId, cpu: 0,    maxcpu: 1,  mem: 0,      maxmem: 512e6, disk: 2e9, maxdisk: 10e9, uptime: 0 },
-  ]
 }

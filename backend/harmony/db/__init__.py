@@ -10,6 +10,7 @@ from .store import (
     get_harmony_user_by_username, delete_harmony_user, set_user_password,
     save_harmony_session, get_harmony_session, delete_harmony_session,
     save_backup_policy, load_backup_policies, get_backup_policy, delete_backup_policy,
+    save_backup_verification, load_backup_verifications,
     save_totp_secret, get_totp_secret,
     save_cross_migration, update_cross_migration, get_cross_migration,
     list_cross_migrations, delete_cross_migration,

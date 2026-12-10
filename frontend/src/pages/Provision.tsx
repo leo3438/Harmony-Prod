@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { CheckCircle, ChevronRight, ChevronLeft, Server, Box } from 'lucide-react'
-import { useAppStore, DEMO_CLUSTERS } from '../store/appStore'
+import { useAppStore } from '../store/appStore'
 import { getProvisionResources, createVm, createLxc } from '../api/provision'
 import type { ProvisionResources, CreateVmParams, CreateLxcParams } from '../api/provision'
 
@@ -177,7 +177,7 @@ export default function Provision() {
                   className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none"
                   style={INPUT}
                 >
-                  {(clusters.length ? clusters : DEMO_CLUSTERS).map(c => (
+                  {clusters.map(c => (
                     <option key={c.id} value={c.id}>{c.name}</option>
                   ))}
                 </select>

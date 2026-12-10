@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Archive, Plus, Trash2, Play, X, Check } from 'lucide-react'
 import { createPortal } from 'react-dom'
-import { useAppStore, DEMO_CLUSTERS } from '../store/appStore'
+import { useAppStore } from '../store/appStore'
 import { listPolicies, createPolicy, deletePolicy, applyPolicy } from '../api/backup_policies'
 import type { BackupPolicy, CreatePolicyParams } from '../api/backup_policies'
 
@@ -16,7 +16,7 @@ const DEMO_POLICIES: BackupPolicy[] = [
 function CreatePolicyModal({ onClose, onCreated }: { onClose: () => void; onCreated: (p: BackupPolicy) => void }) {
   const clusters    = useAppStore(s => s.clusters)
   const addToast    = useAppStore(s => s.addToast)
-  const allClusters = clusters.length ? clusters : DEMO_CLUSTERS
+  const allClusters = clusters
 
   const [name,      setName]      = useState('')
   const [clusterId, setClusterId] = useState(allClusters[0]?.id ?? '')
@@ -190,7 +190,7 @@ export default function BackupPolicies() {
   const [showCreate,   setShowCreate]   = useState(false)
   const [applyPolicy_, setApplyPolicy_] = useState<BackupPolicy | null>(null)
   const addToast = useAppStore(s => s.addToast)
-  const allClusters = (useAppStore(s => s.clusters).length ? useAppStore(s => s.clusters) : DEMO_CLUSTERS)
+  const allClusters = useAppStore(s => s.clusters)
 
   useEffect(() => {
     setLoading(true)

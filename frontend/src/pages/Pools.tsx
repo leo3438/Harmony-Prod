@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Boxes, Plus, Trash2, Users, X, RefreshCw } from 'lucide-react'
 import { createPortal } from 'react-dom'
-import { useAppStore, DEMO_CLUSTERS } from '../store/appStore'
+import { useAppStore } from '../store/appStore'
 import { listPools, createPool, deletePool, getPool, addVmsToPool } from '../api/pools'
 import type { Pool, PoolDetail } from '../api/pools'
 
@@ -30,7 +30,7 @@ function CreatePoolModal({ onClose, onCreated }: { onClose: () => void; onCreate
   const [comment, setComment] = useState('')
   const [loading, setLoading] = useState(false)
   const clusters  = useAppStore(s => s.clusters)
-  const allClusters = clusters.length ? clusters : DEMO_CLUSTERS
+  const allClusters = clusters
   const [clusterId, setClusterId] = useState(allClusters[0]?.id ?? '')
   const addToast  = useAppStore(s => s.addToast)
 
@@ -177,7 +177,7 @@ function PoolDetailDrawer({
 export default function Pools() {
   const clusters = useAppStore(s => s.clusters)
   const addToast = useAppStore(s => s.addToast)
-  const allClusters = clusters.length ? clusters : DEMO_CLUSTERS
+  const allClusters = clusters
 
   const [clusterId,    setClusterId]    = useState(allClusters[0]?.id ?? '')
   const [pools,        setPools]        = useState<Pool[]>(DEMO_POOLS)

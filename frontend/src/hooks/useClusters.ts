@@ -1,20 +1,25 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { getClusters } from '../api/clusters'
-import { useAppStore, DEMO_CLUSTERS } from '../store/appStore'
+import { useAppStore } from '../store/appStore'
 
 export function useClusters() {
-  const { clusters, setClusters } = useAppStore()
+  const clusters = useAppStore(s => s.clusters)
+  const setClusters = useAppStore(s => s.setClusters)
+  const addToast = useAppStore(s => s.addToast)
+  const [loading, setLoading] = useState(false)
 
   const load = async () => {
+    setLoading(true)
     try {
-      const data = await getClusters()
-      if (data?.length) setClusters(data)
+      setClusters(await getClusters())
     } catch {
-      // Backend absent — les DEMO_CLUSTERS du store sont déjà affichés
+      addToast('Impossible de rafraîchir les clusters', 'error')
+    } finally {
+      setLoading(false)
     }
   }
 
   useEffect(() => { load() }, [])
 
-  return { clusters, loading: false, error: null, reload: load }
+  return { clusters, loading, reload: load }
 }

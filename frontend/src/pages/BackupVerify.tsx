@@ -1,188 +1,171 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { AlertTriangle, CheckCircle, HelpCircle, Loader2, RotateCcw, ShieldCheck, XCircle } from 'lucide-react'
 import { Header } from '../components/layout/Header'
 import { useAppStore } from '../store/appStore'
-import api from '../api/client'
-import { CheckCircle, AlertTriangle, XCircle, ShieldCheck, RotateCcw, Clock } from 'lucide-react'
+import { getVerifyResults, startVerify } from '../api/backupVerify'
+import type { VerifiedBackup, VerifyResults, VerifyStatus } from '../api/backupVerify'
 
 const CARD = { backgroundColor: '#16162a', border: '1px solid #2a2a4a' }
-const INPUT = { backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }
+const POLL_MS = 5000
 
-interface VerifyResult {
-  id: string
-  volid: string
-  vm_name: string
-  vmid: number
-  status: 'ok' | 'warning' | 'error'
-  size_bytes: number
-  checksum_ok: boolean
-  restore_test: 'passed' | 'failed' | 'skipped'
-  verified_at: string
-  duration_s: number
-  message: string
+const STATUS: Record<VerifyStatus, { label: string; color: string; icon: React.ReactNode }> = {
+  ok:         { label: 'Intègre',             color: '#10b981', icon: <CheckCircle size={16} /> },
+  corrupt:    { label: 'Corrompue',           color: '#ef4444', icon: <XCircle size={16} /> },
+  failed:     { label: 'Contrôle impossible', color: '#f59e0b', icon: <AlertTriangle size={16} /> },
+  running:    { label: 'Contrôle en cours',   color: '#818cf8', icon: <Loader2 size={16} className="animate-spin" /> },
+  unverified: { label: 'Non vérifiée',        color: '#9ca3af', icon: <HelpCircle size={16} /> },
 }
 
-const DEMO_RESULTS: VerifyResult[] = [
-  { id: '1', volid: 'local:backup/vzdump-qemu-100-2026_06_02-03_00_00.vma.zst', vm_name: 'web-prod-01',   vmid: 100, status: 'ok',      size_bytes: 4831838208, checksum_ok: true,  restore_test: 'passed',  verified_at: new Date(Date.now()-3600000).toISOString(), duration_s: 47,  message: 'Vérification réussie' },
-  { id: '2', volid: 'local:backup/vzdump-qemu-101-2026_06_02-03_15_00.vma.zst', vm_name: 'db-postgres-01', vmid: 101, status: 'warning', size_bytes: 12884901888, checksum_ok: true,  restore_test: 'skipped', verified_at: new Date(Date.now()-7200000).toISOString(), duration_s: 93,  message: 'Test de restauration non effectué (ressources insuffisantes)' },
-  { id: '3', volid: 'local:backup/vzdump-qemu-102-2026_06_01-03_00_00.vma.zst', vm_name: 'app-staging',   vmid: 102, status: 'error',   size_bytes: 2147483648, checksum_ok: false, restore_test: 'failed',  verified_at: new Date(Date.now()-86400000).toISOString(), duration_s: 12,  message: 'Checksum invalide — archive corrompue' },
-  { id: '4', volid: 'nfs-backup:backup/vzdump-lxc-200-2026_06_02-04_00_00.tar.zst', vm_name: 'nginx-lb',  vmid: 200, status: 'ok',      size_bytes: 524288000,  checksum_ok: true,  restore_test: 'passed',  verified_at: new Date(Date.now()-1800000).toISOString(), duration_s: 22,  message: 'Vérification réussie' },
-]
-
-const STATUS_COLOR: Record<string, { bg: string; text: string; icon: React.ReactNode }> = {
-  ok:      { bg: '#10b98122', text: '#10b981', icon: <CheckCircle size={16} /> },
-  warning: { bg: '#f59e0b22', text: '#f59e0b', icon: <AlertTriangle size={16} /> },
-  error:   { bg: '#ef444422', text: '#ef4444', icon: <XCircle size={16} /> },
-}
-
-const RESTORE_COLOR: Record<string, { text: string; label: string }> = {
-  passed:  { text: '#10b981', label: 'Passé' },
-  failed:  { text: '#ef4444', label: 'Échoué' },
-  skipped: { text: '#f59e0b', label: 'Ignoré' },
-}
-
-function fmt(bytes: number) {
+function fmtSize(bytes: number) {
   if (bytes >= 1e9) return (bytes / 1e9).toFixed(1) + ' Go'
   if (bytes >= 1e6) return (bytes / 1e6).toFixed(1) + ' Mo'
   return (bytes / 1e3).toFixed(0) + ' Ko'
 }
 
+const fmtDate = (iso: string) =>
+  new Date(iso).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
+
 export default function BackupVerify() {
   const addToast = useAppStore(s => s.addToast)
-  const [results, setResults] = useState<VerifyResult[]>(DEMO_RESULTS)
+  const [results, setResults] = useState<VerifyResults | null>(null)
   const [loading, setLoading] = useState(false)
-  const [verifying, setVerifying] = useState<string | null>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
 
-  const load = () => {
+  const load = useCallback(async () => {
     setLoading(true)
-    api.get<VerifyResult[]>('/backup-verify/results')
-      .then(r => setResults(r.data))
-      .catch(() => setResults(DEMO_RESULTS))
-      .finally(() => setLoading(false))
-  }
-  useEffect(() => { load() }, [])
-
-  const verify = async (volid: string, vm_name: string, id?: string) => {
-    const key = id ?? 'all'
-    setVerifying(key)
     try {
-      await api.post('/backup-verify/verify', { volid, vm_name })
-      addToast(`Vérification lancée pour ${vm_name}`, 'success')
-      load()
+      setResults(await getVerifyResults())
+      setLoadFailed(false)
     } catch {
-      addToast('Erreur lors de la vérification', 'error')
+      setLoadFailed(true)
     } finally {
-      setVerifying(null)
+      setLoading(false)
     }
+  }, [])
+
+  useEffect(() => { load() }, [load])
+
+  const backups = results?.backups ?? []
+  const count = (status: VerifyStatus) => backups.filter(b => b.status === status).length
+  const anyRunning = count('running') > 0
+
+  useEffect(() => {
+    if (!anyRunning) return
+    const timer = setInterval(load, POLL_MS)
+    return () => clearInterval(timer)
+  }, [anyRunning, load])
+
+  const verify = async (list: VerifiedBackup[]) => {
+    let started = 0
+    let error = ''
+    for (const b of list) {
+      try {
+        await startVerify(b)
+        started++
+      } catch (e) {
+        error = (e as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'erreur inconnue'
+      }
+    }
+    if (started) addToast(`Vérification lancée pour ${started} sauvegarde${started > 1 ? 's' : ''}`, 'success')
+    if (error) addToast(`Vérification impossible : ${error}`, 'error')
+    load()
   }
 
-  const verifyAll = () => {
-    results.forEach(r => verify(r.volid, r.vm_name, r.id))
-  }
-
-  const countOk      = results.filter(r => r.status === 'ok').length
-  const countWarning = results.filter(r => r.status === 'warning').length
-  const countError   = results.filter(r => r.status === 'error').length
+  const toVerify = backups.filter(b => b.verifiable && b.status === 'unverified')
 
   return (
     <div className="flex-1 overflow-auto">
-      <Header title="Vérification Sauvegardes" subtitle="Intégrité et test de restauration des backups" />
+      <Header title="Vérification Sauvegardes" subtitle="Intégrité des archives de sauvegarde" onRefresh={load} loading={loading} />
 
       <div className="p-6 space-y-6">
-        {/* KPIs */}
-        <div className="grid grid-cols-3 gap-4">
-          {[
-            { label: 'OK',        count: countOk,      color: '#10b981', icon: <CheckCircle size={22} /> },
-            { label: 'Warnings',  count: countWarning, color: '#f59e0b', icon: <AlertTriangle size={22} /> },
-            { label: 'Erreurs',   count: countError,   color: '#ef4444', icon: <XCircle size={22} /> },
-          ].map(k => (
-            <div key={k.label} style={{ ...CARD, borderColor: k.count > 0 && k.color !== '#10b981' ? k.color : '#2a2a4a' }} className="rounded-xl p-4 flex items-center gap-3">
-              <span style={{ color: k.color }}>{k.icon}</span>
-              <div>
-                <p className="text-2xl font-bold" style={{ color: k.color }}>{k.count}</p>
-                <p className="text-xs text-gray-400">{k.label}</p>
-              </div>
-            </div>
-          ))}
-        </div>
+        <p className="text-xs text-gray-500">
+          Harmony relit chaque archive en entier sur son nœud et contrôle ses sommes. Cela détecte une archive abîmée,
+          mais ne remplace pas un essai de restauration.
+        </p>
 
-        {/* Header row */}
-        <div className="flex justify-between items-center">
-          <p className="text-sm text-gray-400">{results.length} sauvegarde(s) — {loading ? 'Chargement…' : 'À jour'}</p>
-          <button
-            onClick={verifyAll}
-            disabled={verifying !== null}
-            className="btn-primary flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium"
-          >
-            <ShieldCheck size={15} />
-            Tout vérifier
-          </button>
-        </div>
+        {loadFailed && (
+          <div className="rounded-xl p-4 text-sm text-red-300" style={{ ...CARD, borderColor: '#ef4444' }}>
+            Impossible de lire les sauvegardes.
+            {results && ' Les résultats affichés ne sont peut-être plus à jour.'}
+          </div>
+        )}
+        {results && results.errors.length > 0 && (
+          <div className="rounded-xl p-4 text-sm text-yellow-300 space-y-1" style={{ ...CARD, borderColor: '#f59e0b' }}>
+            <p>La liste est incomplète :</p>
+            {results.errors.map((e, i) => <p key={i} className="text-xs">{e.cluster} — {e.message}</p>)}
+          </div>
+        )}
 
-        {/* Cards */}
-        <div className="grid gap-4">
-          {results.map(r => {
-            const sc = STATUS_COLOR[r.status]
-            const rc = RESTORE_COLOR[r.restore_test]
-            return (
-              <div key={r.id} style={CARD} className="rounded-xl p-5">
-                <div className="flex flex-wrap items-start gap-4">
-                  {/* Left */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span style={{ color: sc.text }}>{sc.icon}</span>
-                      <span className="font-semibold text-white">{r.vm_name}</span>
-                      <span className="text-xs text-gray-500">vmid {r.vmid}</span>
-                      <span className="px-2 py-0.5 rounded text-xs font-medium ml-2" style={{ backgroundColor: sc.bg, color: sc.text }}>
-                        {r.status.toUpperCase()}
-                      </span>
-                    </div>
-                    <p className="text-xs text-gray-500 font-mono truncate max-w-xl">{r.volid}</p>
-                    {r.message && (
-                      <p className="text-xs mt-1" style={{ color: r.status === 'error' ? '#ef4444' : r.status === 'warning' ? '#f59e0b' : '#6b7280' }}>
-                        {r.message}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Badges */}
-                  <div className="flex flex-wrap gap-3 items-center text-xs">
-                    <div style={{ backgroundColor: '#1e1e3a', border: '1px solid #2a2a4a' }} className="rounded-lg px-3 py-2 text-center">
-                      <p className="text-gray-400">Taille</p>
-                      <p className="font-semibold text-white">{fmt(r.size_bytes)}</p>
-                    </div>
-                    <div style={{ backgroundColor: '#1e1e3a', border: '1px solid #2a2a4a' }} className="rounded-lg px-3 py-2 text-center">
-                      <p className="text-gray-400">Checksum</p>
-                      <p className="font-semibold" style={{ color: r.checksum_ok ? '#10b981' : '#ef4444' }}>
-                        {r.checksum_ok ? '✓ OK' : '✗ KO'}
-                      </p>
-                    </div>
-                    <div style={{ backgroundColor: '#1e1e3a', border: '1px solid #2a2a4a' }} className="rounded-lg px-3 py-2 text-center">
-                      <p className="text-gray-400">Restore test</p>
-                      <p className="font-semibold" style={{ color: rc.text }}>{rc.label}</p>
-                    </div>
-                    <div style={{ backgroundColor: '#1e1e3a', border: '1px solid #2a2a4a' }} className="rounded-lg px-3 py-2 text-center">
-                      <div className="flex items-center gap-1 text-gray-400"><Clock size={11} /> Durée</div>
-                      <p className="font-semibold text-white">{r.duration_s}s</p>
-                    </div>
-                    <div style={{ backgroundColor: '#1e1e3a', border: '1px solid #2a2a4a' }} className="rounded-lg px-3 py-2 text-center">
-                      <p className="text-gray-400">Vérifié</p>
-                      <p className="font-semibold text-white">{new Date(r.verified_at).toLocaleString('fr-FR', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
-                    </div>
-                    <button
-                      onClick={() => verify(r.volid, r.vm_name, r.id)}
-                      disabled={verifying !== null}
-                      className="px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1 transition-colors"
-                      style={{ backgroundColor: '#6366f122', color: '#818cf8', border: '1px solid #6366f1' }}
-                    >
-                      <RotateCcw size={12} />
-                      Vérifier
-                    </button>
+        {results && (
+          <>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              {(['ok', 'corrupt', 'failed', 'unverified'] as VerifyStatus[]).map(s => (
+                <div key={s} style={CARD} className="rounded-xl p-4 flex items-center gap-3">
+                  <span style={{ color: STATUS[s].color }}>{STATUS[s].icon}</span>
+                  <div>
+                    <p className="text-2xl font-bold" style={{ color: STATUS[s].color }}>{count(s)}</p>
+                    <p className="text-xs text-gray-400">{STATUS[s].label}</p>
                   </div>
                 </div>
-              </div>
-            )
-          })}
-        </div>
+              ))}
+            </div>
+
+            <div className="flex justify-between items-center">
+              <p className="text-sm text-gray-400">{backups.length} sauvegarde(s)</p>
+              <button
+                onClick={() => verify(toVerify)}
+                disabled={toVerify.length === 0}
+                className="btn-primary flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium disabled:opacity-50"
+              >
+                <ShieldCheck size={15} />
+                Vérifier les nouvelles ({toVerify.length})
+              </button>
+            </div>
+
+            {backups.length === 0 && (
+              <p className="text-center text-sm text-gray-500 py-8">Aucune sauvegarde trouvée</p>
+            )}
+
+            <div className="grid gap-3">
+              {backups.map(b => {
+                const s = STATUS[b.status]
+                return (
+                  <div key={`${b.cluster_id}/${b.volid}`} style={CARD} className="rounded-xl p-4 flex flex-wrap items-center gap-4">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 mb-1">
+                        <span style={{ color: s.color }}>{s.icon}</span>
+                        <span className="font-semibold text-white">{b.vm_name || `VM ${b.vmid ?? '?'}`}</span>
+                        {b.vm_name && <span className="text-xs text-gray-500">vmid {b.vmid}</span>}
+                        <span className="px-2 py-0.5 rounded text-xs font-medium" style={{ backgroundColor: s.color + '22', color: s.color }}>
+                          {s.label}
+                        </span>
+                      </div>
+                      <p className="text-xs text-gray-500 font-mono truncate">{b.volid}</p>
+                      <p className="text-xs text-gray-500 mt-1">
+                        {b.cluster_name} · {b.node} · {fmtSize(b.size_bytes)} · créée le {fmtDate(b.created_at)}
+                        {b.verified_at && ` · contrôlée le ${fmtDate(b.verified_at)}`}
+                      </p>
+                      {b.message && b.status !== 'running' && (
+                        <p className="text-xs mt-1" style={{ color: s.color }}>{b.message}</p>
+                      )}
+                    </div>
+                    {b.verifiable && (
+                      <button
+                        onClick={() => verify([b])}
+                        disabled={b.status === 'running'}
+                        className="px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1 disabled:opacity-50"
+                        style={{ backgroundColor: '#6366f122', color: '#818cf8', border: '1px solid #6366f1' }}
+                      >
+                        <RotateCcw size={12} /> Vérifier
+                      </button>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          </>
+        )}
+        {!results && loading && <p className="text-center text-sm text-gray-500 py-8">Lecture des sauvegardes…</p>}
       </div>
     </div>
   )

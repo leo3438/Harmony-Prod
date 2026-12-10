@@ -9,13 +9,6 @@ bp = Blueprint('zammad', __name__)
 logger = logging.getLogger('harmony.api.zammad')
 PLUGIN_ID = 'plugin-zammad'
 
-DEMO_TICKETS = [
-    {'id': 1, 'number': '10001', 'title': '[Demo] CPU pve02 > 90%', 'state': 'open', 'created_at': '2026-05-27T10:00:00', 'updated_at': '2026-05-27T10:00:00', 'url': '#'},
-    {'id': 2, 'number': '10002', 'title': '[Demo] Maintenance pve01', 'state': 'open', 'created_at': '2026-05-26T08:00:00', 'updated_at': '2026-05-26T08:00:00', 'url': '#'},
-    {'id': 3, 'number': '10003', 'title': '[Demo] Disk usage > 85%', 'state': 'pending', 'created_at': '2026-05-25T15:30:00', 'updated_at': '2026-05-25T15:30:00', 'url': '#'},
-]
-
-
 def _format_ticket(t: dict) -> dict:
     return {
         'id': t.get('id', 0),
@@ -74,11 +67,11 @@ def list_tickets():
     try:
         client = db.get_zammad_client()
         if not client:
-            return jsonify(DEMO_TICKETS)
+            return jsonify({'error': "Zammad n'est pas configuré"}), 503
         tickets = client.list_tickets()
         return jsonify([_format_ticket(t) for t in tickets])
-    except Exception:
-        return jsonify(DEMO_TICKETS), 200
+    except Exception as e:
+        return jsonify({'error': str(e)}), 502
 
 
 @bp.route('/api/zammad/tickets/vm/<int:vmid>', methods=['GET'])
@@ -87,11 +80,11 @@ def vm_tickets(vmid):
     try:
         client = db.get_zammad_client()
         if not client:
-            return jsonify([t for t in DEMO_TICKETS if str(vmid) in t['title']])
+            return jsonify({'error': "Zammad n'est pas configuré"}), 503
         tickets = client.search_tickets_by_tag(f'vm-{vmid}')
         return jsonify([_format_ticket(t) for t in tickets])
-    except Exception:
-        return jsonify([]), 200
+    except Exception as e:
+        return jsonify({'error': str(e)}), 502
 
 
 @bp.route('/api/zammad/tickets', methods=['POST'])
@@ -109,9 +102,7 @@ def create_ticket():
 
         client = db.get_zammad_client()
         if not client:
-            demo = {'id': 9999, 'number': '99999', 'title': title, 'state': 'open',
-                    'created_at': '2026-05-28T00:00:00', 'updated_at': '2026-05-28T00:00:00', 'url': '#'}
-            return jsonify(demo), 201
+            return jsonify({'error': "Zammad n'est pas configuré"}), 503
 
         cfg = db.get_zammad_config()
         result = client.create_ticket(
