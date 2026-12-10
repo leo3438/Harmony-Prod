@@ -21,6 +21,8 @@ websocket-client>=1.8.0
 # Authentification 2FA TOTP
 pyotp>=2.9.0
 qrcode>=8.0
+# Connexion par annuaire LDAP / Active Directory
+ldap3>=2.9.1
 
 # Plugins hyperviseurs optionnels
 # Hyper-V : WinRM pour exécuter PowerShell sur hôtes Windows

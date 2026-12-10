@@ -55,7 +55,7 @@ def test_login_and_me_hide_2fa_secret(secured_app, user_with_2fa):
 def test_public_user_fields_are_a_fixed_list(admin):
     """Liste blanche : une colonne ajoutée en base ne fuit pas d'office."""
     for user in admin('GET', '/api/auth/users').get_json():
-        assert set(user) == {'id', 'username', 'role', 'client_id', 'created_at', 'has_totp', 'sso'}
+        assert set(user) == {'id', 'username', 'role', 'client_id', 'created_at', 'has_totp', 'sso', 'ldap'}
 
 
 def test_2fa_setup_builds_qr_code_locally(admin):

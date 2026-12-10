@@ -91,7 +91,8 @@ export default function Accounts() {
   }
 
   const remove = (a: HarmonyUser) => {
-    const note = a.sso ? "\n\nSon adresse reste autorisée : le compte sera recréé en lecture seule à la prochaine connexion SSO, sauf si vous la retirez des réglages." : ''
+    const note = a.ldap ? "\n\nLe compte sera recréé en lecture seule à la prochaine connexion, sauf si l'annuaire LDAP la refuse."
+      : a.sso ? "\n\nSon adresse reste autorisée : le compte sera recréé en lecture seule à la prochaine connexion SSO, sauf si vous la retirez des réglages." : ''
     if (confirm(`Supprimer le compte « ${a.username} » ?${note}`)) run('Compte supprimé', () => deleteAccount(a.id))
   }
   const dropTotp = (a: HarmonyUser) => {
@@ -115,7 +116,7 @@ export default function Accounts() {
                 <div className="flex-1 min-w-0">
                   <p className="text-sm text-white font-medium break-all">{a.username}{mine && <span className="text-gray-500"> (vous)</span>}</p>
                   <p className="text-xs text-gray-500">
-                    {[a.sso ? 'SSO' : 'Mot de passe', a.has_totp && '2FA active', a.role === 'client' && 'géré depuis la fiche client'].filter(Boolean).join(' · ')}
+                    {[a.ldap ? 'LDAP' : a.sso ? 'SSO' : 'Mot de passe', a.has_totp && '2FA active', a.role === 'client' && 'géré depuis la fiche client'].filter(Boolean).join(' · ')}
                   </p>
                 </div>
                 {a.role === 'client' ? <span className="text-sm text-gray-400">Client</span>

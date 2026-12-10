@@ -10,6 +10,7 @@ DELETE /api/clusters/<id>        supprimer
 POST /api/clusters/<id>/ping     tester la connexion
 """
 
+import re
 import uuid
 import logging
 from flask import Blueprint, jsonify, request
@@ -51,6 +52,7 @@ def _make_client(conf: dict):
             creds.get('username', conf.get('username', 'root')),
             creds.get('ssh_key', conf.get('ssh_key')),
             creds.get('password', conf.get('password')),
+            port=conf.get('port') or 22,
         )
     elif cluster_type == 'xcpng':
         from harmony.plugins.xcpng import XCPNGClient
@@ -71,14 +73,14 @@ def _make_client(conf: dict):
         from harmony.plugins.docker_plugin import DockerClient
         return DockerClient(
             conf['host'], conf.get('port', 2376),
-            tls=conf.get('tls', False),
+            tls=creds.get('tls', False),
         )
     elif cluster_type == 'aws':
         from harmony.plugins.aws_plugin import AWSClient
         return AWSClient(
             creds.get('username', conf.get('username', '')),   # access_key_id
             creds.get('password', conf.get('password', '')),   # secret_access_key
-            conf.get('region', 'eu-west-1'),
+            creds.get('region') or 'eu-west-1',
         )
     else:
         raise ValueError(f"Type d'hyperviseur inconnu: {cluster_type}")
@@ -140,44 +142,103 @@ def list_clusters():
     return jsonify(result)
 
 
+DEFAULT_PORTS = {'proxmox': 8006, 'vmware': 443, 'libvirt': 22, 'xcpng': 443,
+                 'hyperv': 5985, 'docker': 2376, 'aws': 443}
+TOKEN_ID = re.compile(r'[^@!\s]+@[^@!\s]+![^@!\s]+')
+
+
+def _text(body: dict, key: str) -> str:
+    value = body.get(key)
+    return value.strip() if isinstance(value, str) else ''
+
+
+def _read_credentials(cluster_type: str, body: dict) -> dict:
+    """Identifiants du formulaire. ValueError s'il en manque."""
+    username, password = _text(body, 'username'), body.get('password') or ''
+    if not isinstance(password, str):
+        raise ValueError('Mot de passe invalide')
+    login = {'username': username, 'password': password}
+
+    if cluster_type == 'proxmox':
+        if password and '@' not in username:
+            login['username'] = f'{username or "root"}@pam'
+        token_id, secret = _text(body, 'token_id'), _text(body, 'token_secret')
+        if token_id or secret:
+            if not TOKEN_ID.fullmatch(token_id) or not secret:
+                raise ValueError("Jeton d'API incomplet : identifiant (utilisateur@pam!nom) et secret requis")
+            # Le mot de passe, facultatif, sert alors aux pages qui passent par SSH
+            return {'token_id': token_id, 'token_secret': secret, **(login if password else {})}
+        if not password:
+            raise ValueError("Jeton d'API ou mot de passe requis")
+        return login
+    if cluster_type == 'docker':
+        return {'tls': bool(body.get('tls'))}
+    if cluster_type == 'libvirt':
+        key = _text(body, 'ssh_key')
+        if not password and not key:
+            raise ValueError('Mot de passe ou clé SSH requis')
+        return {**login, 'username': username or 'root', **({'ssh_key': key} if key else {})}
+    if not username or not password:
+        raise ValueError('Identifiants requis')
+    if cluster_type == 'aws':
+        return {**login, 'region': _text(body, 'region') or 'eu-west-1'}
+    return login
+
+
+def _try(client, cluster_type: str) -> str:
+    """Ce qui empêche d'utiliser ce cluster, ou '' si tout va bien."""
+    try:
+        ok, msg = client.ping()
+        if ok and cluster_type == 'proxmox' \
+                and not any(r.get('type') == 'node' for r in client.cluster_resources()):
+            return ("Connexion réussie, mais ce compte ne voit aucun nœud : lui donner un rôle "
+                    "(PVEAdmin, ou PVEAuditor pour consulter) sur « / » dans Proxmox")
+    except Exception as e:
+        ok, msg = False, str(e)
+    if ok:
+        return ''
+    if 'CERTIFICATE_VERIFY_FAILED' in msg:
+        return ('Le certificat du serveur n\'est garanti par aucune autorité : '
+                'décocher la vérification du certificat')
+    return f'Connexion impossible : {msg}'
+
+
 @bp.route('', methods=['POST'])
 def add_cluster():
+    """N'enregistre le cluster que si l'on arrive à s'y connecter."""
     body = request.get_json(silent=True) or {}
-    name = body.get('name', '').strip()
-    host = body.get('host', '').strip()
+    cluster_type = body.get('type') or 'proxmox'
+    if cluster_type not in DEFAULT_PORTS:
+        return jsonify({'error': "Type d'hyperviseur inconnu"}), 400
+    name, host = _text(body, 'name'), _text(body, 'host')
+    if cluster_type != 'docker':  # une adresse copiée depuis le navigateur
+        host = re.sub(r'^https?://|/.*$', '', host)
+    try:
+        creds = _read_credentials(cluster_type, body)
+        port = int(body.get('port') or DEFAULT_PORTS[cluster_type])
+        if not 1 <= port <= 65535:
+            raise ValueError('Port invalide')
+    except (TypeError, ValueError) as e:
+        return jsonify({'error': str(e)}), 400
+    if cluster_type == 'aws':
+        host = creds['region']
+    elif cluster_type in ('proxmox', 'vmware') and (pasted := re.fullmatch(r'([^:]+):(\d+)', host)):
+        host, port = pasted[1], int(pasted[2])
     if not name or not host:
-        return jsonify({'error': 'name et host requis'}), 400
+        return jsonify({'error': 'Nom et hôte requis'}), 400
 
-    cluster_type = body.get('type', 'proxmox').strip()
-    auth_type = body.get('auth_type', 'token')
-    creds = {}
-    if auth_type == 'token':
-        creds = {
-            'token_id':     body.get('token_id', ''),
-            'token_secret': body.get('token_secret', ''),
-        }
-    else:
-        creds = {
-            'username': body.get('username', ''),
-            'password': body.get('password', ''),
-        }
-
-    cluster_id = body.get('id') or str(uuid.uuid4())[:8]
-    port = int(body.get('port', 8006))
-    verify_ssl = bool(body.get('verify_ssl', False))
-
-    db.save_cluster(cluster_id, name, host, port, auth_type, creds, verify_ssl,
-                    cluster_type=cluster_type)
-
-    # Enregistrer le client dans le manager
-    conf = db.get_cluster(cluster_id)
+    conf = {
+        'id': str(uuid.uuid4())[:8], 'name': name, 'host': host, 'port': port, 'type': cluster_type,
+        'credentials': creds, 'verify_ssl': bool(body.get('verify_ssl', False)),
+    }
     client = _make_client(conf)
-    ok, msg = client.ping()
-    if ok:
-        mgr.register(cluster_id, client)
-
-    return jsonify({'id': cluster_id, 'type': cluster_type,
-                    'status': 'connected' if ok else 'error', 'msg': msg}), 201
+    if problem := _try(client, cluster_type):
+        return jsonify({'error': problem}), 400
+    db.save_cluster(conf['id'], name, host, port, 'token' if 'token_id' in creds else 'password',
+                    creds, conf['verify_ssl'], cluster_type=cluster_type)
+    mgr.register(conf['id'], client)
+    return jsonify({'id': conf['id'], 'name': name, 'host': host, 'type': cluster_type,
+                    'status': 'connected'}), 201
 
 
 @bp.route('/<cluster_id>', methods=['GET'])

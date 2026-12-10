@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { HypervisorType } from '../api/types'
 import type { AddClusterPayload } from '../api/clusters'
-import { addCluster } from '../api/clusters'
+import { addCluster, getClusters } from '../api/clusters'
 import { HypervisorBadge } from '../components/ui/HypervisorBadge'
 import { useAppStore } from '../store/appStore'
 import { Server, Cloud, Container, Box, Cpu, MonitorPlay, Globe } from 'lucide-react'
@@ -37,6 +37,9 @@ interface FormState {
   port: string
   username: string
   password: string
+  auth: 'token' | 'password'   // Proxmox only
+  token_id: string
+  token_secret: string
   verify_ssl: boolean
   ssh_key: string
   tls: boolean
@@ -60,7 +63,10 @@ const INITIAL_STATE: FormState = {
   port: '8006',
   username: '',
   password: '',
-  verify_ssl: true,
+  auth: 'token',
+  token_id: '',
+  token_secret: '',
+  verify_ssl: false, // Proxmox signs its own certificate unless told otherwise
   ssh_key: '',
   tls: false,
   region: 'eu-west-1',
@@ -68,10 +74,10 @@ const INITIAL_STATE: FormState = {
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-1">
-      <label className="text-xs text-gray-400">{label}</label>
+    <label className="flex flex-col gap-1">
+      <span className="text-xs text-gray-400">{label}</span>
       {children}
-    </div>
+    </label>
   )
 }
 
@@ -115,6 +121,7 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: 
 export default function AddCluster() {
   const navigate = useNavigate()
   const addToast = useAppStore(s => s.addToast)
+  const setClusters = useAppStore(s => s.setClusters)
   const [form, setForm] = useState<FormState>(INITIAL_STATE)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -140,6 +147,7 @@ export default function AddCluster() {
     setLoading(true)
     setError('')
 
+    const withToken = form.type === 'proxmox' && form.auth === 'token'
     const payload: AddClusterPayload = {
       name: form.name.trim(),
       type: form.type,
@@ -147,6 +155,8 @@ export default function AddCluster() {
       port: form.port ? parseInt(form.port, 10) : undefined,
       username: form.username.trim() || undefined,
       password: form.password || undefined,
+      token_id: withToken ? form.token_id.trim() : undefined,
+      token_secret: withToken ? form.token_secret.trim() : undefined,
       verify_ssl: form.type !== 'docker' ? form.verify_ssl : undefined,
       ssh_key: form.type === 'libvirt' && form.ssh_key ? form.ssh_key : undefined,
       tls: form.type === 'docker' ? form.tls : undefined,
@@ -155,13 +165,20 @@ export default function AddCluster() {
 
     try {
       await addCluster(payload)
-      addToast(`Hyperviseur "${form.name}" ajouté avec succès`, 'success')
-      navigate('/settings')
     } catch (e) {
-      addToast(`Hyperviseur non ajouté : ${errorMessage(e)}`, 'error')
+      setError(`Hyperviseur non ajouté : ${errorMessage(e)}`)
+      setLoading(false)
+      return
+    }
+    addToast(`Hyperviseur « ${form.name} » ajouté`, 'success')
+    try {
+      setClusters(await getClusters())
+    } catch (e) {
+      addToast(`Liste non rafraîchie : ${errorMessage(e)}`, 'error')
     } finally {
       setLoading(false)
     }
+    navigate('/settings')
   }
 
   const color = HYPERVISOR_COLORS[form.type]
@@ -245,10 +262,38 @@ export default function AddCluster() {
                 </>
               )}
 
-              {/* Username / password (tous sauf AWS géré ci-dessus) */}
-              {form.type !== 'aws' && (
+              {form.type === 'proxmox' && (
                 <>
-                  <Field label={form.type === 'hyperv' ? 'Utilisateur (DOMAIN\\user)' : 'Utilisateur'}>
+                  <div className="col-span-2 flex gap-2" role="radiogroup" aria-label="Connexion">
+                    {([['token', "Jeton d'API (conseillé)"], ['password', 'Mot de passe']] as const).map(([auth, label]) => (
+                      <button
+                        key={auth} type="button" role="radio" aria-checked={form.auth === auth} onClick={() => set('auth', auth)}
+                        className={`px-3 py-1.5 rounded-lg text-sm ${form.auth === auth ? 'bg-harmony-500 text-white' : 'text-gray-400'}`}
+                        style={form.auth === auth ? undefined : INPUT_STYLE}
+                      >{label}</button>
+                    ))}
+                  </div>
+                  {form.auth === 'token' && (
+                    <>
+                      <Field label="Identifiant du jeton">
+                        <TextInput value={form.token_id} onChange={v => set('token_id', v)} placeholder="root@pam!harmony" />
+                      </Field>
+                      <Field label="Secret du jeton">
+                        <TextInput value={form.token_secret} onChange={v => set('token_secret', v)} type="password" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" />
+                      </Field>
+                      <p className="col-span-2 text-xs text-gray-500">
+                        À créer dans Proxmox : Datacenter › Permissions › API Tokens, sans « Privilege Separation ».
+                        Les pages qui passent par SSH (services, paquets, processus…) ont aussi besoin du mot de passe ci-dessous.
+                      </p>
+                    </>
+                  )}
+                </>
+              )}
+
+              {/* Username / password (tous sauf AWS géré ci-dessus) */}
+              {form.type !== 'aws' && form.type !== 'docker' && (
+                <>
+                  <Field label={form.type === 'hyperv' ? 'Utilisateur (DOMAIN\\user)' : form.type === 'proxmox' && form.auth === 'token' ? 'Utilisateur SSH (facultatif)' : 'Utilisateur'}>
                     <TextInput
                       value={form.username}
                       onChange={v => set('username', v)}
@@ -259,7 +304,7 @@ export default function AddCluster() {
                       }
                     />
                   </Field>
-                  <Field label="Mot de passe">
+                  <Field label={form.type === 'proxmox' && form.auth === 'token' ? 'Mot de passe SSH (facultatif)' : 'Mot de passe'}>
                     <TextInput value={form.password} onChange={v => set('password', v)} type="password" placeholder="••••••••" />
                   </Field>
                 </>
@@ -284,7 +329,7 @@ export default function AddCluster() {
               {/* Toggles */}
               <div className="col-span-2 flex flex-wrap gap-6 pt-1">
                 {['proxmox', 'vmware', 'xcpng'].includes(form.type) && (
-                  <Toggle checked={form.verify_ssl} onChange={v => set('verify_ssl', v)} label="Vérifier le certificat SSL" />
+                  <Toggle checked={form.verify_ssl} onChange={v => set('verify_ssl', v)} label="Exiger un certificat garanti par une autorité (Let's Encrypt…)" />
                 )}
                 {['proxmox', 'vmware', 'xcpng'].includes(form.type) && !form.verify_ssl && (
                   <p className="text-xs text-gray-500">Harmony retiendra le certificat actuel du serveur et refusera de s'y connecter s'il change.</p>

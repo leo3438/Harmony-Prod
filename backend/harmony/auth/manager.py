@@ -7,14 +7,18 @@ l'accès au dashboard Harmony lui-même.
 """
 
 import hashlib
+import logging
 import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
 
 from werkzeug.security import generate_password_hash, check_password_hash
 from harmony import db
-from harmony.auth.ldap_provider import ldap_provider
+from harmony.auth import ldap_provider
+from harmony.auth.roles import VIEWER
 from harmony.settings import password_problem
+
+logger = logging.getLogger('harmony.auth')
 
 try:
     import pyotp
@@ -37,26 +41,49 @@ def create_user(username: str, password: str, role: str = 'admin') -> str:
     return uid
 
 
-def authenticate(username: str, password: str):
+def check_password(user: dict, password: str) -> bool:
+    """Vérifie le mot de passe d'un compte existant. LdapUnavailable si l'annuaire est en panne."""
+    if user['id'] in db.ldap_user_ids():
+        person = _ask_ldap(user['username'], password)
+        return bool(person and person['id'] == user['id'])
+    return check_password_hash(user['password_hash'], password)
+
+
+def _ask_ldap(username: str, password: str):
+    """Compte relié à cette personne de l'annuaire, créé en lecture seule la première fois."""
+    if not ldap_provider.is_enabled():
+        return None
+    subject = ldap_provider.authenticate(username, password)
+    if not subject:
+        return None
+    user = db.get_sso_user(db.LDAP, subject)
+    if user:
+        return user
+    name = username.lower()
+    if any(u['username'].lower() == name for u in db.load_harmony_users()):
+        logger.warning('[ldap] %r refusé : un compte porte déjà ce nom', name)
+        return None
+    uid = create_user(name, secrets.token_urlsafe(32), VIEWER)
+    db.link_sso_user(db.LDAP, subject, uid)
+    logger.info('[ldap] compte créé en lecture seule : %r', name)
+    return db.get_harmony_user(uid)
+
+
+def find_user(username: str, password: str):
     """
-    Retourne un token de session si les credentials sont valides, sinon None.
-    Tente d'abord l'authentification locale, puis LDAP si activé.
+    Compte correspondant à ces identifiants, sinon None. Un compte local passe
+    avant l'annuaire. LdapUnavailable si celui-ci est en panne.
     """
-    # Authentification locale
     user = db.get_harmony_user_by_username(username)
-    if user and check_password_hash(user['password_hash'], password):
-        return open_session(user['id'])
+    if user and user['id'] not in db.ldap_user_ids():
+        return user if check_password_hash(user['password_hash'], password) else None
+    return _ask_ldap(username, password)
 
-    # Fallback LDAP si activé
-    if ldap_provider.is_enabled():
-        ldap_user = ldap_provider.authenticate(username, password)
-        if ldap_user:
-            # Créer une session éphémère pour l'utilisateur LDAP
-            # (pas de stockage permanent en base — ID basé sur le DN LDAP)
-            # Utiliser l'ID LDAP comme user_id de session
-            return open_session(ldap_user['id'])
 
-    return None
+def authenticate(username: str, password: str):
+    """Token de session si les identifiants sont bons (hors 2FA), sinon None."""
+    user = find_user(username, password)
+    return open_session(user['id']) if user else None
 
 
 def open_session(user_id: str) -> str:
@@ -72,6 +99,8 @@ def change_password(user: dict, current: str, new: str) -> str:
     Change le mot de passe, ferme toutes les sessions du compte et en ouvre une
     neuve, dont le token est retourné. ValueError si c'est refusé.
     """
+    if user['id'] in db.sso_user_ids():
+        raise ValueError("Ce compte n'a pas de mot de passe dans Harmony")
     if not check_password_hash(user['password_hash'], current):
         raise WrongPassword('Mot de passe actuel incorrect')
     if problem := password_problem(new):

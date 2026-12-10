@@ -13,6 +13,7 @@ Les clés SSH sont dans known_hosts (partagé avec Ansible), les certificats en 
 import base64
 import hashlib
 import http.client
+import io
 import os
 import socket
 import ssl
@@ -84,6 +85,20 @@ def ssh_client() -> paramiko.SSHClient:
     return client
 
 
+def ssh_key_options(key: str) -> dict:
+    """Arguments de `connect` pour une clé privée : son contenu, ou le chemin d'un fichier."""
+    if '-----BEGIN' not in key:
+        return {'key_filename': key}
+    for kind in (paramiko.Ed25519Key, paramiko.ECDSAKey, paramiko.RSAKey):
+        try:
+            return {'pkey': kind.from_private_key(io.StringIO(key.strip() + '\n'))}
+        except paramiko.PasswordRequiredException:
+            raise
+        except Exception:
+            continue
+    raise ValueError('Clé SSH illisible')
+
+
 def list_ssh() -> list:
     """[{host, type, fingerprint}]"""
     found = []
@@ -149,19 +164,27 @@ def _vouched_by_authority(host: str, port: int, timeout: float, fingerprint: str
         return False
 
 
+# À n'utiliser qu'avec check_peer, avant d'envoyer quoi que ce soit
+UNVERIFIED = ssl.CERT_NONE
+
+
+def check_peer(host: str, port: int, sock: ssl.SSLSocket, timeout: float = 10):
+    """CertificateChanged si le serveur au bout de cette connexion n'est pas celui qu'on connaît."""
+    host, fingerprint = host.lower(), _fingerprint(sock)
+    if db.trust_certificate(host, port, fingerprint) != fingerprint:
+        if not _vouched_by_authority(host, port, timeout, fingerprint):
+            raise CertificateChanged(_changed(f'{host}:{port}'))
+        db.replace_certificate(host, port, fingerprint)
+
+
 def tls_connect(host: str, port: int, timeout: float = 10) -> ssl.SSLSocket:
     """Connexion TLS à un serveur dont l'identité est vérifiée. CertificateChanged sinon."""
-    host = host.lower()
     context = ssl.create_default_context()
     context.check_hostname = False
-    context.verify_mode = ssl.CERT_NONE
+    context.verify_mode = UNVERIFIED
     sock = _handshake(host, port, timeout, context)
     try:
-        fingerprint = _fingerprint(sock)
-        if db.trust_certificate(host, port, fingerprint) != fingerprint:
-            if not _vouched_by_authority(host, port, timeout, fingerprint):
-                raise CertificateChanged(_changed(f'{host}:{port}'))
-            db.replace_certificate(host, port, fingerprint)
+        check_peer(host, port, sock, timeout)
     except BaseException:
         sock.close()
         raise

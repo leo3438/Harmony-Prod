@@ -11,6 +11,8 @@ export interface AddClusterPayload {
   port?: number
   username?: string
   password?: string
+  token_id?: string
+  token_secret?: string
   verify_ssl?: boolean
   ssh_key?: string
   tls?: boolean
@@ -18,7 +20,10 @@ export interface AddClusterPayload {
 }
 
 export const addCluster = (payload: AddClusterPayload) =>
-  api.post<Cluster>('/clusters', payload).then(r => r.data)
+  api.post<Cluster>('/clusters', payload, { timeout: 60_000 }).then(r => r.data)
+
+export const deleteCluster = (id: string): Promise<void> =>
+  api.delete(`/clusters/${id}`).then(() => undefined)
 
 export const getClusterNodes = (clusterId: string) =>
   api.get<{ data: PveNode[] }>(`/clusters/${clusterId}/nodes`).then(r => r.data.data ?? [])

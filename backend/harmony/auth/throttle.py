@@ -50,7 +50,8 @@ class Throttle:
 
     @staticmethod
     def _limits(ip: str, account: str) -> dict:
-        net = _network(ip)
+        # Un annuaire ignore les majuscules : « Admin » et « admin » sont le même compte
+        net, account = _network(ip), account.lower()
         return {('both', net, account): PER_ADDRESS_AND_ACCOUNT,
                 ('ip', net): PER_ADDRESS,
                 ('account', account): PER_ACCOUNT}
@@ -91,7 +92,7 @@ class Throttle:
         """Connexion réussie : cette adresse repart de zéro sur ce compte."""
         self.forgive(ip, account)
         with self._lock:
-            self._failures.pop(('both', _network(ip), account), None)
+            self._failures.pop(('both', _network(ip), account.lower()), None)
 
     def reset(self):
         with self._lock:

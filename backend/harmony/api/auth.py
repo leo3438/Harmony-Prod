@@ -34,6 +34,7 @@ from harmony.auth.oidc_provider import (
     LOGIN_TTL, TICKET_TTL, SsoError, get_oidc_provider, parse_allowed, seal, unseal,
 )
 from harmony.auth.roles import ASSIGNABLE_ROLES, CLIENT, VIEWER
+from harmony.auth.ldap_provider import LdapUnavailable
 from harmony.auth.throttle import client_ip, throttle
 from harmony.settings import password_problem
 
@@ -68,6 +69,9 @@ def _safe_user(user: dict) -> dict:
     return {**public, 'has_totp': bool(user.get('totp_secret'))}
 
 
+LDAP_DOWN = "L'annuaire LDAP ne répond pas ou est mal réglé"
+
+
 def _too_many(wait: int):
     minutes = math.ceil(wait / 60)
     response = jsonify({'error': f'Trop de tentatives. Réessayez dans {minutes} min.'})
@@ -78,10 +82,9 @@ def _too_many(wait: int):
 @bp.route('/login', methods=['POST'])
 def login():
     body = request.get_json(silent=True) or {}
-    username = (body.get('username') or '').strip()
-    password = body.get('password') or ''
-
-    if not username or not password:
+    username, password = body.get('username'), body.get('password')
+    if not isinstance(username, str) or not isinstance(password, str) \
+            or not (username := username.strip()) or not password:
         return jsonify({'error': 'username et password sont requis'}), 400
 
     ip = client_ip()
@@ -89,14 +92,12 @@ def login():
         logger.warning('[auth] Trop de tentatives : %r depuis %s', username, ip)
         return _too_many(wait)
 
-    # Vérification du mot de passe (authenticate crée la session si OK)
-    user = db.get_harmony_user_by_username(username)
+    try:
+        user = auth_mgr.find_user(username, password)
+    except LdapUnavailable:
+        throttle.forgive(ip, username)
+        return jsonify({'error': LDAP_DOWN}), 503
     if not user:
-        return jsonify({'error': 'Identifiants invalides'}), 401
-
-    # Vérifier le mot de passe sans créer de session encore
-    from werkzeug.security import check_password_hash
-    if not check_password_hash(user['password_hash'], password):
         return jsonify({'error': 'Identifiants invalides'}), 401
 
     # Si l'utilisateur a activé la 2FA, vérifier le code TOTP
@@ -109,10 +110,7 @@ def login():
             return jsonify({'error': 'Code TOTP invalide', 'totp_required': True}), 401
 
     # Créer la session
-    token = auth_mgr.authenticate(username, password)
-    if not token:
-        return jsonify({'error': 'Identifiants invalides'}), 401
-
+    token = auth_mgr.open_session(user['id'])
     throttle.succeed(ip, username)
     logger.info(f'[auth] Login réussi: {username}')
     response = jsonify({
@@ -176,8 +174,8 @@ def me():
 @require_auth
 def list_users():
     users = db.load_harmony_users()
-    sso = db.sso_user_ids()
-    return jsonify([{**_safe_user(u), 'sso': u['id'] in sso} for u in users])
+    sso, ldap = db.sso_user_ids(), db.ldap_user_ids()
+    return jsonify([{**_safe_user(u), 'sso': u['id'] in sso, 'ldap': u['id'] in ldap} for u in users])
 
 
 @bp.route('/users', methods=['POST'])
@@ -264,7 +262,7 @@ def reset_password(user):
     if problem := password_problem(password):
         return jsonify({'error': f'Mot de passe refusé : {problem}'}), 400
     if user['id'] in db.sso_user_ids():
-        return jsonify({'error': 'Ce compte se connecte par SSO'}), 400
+        return jsonify({'error': 'Ce compte se connecte par SSO ou LDAP'}), 400
     from werkzeug.security import generate_password_hash
     db.set_user_password(user['id'], generate_password_hash(password))
     logger.info('[auth] Mot de passe remplacé : %r', user['username'])
@@ -288,8 +286,12 @@ def _password_refused(user: dict, password):
     ip, name = client_ip(), user['username']
     if wait := throttle.start(ip, name):
         return _too_many(wait)
-    from werkzeug.security import check_password_hash
-    if not isinstance(password, str) or not check_password_hash(user['password_hash'], password):
+    try:
+        good = isinstance(password, str) and auth_mgr.check_password(user, password)
+    except LdapUnavailable:
+        throttle.forgive(ip, name)
+        return jsonify({'error': LDAP_DOWN}), 503
+    if not good:
         return jsonify({'error': 'Mot de passe incorrect'}), 400
     throttle.succeed(ip, name)
     return None

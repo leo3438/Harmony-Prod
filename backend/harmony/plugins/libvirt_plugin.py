@@ -66,7 +66,7 @@ class LibvirtClient(BaseHypervisorClient):
             'timeout': self.timeout,
         }
         if self.ssh_key:
-            connect_kwargs['key_filename'] = self.ssh_key
+            connect_kwargs.update(trust.ssh_key_options(self.ssh_key))
         elif self.password:
             connect_kwargs['password'] = self.password
         ssh.connect(**connect_kwargs)

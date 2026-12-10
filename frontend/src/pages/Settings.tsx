@@ -1,4 +1,5 @@
 import { errorMessage } from '../api/errors'
+import { deleteCluster } from '../api/clusters'
 import { LoadError } from '../components/ui/LoadError'
 import { useAppStore } from '../store/appStore'
 import { useState, useEffect } from 'react'
@@ -170,6 +171,20 @@ function SmtpSection() {
 export default function Settings() {
   const navigate = useNavigate()
   const clusters = useAppStore(s => s.clusters)
+  const setClusters = useAppStore(s => s.setClusters)
+  const addToast = useAppStore(s => s.addToast)
+
+  const remove = async (id: string, name: string) => {
+    if (!confirm(`Retirer « ${name} » de Harmony ?\n\nSes machines ne sont pas touchées, mais ses identifiants seront oubliés.`)) return
+    try {
+      await deleteCluster(id)
+      setClusters(useAppStore.getState().clusters.filter(c => c.id !== id))
+      addToast(`« ${name} » retiré`, 'success')
+    } catch (e) {
+      addToast(`« ${name} » non retiré : ${errorMessage(e)}`, 'error')
+    }
+  }
+
   return (
     <div className="flex flex-col h-full">
       <div className="flex items-center gap-3 px-6 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
@@ -205,8 +220,9 @@ export default function Settings() {
                 </div>
                 <div className="flex items-center gap-2">
                   <span className={`text-xs ${c.status === 'connected' ? 'text-emerald-400' : 'text-red-400'}`}>
-                    {c.status}
+                    {c.status === 'connected' ? 'connecté' : 'injoignable'}
                   </span>
+                  <button title={`Retirer ${c.name}`} onClick={() => remove(c.id, c.name)} className="p-1 text-gray-500 hover:text-red-400"><Trash2 size={14} /></button>
                 </div>
               </div>
             ))}

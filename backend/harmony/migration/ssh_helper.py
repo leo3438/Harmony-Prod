@@ -38,7 +38,7 @@ def run_ssh(host: str, username: str, password: str = None, key_path: str = None
     if password:
         connect_kwargs['password'] = password
     if key_path:
-        connect_kwargs['key_filename'] = key_path
+        connect_kwargs.update(trust.ssh_key_options(key_path))
 
     try:
         client.connect(**connect_kwargs)

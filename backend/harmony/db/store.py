@@ -1055,7 +1055,17 @@ def set_user_role(uid: str, role: str):
         c.commit()
 
 
+# Émetteur des identités venant de l'annuaire (celui du SSO est une adresse web)
+LDAP = 'ldap'
+
+
+def ldap_user_ids() -> set:
+    with _lock, _conn() as c:
+        return {r['user_id'] for r in c.execute('SELECT user_id FROM sso_identities WHERE issuer=?', (LDAP,))}
+
+
 def sso_user_ids() -> set:
+    """Comptes sans mot de passe dans Harmony : SSO et LDAP."""
     with _lock, _conn() as c:
         return {r['user_id'] for r in c.execute('SELECT user_id FROM sso_identities')}
 

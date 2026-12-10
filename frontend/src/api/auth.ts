@@ -7,8 +7,9 @@ export interface HarmonyUser {
   client_id?: string
   created_at: string
   has_totp: boolean
-  /** Logs in through SSO: no password here. Only in the list of accounts */
+  /** Logs in through SSO or LDAP: no password here. Only in the list of accounts */
   sso?: boolean
+  ldap?: boolean
 }
 
 export interface LoginResponse {
