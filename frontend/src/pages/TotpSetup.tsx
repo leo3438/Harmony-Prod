@@ -140,22 +140,12 @@ export default function TotpSetup() {
 
               {/* QR Code */}
               <div className="flex justify-center py-2">
-                {setupData.qr_image_b64 ? (
-                  <img
-                    src={setupData.qr_image_b64}
-                    alt="QR code 2FA"
-                    className="rounded-lg"
-                    style={{ width: 200, height: 200, border: '2px solid #2a2a4a' }}
-                  />
-                ) : (
-                  <img
-                    src={setupData.qrcode_url}
-                    alt="QR code 2FA"
-                    className="rounded-lg"
-                    style={{ width: 200, height: 200, border: '2px solid #2a2a4a' }}
-                    onError={e => { (e.target as HTMLImageElement).style.display = 'none' }}
-                  />
-                )}
+                <img
+                  src={setupData.qr_image_b64}
+                  alt="QR code 2FA"
+                  className="rounded-lg bg-white"
+                  style={{ width: 200, height: 200, border: '2px solid #2a2a4a' }}
+                />
               </div>
 
               {/* Secret en clair */}

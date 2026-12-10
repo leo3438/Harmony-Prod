@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react'
-import { Plus, Trash2, RefreshCw, ShieldCheck, ShieldOff, QrCode, KeyRound, ExternalLink, Mail, Eye, EyeOff } from 'lucide-react'
+import { Plus, Trash2, RefreshCw, ShieldCheck, KeyRound, ExternalLink, Mail, Eye, EyeOff } from 'lucide-react'
 import { getSmtpConfig, saveSmtpConfig, testSmtp } from '../api/clientReports'
 import { useNavigate } from 'react-router-dom'
-import api from '../api/client'
 import { HypervisorBadge } from '../components/ui/HypervisorBadge'
 import type { HypervisorType } from '../api/types'
 import { AUTH_ENABLED } from '../store/authStore'
@@ -11,64 +10,7 @@ const INPUT_STYLE = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
 
 
 function TwoFASection() {
-  const [step,       setStep]       = useState<'idle' | 'setup' | 'active'>('idle')
-  const [qrUri,      setQrUri]      = useState('')
-  const [code,       setCode]       = useState('')
-  const [loading,    setLoading]    = useState(false)
-  const [error,      setError]      = useState('')
-  const [success,    setSuccess]    = useState('')
-
-  const startSetup = async () => {
-    setLoading(true)
-    setError('')
-    try {
-      const r = await api.post<{ totp_uri: string }>('/auth/totp/setup')
-      setQrUri(r.data.totp_uri)
-      setStep('setup')
-    } catch {
-      // Demo fallback
-      setQrUri('otpauth://totp/Harmony:demo@harmony.local?secret=JBSWY3DPEHPK3PXP&issuer=Harmony')
-      setStep('setup')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const validateCode = async () => {
-    if (code.length !== 6) { setError('Le code doit faire 6 chiffres.'); return }
-    setLoading(true)
-    setError('')
-    try {
-      await api.post('/auth/totp/verify', { code })
-      setStep('active')
-      setSuccess('2FA activé avec succès !')
-    } catch {
-      // Demo: accept any 6-digit code
-      if (/^\d{6}$/.test(code)) {
-        setStep('active')
-        setSuccess('2FA activé (mode démo).')
-      } else {
-        setError('Code invalide.')
-      }
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const disable2FA = async () => {
-    setLoading(true)
-    try {
-      await api.delete('/auth/totp')
-      setStep('idle')
-      setSuccess('')
-      setCode('')
-      setQrUri('')
-    } catch {
-      setStep('idle')
-    } finally {
-      setLoading(false)
-    }
-  }
+  const navigate = useNavigate()
 
   if (!AUTH_ENABLED) {
     return (
@@ -90,85 +32,12 @@ function TwoFASection() {
         <KeyRound size={16} style={{ color: '#818cf8' }} /> Sécurité — Authentification 2 facteurs
       </h2>
 
-      {success && (
-        <div className="rounded-lg px-4 py-2 text-sm text-emerald-400 flex items-center gap-2"
-          style={{ backgroundColor: '#0a2a1a', border: '1px solid #34d39944' }}>
-          <ShieldCheck size={14} /> {success}
-        </div>
-      )}
-      {error && (
-        <div className="rounded-lg px-4 py-2 text-sm text-red-400" style={{ backgroundColor: '#2a0a0a', border: '1px solid #f8717144' }}>
-          {error}
-        </div>
-      )}
-
-      {step === 'idle' && (
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm text-gray-200">2FA non configuré</p>
-            <p className="text-xs text-gray-500">Renforcez la sécurité avec une application TOTP (Aegis, Google Authenticator…)</p>
-          </div>
-          <button onClick={startSetup} disabled={loading} className="btn-primary flex items-center gap-2 text-sm">
-            <ShieldCheck size={14} /> {loading ? 'Chargement…' : 'Activer 2FA'}
-          </button>
-        </div>
-      )}
-
-      {step === 'setup' && (
-        <div className="space-y-4">
-          <div className="flex items-start gap-4">
-            <div className="p-3 rounded-lg" style={{ backgroundColor: '#1a1a2e' }}>
-              <QrCode size={64} style={{ color: '#818cf8' }} />
-            </div>
-            <div className="flex-1 space-y-2">
-              <p className="text-sm text-gray-200">Scannez ce QR code avec votre application TOTP :</p>
-              <code className="text-xs text-gray-500 break-all block p-2 rounded" style={{ backgroundColor: '#0a0a18' }}>
-                {qrUri}
-              </code>
-              <p className="text-xs text-gray-500">Ou copiez l'URI manuellement dans votre application.</p>
-            </div>
-          </div>
-          <div className="flex gap-3 items-end">
-            <div className="flex-1 max-w-xs">
-              <label className="block text-sm text-gray-400 mb-1">Code de validation (6 chiffres)</label>
-              <input
-                value={code}
-                onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                onKeyDown={e => e.key === 'Enter' && validateCode()}
-                placeholder="123456"
-                maxLength={6}
-                className="w-full text-gray-200 text-lg tracking-widest rounded-lg px-3 py-2 focus:outline-none font-mono"
-                style={INPUT_STYLE}
-              />
-            </div>
-            <button onClick={validateCode} disabled={loading || code.length !== 6} className="btn-primary text-sm disabled:opacity-40">
-              {loading ? 'Vérification…' : 'Valider'}
-            </button>
-            <button onClick={() => setStep('idle')} className="px-3 py-2 rounded-lg text-sm text-gray-400 hover:text-gray-200" style={INPUT_STYLE}>
-              Annuler
-            </button>
-          </div>
-        </div>
-      )}
-
-      {step === 'active' && (
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-full" style={{ backgroundColor: '#0a2a1a' }}>
-              <ShieldCheck size={18} style={{ color: '#34d399' }} />
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-emerald-400">2FA activé</p>
-              <p className="text-xs text-gray-500">Votre compte est protégé par authentification à deux facteurs.</p>
-            </div>
-          </div>
-          <button onClick={disable2FA} disabled={loading}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm text-red-400 hover:bg-red-400/10 transition-colors"
-            style={{ border: '1px solid #f8717144' }}>
-            <ShieldOff size={14} /> Désactiver
-          </button>
-        </div>
-      )}
+      <div className="flex items-center justify-between">
+        <p className="text-xs text-gray-500">Renforcez la sécurité avec une application TOTP (Aegis, Google Authenticator…)</p>
+        <button onClick={() => navigate('/totp-setup')} className="btn-primary flex items-center gap-2 text-sm">
+          <ShieldCheck size={14} /> Gérer la 2FA
+        </button>
+      </div>
     </section>
   )
 }

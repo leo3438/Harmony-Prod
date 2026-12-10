@@ -15,7 +15,7 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 ## Étape 1 — Sécurité
 - [x] 1.1 🔴 Exiger la connexion sur toutes les routes API et WebSocket, sauf liste blanche (login, santé, SSO)
 - [x] 1.2 🔴 Rôles : réserver l'administration aux admins, limiter les clients à leur portail
-- [ ] 1.3 🔴 Ne plus renvoyer les secrets 2FA dans les réponses API
+- [x] 1.3 🔴 Ne plus renvoyer les secrets 2FA dans les réponses API
 - [x] 1.4 🔴 Front : login obligatoire par défaut, retour au login sur erreur 401
 - [ ] 1.5 🔴 Refuser de démarrer avec une clé ou un mot de passe par défaut hors développement
 - [ ] 1.6 🔴 Rechiffrer les identifiants existants avec une vraie clé (dépend de 1.5)
@@ -25,9 +25,10 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [ ] 1.10 🟠 Limiter les tentatives de connexion
 - [ ] 1.11 🟠 Vérifier l'identité des serveurs SSH et les certificats TLS
 - [ ] 1.12 🟡 Protéger `/metrics`
-- [ ] 1.13 🔴 Journal d'audit : masquer tous les secrets (`ssh_password`, `token_secret`…) et purger ceux déjà enregistrés
+- [x] 1.13 🔴 Journal d'audit : masquer tous les secrets (`ssh_password`, `token_secret`…) et purger ceux déjà enregistrés
 - [ ] 1.14 🟡 Empêcher la suppression du dernier admin
 - [ ] 1.15 🟠 Page de gestion des comptes Harmony (aujourd'hui seulement par l'API)
+- [ ] 1.16 🟠 Chiffrer les secrets 2FA en base, et demander le mot de passe pour activer ou couper la 2FA
 
 ## Étape 2 — Build et déploiement
 - [ ] 2.1 🔴 Corriger les 16 erreurs TypeScript

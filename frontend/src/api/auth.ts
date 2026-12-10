@@ -6,6 +6,7 @@ export interface HarmonyUser {
   role: 'admin' | 'viewer' | 'client'
   client_id?: string
   created_at: string
+  has_totp: boolean
 }
 
 export interface LoginResponse {
@@ -40,8 +41,7 @@ export const changeMyPassword = (currentPassword: string, newPassword: string): 
 export interface TotpSetupData {
   secret: string
   qr_uri: string
-  qr_image_b64: string | null
-  qrcode_url: string
+  qr_image_b64: string
   has_totp: boolean
 }
 

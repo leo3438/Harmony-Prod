@@ -8,6 +8,7 @@ Logger les mutations (POST/PUT/DELETE/PATCH) dans la table audit_log.
 import time
 from flask import request, g
 from harmony import db
+from harmony.auth.audit_filter import summarize_body
 
 
 def init_audit(app):
@@ -20,19 +21,7 @@ def init_audit(app):
         # Logger seulement les mutations
         if request.method in ('POST', 'PUT', 'DELETE', 'PATCH'):
             dur = int((time.time() - getattr(g, '_req_start', time.time())) * 1000)
-            body = ''
-            try:
-                if request.is_json:
-                    data = request.get_json(silent=True) or {}
-                    # Masquer les champs sensibles
-                    safe = {
-                        k: '***' if k in ('password', 'secret', 'token', 'credentials') else v
-                        for k, v in data.items()
-                    }
-                    import json
-                    body = json.dumps(safe)[:200]
-            except Exception:
-                pass
+            body = summarize_body(request.get_json(silent=True)) if request.is_json else ''
             db.save_audit_entry(
                 method=request.method,
                 path=request.path,

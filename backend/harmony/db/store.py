@@ -68,6 +68,22 @@ def _migrate_legacy_tables(c: sqlite3.Connection):
             c.execute(f'ALTER TABLE {old} RENAME TO {new}')
 
 
+def _purge_audit_secrets(c: sqlite3.Connection):
+    """Une seule fois : retire les secrets que l'ancien journal d'audit gardait en clair."""
+    if c.execute('PRAGMA user_version').fetchone()[0] >= 1:
+        return
+    from harmony.auth.audit_filter import clean_summary
+    rows = c.execute("SELECT id, body_summary FROM audit_log WHERE body_summary != ''").fetchall()
+    c.executemany('UPDATE audit_log SET body_summary=? WHERE id=?',
+                  [(clean_summary(r['body_summary']), r['id']) for r in rows])
+    c.commit()
+    if rows:
+        # Sans cela, les anciennes valeurs restent lisibles dans le fichier
+        c.execute('VACUUM')
+        logger.info(f'[db] Journal d\'audit nettoyé ({len(rows)} entrées)')
+    c.execute('PRAGMA user_version = 1')
+
+
 def init(data_dir: str = None):
     global _db_path
     d = data_dir or os.environ.get('HARMONY_DATA_DIR', './data')
@@ -704,6 +720,7 @@ def init(data_dir: str = None):
             )
         ''')
         c.commit()
+        _purge_audit_secrets(c)
     logger.info(f'[db] Base de données initialisée: {_db_path}')
 
 

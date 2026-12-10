@@ -8,7 +8,7 @@ GET    /api/auth/me              — utilisateur courant
 GET    /api/auth/users           — liste les users (admin)
 POST   /api/auth/users           — créer un user
 DELETE /api/auth/users/<id>      — supprimer un user
-POST   /api/auth/totp/setup      — génère un secret TOTP (retourne secret, uri, qrcode_url)
+POST   /api/auth/totp/setup      — génère un secret TOTP (retourne secret, qr_uri, qr_image_b64)
 POST   /api/auth/totp/verify     — vérifie le code et active la 2FA
 DELETE /api/auth/totp            — désactive la 2FA
 
@@ -53,8 +53,9 @@ def require_auth(f):
 
 
 def _safe_user(user: dict) -> dict:
-    """Retourne un dict user sans le password_hash."""
-    return {k: v for k, v in user.items() if k != 'password_hash'}
+    """Champs publics d'un user (liste blanche : ni mot de passe, ni secret 2FA)."""
+    public = {k: user.get(k) for k in ('id', 'username', 'role', 'client_id', 'created_at')}
+    return {**public, 'has_totp': bool(user.get('totp_secret'))}
 
 
 @bp.route('/login', methods=['POST'])
@@ -185,31 +186,17 @@ def totp_setup():
             name=user['username'], issuer_name='Harmony'
         )
 
-        # Essayer de générer un QR code en base64
-        qr_image_b64 = None
-        try:
-            import qrcode
-            import io
-            import base64
-            img = qrcode.make(uri)
-            buf = io.BytesIO()
-            img.save(buf, format='PNG')
-            qr_image_b64 = 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode()
-        except ImportError:
-            pass
-
-        # URL QR code via service public Google Charts en fallback
-        import urllib.parse
-        qrcode_url = (
-            'https://chart.googleapis.com/chart?chs=200x200&chld=M|0&cht=qr&chl='
-            + urllib.parse.quote(uri)
-        )
+        # Image générée ici : l'URI contient le secret, ne pas la confier à un tiers
+        import base64
+        import qrcode
+        from qrcode.image.svg import SvgPathImage
+        svg = qrcode.make(uri, image_factory=SvgPathImage).to_string()
+        qr_image_b64 = 'data:image/svg+xml;base64,' + base64.b64encode(svg).decode()
 
         return jsonify({
             'secret': secret,
             'qr_uri': uri,
             'qr_image_b64': qr_image_b64,
-            'qrcode_url': qrcode_url,
             'has_totp': auth_mgr.has_totp(user['id']),
         })
     except Exception as e:
