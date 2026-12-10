@@ -9,11 +9,7 @@ GET  /api/clusters/<cid>/nodes/<node>/backup-history
        Retourne: {"backups": [...]}
        Chaque backup: {volid, vmid, ctime, size, notes, storage, format, node}
 
-POST /api/clusters/<cid>/nodes/<node>/backup-history/restore
-       body: {"vmid": 100, "storage": "local", "volid": "local:backup/...",
-              "vm_type": "qemu", "target_vmid": 200 (optionnel)}
-       Appelle client.restore_backup(node, vm_type, vmid, archive=volid, storage=storage)
-       Retourne: {"upid": "..."}
+La restauration se fait par /api/restore (restore_wizard.py).
 
 Note: Ce fichier est distinct de backups.py qui gère les backups par VM.
       Ici on liste l'ensemble des backups d'un nœud tous VMIDs confondus.
@@ -75,36 +71,4 @@ def list_backup_history(cid, node):
 
     except Exception as e:
         logger.warning(f'list_backup_history {cid}/{node}: {e}')
-        return jsonify({'error': str(e)}), 500
-
-
-@bp.route('/<cid>/nodes/<node>/backup-history/restore', methods=['POST'])
-def restore_from_history(cid, node):
-    client = mgr.get(cid)
-    if not client:
-        return jsonify({'error': 'Cluster introuvable'}), 404
-
-    body = request.get_json(silent=True) or {}
-    vmid     = body.get('vmid')
-    storage  = body.get('storage', '').strip()
-    volid    = body.get('volid', '').strip()
-    vm_type  = body.get('vm_type', 'qemu').strip()
-    target_vmid = body.get('target_vmid')
-
-    if vmid is None:
-        return jsonify({'error': '"vmid" requis'}), 400
-    if not storage:
-        return jsonify({'error': '"storage" requis'}), 400
-    if not volid:
-        return jsonify({'error': '"volid" requis'}), 400
-    if vm_type not in ('qemu', 'lxc'):
-        return jsonify({'error': 'vm_type doit être qemu ou lxc'}), 400
-
-    try:
-        restore_vmid = target_vmid if target_vmid is not None else vmid
-        upid = client.restore_backup(node, vm_type, int(restore_vmid), volid, storage)
-        logger.info(f'Restauration depuis historique: {volid} -> {vm_type}/{restore_vmid}@{node}')
-        return jsonify({'upid': upid})
-    except Exception as e:
-        logger.warning(f'restore_from_history {cid}/{node}: {e}')
         return jsonify({'error': str(e)}), 500

@@ -29,13 +29,6 @@ export interface CreateBackupParams {
   remove?: boolean
 }
 
-export interface RestoreBackupParams {
-  node: string
-  volid: string
-  storage: string
-  unique?: boolean
-}
-
 export const listBackupStorages = (
   clusterId: string,
   node: string
@@ -63,15 +56,6 @@ export const createBackup = (
   params: CreateBackupParams
 ): Promise<{ upid: string }> =>
   api.post(`/clusters/${clusterId}/vms/${vmType}/${vmid}/backups`, params)
-     .then(r => r.data)
-
-export const restoreBackup = (
-  clusterId: string,
-  vmType: 'qemu' | 'lxc',
-  vmid: number,
-  params: RestoreBackupParams
-): Promise<{ upid: string }> =>
-  api.post(`/clusters/${clusterId}/vms/${vmType}/${vmid}/backups/restore`, params)
      .then(r => r.data)
 
 export const deleteBackup = (

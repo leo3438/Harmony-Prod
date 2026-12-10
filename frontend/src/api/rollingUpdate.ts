@@ -4,48 +4,39 @@ export interface RUVm {
   vmid: number
   node: string
   name: string
-  status: string
+  status: 'pending' | 'processing' | 'done' | 'error' | 'skipped'
+  message: string
 }
 
 export interface RUSession {
   id: string
   cluster_id: string
-  status: string
-  action: string
+  status: 'running' | 'cancelling' | 'done' | 'failed' | 'cancelled'
+  action: 'reboot' | 'snapshot' | 'command'
   vms: RUVm[]
-  current_idx: number
   started_at: string
-  ended_at?: string
-  error?: string
+  ended_at: string | null
 }
 
 export interface StartRollingUpdateParams {
-  vm_list: { vmid: number; node: string; name: string }[]
-  action: 'reboot' | 'snapshot' | 'command'
+  vm_list: { vmid: number }[]
+  action: RUSession['action']
   command?: string
   max_concurrent: number
   pause_seconds: number
 }
 
-export async function startRollingUpdate(
-  clusterId: string,
-  params: StartRollingUpdateParams
-): Promise<RUSession> {
-  const r = await api.post(`/clusters/${clusterId}/rolling-update`, params)
-  return r.data as RUSession
-}
+const base = (clusterId: string) => `/clusters/${clusterId}/rolling-update`
 
-export async function getRollingUpdateStatus(
-  clusterId: string,
-  sessionId: string
-): Promise<RUSession> {
-  const r = await api.get(`/clusters/${clusterId}/rolling-update/${sessionId}/status`)
-  return r.data as RUSession
-}
+/** Latest session of the cluster, if any */
+export const getLastRollingUpdate = (clusterId: string) =>
+  api.get<RUSession | null>(base(clusterId)).then(r => r.data)
 
-export async function cancelRollingUpdate(
-  clusterId: string,
-  sessionId: string
-): Promise<void> {
-  await api.post(`/clusters/${clusterId}/rolling-update/${sessionId}/cancel`)
-}
+export const startRollingUpdate = (clusterId: string, params: StartRollingUpdateParams) =>
+  api.post<RUSession>(base(clusterId), params).then(r => r.data)
+
+export const getRollingUpdateStatus = (clusterId: string, sessionId: string) =>
+  api.get<RUSession>(`${base(clusterId)}/${sessionId}/status`).then(r => r.data)
+
+export const cancelRollingUpdate = (clusterId: string, sessionId: string) =>
+  api.post<RUSession>(`${base(clusterId)}/${sessionId}/cancel`).then(r => r.data)

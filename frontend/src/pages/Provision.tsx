@@ -1,32 +1,15 @@
 import { useState, useEffect } from 'react'
 import { CheckCircle, ChevronRight, ChevronLeft, Server, Box } from 'lucide-react'
 import { useAppStore } from '../store/appStore'
+import { TaskProgress } from '../components/ui/TaskProgress'
+import { errorMessage } from '../api/errors'
+import { useTask } from '../hooks/useTask'
 import { getProvisionResources, createVm, createLxc } from '../api/provision'
 import type { ProvisionResources, CreateVmParams, CreateLxcParams } from '../api/provision'
 
 const INPUT = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
 
-const DEMO_RESOURCES: ProvisionResources = {
-  isos: [
-    { volid: 'local:iso/debian-12.iso',        name: 'Debian 12',       size: 650 * 1024**2, storage: 'local' },
-    { volid: 'local:iso/ubuntu-22.04.iso',      name: 'Ubuntu 22.04',    size: 1.2 * 1024**3, storage: 'local' },
-    { volid: 'local:iso/alpine-3.18.iso',       name: 'Alpine Linux 3.18', size: 170 * 1024**2, storage: 'local' },
-    { volid: 'local:iso/windows-server-22.iso', name: 'Windows Server 2022', size: 5 * 1024**3, storage: 'local' },
-  ],
-  templates: [
-    { volid: 'local:vztmpl/debian-12-standard.tar.zst',  name: 'Debian 12 (standard)',  size: 120 * 1024**2, storage: 'local' },
-    { volid: 'local:vztmpl/ubuntu-22.04-standard.tar.zst', name: 'Ubuntu 22.04 (standard)', size: 150 * 1024**2, storage: 'local' },
-    { volid: 'local:vztmpl/alpine-3.18-default.tar.xz',  name: 'Alpine 3.18 (default)', size: 2.8 * 1024**2, storage: 'local' },
-  ],
-  storages: [
-    { storage: 'local-lvm', type: 'lvmthin' },
-    { storage: 'local',     type: 'dir'      },
-  ],
-  bridges: [
-    { iface: 'vmbr0', active: true },
-    { iface: 'vmbr1', active: true },
-  ],
-}
+const NO_RESOURCES: ProvisionResources = { isos: [], templates: [], storages: [], bridges: [] }
 
 const STEPS = ['Type & Nœud', 'ISO / Template', 'Ressources', 'Confirmation']
 
@@ -59,13 +42,13 @@ function StepIndicator({ current }: { current: number }) {
 
 export default function Provision() {
   const clusters = useAppStore(s => s.clusters)
-  const addToast  = useAppStore(s => s.addToast)
 
   const [step, setStep]             = useState(0)
   const [vmType, setVmType]         = useState<'qemu' | 'lxc'>('qemu')
   const [clusterId, setClusterId]   = useState(clusters[0]?.id ?? '')
-  const [node, setNode]             = useState('pve-01')
-  const [resources, setResources]   = useState<ProvisionResources>(DEMO_RESOURCES)
+  const [node, setNode]             = useState('')
+  const [resources, setResources]   = useState<ProvisionResources>(NO_RESOURCES)
+  const [resError, setResError] = useState('')
   const [loadingRes, setLoadingRes] = useState(false)
 
   // Step 2
@@ -84,48 +67,34 @@ export default function Provision() {
   const [swap,     setSwap]     = useState(512)
 
   // Step 4
-  const [result,    setResult]    = useState<{ upid: string } | null>(null)
-  const [creating,  setCreating]  = useState(false)
+  const { task, run, reset } = useTask()
 
   useEffect(() => {
     if (step === 1) {
       setLoadingRes(true)
+      setResError('')
       getProvisionResources(clusterId, node)
         .then(setResources)
-        .catch(() => setResources(DEMO_RESOURCES))
+        .catch(e => { setResources(NO_RESOURCES); setResError(errorMessage(e)) })
         .finally(() => setLoadingRes(false))
     }
   }, [step, clusterId, node])
 
-  const handleCreate = async () => {
-    setCreating(true)
-    try {
-      if (vmType === 'qemu') {
-        const params: CreateVmParams = {
-          vmid, name: vmName, memory, cores, disk_size: disk,
-          storage: selectedStorage || resources.storages[0]?.storage || 'local-lvm',
-          iso: selectedIso, bridge, start_after: true,
-        }
-        const r = await createVm(clusterId, node, params)
-        setResult(r)
-      } else {
-        const params: CreateLxcParams = {
-          vmid, hostname: vmName, memory, swap, disk,
-          storage: selectedStorage || resources.storages[0]?.storage || 'local-lvm',
-          ostemplate: selectedTmpl, password, bridge, start_after: true,
-        }
-        const r = await createLxc(clusterId, node, params)
-        setResult(r)
+  const handleCreate = () => run(clusterId, () => {
+    const storage = selectedStorage || resources.storages[0]?.storage || ''
+    if (vmType === 'qemu') {
+      const params: CreateVmParams = {
+        vmid, name: vmName, memory, cores, disk_size: disk, storage,
+        iso: selectedIso, bridge, start_after: true,
       }
-      addToast('Création lancée avec succès !', 'success')
-    } catch {
-      // Demo fallback
-      setResult({ upid: `UPID:${node}:DEMO:${Date.now().toString(16)}:qmcreate:${vmid}:root@pam:` })
-      addToast('Mode démo — tâche simulée', 'info')
-    } finally {
-      setCreating(false)
+      return createVm(clusterId, node, params)
     }
-  }
+    const params: CreateLxcParams = {
+      vmid, hostname: vmName, memory, swap, disk, storage,
+      ostemplate: selectedTmpl, password, bridge, start_after: true,
+    }
+    return createLxc(clusterId, node, params)
+  })
 
   const canNext = () => {
     if (step === 0) return clusterId && node
@@ -187,7 +156,7 @@ export default function Provision() {
                 <input
                   value={node}
                   onChange={e => setNode(e.target.value)}
-                  placeholder="pve-01"
+                  placeholder="Nom du nœud"
                   className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none"
                   style={INPUT}
                 />
@@ -203,6 +172,7 @@ export default function Provision() {
               {vmType === 'qemu' ? 'Choisir une ISO' : 'Choisir un template CT'}
             </h2>
             {loadingRes && <p className="text-sm text-gray-400">Chargement des ressources…</p>}
+            {resError && <p className="text-sm text-red-300">Impossible de lire les ressources du nœud : {resError}</p>}
 
             {vmType === 'qemu' ? (
               <div className="space-y-2">
@@ -318,15 +288,13 @@ export default function Provision() {
         {step === 3 && (
           <div className="card space-y-5">
             <h2 className="font-semibold text-white text-lg">Récapitulatif</h2>
-            {result ? (
-              <div className="rounded-lg p-4 space-y-2" style={{ backgroundColor: '#0a2a1a', border: '1px solid #34d399' }}>
-                <div className="flex items-center gap-2">
-                  <CheckCircle size={20} style={{ color: '#34d399' }} />
-                  <span className="font-semibold text-emerald-400">Création lancée !</span>
-                </div>
-                <p className="text-xs text-gray-400 font-mono break-all">UPID : {result.upid}</p>
-                <p className="text-sm text-gray-300">Suivez l'avancement dans la page <strong>Logs</strong>.</p>
-              </div>
+            {task.phase !== 'idle' ? (
+              <>
+                <TaskProgress task={task} name="La création" />
+                {task.phase === 'failed' && (
+                  <button onClick={reset} className="btn-primary mx-auto block">Modifier et réessayer</button>
+                )}
+              </>
             ) : (
               <>
                 <table className="w-full text-sm">
@@ -352,10 +320,9 @@ export default function Provision() {
                 </table>
                 <button
                   onClick={handleCreate}
-                  disabled={creating}
                   className="btn-primary w-full justify-center"
                 >
-                  {creating ? 'Création en cours…' : `Créer la ${vmType === 'qemu' ? 'VM' : 'CT'}`}
+                  {vmType === 'qemu' ? 'Créer la VM' : 'Créer le conteneur'}
                 </button>
               </>
             )}
@@ -365,8 +332,8 @@ export default function Provision() {
         {/* ── Navigation ── */}
         <div className="flex justify-between mt-6">
           <button
-            onClick={() => setStep(s => s - 1)}
-            disabled={step === 0}
+            onClick={() => { reset(); setStep(s => s - 1) }}
+            disabled={step === 0 || task.phase === 'starting' || task.phase === 'running'}
             className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-gray-200 disabled:opacity-30 transition-colors"
             style={{ border: '1px solid #2a2a4a', backgroundColor: '#1a1a2e' }}
           >

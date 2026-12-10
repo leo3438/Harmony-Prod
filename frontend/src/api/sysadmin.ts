@@ -84,17 +84,6 @@ export interface NodeHwHealth {
 export const getHwHealth = (clusterId?: string) =>
   api.get<NodeHwHealth[]>('/hw-health', { params: { cluster_id: clusterId } }).then(r => r.data)
 
-// ── Restore Wizard ────────────────────────────────────────────────────────────
-export interface BackupEntry {
-  volid: string; vmid: number; vm_name: string; node: string
-  ctime: number; size: number; size_human: string; format: string
-}
-export const listBackupsForRestore = (clusterId?: string) =>
-  api.get<BackupEntry[]>('/restore/backups', { params: { cluster_id: clusterId } }).then(r => r.data)
-export const executeRestore = (clusterId: string | undefined, data: {
-  volid: string; vmid: number; node: string; storage: string; start: boolean
-}) => api.post('/restore/execute', { cluster_id: clusterId, ...data }).then(r => r.data)
-
 // ── Log Aggregation ───────────────────────────────────────────────────────────
 export interface LogEntry {
   timestamp: string; level: string; message: string

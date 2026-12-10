@@ -49,16 +49,16 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 ## Étape 3 — Supprimer la démo
 - [x] 3.1 🔴 Supprimer le socle de démo (faux clusters, VM, nœuds et accueil) et empêcher d'en rajouter
 - [x] 3.2 🔴 Vérification de backup : vraie vérification
-- [ ] 3.3 🔴 Restauration : afficher les échecs et utiliser la bonne route Proxmox
-- [ ] 3.4 🔴 Mise à jour en chaîne : agir vraiment sur le cluster
-- [ ] 3.5 🔴 Création de VM : ne plus annoncer un succès en cas d'erreur
+- [x] 3.3 🔴 Restauration : afficher les échecs et utiliser la bonne route Proxmox
+- [x] 3.4 🔴 Mise à jour en chaîne : agir vraiment sur le cluster
+- [x] 3.5 🔴 Création de VM : ne plus annoncer un succès en cas d'erreur
 - [ ] 3.6 🟠 Logs, ports, services, processus, patches : erreur au lieu de données inventées
 - [ ] 3.7 🔴 Retirer les données de démo du reste du backend (liste dans `test_no_demo.py`)
 - [ ] 3.8 🔴 Retirer les données de démo du reste du front (liste dans `noDemo.remaining.json`)
 - [ ] 3.9 🟠 WireGuard : signaler l'échec d'ajout d'un client au lieu d'annoncer un succès
 
 ## Étape 4 — Réparer ce qui est cassé
-- [ ] 4.1 🔴 Création de VM et conteneurs (assistant et page Provision)
+- [ ] 4.1 🔴 Création de VM et conteneurs (assistant et page Provision) : routes, format du disque, mot de passe root `harmony` imposé aux conteneurs
 - [ ] 4.2 🔴 Terminal SSH : même protocole des deux côtés, plus de mot de passe dans l'URL
 - [ ] 4.3 🔴 Changement de mot de passe
 - [ ] 4.4 🟠 Console VNC (dont `ws://` forcé, bloqué en HTTPS)
@@ -68,6 +68,7 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [ ] 4.8 🟠 Connexion LDAP
 - [ ] 4.9 🟡 Test automatique : chaque appel du front a une route backend
 - [ ] 4.10 🟠 Ansible : choisir le compte et la clé SSH, sans mot de passe en clair
+- [x] 4.11 🔴 Proxmox : se reconnecter quand le ticket expire (2 h), et afficher la vraie raison d'un refus
 
 ## Étape 5 — Qualité et finitions
 - [x] 5.1 🟠 Installer Vitest (au plus tard à la première tâche front, 1.4)

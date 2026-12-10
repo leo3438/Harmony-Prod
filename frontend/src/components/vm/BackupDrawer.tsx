@@ -1,51 +1,20 @@
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
+import { useNavigate } from 'react-router-dom'
 import {
   X, HardDrive, RotateCcw, Trash2, Plus, Loader2,
   Clock, AlertTriangle, Archive, Database
 } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 import {
-  listBackups, listBackupStorages, createBackup, restoreBackup, deleteBackup
+  listBackups, listBackupStorages, createBackup, deleteBackup
 } from '../../api/backups'
 import type { Backup, BackupStorage } from '../../api/backups'
+import { errorMessage } from '../../api/errors'
 import type { Vm } from '../../api/types'
 import clsx from 'clsx'
 import { format, fromUnixTime } from 'date-fns'
 import { fr } from 'date-fns/locale'
-
-// ── Données démo ──────────────────────────────────────────────────────────────
-
-const DEMO_STORAGES: BackupStorage[] = [
-  { storage: 'local', type: 'dir', active: 1, avail: 50 * 1024 ** 3, total: 100 * 1024 ** 3 },
-  { storage: 'backup-nfs', type: 'nfs', active: 1, avail: 500 * 1024 ** 3, total: 1024 ** 4 },
-]
-
-const DEMO_BACKUPS: Backup[] = [
-  {
-    volid: 'local:backup/vzdump-qemu-100-2024_01_15-02_00_01.zst',
-    ctime: Date.now() / 1000 - 86400,
-    size: 2.1 * 1024 ** 3,
-    format: 'vma.zst',
-    notes: 'Backup automatique nuit',
-    _storage: 'local',
-  },
-  {
-    volid: 'local:backup/vzdump-qemu-100-2024_01_08-02_00_01.zst',
-    ctime: Date.now() / 1000 - 86400 * 8,
-    size: 1.9 * 1024 ** 3,
-    format: 'vma.zst',
-    _storage: 'local',
-  },
-  {
-    volid: 'backup-nfs:backup/vzdump-qemu-100-2024_01_01-02_00_01.zst',
-    ctime: Date.now() / 1000 - 86400 * 15,
-    size: 1.8 * 1024 ** 3,
-    format: 'vma.zst',
-    notes: 'Backup fin de mois',
-    _storage: 'backup-nfs',
-  },
-]
 
 // ── Utilitaires ───────────────────────────────────────────────────────────────
 
@@ -68,6 +37,7 @@ interface Props {
 
 export function BackupDrawer({ vm, onClose }: Props) {
   const addToast = useAppStore(s => s.addToast)
+  const navigate = useNavigate()
   const [backups,  setBackups]   = useState<Backup[]>([])
   const [storages, setStorages]  = useState<BackupStorage[]>([])
   const [loading,  setLoading]   = useState(true)
@@ -82,22 +52,20 @@ export function BackupDrawer({ vm, onClose }: Props) {
   // Actions
   const [actionLoading, setActionLoading] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
-  const [confirmRestore, setConfirmRestore] = useState<string | null>(null)
-  const [restoreStorage, setRestoreStorage] = useState('')
 
   // ── Chargement ──────────────────────────────────────────────────────────────
 
   const reload = () => {
     setLoading(true)
     Promise.all([
-      listBackupStorages(vm.cluster_id, vm.node).catch(() => DEMO_STORAGES),
-      listBackups(vm.cluster_id, vm.type as 'qemu' | 'lxc', vm.vmid, vm.node).catch(() => DEMO_BACKUPS),
+      listBackupStorages(vm.cluster_id, vm.node),
+      listBackups(vm.cluster_id, vm.type as 'qemu' | 'lxc', vm.vmid, vm.node),
     ]).then(([sts, bks]) => {
       setStorages(sts)
       setBackups(bks)
       if (sts.length > 0 && !storage) setStorage(sts[0].storage)
-      if (sts.length > 0 && !restoreStorage) setRestoreStorage(sts[0].storage)
-    }).finally(() => setLoading(false))
+    }).catch(e => addToast(`Impossible de lire les backups : ${errorMessage(e)}`, 'error'))
+      .finally(() => setLoading(false))
   }
 
   useEffect(() => { reload() }, [vm.vmid])
@@ -115,28 +83,15 @@ export function BackupDrawer({ vm, onClose }: Props) {
       setNotes('')
       reload()
     } catch (e: unknown) {
-      addToast(`Echec backup: ${e instanceof Error ? e.message : e}`, 'error')
+      addToast(`Echec backup: ${errorMessage(e)}`, 'error')
     } finally {
       setCreating(false)
     }
   }
 
-  // ── Restauration ────────────────────────────────────────────────────────────
-
-  const handleRestore = async (volid: string) => {
-    setActionLoading(volid)
-    setConfirmRestore(null)
-    try {
-      await restoreBackup(vm.cluster_id, vm.type as 'qemu' | 'lxc', vm.vmid, {
-        node: vm.node, volid, storage: restoreStorage,
-      })
-      addToast(`Restauration de ${vm.name} lancee`, 'success')
-    } catch (e: unknown) {
-      addToast(`Echec restauration: ${e instanceof Error ? e.message : e}`, 'error')
-    } finally {
-      setActionLoading(null)
-    }
-  }
+  // Toutes les restaurations passent par l'assistant, qui suit la tâche jusqu'au bout
+  const restore = (volid: string) =>
+    navigate('/restore-wizard', { state: { clusterId: vm.cluster_id, volid } })
 
   // ── Suppression ─────────────────────────────────────────────────────────────
 
@@ -148,7 +103,7 @@ export function BackupDrawer({ vm, onClose }: Props) {
       addToast(`Backup supprime`, 'success')
       setBackups(b => b.filter(x => x.volid !== volid))
     } catch (e: unknown) {
-      addToast(`Echec suppression: ${e instanceof Error ? e.message : e}`, 'error')
+      addToast(`Echec suppression: ${errorMessage(e)}`, 'error')
     } finally {
       setActionLoading(null)
     }
@@ -222,7 +177,6 @@ export function BackupDrawer({ vm, onClose }: Props) {
                 {backups.map(bk => {
                   const isActing    = actionLoading === bk.volid
                   const isDeleting  = confirmDelete === bk.volid
-                  const isRestoring = confirmRestore === bk.volid
                   const filename    = backupFilename(bk.volid)
                   return (
                     <div
@@ -263,7 +217,7 @@ export function BackupDrawer({ vm, onClose }: Props) {
                           ) : (
                             <>
                               <button
-                                onClick={() => setConfirmRestore(bk.volid)}
+                                onClick={() => restore(bk.volid)}
                                 title="Restaurer ce backup"
                                 className="p-1.5 rounded text-yellow-400 hover:text-yellow-300 hover:bg-yellow-900/20 transition-colors"
                               >
@@ -280,43 +234,6 @@ export function BackupDrawer({ vm, onClose }: Props) {
                           )}
                         </div>
                       </div>
-
-                      {/* Confirmation restauration */}
-                      {isRestoring && (
-                        <div className="rounded-lg px-3 py-2 space-y-2"
-                             style={{ backgroundColor: 'rgba(120,53,15,0.3)', border: '1px solid #92400e' }}>
-                          <div className="flex items-center gap-2">
-                            <AlertTriangle size={13} className="text-yellow-400 flex-shrink-0" />
-                            <span className="text-xs text-yellow-300 flex-1">
-                              Restaurer ecrasera la VM. Choisir le storage cible :
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <select
-                              value={restoreStorage}
-                              onChange={e => setRestoreStorage(e.target.value)}
-                              className="flex-1 text-xs rounded px-2 py-1 text-gray-200 focus:outline-none"
-                              style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
-                            >
-                              {storages.map(s => (
-                                <option key={s.storage} value={s.storage}>{s.storage}</option>
-                              ))}
-                            </select>
-                            <button
-                              onClick={() => handleRestore(bk.volid)}
-                              className="text-xs text-yellow-400 hover:text-yellow-300 font-medium px-2"
-                            >
-                              Confirmer
-                            </button>
-                            <button
-                              onClick={() => setConfirmRestore(null)}
-                              className="text-xs text-gray-500 hover:text-gray-300"
-                            >
-                              Annuler
-                            </button>
-                          </div>
-                        </div>
-                      )}
 
                       {/* Confirmation suppression */}
                       {isDeleting && (

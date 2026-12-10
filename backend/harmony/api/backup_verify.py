@@ -48,7 +48,7 @@ def _checker(volid: str):
     return next((cmd for ext, cmd in CHECKERS.items() if volid.endswith(ext)), None)
 
 
-def _list_backups(client):
+def list_backups(client):
     """(sauvegardes, erreurs) d'un cluster. Un stockage en panne n'arrête pas les autres."""
     names = {vm.get('vmid'): vm.get('name', '')
              for vm in client.get('/cluster/resources', {'type': 'vm'}) or []}
@@ -71,12 +71,21 @@ def _list_backups(client):
                 errors.append(f'{node}/{st["storage"]} : {e}')
                 continue
             seen.add(key)
-            backups += [_describe(i, node, st.get('type') == 'pbs', names) for i in items]
+            backups += [_describe(i, node, st, names) for i in items]
     return backups, errors
 
 
-def _describe(item: dict, node: str, is_pbs: bool, names: dict) -> dict:
+def _vm_type(item: dict):
+    """qemu, lxc, ou None si l'archive ne permet pas de le savoir."""
+    if item.get('subtype') in ('qemu', 'lxc'):
+        return item['subtype']
+    m = re.search(r'vzdump-(qemu|lxc)-|:backup/(vm|ct)/', item['volid'])
+    return m and (m.group(1) or {'vm': 'qemu', 'ct': 'lxc'}[m.group(2)])
+
+
+def _describe(item: dict, node: str, storage: dict, names: dict) -> dict:
     volid, vmid = item['volid'], item.get('vmid')
+    is_pbs = storage.get('type') == 'pbs'
     status, message = 'unverified', ''
     if is_pbs:
         state = (item.get('verification') or {}).get('state')
@@ -86,7 +95,8 @@ def _describe(item: dict, node: str, is_pbs: bool, names: dict) -> dict:
     elif not _checker(volid):
         message = 'Archive non compressée : aucune somme à contrôler'
     return {
-        'node': node, 'volid': volid, 'vmid': vmid, 'vm_name': names.get(vmid, ''),
+        'node': node, 'shared': bool(storage.get('shared')), 'vm_type': _vm_type(item),
+        'volid': volid, 'vmid': vmid, 'vm_name': names.get(vmid, ''),
         'size_bytes': item.get('size', 0),
         'created_at': datetime.fromtimestamp(item.get('ctime', 0), timezone.utc).isoformat(),
         'status': status, 'message': message, 'verified_at': None, 'duration_s': None,
@@ -184,7 +194,7 @@ def list_results():
         if not _is_proxmox(client):
             continue
         try:
-            found, failures = _list_backups(client)
+            found, failures = list_backups(client)
         except Exception as e:
             errors.append({'cluster': name, 'message': str(e)})
             continue
@@ -210,7 +220,7 @@ def verify_backup():
     if client is None or not _is_proxmox(client):
         return jsonify({'error': 'Cluster non connecté'}), 404
     try:
-        found, _ = _list_backups(client)
+        found, _ = list_backups(client)
     except Exception as e:
         return jsonify({'error': str(e)}), 502
     # N'agir que sur une sauvegarde réellement présente, jamais sur un nom fourni

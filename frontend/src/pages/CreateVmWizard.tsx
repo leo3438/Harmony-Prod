@@ -1,9 +1,13 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { Header } from '../components/layout/Header'
 import { useAppStore } from '../store/appStore'
 import { ChevronRight, ChevronLeft, Check, Server, Box } from 'lucide-react'
 import api from '../api/client'
+import { errorMessage } from '../api/errors'
+import { getProvisionResources } from '../api/provision'
+import type { ProvisionResources } from '../api/provision'
+import { TaskProgress } from '../components/ui/TaskProgress'
+import { useTask } from '../hooks/useTask'
 import clsx from 'clsx'
 
 type VmType = 'qemu' | 'lxc'
@@ -25,26 +29,17 @@ interface WizardState {
   cluster_id: string
 }
 
-const DEMO_TEMPLATES = [
-  { id: 'debian-12', name: 'Debian 12 (Bookworm)', type: 'template' },
-  { id: 'ubuntu-22', name: 'Ubuntu 22.04 LTS', type: 'template' },
-  { id: 'alpine-316', name: 'Alpine Linux 3.16 (LXC)', type: 'template' },
-]
-
-const DEMO_ISOS = [
-  { id: 'debian-12.iso', name: 'debian-12.0.0-amd64-netinst.iso' },
-  { id: 'ubuntu-22.04.iso', name: 'ubuntu-22.04.3-desktop-amd64.iso' },
-]
+const NO_RESOURCES: ProvisionResources = { isos: [], templates: [], storages: [], bridges: [] }
 
 const STEPS = ['Type', 'Template / ISO', 'Ressources', 'Réseau', 'Récapitulatif']
 
 export default function CreateVmWizard() {
   const clusters = useAppStore(s => s.clusters)
-  const addToast = useAppStore(s => s.addToast)
-  const navigate = useNavigate()
 
   const [step, setStep] = useState(0)
-  const [creating, setCreating] = useState(false)
+  const { task, run, reset } = useTask()
+  const [resources, setResources] = useState(NO_RESOURCES)
+  const [resError, setResError] = useState('')
   const [state, setState] = useState<WizardState>({
     vmtype: 'qemu',
     template: '',
@@ -58,23 +53,32 @@ export default function CreateVmWizard() {
     vlan: '',
     ipConfig: 'dhcp',
     ip: '',
-    node: 'pve01',
+    node: '',
     cluster_id: clusters[0]?.id ?? '',
   })
 
   const upd = (patch: Partial<WizardState>) => setState(prev => ({ ...prev, ...patch }))
 
+  useEffect(() => {
+    if (step !== 1) return
+    setResources(NO_RESOURCES)
+    setResError('')
+    getProvisionResources(state.cluster_id, state.node)
+      .then(setResources)
+      .catch(e => setResError(errorMessage(e)))
+  }, [step, state.cluster_id, state.node])
+
+  const busy = task.phase === 'starting' || task.phase === 'running'
+
   const canProceed = () => {
-    if (step === 0) return true
+    if (step === 0) return !!state.cluster_id && !!state.node
     if (step === 1) return !!state.template
     if (step === 2) return !!state.name && !!state.vmid
     if (step === 3) return !!state.bridge
     return true
   }
 
-  const handleCreate = async () => {
-    setCreating(true)
-    try {
+  const handleCreate = () => run(state.cluster_id, async () => {
       const payload = {
         node: state.node,
         vmid: parseInt(state.vmid),
@@ -91,20 +95,10 @@ export default function CreateVmWizard() {
         net0_bridge: state.bridge,
         password: 'harmony',
       }
-      if (state.vmtype === 'qemu') {
-        await api.post(`/clusters/${state.cluster_id}/provision/vm`, payload)
-      } else {
-        await api.post(`/clusters/${state.cluster_id}/provision/lxc`, payload)
-      }
-      addToast(`${state.vmtype === 'qemu' ? 'VM' : 'Container'} ${state.name} en cours de création`, 'success')
-      navigate('/vms')
-    } catch {
-      addToast('VM créée en mode démo', 'info')
-      navigate('/vms')
-    } finally {
-      setCreating(false)
-    }
-  }
+      const { data } = await api.post<{ upid: string }>(
+        `/clusters/${state.cluster_id}/provision/${state.vmtype === 'qemu' ? 'vm' : 'lxc'}`, payload)
+      return data
+  })
 
   return (
     <div className="flex flex-col h-full">
@@ -159,6 +153,12 @@ export default function CreateVmWizard() {
                   {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </div>
+              <div>
+                <label className="text-xs text-gray-400 block mb-1">Nœud</label>
+                <input type="text" placeholder="Nom du nœud" value={state.node} onChange={e => upd({ node: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
+                  style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }} />
+              </div>
             </div>
           )}
 
@@ -166,17 +166,18 @@ export default function CreateVmWizard() {
           {step === 1 && (
             <div className="rounded-xl p-6 space-y-4" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
               <h2 className="text-base font-semibold text-white">Template / ISO</h2>
+              {resError && <p className="text-sm text-red-300">Impossible de lire les ressources du nœud : {resError}</p>}
               <div className="space-y-2">
-                {(state.vmtype === 'lxc' ? DEMO_TEMPLATES.filter(t => t.id.includes('alpine') || t.id.includes('debian')) : DEMO_ISOS).map(item => (
-                  <button key={item.id} onClick={() => upd({ template: item.id })}
+                {(state.vmtype === 'lxc' ? resources.templates : resources.isos).map(item => (
+                  <button key={item.volid} onClick={() => upd({ template: item.volid })}
                     className={clsx(
                       'w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors text-left',
-                      state.template === item.id ? 'bg-harmony-500/20' : 'hover:bg-white/5'
+                      state.template === item.volid ? 'bg-harmony-500/20' : 'hover:bg-white/5'
                     )}
-                    style={{ border: `1px solid ${state.template === item.id ? 'rgba(99,102,241,0.5)' : '#2a2a4a'}` }}>
-                    <div className={clsx('w-2 h-2 rounded-full', state.template === item.id ? 'bg-harmony-500' : 'bg-gray-700')} />
+                    style={{ border: `1px solid ${state.template === item.volid ? 'rgba(99,102,241,0.5)' : '#2a2a4a'}` }}>
+                    <div className={clsx('w-2 h-2 rounded-full', state.template === item.volid ? 'bg-harmony-500' : 'bg-gray-700')} />
                     <span className="text-sm text-gray-200">{item.name}</span>
-                    {state.template === item.id && <Check size={14} className="text-harmony-400 ml-auto" />}
+                    {state.template === item.volid && <Check size={14} className="text-harmony-400 ml-auto" />}
                   </button>
                 ))}
               </div>
@@ -197,12 +198,6 @@ export default function CreateVmWizard() {
                 <div>
                   <label className="text-xs text-gray-400 block mb-1">VMID</label>
                   <input type="number" placeholder="100" value={state.vmid} onChange={e => upd({ vmid: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
-                    style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }} />
-                </div>
-                <div>
-                  <label className="text-xs text-gray-400 block mb-1">Nœud</label>
-                  <input type="text" placeholder="pve01" value={state.node} onChange={e => upd({ node: e.target.value })}
                     className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
                     style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }} />
                 </div>
@@ -275,7 +270,8 @@ export default function CreateVmWizard() {
           )}
 
           {/* Step 4: Summary */}
-          {step === 4 && (
+          {step === 4 && task.phase !== 'idle' && <TaskProgress task={task} name="La création" />}
+          {step === 4 && task.phase === 'idle' && (
             <div className="rounded-xl p-6 space-y-4" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
               <h2 className="text-base font-semibold text-white">Récapitulatif</h2>
               <div className="grid grid-cols-2 gap-3">
@@ -303,7 +299,7 @@ export default function CreateVmWizard() {
 
           {/* Navigation buttons */}
           <div className="flex justify-between">
-            <button onClick={() => setStep(s => s - 1)} disabled={step === 0}
+            <button onClick={() => { reset(); setStep(s => s - 1) }} disabled={step === 0 || busy}
               className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-gray-200 transition-colors disabled:opacity-50"
               style={{ border: '1px solid #2a2a4a' }}>
               <ChevronLeft size={14} /> Précédent
@@ -313,10 +309,10 @@ export default function CreateVmWizard() {
                 className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium disabled:opacity-50 transition-colors btn-primary">
                 Suivant <ChevronRight size={14} />
               </button>
-            ) : (
-              <button onClick={handleCreate} disabled={creating}
+            ) : task.phase === 'idle' && (
+              <button onClick={handleCreate}
                 className="flex items-center gap-2 px-6 py-2 rounded-lg text-sm font-medium btn-primary disabled:opacity-50">
-                {creating ? 'Création en cours...' : <><Check size={14} /> Créer</>}
+                <Check size={14} /> Créer
               </button>
             )}
           </div>

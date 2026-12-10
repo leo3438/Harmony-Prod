@@ -1,75 +1,96 @@
 # -*- coding: utf-8 -*-
-from flask import Blueprint, request, jsonify
-from harmony.proxmox import manager as mgr
+"""
+Harmony — restauration d'une sauvegarde.
+
+GET  /api/restore/backups?cluster_id   sauvegardes restaurables
+GET  /api/restore/targets?cluster_id   nœuds, stockages et VM déjà présentes
+POST /api/restore/execute              lance la restauration, renvoie l'UPID
+
+Proxmox n'a pas de route « restore » : on recrée la VM (POST /nodes/<n>/qemu ou
+/lxc) à partir de l'archive. L'UPID dit seulement que la tâche a démarré.
+"""
+
 import logging
+
+from flask import Blueprint, jsonify, request
+
+from harmony.api.backup_verify import list_backups
+from harmony.proxmox import manager as mgr
 
 logger = logging.getLogger('harmony.api.restore_wizard')
 bp = Blueprint('restore_wizard', __name__, url_prefix='/api/restore')
 
-DEMO_BACKUPS = [
-    {'volid': 'local:backup/vzdump-qemu-100-2026_05_30-02_00_00.vma.zst', 'vmid': 100, 'vm_name': 'nginx-prod',  'node': 'pve01', 'ctime': 1748563200, 'size': 2147483648,  'size_human': '2.0 GB',  'format': 'vma.zst'},
-    {'volid': 'local:backup/vzdump-qemu-101-2026_05_30-02_05_00.vma.zst', 'vmid': 101, 'vm_name': 'db-master',   'node': 'pve01', 'ctime': 1748563500, 'size': 10737418240, 'size_human': '10.0 GB', 'format': 'vma.zst'},
-    {'volid': 'local:backup/vzdump-lxc-200-2026_05_30-02_10_00.tar.zst',  'vmid': 200, 'vm_name': 'mail-relay',  'node': 'pve02', 'ctime': 1748563800, 'size': 524288000,   'size_human': '500 MB',  'format': 'tar.zst'},
-    {'volid': 'local:backup/vzdump-qemu-102-2026_05_29-02_00_00.vma.zst', 'vmid': 102, 'vm_name': 'api-gateway', 'node': 'pve02', 'ctime': 1748476800, 'size': 1073741824,  'size_human': '1.0 GB',  'format': 'vma.zst'},
-]
+
+def _client(cluster_id):
+    client = mgr.get(cluster_id)
+    if client is None:
+        return None, (jsonify({'error': 'Cluster non connecté'}), 404)
+    if client.get_type() != 'proxmox':
+        return None, (jsonify({'error': 'Restauration possible uniquement sur Proxmox'}), 400)
+    return client, None
 
 
 @bp.route('/backups', methods=['GET'])
-def list_backups():
-    cluster_id = request.args.get('cluster_id', '')
+def get_backups():
+    client, err = _client(request.args.get('cluster_id', ''))
+    if err:
+        return err
     try:
-        client = mgr.get(cluster_id) if cluster_id else None
-        if not client:
-            return jsonify(DEMO_BACKUPS)
-        raw_nodes = client.get('/nodes') or []
-        results = []
-        for n in raw_nodes:
-            node_name = n.get('node', '')
-            try:
-                storages = client.get(f'/nodes/{node_name}/storage') or []
-                for storage in storages:
-                    sid = storage.get('storage', '')
-                    contents = client.get(f'/nodes/{node_name}/storage/{sid}/content', params={'content': 'backup'}) or []
-                    for c in contents:
-                        results.append({
-                            'volid': c.get('volid', ''),
-                            'vmid': c.get('vmid', 0),
-                            'vm_name': f"VM {c.get('vmid', 0)}",
-                            'node': node_name,
-                            'ctime': c.get('ctime', 0),
-                            'size': c.get('size', 0),
-                            'size_human': f"{c.get('size', 0) // 1073741824:.1f} GB",
-                            'format': c.get('format', 'vma.zst'),
-                        })
-            except Exception:
-                pass
-        return jsonify(results if results else DEMO_BACKUPS)
-    except Exception as exc:
-        logger.warning(f'restore/backups fallback: {exc}')
-        return jsonify(DEMO_BACKUPS)
+        backups, errors = list_backups(client)
+    except Exception as e:
+        return jsonify({'error': str(e)}), 502
+    backups.sort(key=lambda b: b['created_at'], reverse=True)
+    keys = ('volid', 'vmid', 'vm_name', 'vm_type', 'node', 'shared', 'created_at', 'size_bytes')
+    return jsonify({'backups': [{k: b[k] for k in keys} for b in backups], 'errors': errors})
+
+
+@bp.route('/targets', methods=['GET'])
+def get_targets():
+    client, err = _client(request.args.get('cluster_id', ''))
+    if err:
+        return err
+    try:
+        nodes = [
+            {'node': n['node'], 'storages': [
+                {'storage': s['storage'], 'content': s.get('content', ''), 'avail': s.get('avail')}
+                for s in client.node_storage(n['node'])
+                if s.get('active') and s.get('enabled', 1)
+            ]}
+            for n in client.nodes() if n.get('status') == 'online'
+        ]
+        vms = [{k: v[k] for k in ('vmid', 'name', 'type', 'status', 'node')} for v in client.vms()]
+    except Exception as e:
+        return jsonify({'error': str(e)}), 502
+    return jsonify({'nodes': nodes, 'vms': vms})
 
 
 @bp.route('/execute', methods=['POST'])
 def execute_restore():
-    data = request.json or {}
-    cluster_id = data.get('cluster_id', '')
-    volid = data.get('volid', '')
-    vmid = data.get('vmid', 0)
-    node = data.get('node', '')
-    storage = data.get('storage', 'local')
-    start = data.get('start', True)
-
-    if not volid or not node:
-        return jsonify({'error': 'volid and node required'}), 400
-
+    data = request.get_json(silent=True) or {}
+    client, err = _client(data.get('cluster_id', ''))
+    if err:
+        return err
+    volid, node, storage, vmid = (data.get(k) for k in ('volid', 'node', 'storage', 'vmid'))
+    if not (volid and node and storage):
+        return jsonify({'error': 'Sauvegarde, nœud et stockage requis'}), 400
+    if isinstance(vmid, bool) or not isinstance(vmid, int) or vmid < 100:
+        return jsonify({'error': 'VMID invalide (100 minimum)'}), 400
     try:
-        client = mgr.get(cluster_id) if cluster_id else None
-        if not client:
-            return jsonify({'upid': 'DEMO:restore-task', 'message': 'Mode démo — restauration simulée'})
-        upid = client.post(f'/nodes/{node}/qmrestore', {
-            'vmid': vmid, 'archive': volid, 'storage': storage, 'start': 1 if start else 0
-        })
-        return jsonify({'upid': upid})
-    except Exception as exc:
-        logger.warning(f'restore/execute fallback: {exc}')
-        return jsonify({'upid': 'DEMO:restore-task', 'message': 'Mode démo'})
+        found, _ = list_backups(client)
+        backup = next((b for b in found if b['volid'] == volid), None)
+        if backup is None:
+            return jsonify({'error': 'Sauvegarde introuvable'}), 404
+        if not backup['vm_type']:
+            return jsonify({'error': 'Type de sauvegarde non reconnu (VM ou conteneur ?)'}), 400
+        upid = client.restore_backup(
+            node, backup['vm_type'], vmid, volid, storage,
+            # Copie à côté de l'original : nouvelles adresses MAC
+            unique=vmid != backup['vmid'],
+            force=data.get('overwrite') is True,
+            start=data.get('start') is True,
+        )
+    except Exception as e:
+        logger.warning('[restore] %s -> %s@%s : %s', volid, vmid, node, e)
+        return jsonify({'error': str(e)}), 502
+    logger.info('[restore] %s -> %s@%s', volid, vmid, node)
+    return jsonify({'upid': upid}), 202

@@ -8,7 +8,6 @@ GET    /api/clusters/<id>/nodes/<node>/backup-storages
          Liste les storages backup disponibles sur un noeud
 POST   /api/clusters/<id>/vms/<type>/<vmid>/backups
          body: { node, storage, compress?, mode?, notes?, remove? }
-POST   /api/clusters/<id>/vms/<type>/<vmid>/backups/restore
          body: { node, volid, storage, unique? }
 DELETE /api/clusters/<id>/nodes/<node>/backups/<path:volid>
          Supprime un fichier de backup
@@ -129,35 +128,6 @@ def create_backup(cluster_id, vm_type, vmid):
         return jsonify({'upid': upid, 'status': 'ok'})
     except Exception as e:
         logger.warning(f'create_backup {vm_type}/{vmid}: {e}')
-        return jsonify({'error': str(e)}), 500
-
-
-# ── Restaurer un backup ───────────────────────────────────────────────────────
-
-@bp.route('/<cluster_id>/vms/<vm_type>/<int:vmid>/backups/restore', methods=['POST'])
-def restore_backup(cluster_id, vm_type, vmid):
-    client, err = _client(cluster_id)
-    if err:
-        return err
-    if (e := _validate_vm_type(vm_type)):
-        return e
-
-    body    = request.get_json(silent=True) or {}
-    node    = body.get('node', '').strip()
-    volid   = body.get('volid', '').strip()   # ex: "local:backup/vzdump-qemu-100-..."
-    storage = body.get('storage', '').strip()
-    unique  = bool(body.get('unique', False))
-
-    if not node:    return jsonify({'error': '"node" requis'}), 400
-    if not volid:   return jsonify({'error': '"volid" requis'}), 400
-    if not storage: return jsonify({'error': '"storage" requis'}), 400
-
-    try:
-        upid = client.restore_backup(node, vm_type, vmid, volid, storage, unique)
-        logger.info(f'Restauration: {volid} -> {vm_type}/{vmid}@{node}')
-        return jsonify({'upid': upid, 'status': 'ok'})
-    except Exception as e:
-        logger.warning(f'restore_backup {volid}: {e}')
         return jsonify({'error': str(e)}), 500
 
 

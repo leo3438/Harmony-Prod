@@ -36,8 +36,6 @@ REMAINING = [
     'api/plugins_api.py',
     'api/port_scanner.py',
     'api/process_monitor.py',
-    'api/restore_wizard.py',
-    'api/rolling_update.py',
     'api/runbooks_api.py',
     'api/search.py',
     'api/sla.py',

@@ -113,42 +113,54 @@ class ProxmoxClient(BaseHypervisorClient):
 
     # ── Requêtes HTTP de base ─────────────────────────────────────────────────
 
-    def _get(self, path: str, params: Dict = None) -> Any:
+    def _request(self, method: str, path: str, **kwargs) -> Any:
         self.ensure_auth()
-        url = f'{self._base_url()}{path}'
-        resp = self._session.get(url, headers=self._headers(), params=params, timeout=self.timeout)
+        ticket = self._ticket
+        resp = self._send(method, path, **kwargs)
+        # Un ticket Proxmox expire au bout de 2 h : se reconnecter une fois
+        if resp.status_code == 401 and ticket:
+            if self._ticket == ticket:
+                self._ticket = None
+            self.ensure_auth()
+            resp = self._send(method, path, **kwargs)
         self._raise_for_status(resp)
         return resp.json().get('data')
+
+    def _send(self, method: str, path: str, **kwargs) -> requests.Response:
+        return self._session.request(method, f'{self._base_url()}{path}',
+                                     headers=self._headers(), timeout=self.timeout, **kwargs)
+
+    def _get(self, path: str, params: Dict = None) -> Any:
+        return self._request('GET', path, params=params)
 
     def _post(self, path: str, data: Dict = None) -> Any:
-        self.ensure_auth()
-        url = f'{self._base_url()}{path}'
-        resp = self._session.post(url, headers=self._headers(), data=data or {}, timeout=self.timeout)
-        self._raise_for_status(resp)
-        return resp.json().get('data')
+        return self._request('POST', path, data=data or {})
 
     def _put(self, path: str, data: Dict = None) -> Any:
-        self.ensure_auth()
-        url = f'{self._base_url()}{path}'
-        resp = self._session.put(url, headers=self._headers(), data=data or {}, timeout=self.timeout)
-        self._raise_for_status(resp)
-        return resp.json().get('data')
+        return self._request('PUT', path, data=data or {})
 
     def _delete(self, path: str) -> Any:
-        self.ensure_auth()
-        url = f'{self._base_url()}{path}'
-        resp = self._session.delete(url, headers=self._headers(), timeout=self.timeout)
-        self._raise_for_status(resp)
-        return resp.json().get('data')
+        return self._request('DELETE', path)
 
     @staticmethod
     def _raise_for_status(resp: requests.Response):
-        if resp.status_code >= 400:
-            try:
-                msg = resp.json().get('errors') or resp.text[:300]
-            except Exception:
-                msg = resp.text[:300]
-            raise PveApiError(resp.status_code, str(msg))
+        if resp.status_code < 400:
+            return
+        try:
+            body = resp.json()
+        except ValueError:
+            body = None
+        if not isinstance(body, dict):
+            body = {'message': resp.text[:300]}
+        # Proxmox donne souvent la vraie raison dans la ligne de statut HTTP,
+        # avec un corps vide ({"data":null})
+        errors = body.get('errors')
+        details = ', '.join(f'{k} : {v}' for k, v in errors.items()) \
+            if isinstance(errors, dict) else str(errors or '')
+        reason = str(body.get('message') or resp.reason or '').strip()
+        raise PveApiError(resp.status_code,
+                          ' — '.join(p for p in (reason, details.strip()) if p)
+                          or f'Erreur Proxmox {resp.status_code}')
 
     # ── Alias publics ─────────────────────────────────────────────────────────
     # Plusieurs blueprints (health_score, hw_health, config_drift, log_aggregation,
@@ -382,14 +394,22 @@ class ProxmoxClient(BaseHypervisorClient):
         return self._post(f'/nodes/{node}/vzdump', data) or ''
 
     def restore_backup(self, node: str, vm_type: str, vmid: int,
-                       archive: str, storage: str, unique: bool = False) -> str:
-        """Restaure un backup. Renvoie le UPID."""
+                       archive: str, storage: str, unique: bool = False,
+                       force: bool = False, start: bool = False) -> str:
+        """
+        Restaure un backup. Renvoie le UPID.
+
+        Sans force, Proxmox refuse si le VMID existe déjà ; avec force, il l'écrase.
+        """
         data: dict = {
             'vmid': vmid,
             'archive': archive,
             'storage': storage,
-            'force': 1,
         }
+        if force:
+            data['force'] = 1
+        if start:
+            data['start'] = 1
         if unique:
             data['unique'] = 1
         if vm_type == 'qemu':
@@ -727,13 +747,9 @@ class ProxmoxClient(BaseHypervisorClient):
             'ostype': 'l26',
             'boot': 'order=ide2;scsi0',
         }
-        upid = self._post(f'/nodes/{node}/qemu', data) or ''
         if start_after:
-            try:
-                self._post(f'/nodes/{node}/qemu/{vmid}/status/start')
-            except Exception:
-                pass
-        return upid
+            data['start'] = 1  # Proxmox démarre lui-même, une fois la création finie
+        return self._post(f'/nodes/{node}/qemu', data) or ''
 
     def create_lxc(self, node: str, vmid: int, hostname: str,
                    memory: int, swap: int, disk: str,
@@ -754,13 +770,9 @@ class ProxmoxClient(BaseHypervisorClient):
             'password': password,
             'net0': f'name=eth0,bridge={bridge},ip=dhcp',
         }
-        upid = self._post(f'/nodes/{node}/lxc', data) or ''
         if start_after:
-            try:
-                self._post(f'/nodes/{node}/lxc/{vmid}/status/start')
-            except Exception:
-                pass
-        return upid
+            data['start'] = 1  # Proxmox démarre lui-même, une fois la création finie
+        return self._post(f'/nodes/{node}/lxc', data) or ''
 
     # ── Réseau VM / nœud ─────────────────────────────────────────────────────
 
