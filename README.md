@@ -8,9 +8,9 @@ Dashboard multi-cluster Proxmox (et multi-hyperviseur) — React + Flask.
 ```bash
 git clone <repo> && cd harmony
 cp .env.example .env   # éditer HARMONY_ADMIN_PASSWORD et SECRET_KEY
-docker compose up -d
+docker compose up -d --build
 ```
-Accès : http://localhost:3000
+Accès : http://localhost:3000, compte `admin`. Vérifier l'installation : `scripts/test-docker.sh`
 
 ### Raspberry Pi / LXC
 ```bash
@@ -36,7 +36,6 @@ npm install && npm run build
 | HARMONY_OLD_SECRET_KEY | — | Ancienne clé, le temps d'un démarrage, pour en changer |
 | HARMONY_DEV | false | `true` en local : accepte clé et mot de passe par défaut, n'écoute que sur 127.0.0.1 |
 | CORS_ORIGINS | * | Origines autorisées |
-| BACKEND_PORT | 5000 | Port exposé backend |
 | FRONTEND_PORT | 3000 | Port exposé frontend |
 | LOG_LEVEL | INFO | Niveau de log |
 | VITE_API_BASE_URL | /api | URL base backend (frontend) |

@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Construit Harmony et vérifie le lancement complet, dans un projet Docker
+# jetable (conteneurs et données à part, supprimés à la fin).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+export SECRET_KEY HARMONY_ADMIN_PASSWORD OLD_SECRET_KEY='' FRONTEND_PORT="${TEST_PORT:-3055}"
+SECRET_KEY=$(openssl rand -hex 32)
+HARMONY_ADMIN_PASSWORD=$(openssl rand -hex 16)
+URL="http://localhost:$FRONTEND_PORT"
+
+dc() { docker compose -p harmony-test "$@"; }
+trap 'docker rm -f harmony-test-ip >/dev/null 2>&1; dc down -v --remove-orphans >/dev/null 2>&1' EXIT
+
+fail() { echo "ÉCHEC : $1"; dc logs --tail 30; exit 1; }
+status() { curl -s -o /dev/null -m 10 -w '%{http_code}' "$@" || true; }
+expect() { # libellé, code attendu, arguments curl
+  local label=$1 want=$2 got; shift 2
+  got=$(status "$@")
+  [ "$got" = "$want" ] || fail "$label (attendu $want, reçu $got)"
+  echo "ok : $label"
+}
+login() {
+  curl -s -m 10 -X POST "$URL/api/auth/login" -H 'Content-Type: application/json' \
+    -d "{\"username\":\"admin\",\"password\":\"$HARMONY_ADMIN_PASSWORD\"}" |
+    sed -n 's/.*"token": *"\([^"]*\)".*/\1/p'
+}
+
+echo '--- Configuration'
+if SECRET_KEY='' docker compose -p harmony-test config >/dev/null 2>&1; then
+  fail 'une clé absente devrait être refusée'
+fi
+echo 'ok : clé absente refusée'
+
+echo '--- Construction et démarrage'
+dc up -d --build --wait --wait-timeout 180 || fail 'démarrage'
+
+echo '--- Image'
+leaks=$(dc exec -T backend sh -c \
+  "find /app -path /app/data -prune -o \( -name '*.db*' -o -name '.env*' -o -name '*.log' -o -name .venv -o -name tests \) -print; ls -A /app/data | grep -v '^harmony.db' || true")
+[ -z "$leaks" ] || fail "fichiers indésirables dans l'image : $leaks"
+echo 'ok : ni base, ni secret, ni journal embarqué'
+[ -z "$(dc port backend 5000 2>/dev/null | grep -v ':0$' || true)" ] || fail 'le backend est exposé'
+echo 'ok : backend non exposé'
+
+echo '--- Application'
+expect 'page accueil' 200 "$URL/"
+expect 'page interne (SPA)' 200 "$URL/vms"
+expect 'santé de l API' 200 "$URL/api/health"
+expect 'API fermée sans connexion' 401 "$URL/api/clusters"
+expect 'mauvais mot de passe refusé' 401 -X POST "$URL/api/auth/login" \
+  -H 'Content-Type: application/json' -d '{"username":"admin","password":"harmony"}'
+TOKEN=$(login); [ -n "$TOKEN" ] || fail 'connexion admin'
+echo 'ok : connexion admin'
+expect 'API ouverte une fois connecté' 200 -H "Authorization: Bearer $TOKEN" "$URL/api/clusters"
+
+echo '--- Redémarrage'
+dc exec -T backend python manage.py generate-key >/dev/null || fail 'manage.py'
+PASSWORD=$HARMONY_ADMIN_PASSWORD
+HARMONY_ADMIN_PASSWORD='' dc up -d --force-recreate --wait --wait-timeout 120 || fail 'redémarrage'
+HARMONY_ADMIN_PASSWORD=$PASSWORD
+[ -n "$(login)" ] || fail 'les données ne survivent pas au redémarrage'
+echo 'ok : données conservées'
+
+echo '--- Mise à jour du backend seul'
+# Un conteneur prend l'ancienne adresse du backend, qui en reçoit donc une autre
+dc rm -sf backend >/dev/null 2>&1
+docker run -d --rm --name harmony-test-ip --network harmony-test_harmony-net nginx:alpine >/dev/null
+dc up -d --no-deps --wait backend || fail 'redémarrage du backend'
+curl -sf -o /dev/null --retry 15 --retry-delay 1 --retry-all-errors "$URL/api/health" ||
+  fail 'nginx ne retrouve pas le backend'
+echo 'ok : nginx suit le backend'
+
+echo 'Tout est bon.'

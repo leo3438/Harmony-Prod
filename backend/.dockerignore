@@ -1,0 +1,8 @@
+# Liste blanche : rien d'autre n'entre dans l'image (base, clés, .env, journaux…)
+*
+!requirements.txt
+!main.py
+!manage.py
+!harmony
+**/__pycache__
+**/*.pyc
