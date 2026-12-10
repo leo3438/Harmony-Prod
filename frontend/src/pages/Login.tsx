@@ -173,6 +173,7 @@ export default function Login() {
               >
                 ← Retour à la connexion
               </button>
+              <p className="text-xs text-gray-500 text-center">Téléphone perdu ? Un admin peut couper la 2FA dans la page Comptes.</p>
             </form>
           </div>
         </div>

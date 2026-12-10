@@ -146,9 +146,46 @@ def test_no_new_secret_column_is_left_in_clear(base):
     """Une colonne au nom évocateur doit être chiffrée, ou justifiée ici."""
     known = {('harmony_users', 'password_hash'), ('access_keys', 'secret_hash'),
              ('clusters', 'credentials'), ('credentials', 'secret'),
-             ('harmony_sessions', 'token')}  # TODO 1.23
+             ('harmony_sessions', 'token')}  # une empreinte
     with sqlite3.connect(base) as c:
         tables = [t for t, in c.execute("SELECT name FROM sqlite_master WHERE type='table'")]
         found = {(t, col[1]) for t in tables for col in c.execute(f'PRAGMA table_info({t})')
                  if re.search(r'pass|secret|token|private_key|api_key$|preshared|kubeconfig|webhook_url|credentials', col[1])}
     assert found - known <= {(t, col) for t, cols in crypto.SEALED_COLUMNS.items() for col in cols}
+
+
+# ── Sessions ─────────────────────────────────────────────────────────────────
+
+FUTURE = '2099-01-01T00:00:00+00:00'
+
+
+def stored_tokens(base):
+    with sqlite3.connect(base) as c:
+        return [t for t, in c.execute('SELECT token FROM harmony_sessions')]
+
+
+def test_stolen_database_opens_no_session(base):
+    store.save_harmony_session('jeton-secret', 'u', FUTURE)
+    assert store.get_harmony_session('jeton-secret')['user_id'] == 'u'
+    assert b'jeton-secret' not in base.read_bytes()
+    stolen, = stored_tokens(base)
+    assert store.get_harmony_session(stolen) is None
+    store.delete_harmony_session('jeton-secret')
+    assert stored_tokens(base) == []
+
+
+def test_old_clear_tokens_are_wiped_once(base):
+    with sqlite3.connect(base) as c:
+        c.execute('PRAGMA user_version = 1')
+        c.execute("INSERT INTO harmony_sessions (token, user_id, expires_at) VALUES ('ancien-jeton', 'u', ?)", (FUTURE,))
+    store.init(str(base.parent))
+    assert stored_tokens(base) == [] and b'ancien-jeton' not in base.read_bytes()
+    store.save_harmony_session('neuf', 'u', FUTURE)
+    store.init(str(base.parent))
+    assert store.get_harmony_session('neuf')  # un redémarrage ne déconnecte personne
+
+
+def test_expired_sessions_do_not_pile_up(base):
+    store.save_harmony_session('vieux', 'u', '2020-01-01T00:00:00+00:00')
+    store.save_harmony_session('neuf', 'u', FUTURE)
+    assert len(stored_tokens(base)) == 1 and store.get_harmony_session('neuf')

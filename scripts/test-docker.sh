@@ -137,6 +137,7 @@ done
 
 echo '--- Redémarrage'
 dc exec -T backend python manage.py generate-key >/dev/null || fail 'manage.py'
+dc exec -T backend python manage.py disable-2fa admin | grep -q 'pas active' || fail 'manage.py disable-2fa'
 PASSWORD=$HARMONY_ADMIN_PASSWORD
 HARMONY_ADMIN_PASSWORD='' dc up -d --force-recreate --wait --wait-timeout 120 || fail 'redémarrage'
 HARMONY_ADMIN_PASSWORD=$PASSWORD

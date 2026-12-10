@@ -12,6 +12,12 @@ docker compose up -d --build
 ```
 Accès : http://localhost:3000, compte `admin`. Vérifier l'installation : `scripts/test-docker.sh`
 
+Bloqué dehors ? Téléphone perdu, puis mot de passe oublié :
+```bash
+docker compose exec backend python manage.py disable-2fa admin
+docker compose exec backend python manage.py set-password admin
+```
+
 ### En local (développement)
 ```bash
 npm run dev

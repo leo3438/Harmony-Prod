@@ -7,10 +7,12 @@ Emplacement : $HARMONY_DATA_DIR/harmony.db  (défaut : ./data/harmony.db)
 """
 
 import os
+import hashlib
 import json
 import sqlite3
 import logging
 import threading
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import List, Dict, Optional
 
@@ -62,6 +64,18 @@ def _purge_audit_secrets(c: sqlite3.Connection):
         c.execute('VACUUM')
         logger.info(f'[db] Journal d\'audit nettoyé ({len(rows)} entrées)')
     c.execute('PRAGMA user_version = 1')
+
+
+def _purge_clear_sessions(c: sqlite3.Connection):
+    """Une seule fois : ferme les sessions dont le jeton était gardé en clair."""
+    if c.execute('PRAGMA user_version').fetchone()[0] >= 2:
+        return
+    closed = c.execute('DELETE FROM harmony_sessions').rowcount
+    c.commit()
+    if closed:
+        c.execute('VACUUM')  # sinon les jetons restent lisibles dans le fichier
+        logger.info(f'[db] {closed} ancienne(s) session(s) fermée(s) : se reconnecter')
+    c.execute('PRAGMA user_version = 2')
 
 
 def init(data_dir: str = None):
@@ -726,6 +740,7 @@ def init(data_dir: str = None):
         count = crypto.reencrypt_database(c)
         if count:
             logger.info(f'[db] {count} secret(s) (re)chiffré(s) avec la clé actuelle')
+        _purge_clear_sessions(c)
     logger.info(f'[db] Base de données initialisée: {_db_path}')
 
 
@@ -1116,25 +1131,40 @@ def load_backup_verifications(cluster_id: str) -> Dict[str, Dict]:
 
 # ── CRUD harmony_sessions ──────────────────────────────────────────────────────
 
+# La base ne garde qu'une empreinte des jetons : la voler ne permet pas de se connecter.
+
+def _token_hash(token: str) -> str:
+    return hashlib.sha256(token.encode('utf-8', 'surrogatepass')).hexdigest()
+
+
 def save_harmony_session(token: str, user_id: str, expires_at: str):
     with _lock, _conn() as c:
+        c.execute('DELETE FROM harmony_sessions WHERE expires_at < ?',
+                  (datetime.now(timezone.utc).isoformat(),))
         c.execute('''
             INSERT INTO harmony_sessions (token, user_id, expires_at)
             VALUES (?,?,?)
             ON CONFLICT(token) DO UPDATE SET expires_at=excluded.expires_at
-        ''', (token, user_id, expires_at))
+        ''', (_token_hash(token), user_id, expires_at))
         c.commit()
 
 
 def get_harmony_session(token: str) -> Optional[Dict]:
     with _lock, _conn() as c:
-        r = c.execute('SELECT * FROM harmony_sessions WHERE token=?', (token,)).fetchone()
+        r = c.execute('SELECT user_id, expires_at FROM harmony_sessions WHERE token=?',
+                      (_token_hash(token),)).fetchone()
     return dict(r) if r else None
 
 
 def delete_harmony_session(token: str):
     with _lock, _conn() as c:
-        c.execute('DELETE FROM harmony_sessions WHERE token=?', (token,))
+        c.execute('DELETE FROM harmony_sessions WHERE token=?', (_token_hash(token),))
+        c.commit()
+
+
+def close_sessions(uid: str):
+    with _lock, _conn() as c:
+        c.execute('DELETE FROM harmony_sessions WHERE user_id=?', (uid,))
         c.commit()
 
 

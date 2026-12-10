@@ -260,3 +260,25 @@ def test_set_password_refuses(env, admin_db, answers):
     with pytest.raises(SystemExit):
         _type(env, *answers)
     assert store.get_harmony_user('1') == before
+
+
+def test_disable_2fa(env, admin_db, capsys):
+    import manage
+    store.save_harmony_user('2', 'autre', 'x', 'viewer')
+    store.save_harmony_session('jeton-autre', '2', '2099-01-01T00:00:00+00:00')
+    for uid in ('1', '2'):
+        store.save_totp_secret(uid, 'JBSWY3DPEHPK3PXP')
+    manage.main(['disable-2fa', 'admin'])
+    assert '2FA coupée' in capsys.readouterr().out
+    assert store.get_totp_secret('1') is None and store.get_harmony_session('jeton') is None
+    assert store.get_totp_secret('2') and store.get_harmony_session('jeton-autre')
+    manage.main(['disable-2fa', 'admin'])
+    assert "n'est pas active" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize('args', [['disable-2fa', 'inconnu'], ['disable-2fa'], ['rien']])
+def test_bad_command(env, admin_db, args):
+    import manage
+    with pytest.raises(SystemExit) as e:
+        manage.main(args)
+    assert e.value.code not in (0, None)
