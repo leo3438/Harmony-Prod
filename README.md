@@ -12,6 +12,13 @@ docker compose up -d --build
 ```
 Accès : http://localhost:3000, compte `admin`. Vérifier l'installation : `scripts/test-docker.sh`
 
+### En local (développement)
+```bash
+npm run dev
+```
+Accès : http://127.0.0.1:3000, `admin` / `admin`. La base de développement est dans `backend/data-dev`.
+Pour repartir de zéro, supprimer ce dossier.
+
 ### Raspberry Pi / LXC
 ```bash
 # Backend

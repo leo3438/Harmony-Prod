@@ -13,6 +13,7 @@ __pycache__/
 
 # Local data and secrets
 /backend/data/
+/backend/data-dev/
 *.db
 *.db-wal
 *.db-shm
