@@ -103,19 +103,6 @@ def logout(token: str):
 
 # ── 2FA TOTP ──────────────────────────────────────────────────────────────────
 
-def generate_totp_secret(user_id: str) -> str:
-    """
-    Génère un nouveau secret TOTP pour l'utilisateur, le sauvegarde en base
-    et retourne le secret en clair (pour générer le QR code côté client).
-    Lève RuntimeError si pyotp n'est pas installé.
-    """
-    if not _PYOTP_AVAILABLE:
-        raise RuntimeError('pyotp non installé — pip install pyotp')
-    secret = pyotp.random_base32()
-    db.save_totp_secret(user_id, secret)
-    return secret
-
-
 def verify_totp(user_id: str, code: str) -> bool:
     """
     Vérifie un code TOTP 6 chiffres pour l'utilisateur.
@@ -129,21 +116,6 @@ def verify_totp(user_id: str, code: str) -> bool:
         return False
     totp = pyotp.TOTP(secret)
     return totp.verify(code, valid_window=1)
-
-
-def get_totp_uri(user_id: str, username: str) -> str:
-    """
-    Retourne l'URI otpauth:// pour générer un QR code compatible
-    Google Authenticator / Authy etc.
-    Lève RuntimeError si pyotp n'est pas installé ou secret non configuré.
-    """
-    if not _PYOTP_AVAILABLE:
-        raise RuntimeError('pyotp non installé — pip install pyotp')
-    secret = db.get_totp_secret(user_id)
-    if not secret:
-        raise ValueError(f'Aucun secret TOTP configuré pour user {user_id}')
-    totp = pyotp.TOTP(secret)
-    return totp.provisioning_uri(name=username, issuer_name='Harmony')
 
 
 def disable_totp(user_id: str) -> None:

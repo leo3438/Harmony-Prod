@@ -16,8 +16,7 @@ ASSIGNABLE_ROLES = (ADMIN, VIEWER)
 
 ACCOUNT_ENDPOINTS = frozenset({
     'auth.me', 'auth.change_password',
-    'auth.totp_setup', 'auth.totp_confirm', 'auth.totp_verify',
-    'auth.totp_disable', 'auth.totp_disable_new',
+    'auth.totp_setup', 'auth.totp_confirm', 'auth.totp_disable',
 })
 
 # Interdits au viewer même en lecture : secrets, données clients, prise en main.

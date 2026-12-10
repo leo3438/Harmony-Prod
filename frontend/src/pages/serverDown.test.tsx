@@ -22,7 +22,7 @@ const INVENTED = /nginx|postgres|k8s-|pve-?0\d|dev-ubuntu|backup-agent|Docker Sw
 const DOCS = ['ApiDocs', 'TechDocs', 'Prometheus']
 // Read nothing before the user asks, or only static content
 const SILENT = ['AddCluster', 'ApiDocs', 'Assistant', 'ConsoleTab', 'HypervisorOverview', 'Login', 'MultiTerminal',
-  'NodeMaintenance', 'Prometheus', 'TechDocs', 'Terminal', 'TerraformExport', 'TotpSetup', 'VmYaml']
+  'NodeMaintenance', 'Prometheus', 'TechDocs', 'Terminal', 'TerraformExport', 'VmYaml']
 
 const pages = Object.entries(import.meta.glob<{ default: React.ComponentType }>('./*.tsx'))
   .map(([path, load]) => [path.slice(2, -4), load] as const)

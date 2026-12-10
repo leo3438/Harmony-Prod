@@ -8,8 +8,7 @@ import pytest
 from conftest import PASSWORD, bearer
 
 WS_HEADERS = {'Upgrade': 'websocket', 'Connection': 'Upgrade'}
-ACCOUNT = {'auth.me', 'auth.change_password', 'auth.totp_setup', 'auth.totp_confirm', 'auth.totp_verify',
-           'auth.totp_disable', 'auth.totp_disable_new'}
+ACCOUNT = {'auth.me', 'auth.change_password', 'auth.totp_setup', 'auth.totp_confirm', 'auth.totp_disable'}
 PUBLIC = {'auth.login', 'auth.logout', 'auth.oidc_authorize', 'auth.oidc_callback',
     'auth.oidc_status', 'auth.oidc_session',
           'health', 'prometheus_metrics'}

@@ -3,7 +3,25 @@ import { ShieldCheck, ShieldOff, Copy, CheckCircle, XCircle, Loader2, QrCode } f
 import { getTotpSetup, confirmTotp, disableTotp } from '../api/auth'
 import type { TotpSetupData } from '../api/auth'
 import { ChangePassword } from '../components/auth/ChangePassword'
+import { LoadError } from '../components/ui/LoadError'
+import { errorMessage } from '../api/errors'
 import { useAppStore } from '../store/appStore'
+
+function PasswordField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <label className="block text-xs text-gray-400">
+      Votre mot de passe
+      <input
+        type="password"
+        value={value}
+        onChange={e => onChange(e.target.value)}
+        autoComplete="current-password"
+        className="block mt-1.5 w-full max-w-xs text-sm text-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-harmony-500"
+        style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
+      />
+    </label>
+  )
+}
 
 export default function TotpSetup() {
   const addToast = useAppStore(s => s.addToast)
@@ -13,6 +31,8 @@ export default function TotpSetup() {
   const [loading, setLoading]           = useState(false)
   const [confirmCode, setConfirmCode]   = useState('')
   const [confirmLoading, setConfirmLoading] = useState(false)
+  const [password, setPassword]         = useState('')
+  const [loadError, setLoadError]       = useState<string | null>(null)
   const [copied, setCopied]             = useState(false)
   const [disableLoading, setDisableLoading] = useState(false)
 
@@ -20,7 +40,7 @@ export default function TotpSetup() {
   useEffect(() => {
     getTotpSetup()
       .then(data => setHasTotp(data.has_totp))
-      .catch(() => setHasTotp(false))
+      .catch(e => setLoadError(errorMessage(e)))
   }, [])
 
   const handleActivate = async () => {
@@ -29,28 +49,29 @@ export default function TotpSetup() {
       const data = await getTotpSetup()
       setSetupData(data)
       setHasTotp(data.has_totp)
-    } catch {
-      addToast('Erreur lors de la génération du secret TOTP', 'error')
+    } catch (e) {
+      addToast(`2FA non préparé : ${errorMessage(e)}`, 'error')
     } finally {
       setLoading(false)
     }
   }
 
   const handleConfirm = async () => {
-    if (!setupData || !confirmCode) return
+    if (!setupData || !confirmCode || !password) return
     setConfirmLoading(true)
     try {
-      const result = await confirmTotp(setupData.secret, confirmCode)
+      const result = await confirmTotp(setupData.secret, confirmCode, password)
       if (result.success) {
         addToast('2FA activé avec succès !', 'success')
         setHasTotp(true)
         setSetupData(null)
         setConfirmCode('')
+        setPassword('')
       } else {
         addToast(result.error ?? 'Code invalide', 'error')
       }
-    } catch {
-      addToast('Erreur de vérification du code', 'error')
+    } catch (e) {
+      addToast(`2FA non activé : ${errorMessage(e)}`, 'error')
     } finally {
       setConfirmLoading(false)
     }
@@ -60,12 +81,13 @@ export default function TotpSetup() {
     if (!confirm('Désactiver le 2FA ? Votre compte sera moins sécurisé.')) return
     setDisableLoading(true)
     try {
-      await disableTotp()
+      await disableTotp(password)
       addToast('2FA désactivé', 'success')
       setHasTotp(false)
       setSetupData(null)
-    } catch {
-      addToast('Erreur lors de la désactivation du 2FA', 'error')
+      setPassword('')
+    } catch (e) {
+      addToast(`2FA non désactivé : ${errorMessage(e)}`, 'error')
     } finally {
       setDisableLoading(false)
     }
@@ -94,7 +116,8 @@ export default function TotpSetup() {
         <h2 className="text-sm font-semibold text-white">Authentification à deux facteurs</h2>
 
         {/* État initial loading */}
-        {hasTotp === null && (
+        {loadError && <LoadError message={loadError} />}
+        {hasTotp === null && !loadError && (
           <div className="flex items-center gap-3 text-gray-400">
             <Loader2 size={18} className="animate-spin" />
             Chargement…
@@ -188,17 +211,18 @@ export default function TotpSetup() {
                 className="w-32 text-center text-lg font-mono text-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-harmony-500"
                 style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
               />
+              <PasswordField value={password} onChange={setPassword} />
               <div className="flex gap-3">
                 <button
                   onClick={handleConfirm}
-                  disabled={confirmCode.length < 6 || confirmLoading}
+                  disabled={confirmCode.length < 6 || !password || confirmLoading}
                   className="btn-primary flex items-center gap-2 px-4 py-2 text-sm font-medium"
                 >
                   {confirmLoading ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle size={14} />}
                   Confirmer l'activation
                 </button>
                 <button
-                  onClick={() => { setSetupData(null); setConfirmCode('') }}
+                  onClick={() => { setSetupData(null); setConfirmCode(''); setPassword('') }}
                   className="px-4 py-2 text-sm text-gray-400 hover:text-white transition-colors"
                 >
                   Annuler
@@ -229,9 +253,10 @@ export default function TotpSetup() {
               </div>
             </div>
 
+            <PasswordField value={password} onChange={setPassword} />
             <button
               onClick={handleDisable}
-              disabled={disableLoading}
+              disabled={!password || disableLoading}
               className="flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg text-red-400 hover:text-red-300 hover:bg-red-900/20 transition-colors border border-red-900/40"
             >
               {disableLoading ? <Loader2 size={14} className="animate-spin" /> : <XCircle size={14} />}

@@ -720,7 +720,7 @@ def init(data_dir: str = None):
         _purge_audit_secrets(c)
         count = crypto.reencrypt_database(c)
         if count:
-            logger.info(f'[db] {count} identifiant(s) rechiffré(s) avec la clé actuelle')
+            logger.info(f'[db] {count} secret(s) (re)chiffré(s) avec la clé actuelle')
     logger.info(f'[db] Base de données initialisée: {_db_path}')
 
 
@@ -817,7 +817,7 @@ def save_alert_rule(rule: Dict):
             rule['id'], rule['name'], rule['cluster_id'],
             rule.get('node'), rule['metric'], float(rule['threshold']),
             rule.get('severity', 'warning'),
-            rule.get('webhook_url'), rule.get('webhook_type', 'generic'),
+            crypto.seal(rule.get('webhook_url')), rule.get('webhook_type', 'generic'),
             int(rule.get('enabled', True)),
             rule.get('created_at', 'now'),
         ))
@@ -833,7 +833,7 @@ def load_alert_rules(cluster_id: str = None) -> List[Dict]:
             ).fetchall()
         else:
             rows = c.execute('SELECT * FROM alert_rules ORDER BY created_at').fetchall()
-    return [dict(r) for r in rows]
+    return [crypto.unseal_row('alert_rules', r) for r in rows]
 
 
 def delete_alert_rule(rule_id: str):
@@ -1134,7 +1134,7 @@ def delete_backup_policy(pid: str):
 def save_totp_secret(user_id: str, secret: Optional[str]):
     """Sauvegarde ou efface le secret TOTP d'un utilisateur."""
     with _lock, _conn() as c:
-        c.execute('UPDATE harmony_users SET totp_secret=? WHERE id=?', (secret, user_id))
+        c.execute('UPDATE harmony_users SET totp_secret=? WHERE id=?', (crypto.seal(secret), user_id))
         c.commit()
 
 
@@ -1142,7 +1142,7 @@ def get_totp_secret(user_id: str) -> Optional[str]:
     """Retourne le secret TOTP de l'utilisateur (None si non configuré)."""
     with _lock, _conn() as c:
         r = c.execute('SELECT totp_secret FROM harmony_users WHERE id=?', (user_id,)).fetchone()
-    return r['totp_secret'] if r else None
+    return crypto.unseal(r['totp_secret']) if r else None
 
 
 # ── CRUD cross_migrations ─────────────────────────────────────────────────────
@@ -1220,7 +1220,7 @@ def save_event_webhook(wh: Dict):
               name=excluded.name, url=excluded.url, events=excluded.events,
               webhook_type=excluded.webhook_type, enabled=excluded.enabled
         ''', (
-            wh['id'], wh['name'], wh['url'],
+            wh['id'], wh['name'], crypto.seal(wh['url']),
             wh['events'],
             wh.get('webhook_type', 'generic'),
             int(wh.get('enabled', 1)),
@@ -1233,14 +1233,14 @@ def load_event_webhooks() -> List[Dict]:
     """Retourne tous les webhooks d'événements."""
     with _lock, _conn() as c:
         rows = c.execute('SELECT * FROM event_webhooks ORDER BY created_at').fetchall()
-    return [dict(r) for r in rows]
+    return [crypto.unseal_row('event_webhooks', r) for r in rows]
 
 
 def get_event_webhook(wh_id: str) -> Optional[Dict]:
     """Retourne un webhook par ID."""
     with _lock, _conn() as c:
         r = c.execute('SELECT * FROM event_webhooks WHERE id=?', (wh_id,)).fetchone()
-    return dict(r) if r else None
+    return crypto.unseal_row('event_webhooks', r) if r else None
 
 
 def delete_event_webhook(wh_id: str):
@@ -1340,7 +1340,7 @@ def save_notification_channel(channel: Dict):
               type=excluded.type, config=excluded.config, enabled=excluded.enabled
         ''', (
             channel['id'], channel['type'],
-            channel.get('config', '{}'),
+            crypto.seal(channel.get('config', '{}')),
             int(channel.get('enabled', True)),
         ))
         c.commit()
@@ -1350,14 +1350,14 @@ def load_notification_channels() -> List[Dict]:
     """Retourne tous les canaux de notification."""
     with _lock, _conn() as c:
         rows = c.execute('SELECT * FROM notification_channels ORDER BY created_at').fetchall()
-    return [dict(r) for r in rows]
+    return [crypto.unseal_row('notification_channels', r) for r in rows]
 
 
 def get_notification_channel(channel_id: str) -> Optional[Dict]:
     """Retourne un canal par ID."""
     with _lock, _conn() as c:
         r = c.execute('SELECT * FROM notification_channels WHERE id=?', (channel_id,)).fetchone()
-    return dict(r) if r else None
+    return crypto.unseal_row('notification_channels', r) if r else None
 
 
 def delete_notification_channel(channel_id: str):
@@ -1380,8 +1380,8 @@ def save_k8s_cluster(cluster: Dict):
               token=excluded.token, kubeconfig=excluded.kubeconfig, vm_ids=excluded.vm_ids
         ''', (
             cluster['id'], cluster['cluster_id'], cluster['name'],
-            cluster['api_url'], cluster.get('token', ''),
-            cluster.get('kubeconfig', ''), cluster.get('vm_ids', '[]'),
+            cluster['api_url'], crypto.seal(cluster.get('token', '')),
+            crypto.seal(cluster.get('kubeconfig', '')), cluster.get('vm_ids', '[]'),
         ))
         c.commit()
 
@@ -1396,14 +1396,14 @@ def load_k8s_clusters(cluster_id: str = None) -> List[Dict]:
             ).fetchall()
         else:
             rows = c.execute('SELECT * FROM k8s_clusters ORDER BY created_at').fetchall()
-    return [dict(r) for r in rows]
+    return [crypto.unseal_row('k8s_clusters', r) for r in rows]
 
 
 def get_k8s_cluster(kid: str) -> Optional[Dict]:
     """Retourne un cluster K8s par ID."""
     with _lock, _conn() as c:
         r = c.execute('SELECT * FROM k8s_clusters WHERE id=?', (kid,)).fetchone()
-    return dict(r) if r else None
+    return crypto.unseal_row('k8s_clusters', r) if r else None
 
 
 def delete_k8s_cluster(kid: str):
@@ -1706,7 +1706,7 @@ def save_pfsense_connection(vm_key: str, conn: dict) -> None:
               port=excluded.port, last_connected=excluded.last_connected
         ''', (
             vm_key, conn.get('host', ''), conn.get('user', 'admin'),
-            conn.get('password', ''), int(conn.get('port', 443)),
+            crypto.seal(conn.get('password', '')), int(conn.get('port', 443)),
             conn.get('last_connected', ''),
         ))
         c.commit()
@@ -1715,7 +1715,7 @@ def save_pfsense_connection(vm_key: str, conn: dict) -> None:
 def get_pfsense_connection(vm_key: str) -> Optional[Dict]:
     with _lock, _conn() as c:
         r = c.execute('SELECT * FROM pfsense_connections WHERE vm_key=?', (vm_key,)).fetchone()
-    return dict(r) if r else None
+    return crypto.unseal_row('pfsense_connections', r) if r else None
 
 
 # ── Credentials (coffre-fort AES-256) ────────────────────────────────────────
@@ -1868,8 +1868,8 @@ def save_wg_server(s: dict) -> None:
               subnet=excluded.subnet, dns=excluded.dns, status=excluded.status
         ''', (
             s['id'], s.get('cluster_id', ''), s.get('node', ''),
-            s.get('ssh_host', ''), s.get('ssh_user', ''), s.get('ssh_password', ''),
-            s.get('public_key', ''), s.get('private_key', ''),
+            s.get('ssh_host', ''), s.get('ssh_user', ''), crypto.seal(s.get('ssh_password', '')),
+            s.get('public_key', ''), crypto.seal(s.get('private_key', '')),
             int(s.get('port', 51820)), s.get('subnet', '10.8.0.0/24'),
             s.get('dns', '1.1.1.1'), s.get('status', 'unknown'),
             s.get('created_at', ''),
@@ -1883,7 +1883,7 @@ def get_wg_server(cluster_id: str, node: str) -> Optional[Dict]:
             'SELECT * FROM wireguard_servers WHERE cluster_id=? AND node=?',
             (cluster_id, node)
         ).fetchone()
-    return dict(r) if r else None
+    return crypto.unseal_row('wireguard_servers', r) if r else None
 
 
 def list_wg_peers(server_id: str) -> list:
@@ -1892,7 +1892,7 @@ def list_wg_peers(server_id: str) -> list:
             'SELECT * FROM wireguard_peers WHERE server_id=? ORDER BY created_at',
             (server_id,)
         ).fetchall()
-    return [dict(r) for r in rows]
+    return [crypto.unseal_row('wireguard_peers', r) for r in rows]
 
 
 def save_wg_peer(peer: dict) -> None:
@@ -1907,8 +1907,8 @@ def save_wg_peer(peer: dict) -> None:
               preshared_key=excluded.preshared_key
         ''', (
             peer['id'], peer['server_id'], peer.get('name', ''),
-            peer.get('public_key', ''), peer.get('private_key', ''),
-            peer.get('allowed_ips', ''), peer.get('preshared_key', ''),
+            peer.get('public_key', ''), crypto.seal(peer.get('private_key', '')),
+            peer.get('allowed_ips', ''), crypto.seal(peer.get('preshared_key', '')),
             peer.get('created_at', ''),
         ))
         c.commit()
@@ -1933,7 +1933,7 @@ def save_zammad_config(cfg: dict) -> None:
               customer_email=excluded.customer_email, enabled=excluded.enabled,
               auto_alert=excluded.auto_alert, auto_maintenance=excluded.auto_maintenance
         ''', (
-            cfg.get('url', ''), cfg.get('token', ''),
+            cfg.get('url', ''), crypto.seal(cfg.get('token', '')),
             cfg.get('group_name', 'Users'), cfg.get('customer_email', 'harmony@local'),
             int(cfg.get('enabled', 0)), int(cfg.get('auto_alert', 1)),
             int(cfg.get('auto_maintenance', 1)),
@@ -1947,7 +1947,7 @@ def get_zammad_config() -> dict:
     if not r:
         return {'url': '', 'token': '', 'group_name': 'Users', 'customer_email': 'harmony@local',
                 'enabled': 0, 'auto_alert': 1, 'auto_maintenance': 1}
-    return dict(r)
+    return crypto.unseal_row('zammad_config', r)
 
 
 def get_zammad_client():
@@ -1978,7 +1978,7 @@ def get_plugin_state(plugin_id: str) -> dict:
             c.commit()
             return {'id': plugin_id, 'enabled': False, 'settings': {}}
         try:
-            settings = json.loads(r['settings_json'] or '{}')
+            settings = json.loads(crypto.unseal(r['settings_json']) or '{}')
         except Exception:
             settings = {}
         return {'id': r['id'], 'enabled': bool(r['enabled']), 'settings': settings}
@@ -2005,7 +2005,7 @@ def get_plugin_settings(plugin_id: str) -> dict:
     if not r:
         return {}
     try:
-        return json.loads(r['settings_json'] or '{}')
+        return json.loads(crypto.unseal(r['settings_json']) or '{}')
     except Exception:
         return {}
 
@@ -2014,7 +2014,7 @@ def save_plugin_settings(plugin_id: str, settings: dict) -> None:
     """Sauvegarde les settings d'un plugin."""
     from datetime import datetime as _dt
     now = _dt.utcnow().isoformat()
-    settings_json = json.dumps(settings)
+    settings_json = crypto.seal(json.dumps(settings))
     with _lock, _conn() as c:
         c.execute(
             '''INSERT INTO plugin_registry (id, enabled, settings_json, installed_at, updated_at)
@@ -2050,7 +2050,7 @@ def get_kb_config() -> dict:
             'last_sync_at': None,
             'tickets_indexed': 0,
         }
-    return dict(r)
+    return crypto.unseal_row('kb_config', r)
 
 
 def save_kb_config(cfg: dict) -> None:
@@ -2071,7 +2071,7 @@ def save_kb_config(cfg: dict) -> None:
               tickets_indexed=excluded.tickets_indexed
         ''', (
             cfg.get('llm_provider', 'none'),
-            cfg.get('claude_api_key', ''),
+            crypto.seal(cfg.get('claude_api_key', '')),
             cfg.get('ollama_url', 'http://localhost:11434'),
             cfg.get('ollama_model', 'llama3'),
             cfg.get('embedding_backend', 'auto'),
@@ -2247,7 +2247,7 @@ def get_oidc_config() -> dict:
             'redirect_uri': '',
             'button_label': 'Se connecter avec SSO', 'allowed_emails': '',
         }
-    return dict(r)
+    return crypto.unseal_row('oidc_config', r)
 
 
 def save_oidc_config(cfg: dict) -> None:
@@ -2267,7 +2267,7 @@ def save_oidc_config(cfg: dict) -> None:
             int(cfg.get('enabled', 0)),
             cfg.get('provider_name', 'custom'),
             cfg.get('client_id', ''),
-            cfg.get('client_secret', ''),
+            crypto.seal(cfg.get('client_secret', '')),
             cfg.get('discovery_url', ''),
             cfg.get('redirect_uri', ''),
             cfg.get('button_label', 'Se connecter avec SSO'),
@@ -2493,7 +2493,7 @@ def get_report_content(report_id: str) -> Optional[str]:
 def get_smtp_config() -> Dict:
     with _lock, _conn() as c:
         r = c.execute('SELECT * FROM smtp_config WHERE id=1').fetchone()
-    return dict(r) if r else {'host': '', 'port': 587, 'username': '', 'password': '', 'use_tls': 1, 'from_addr': ''}
+    return crypto.unseal_row('smtp_config', r) if r else {'host': '', 'port': 587, 'username': '', 'password': '', 'use_tls': 1, 'from_addr': ''}
 
 
 def save_smtp_config(cfg: Dict):
@@ -2506,7 +2506,7 @@ def save_smtp_config(cfg: Dict):
               password=excluded.password, use_tls=excluded.use_tls, from_addr=excluded.from_addr
         ''', (
             cfg.get('host', ''), int(cfg.get('port', 587)),
-            cfg.get('username', ''), cfg.get('password', ''),
+            cfg.get('username', ''), crypto.seal(cfg.get('password', '')),
             int(cfg.get('use_tls', True)), cfg.get('from_addr', ''),
         ))
         c.commit()

@@ -10,8 +10,8 @@ GET    /api/auth/users           — liste les users (admin)
 POST   /api/auth/users           — créer un user
 DELETE /api/auth/users/<id>      — supprimer un user
 POST   /api/auth/totp/setup      — génère un secret TOTP (retourne secret, qr_uri, qr_image_b64)
-POST   /api/auth/totp/verify     — vérifie le code et active la 2FA
-DELETE /api/auth/totp            — désactive la 2FA
+POST   /api/auth/totp/confirm    — vérifie le mot de passe et le code, active la 2FA
+POST   /api/auth/totp/disable    — désactive la 2FA (mot de passe requis)
 
 L'accès est contrôlé pour toute l'API dans harmony/auth/guard.py.
 HARMONY_AUTH_ENABLED=false désactive l'authentification.
@@ -212,13 +212,24 @@ def delete_user(uid):
 
 # ── Routes TOTP 2FA ───────────────────────────────────────────────────────────
 
-@bp.route('/totp/setup', methods=['GET', 'POST'])
+def _password_refused(user: dict, password):
+    """Réponse d'erreur si ce n'est pas le mot de passe du compte, sinon None."""
+    ip, name = client_ip(), user['username']
+    if wait := throttle.start(ip, name):
+        return _too_many(wait)
+    from werkzeug.security import check_password_hash
+    if not isinstance(password, str) or not check_password_hash(user['password_hash'], password):
+        return jsonify({'error': 'Mot de passe incorrect'}), 400
+    throttle.succeed(ip, name)
+    return None
+
+
+@bp.route('/totp/setup', methods=['GET'])
 @require_auth
 def totp_setup():
     """
-    GET  : Génère un secret TOTP temporaire (sans sauvegarder) pour l'utilisateur courant.
-           Retourne {secret, qr_uri, qr_image_b64, has_totp}
-    POST : (legacy) Génère et sauvegarde le secret TOTP.
+    Génère un secret TOTP, sans l'enregistrer, pour l'utilisateur courant.
+    Retourne {secret, qr_uri, qr_image_b64, has_totp}
     """
     user = _current_user()
     if not user and _auth_enabled():
@@ -256,7 +267,7 @@ def totp_setup():
 def totp_confirm():
     """
     Confirme et active la 2FA.
-    Body : {secret: "BASE32SECRET", code: "123456"}
+    Body : {secret: "BASE32SECRET", code: "123456", password: "..."}
     Vérifie le code contre le secret fourni, si OK sauvegarde le secret.
     """
     user = _current_user()
@@ -271,6 +282,9 @@ def totp_confirm():
 
     if not secret or not code:
         return jsonify({'success': False, 'error': 'secret et code sont requis'}), 400
+    # Une session volée ne doit pas pouvoir enfermer dehors le propriétaire du compte
+    if refused := _password_refused(user, body.get('password')):
+        return refused
 
     try:
         import pyotp
@@ -284,59 +298,19 @@ def totp_confirm():
         return jsonify({'success': False, 'error': str(e)}), 503
 
 
-@bp.route('/totp/verify', methods=['POST'])
-def totp_verify():
-    """
-    Vérifie un code TOTP contre le secret stocké en DB.
-    Utilisé lors du login si 2FA activé.
-    Body : {code: "123456"}
-    Retourne {success: bool}
-    """
-    user = _current_user()
-    if not user and _auth_enabled():
-        return jsonify({'error': 'Non authentifié'}), 401
-    if not user:
-        return jsonify({'error': 'Authentification requise'}), 401
-
-    body = request.get_json(silent=True) or {}
-    code = (body.get('code') or '').strip()
-    if not code:
-        return jsonify({'success': False, 'error': 'code TOTP requis'}), 400
-
-    success = auth_mgr.verify_totp(user['id'], code)
-    if success:
-        logger.info(f'[auth] TOTP vérifié pour: {user.get("username", "?")}')
-    return jsonify({'success': success})
-
-
-@bp.route('/totp/disable', methods=['DELETE'])
+@bp.route('/totp/disable', methods=['POST'])
 @require_auth
-def totp_disable_new():
-    """Désactive la 2FA pour l'utilisateur courant (route /totp/disable)."""
+def totp_disable():
+    """Désactive la 2FA de l'utilisateur courant. Body : {password}"""
     user = _current_user()
-    if not user and _auth_enabled():
-        return jsonify({'error': 'Non authentifié'}), 401
     if not user:
         return jsonify({'error': 'Authentification requise'}), 401
-
+    body = request.get_json(silent=True) or {}
+    if refused := _password_refused(user, body.get('password')):
+        return refused
     auth_mgr.disable_totp(user['id'])
     logger.info(f'[auth] TOTP désactivé pour: {user["username"]}')
     return jsonify({'success': True})
-
-
-@bp.route('/totp', methods=['DELETE'])
-@require_auth
-def totp_disable():
-    """Désactive la 2FA pour l'utilisateur courant (route /totp legacy)."""
-    user = _current_user()
-    if not user and _auth_enabled():
-        return jsonify({'error': 'Non authentifié'}), 401
-    if not user:
-        return jsonify({'error': 'Authentification requise'}), 401
-
-    auth_mgr.disable_totp(user['id'])
-    logger.info(f'[auth] TOTP désactivé pour: {user["username"]}')
-    return jsonify({'status': 'ok', 'message': '2FA désactivée'})
 
 
 # ── Routes OIDC / SSO ─────────────────────────────────────────────────────────

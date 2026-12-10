@@ -49,11 +49,8 @@ export interface TotpSetupData {
 export const getTotpSetup = (): Promise<TotpSetupData> =>
   api.get<TotpSetupData>('/auth/totp/setup').then(r => r.data)
 
-export const confirmTotp = (secret: string, code: string): Promise<{ success: boolean; error?: string }> =>
-  api.post<{ success: boolean; error?: string }>('/auth/totp/confirm', { secret, code }).then(r => r.data)
+export const confirmTotp = (secret: string, code: string, password: string): Promise<{ success: boolean; error?: string }> =>
+  api.post<{ success: boolean; error?: string }>('/auth/totp/confirm', { secret, code, password }).then(r => r.data)
 
-export const disableTotp = (): Promise<{ success: boolean }> =>
-  api.delete<{ success: boolean }>('/auth/totp/disable').then(r => r.data)
-
-export const verifyTotp = (code: string): Promise<{ success: boolean }> =>
-  api.post<{ success: boolean }>('/auth/totp/verify', { code }).then(r => r.data)
+export const disableTotp = (password: string): Promise<{ success: boolean }> =>
+  api.post<{ success: boolean }>('/auth/totp/disable', { password }).then(r => r.data)

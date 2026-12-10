@@ -60,6 +60,13 @@ echo 'ok : serveur de production, un seul processus'
 echo '--- Application'
 expect 'page accueil' 200 "$URL/"
 expect 'page interne (SPA)' 200 "$URL/vms"
+for page in / /vms /sw.js; do
+  curl -s -m 10 -o /dev/null -D - "$URL$page" | grep -qi '^cache-control: no-cache' || fail "page gardée en cache : $page"
+done
+ASSET=$(curl -s -m 10 "$URL/" | grep -o '/assets/[^"]*\.js' | head -1)
+curl -s -m 10 -o /dev/null -D - "$URL$ASSET" | grep -qi '^cache-control:.*immutable' || fail 'cache des fichiers'
+expect 'ancien fichier absent' 404 "$URL/assets/ancien.js"
+echo 'ok : une mise à jour est vue tout de suite'
 expect 'santé de l API' 200 "$URL/api/health"
 expect 'API fermée sans connexion' 401 "$URL/api/clusters"
 expect 'mauvais mot de passe refusé' 401 -X POST "$URL/api/auth/login" \
