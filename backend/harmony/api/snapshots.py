@@ -12,6 +12,7 @@ DELETE /api/clusters/<id>/vms/<type>/<vmid>/snapshots/<snapname>?node=<node>
 
 import logging
 from flask import Blueprint, jsonify, request
+from harmony.events import emitter
 from harmony.proxmox import manager as mgr
 
 logger = logging.getLogger('harmony.api.snapshots')
@@ -75,6 +76,7 @@ def create_snapshot(cluster_id, vm_type, vmid):
     try:
         upid = client.vm_snapshot_create(node, vm_type, vmid, snapname, desc, vmstate)
         logger.info(f'Snapshot créé: {snapname} sur {vm_type}/{vmid}@{node}')
+        emitter.emit_vm('snapshot', cluster_id, node, vm_type, vmid, snapname=snapname)
         return jsonify({'upid': upid, 'status': 'ok'})
     except Exception as e:
         logger.warning(f'create_snapshot {snapname}: {e}')

@@ -20,7 +20,7 @@ export interface VmNetIface {
 }
 
 export const listNodeNetworks = (clusterId: string, node: string): Promise<NodeNetworkIface[]> =>
-  api.get<NodeNetworkIface[]>(`/clusters/${clusterId}/nodes/${node}/network`).then(r => r.data)
+  api.get<NodeNetworkIface[]>(`/clusters/${clusterId}/nodes/${node}/networks`).then(r => r.data)
 
 export const listVmNetworks = (
   clusterId: string,
@@ -29,5 +29,5 @@ export const listVmNetworks = (
   node: string,
 ): Promise<VmNetIface[]> =>
   api
-    .get<VmNetIface[]>(`/clusters/${clusterId}/nodes/${node}/${vmType}/${vmid}/network`)
+    .get<VmNetIface[]>(`/clusters/${clusterId}/vms/${vmType}/${vmid}/networks`, { params: { node } })
     .then(r => r.data)

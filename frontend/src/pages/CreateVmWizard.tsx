@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Box, Check, ChevronLeft, ChevronRight, Server } from 'lucide-react'
 import clsx from 'clsx'
 import { Header } from '../components/layout/Header'
@@ -33,15 +33,18 @@ const inRange = (text: string, low: number, high = Infinity) =>
 export default function CreateVmWizard() {
   const { clusters, selectedCluster } = useAppStore()
   const navigate = useNavigate()
+  // Coming from an image of the Templates page
+  const from: Partial<{ clusterId: string; node: string; type: CreateParams['type']; image: string }> =
+    useLocation().state ?? {}
   const { task, run, reset } = useTask()
 
   const [step, setStep] = useState(0)
-  const [clusterId, setClusterId] = useState(selectedCluster ?? clusters[0]?.id ?? '')
+  const [clusterId, setClusterId] = useState(from.clusterId ?? selectedCluster ?? clusters[0]?.id ?? '')
   const [nodes, setNodes] = useState<string[]>([])
   const [node, setNode] = useState('')
   const [resources, setResources] = useState<ProvisionResources | null>(null)
   const [loadError, setLoadError] = useState('')
-  const [form, setForm] = useState(EMPTY)
+  const [form, setForm] = useState({ ...EMPTY, type: from.type ?? EMPTY.type })
   const [attempt, setAttempt] = useState(0)
 
   const upd = (patch: Partial<typeof EMPTY>) => setForm(prev => ({ ...prev, ...patch }))
@@ -57,7 +60,7 @@ export default function CreateVmWizard() {
         if (!current) return
         const online = list.filter(n => n.status === 'online').map(n => n.node)
         setNodes(online)
-        setNode(online[0] ?? '')
+        setNode(from.node && online.includes(from.node) ? from.node : online[0] ?? '')
       })
       .catch(e => { if (current) setLoadError(`Impossible de lire les nœuds : ${errorMessage(e)}`) })
     return () => { current = false }
@@ -74,6 +77,8 @@ export default function CreateVmWizard() {
       .then(r => {
         if (!current) return
         setResources(r)
+        const known = [...r.isos, ...r.templates].some(i => i.volid === from.image)
+        setForm(prev => known && prev.type === from.type ? { ...prev, image: from.image! } : prev)
         upd({ vmid: String(r.next_vmid), bridge: (r.bridges.find(b => b.active) ?? r.bridges[0])?.iface ?? '' })
       })
       .catch(e => { if (current) setLoadError(`Impossible de lire les ressources du nœud : ${errorMessage(e)}`) })

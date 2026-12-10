@@ -3,13 +3,10 @@ import api from './client'
 export interface CephStatus {
   health: {
     status: string
-    checks: Record<string, { severity: string; summary: { message: string } }>
   }
   pgmap: {
-    pgs_by_state: Array<{ state_name: string; count: number }>
+    pgs_by_state?: Array<{ state_name: string; count: number }>
     num_pgs: number
-    num_objects: number
-    data_bytes: number
     bytes_used: number
     bytes_avail: number
     bytes_total: number
@@ -26,7 +23,7 @@ export interface CephPool {
   size: number
   pg_num: number
   used: number
-  available: number
+  used_pct: number
 }
 
 export interface CephOsd {
@@ -35,17 +32,17 @@ export interface CephOsd {
   status: string
   host: string
   weight: number
-  utilization: number
+  used_pct: number
 }
 
 export const getCephStatus = (clusterId: string, node: string): Promise<CephStatus> =>
-  api.get<CephStatus>(`/clusters/${clusterId}/nodes/${node}/ceph/status`)
+  api.get<CephStatus>(`/clusters/${clusterId}/ceph/status`, { params: { node } })
      .then(r => r.data)
 
 export const listCephPools = (clusterId: string, node: string): Promise<CephPool[]> =>
-  api.get<CephPool[]>(`/clusters/${clusterId}/nodes/${node}/ceph/pools`)
+  api.get<CephPool[]>(`/clusters/${clusterId}/ceph/pools`, { params: { node } })
      .then(r => r.data)
 
 export const listCephOsds = (clusterId: string, node: string): Promise<CephOsd[]> =>
-  api.get<CephOsd[]>(`/clusters/${clusterId}/nodes/${node}/ceph/osds`)
+  api.get<CephOsd[]>(`/clusters/${clusterId}/ceph/osds`, { params: { node } })
      .then(r => r.data)

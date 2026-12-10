@@ -16,7 +16,7 @@ function HealthBadge({ status }: { status: string }) {
     HEALTH_WARN: { cls: 'bg-yellow-900/50 text-yellow-400 border border-yellow-700/50',   label: 'HEALTH_WARN' },
     HEALTH_ERR:  { cls: 'bg-red-900/50 text-red-400 border border-red-700/50',             label: 'HEALTH_ERR' },
   }
-  const c = cfg[status] ?? cfg['HEALTH_WARN']
+  const c = cfg[status] ?? { cls: 'bg-gray-800 text-gray-400', label: status }
   return <span className={`text-xs font-mono px-2 py-0.5 rounded-md ${c.cls}`}>{c.label}</span>
 }
 
@@ -59,8 +59,11 @@ export default function Ceph() {
     return () => { alive = false }
   }, [clusterId, node])
 
-  const pgsActive   = status?.pgmap.pgs_by_state.find(s => s.state_name.includes('active+clean'))?.count ?? 0
-  const pgsDegraded = status?.pgmap.pgs_by_state.find(s => s.state_name.includes('degraded'))?.count ?? 0
+  // A placement group state is a combination, such as "active+clean+scrubbing"
+  const pgs = (state: string) => (status?.pgmap.pgs_by_state ?? [])
+    .filter(s => s.state_name.includes(state)).reduce((sum, s) => sum + s.count, 0)
+  const pgsActive   = pgs('active+clean')
+  const pgsDegraded = pgs('degraded')
   const osdsDown    = status ? status.osdmap.num_osds - status.osdmap.num_up_osds : 0
 
   return (
@@ -96,7 +99,7 @@ export default function Ceph() {
         {/* Stats cards */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           {[
-            { label: 'PGs actifs',     value: pgsActive,                      sub: `/ ${status.pgmap.num_pgs} total` },
+            { label: 'PGs actifs',     value: pgsActive,                      sub: `/ ${status.pgmap.num_pgs ?? 0} total` },
             { label: 'PGs dégradés',   value: pgsDegraded,                     sub: pgsDegraded > 0 ? 'Attention' : 'OK' },
             { label: 'OSDs up',        value: status.osdmap.num_up_osds,       sub: `/ ${status.osdmap.num_osds} total` },
             { label: 'OSDs down',      value: osdsDown,                        sub: osdsDown > 0 ? 'Attention' : 'OK' },
@@ -137,7 +140,7 @@ export default function Ceph() {
                   <th className="pb-2 font-medium">Réplication</th>
                   <th className="pb-2 font-medium">PGs</th>
                   <th className="pb-2 font-medium w-40">Utilisation</th>
-                  <th className="pb-2 font-medium text-right">Disponible</th>
+                  <th className="pb-2 font-medium text-right">Utilisé</th>
                 </tr>
               </thead>
               <tbody>
@@ -148,9 +151,9 @@ export default function Ceph() {
                     <td className="py-2 text-gray-300">{p.size}x</td>
                     <td className="py-2 text-gray-300">{p.pg_num}</td>
                     <td className="py-2 w-40">
-                      <UsageBar used={p.used} total={p.used + p.available} color="#6366f1" />
+                      <UsageBar used={p.used_pct} total={100} color="#6366f1" />
                     </td>
-                    <td className="py-2 text-gray-400 text-right">{fmtBytes(p.available)}</td>
+                    <td className="py-2 text-gray-400 text-right">{fmtBytes(p.used)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -187,7 +190,7 @@ export default function Ceph() {
                     </td>
                     <td className="py-2 text-gray-400 font-mono">{o.weight.toFixed(2)}</td>
                     <td className="py-2 w-32">
-                      <UsageBar used={o.utilization} total={100} color={o.utilization > 80 ? '#f87171' : '#6366f1'} />
+                      <UsageBar used={o.used_pct} total={100} color={o.used_pct > 80 ? '#f87171' : '#6366f1'} />
                     </td>
                   </tr>
                 ))}

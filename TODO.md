@@ -63,8 +63,8 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [x] 4.2 🔴 Terminal SSH : même protocole des deux côtés, plus de mot de passe dans l'URL
 - [x] 4.3 🔴 Changement de mot de passe
 - [ ] 4.4 🟠 Console VNC (dont `ws://` forcé, bloqué en HTTPS)
-- [ ] 4.5 🟠 Webhooks (la création ne renvoie pas le webhook ; modifier, tester : routes absentes)
-- [ ] 4.6 🟠 Pools, templates, réseau et Ceph
+- [x] 4.5 🟠 Webhooks : créer, activer, tester, supprimer ; tous les événements proposés sont vraiment envoyés
+- [x] 4.6 🟠 Pools, templates, réseau et Ceph
 - [ ] 4.7 🟠 Exports Terraform (stockage et réseau écrits en dur) et import YAML (création impossible) ; afficher les clusters illisibles dans la recherche, les coûts et l'IPAM
 - [ ] 4.8 🟠 Connexion LDAP
 - [ ] 4.9 🟡 Test automatique : chaque appel du front a une route backend
@@ -81,6 +81,9 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [ ] 4.20 🟡 Scripts post-installation : historique global (retiré : aucune route côté serveur)
 - [ ] 4.21 🟠 Gel des changements : une VM reste modifiable si le gel ne peut pas être lu (`actions.py`)
 - [ ] 4.22 🟡 WireGuard : reconfigurer un nœud crée un second serveur, et Harmony continue de lire l'ancien
+- [ ] 4.23 🟠 Tâches planifiées : l'action « backup » ne peut pas marcher (elle appelle `status/backup`, absent de Proxmox)
+- [ ] 4.24 🔴 Migration entre clusters : le VMID libre est cherché sur le cluster source au lieu de la destination
+- [ ] 4.25 🟡 Sauvegardes d'une VM : un stockage illisible est ignoré sans le dire
 
 ## Étape 5 — Qualité et finitions
 - [x] 5.1 🟠 Installer Vitest (au plus tard à la première tâche front, 1.4)

@@ -16,6 +16,8 @@ POST /api/clusters/<cid>/vms/<vm_type>/<vmid>/migrate
 
 import logging
 from flask import Blueprint, jsonify, request
+from harmony.api.rolling_update import _wait_task
+from harmony.events import emitter
 from harmony.proxmox import manager as mgr
 from harmony.proxmox.client import PveApiError
 
@@ -93,6 +95,8 @@ def migrate(cid, vm_type, vmid):
             upid = client.lxc_migrate(node, vmid, target, restart=online, **opts)
 
         logger.info(f'Migration lancée: {vm_type}/{vmid}@{node} -> {target}')
+        emitter.emit_migration(lambda: _wait_task(client, node, upid),
+                               {'cluster_id': cid, 'node': node, 'vmid': vmid, 'target_node': target})
         return jsonify({'upid': upid})
     except PveApiError as e:
         logger.warning(f'migrate PVE error {cid}/{vm_type}/{vmid}: {e}')

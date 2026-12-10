@@ -1,50 +1,61 @@
 # -*- coding: utf-8 -*-
 """
-Harmony — Webhooks Événements VM.
+Harmony — Webhooks Événements.
 
-GET    /api/event-webhooks         → liste des webhooks
-POST   /api/event-webhooks         → créer un webhook
-DELETE /api/event-webhooks/<id>    → supprimer
-POST   /api/event-webhooks/test    → envoyer un event test
+GET    /api/event-webhooks             liste
+POST   /api/event-webhooks             créer
+PATCH  /api/event-webhooks/<id>        activer ou désactiver {enabled}
+POST   /api/event-webhooks/<id>/test   envoyer un événement de test
+DELETE /api/event-webhooks/<id>        supprimer
 """
 
+import json
 import uuid
-import logging
-from datetime import datetime
+from datetime import datetime, timezone
+from urllib.parse import urlsplit
+
 from flask import Blueprint, jsonify, request
+
 from harmony import db
+from harmony.api.errors import report_errors
 from harmony.events import emitter
 
-logger = logging.getLogger('harmony.api.event_webhooks')
 event_webhooks_bp = Blueprint('event_webhooks', __name__, url_prefix='/api/event-webhooks')
+report_errors(event_webhooks_bp)
+
+NOT_FOUND = {'error': 'Webhook introuvable'}
+
+
+def _public(wh: dict) -> dict:
+    return {**wh, 'events': json.loads(wh['events'] or '[]'), 'enabled': bool(wh['enabled'])}
+
+
+def _valid_url(url) -> bool:
+    try:
+        parts = urlsplit(url)
+        return parts.scheme in ('http', 'https') and bool(parts.hostname)
+    except (ValueError, AttributeError, TypeError):
+        return False
 
 
 @event_webhooks_bp.route('', methods=['GET'])
 def list_webhooks():
-    """Liste tous les webhooks enregistrés."""
-    try:
-        webhooks = db.load_event_webhooks()
-        return jsonify(webhooks)
-    except Exception as e:
-        logger.warning(f'[event_webhooks] list: {e}')
-        return jsonify({'error': str(e)}), 500
+    return jsonify([_public(wh) for wh in db.load_event_webhooks()])
 
 
 @event_webhooks_bp.route('', methods=['POST'])
 def create_webhook():
-    """Crée un nouveau webhook d'événement."""
     body = request.get_json(silent=True) or {}
-    name = body.get('name', '').strip()
-    url = body.get('url', '').strip()
-    events = body.get('events', [])
+    name, url, events = str(body.get('name') or '').strip(), str(body.get('url') or '').strip(), body.get('events')
     webhook_type = body.get('webhook_type', 'generic')
-
-    if not name or not url:
-        return jsonify({'error': 'Les champs "name" et "url" sont requis'}), 400
-    if not isinstance(events, list):
-        return jsonify({'error': 'Le champ "events" doit être une liste'}), 400
-
-    import json
+    if not name:
+        return jsonify({'error': 'Le nom est requis'}), 400
+    if not _valid_url(url):
+        return jsonify({'error': "L'adresse doit commencer par http:// ou https://"}), 400
+    if webhook_type not in emitter.TYPES:
+        return jsonify({'error': 'Type de webhook inconnu'}), 400
+    if not isinstance(events, list) or not events or not all(e in emitter.EVENTS for e in events):
+        return jsonify({'error': 'Choisir au moins un événement connu'}), 400
     wh = {
         'id': str(uuid.uuid4()),
         'name': name,
@@ -52,43 +63,40 @@ def create_webhook():
         'events': json.dumps(events),
         'webhook_type': webhook_type,
         'enabled': 1,
-        'created_at': datetime.utcnow().isoformat(),
+        'created_at': datetime.now(timezone.utc).isoformat(),
     }
+    db.save_event_webhook(wh)
+    return jsonify(_public(wh)), 201
+
+
+@event_webhooks_bp.route('/<wh_id>', methods=['PATCH'])
+def toggle_webhook(wh_id):
+    wh = db.get_event_webhook(wh_id)
+    if not wh:
+        return jsonify(NOT_FOUND), 404
+    enabled = (request.get_json(silent=True) or {}).get('enabled')
+    if not isinstance(enabled, bool):
+        return jsonify({'error': '"enabled" doit être true ou false'}), 400
+    wh['enabled'] = int(enabled)
+    db.save_event_webhook(wh)
+    return jsonify(_public(wh))
+
+
+@event_webhooks_bp.route('/<wh_id>/test', methods=['POST'])
+def test_webhook(wh_id):
+    wh = db.get_event_webhook(wh_id)
+    if not wh:
+        return jsonify(NOT_FOUND), 404
     try:
-        db.save_event_webhook(wh)
-        return jsonify({'status': 'created', 'id': wh['id']}), 201
-    except Exception as e:
-        logger.warning(f'[event_webhooks] create: {e}')
-        return jsonify({'error': str(e)}), 500
+        emitter.send(wh, 'test', {'message': 'Test envoyé par Harmony'})
+    except emitter.WebhookError as e:
+        return jsonify({'error': str(e)}), 502
+    return jsonify({'ok': True})
 
 
 @event_webhooks_bp.route('/<wh_id>', methods=['DELETE'])
 def delete_webhook(wh_id):
-    """Supprime un webhook par son ID."""
-    try:
-        db.delete_event_webhook(wh_id)
-        return jsonify({'status': 'deleted'})
-    except Exception as e:
-        logger.warning(f'[event_webhooks] delete {wh_id}: {e}')
-        return jsonify({'error': str(e)}), 500
-
-
-@event_webhooks_bp.route('/test', methods=['POST'])
-def test_webhook():
-    """Envoie un événement de test vers tous les webhooks (ou un seul si id fourni)."""
-    body = request.get_json(silent=True) or {}
-    event = body.get('event', 'vm.start')
-    data = body.get('data', {
-        'cluster_id': 'test-cluster',
-        'vmid': 100,
-        'node': 'pve',
-        'vm_type': 'qemu',
-        'action': 'start',
-        'vm_name': 'test-vm',
-    })
-    try:
-        emitter.emit(event, data)
-        return jsonify({'status': 'test sent', 'event': event})
-    except Exception as e:
-        logger.warning(f'[event_webhooks] test: {e}')
-        return jsonify({'error': str(e)}), 500
+    if not db.get_event_webhook(wh_id):
+        return jsonify(NOT_FOUND), 404
+    db.delete_event_webhook(wh_id)
+    return jsonify({'status': 'deleted'})

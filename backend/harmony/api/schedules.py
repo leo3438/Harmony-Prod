@@ -14,6 +14,7 @@ import logging
 import uuid
 from flask import Blueprint, jsonify, request
 from harmony import db
+from harmony.events import emitter
 from harmony.proxmox import manager as mgr
 from datetime import datetime, timezone
 
@@ -168,6 +169,7 @@ def run_schedule_now(sid):
             result = client.vm_action(s['node'], s['vm_type'], s['vmid'], s['action'])
         db.update_schedule_last_run(sid, now.isoformat())
         logger.info(f'[schedules] Exécution manuelle: {s["name"]} — {s["action"]} #{s["vmid"]} OK')
+        emitter.emit_vm(s['action'], s['cluster_id'], s['node'], s['vm_type'], s['vmid'])
         return jsonify({'status': 'ok', 'result': result or ''})
     except Exception as e:
         logger.warning(f'[schedules] Exécution manuelle échouée: {s["name"]}: {e}')

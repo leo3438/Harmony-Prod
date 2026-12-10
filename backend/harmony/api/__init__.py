@@ -24,7 +24,6 @@ from .provision       import bp as provision_bp
 from .networks        import bp as networks_bp
 from .backup_policies import bp as backup_policies_bp
 from .pools           import bp as pools_bp
-from .templates       import bp as templates_bp
 from .crossmigration  import bp as crossmigration_bp
 from .cloudinit       import cloudinit_bp
 from .ceph            import ceph_bp
@@ -120,7 +119,6 @@ def register_blueprints(app: Flask):
     app.register_blueprint(networks_bp)
     app.register_blueprint(backup_policies_bp)
     app.register_blueprint(pools_bp)
-    app.register_blueprint(templates_bp)
     app.register_blueprint(crossmigration_bp)
     app.register_blueprint(cloudinit_bp)
     app.register_blueprint(ceph_bp)

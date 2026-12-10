@@ -13,6 +13,7 @@ GET  /api/clusters/<id>/nextid
 import re
 import logging
 from flask import Blueprint, jsonify, request
+from harmony.events import emitter
 from harmony.proxmox import manager as mgr
 
 logger = logging.getLogger('harmony.api.clone')
@@ -78,6 +79,7 @@ def clone_vm(cluster_id, vm_type, vmid):
             full=full, snapname=snapname, description=desc,
         )
         logger.info(f'Clone lancé: {vm_type}/{vmid} -> {newid} ({name}) sur {target or node}')
+        emitter.emit_vm('clone', cluster_id, node, vm_type, vmid, newid=newid, name=name)
         return jsonify({'upid': upid, 'newid': newid, 'status': 'ok'})
     except Exception as e:
         logger.warning(f'clone {vm_type}/{vmid} -> {newid}: {e}')

@@ -12,8 +12,10 @@ import ssl
 import socket
 import hashlib
 import logging
+import re
 import requests
 import urllib3
+from urllib.parse import unquote
 from typing import Any, Dict, Optional, Tuple
 
 from harmony.plugins.base import BaseHypervisorClient
@@ -127,6 +129,10 @@ class ProxmoxClient(BaseHypervisorClient):
         return resp.json().get('data')
 
     def _send(self, method: str, path: str, **kwargs) -> requests.Response:
+        # Un nom de nœud comme « ../access/users? » ferait lire autre chose que prévu
+        decoded = unquote(path)
+        if '?' in path or '#' in path or '..' in decoded.split('/') or '.' in decoded.split('/'):
+            raise PveApiError(400, 'Chemin Proxmox invalide')
         return self._session.request(method, f'{self._base_url()}{path}',
                                      headers=self._headers(), timeout=self.timeout, **kwargs)
 
@@ -501,10 +507,41 @@ class ProxmoxClient(BaseHypervisorClient):
         return self._get(f'/nodes/{node}/ceph/status')
 
     def ceph_pools(self, node: str) -> list:
-        return self._get(f'/nodes/{node}/ceph/pools')
+        try:
+            pools = self._get(f'/nodes/{node}/ceph/pool')
+        except PveApiError as e:
+            if e.status not in (404, 501):
+                raise
+            pools = self._get(f'/nodes/{node}/ceph/pools')  # Proxmox 7.2 et antérieurs
+        return [{
+            'pool': p.get('pool_name'),
+            'size': p.get('size'),
+            'pg_num': p.get('pg_num'),
+            'used': p.get('bytes_used', 0),
+            'used_pct': p.get('percent_used', 0) * 100,  # Proxmox donne une fraction
+        } for p in pools or []]
 
     def ceph_osds(self, node: str) -> list:
-        return self._get(f'/nodes/{node}/ceph/osd')
+        """Les OSD, que Proxmox range dans un arbre : racine → hôtes → OSD."""
+        osds = []
+
+        def walk(item, host=''):
+            if item.get('type') == 'osd':
+                osds.append({
+                    'id': int(item['id']),
+                    'name': item.get('name') or f"osd.{item['id']}",
+                    'host': item.get('host') or host,
+                    'status': item.get('status', 'inconnu'),
+                    'weight': item.get('crush_weight', 0),
+                    'used_pct': item.get('percent_used', 0),
+                })
+            if item.get('type') == 'host':
+                host = item.get('name', '')
+            for child in item.get('children') or []:
+                walk(child, host)
+
+        walk((self._get(f'/nodes/{node}/ceph/osd') or {}).get('root') or {})
+        return sorted(osds, key=lambda o: o['id'])
 
     def ceph_mon(self, node: str) -> list:
         return self._get(f'/nodes/{node}/ceph/mon')
@@ -732,14 +769,21 @@ class ProxmoxClient(BaseHypervisorClient):
     def vm_networks(self, node: str, vm_type: str, vmid: int) -> list:
         """
         Retourne les interfaces réseau d'une VM ou container.
-        Extrait net0..net9 depuis la configuration.
+        Extrait net0, net1… de la configuration.
         """
         cfg = self.qemu_config(node, vmid) if vm_type == 'qemu' else self.lxc_config(node, vmid)
         result = []
-        for i in range(10):
-            key = f'net{i}'
-            if key in cfg:
-                result.append({'interface': key, 'config': cfg[key]})
+        for key in sorted((k for k in cfg if re.fullmatch(r'net\d+', k)), key=lambda k: int(k[3:])):
+            # qemu : « virtio=AA:BB…,bridge=vmbr0 » ; lxc : « name=eth0,bridge=vmbr0,hwaddr=AA:BB… »
+            opts = dict(p.partition('=')[::2] for p in str(cfg[key]).split(','))
+            model = next(iter(opts), '') if vm_type == 'qemu' else opts.get('type', 'veth')
+            result.append({
+                'key': key,
+                'model': model,
+                'mac': opts.get(model, '') if vm_type == 'qemu' else opts.get('hwaddr', ''),
+                'bridge': opts.get('bridge', ''),
+                'raw': str(cfg[key]),
+            })
         return result
 
     # ── Pools Proxmox ─────────────────────────────────────────────────────────
@@ -747,10 +791,6 @@ class ProxmoxClient(BaseHypervisorClient):
     def pools_list(self) -> list:
         """Liste tous les pools Proxmox."""
         return self._get('/pools') or []
-
-    def pool_get(self, poolid: str) -> Dict:
-        """Récupère le détail d'un pool (membres inclus)."""
-        return self._get(f'/pools/{poolid}') or {}
 
     def pool_create(self, poolid: str, comment: str = '') -> None:
         """Crée un pool Proxmox."""
@@ -778,45 +818,6 @@ class ProxmoxClient(BaseHypervisorClient):
             data['vms'] = ','.join(str(v) for v in vms_del)
         if data:
             self._put(f'/pools/{poolid}', data)
-
-    # ── Templates ─────────────────────────────────────────────────────────────
-
-    def list_templates(self, node: str) -> list:
-        """
-        Liste les templates disponibles sur un nœud (ISOs et templates CT).
-        Parcourt tous les storages actifs du nœud.
-        Retourne une liste de dicts {volid, name, size, storage, content_type}.
-        """
-        result = []
-        try:
-            storages = self._get(f'/nodes/{node}/storage') or []
-        except Exception:
-            return result
-
-        for st in storages:
-            storage_name = st.get('storage', '')
-            content_types = st.get('content', '')
-
-            for ctype in ('iso', 'vztmpl'):
-                if ctype not in content_types:
-                    continue
-                try:
-                    items = self._get(
-                        f'/nodes/{node}/storage/{storage_name}/content',
-                        {'content': ctype}
-                    ) or []
-                    for item in items:
-                        result.append({
-                            'volid': item.get('volid', ''),
-                            'name': item.get('volid', '').split('/')[-1],
-                            'size': item.get('size', 0),
-                            'storage': storage_name,
-                            'content_type': ctype,
-                        })
-                except Exception:
-                    pass  # storage non disponible pour ce type, on ignore
-
-        return result
 
     # ── SDN
     def sdn_vnets(self) -> list:

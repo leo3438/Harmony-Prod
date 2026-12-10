@@ -5,18 +5,15 @@ import { useState, useEffect } from 'react'
 import { Boxes, Plus, Trash2, Users, X, RefreshCw } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { useAppStore } from '../store/appStore'
-import { listPools, createPool, deletePool, getPool, addVmsToPool } from '../api/pools'
+import { listPools, createPool, deletePool, getPool, addVmsToPool, removeVmsFromPool } from '../api/pools'
 import type { Pool, PoolDetail } from '../api/pools'
 
 const INPUT = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
 
-function CreatePoolModal({ onClose, onCreated }: { onClose: () => void; onCreated: (p: Pool) => void }) {
+function CreatePoolModal({ clusterId, onClose, onCreated }: { clusterId: string; onClose: () => void; onCreated: () => void }) {
   const [name,    setName]    = useState('')
   const [comment, setComment] = useState('')
   const [loading, setLoading] = useState(false)
-  const clusters  = useAppStore(s => s.clusters)
-  const allClusters = clusters
-  const [clusterId, setClusterId] = useClusterChoice()
   const addToast  = useAppStore(s => s.addToast)
 
   const handleSubmit = async () => {
@@ -24,9 +21,8 @@ function CreatePoolModal({ onClose, onCreated }: { onClose: () => void; onCreate
     setLoading(true)
     try {
       await createPool(clusterId, name.trim(), comment.trim() || undefined)
-      const p: Pool = { poolid: name.trim(), comment: comment.trim() || undefined, members: 0 }
-      onCreated(p)
       addToast(`Pool "${name}" créé`, 'success')
+      onCreated()
     } catch (e) {
       addToast(`Pool non créé : ${errorMessage(e)}`, 'error')
     } finally {
@@ -40,13 +36,6 @@ function CreatePoolModal({ onClose, onCreated }: { onClose: () => void; onCreate
         <div className="flex items-center justify-between">
           <h2 className="font-semibold text-white">Créer un pool</h2>
           <button onClick={onClose} className="text-gray-500 hover:text-gray-300"><X size={18} /></button>
-        </div>
-        <div>
-          <label className="block text-sm text-gray-400 mb-1">Cluster</label>
-          <select value={clusterId} onChange={e => setClusterId(e.target.value)}
-            className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none" style={INPUT}>
-            {allClusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
         </div>
         <div>
           <label className="block text-sm text-gray-400 mb-1">Nom du pool</label>
@@ -113,6 +102,16 @@ function PoolDetailDrawer({
     }
   }
 
+  const handleRemove = async (vmid: number) => {
+    try {
+      await removeVmsFromPool(clusterId, pool.poolid, [vmid])
+      addToast(`VM ${vmid} retirée du pool`, 'success')
+      load()
+    } catch (e) {
+      addToast(`VM non retirée : ${errorMessage(e)}`, 'error')
+    }
+  }
+
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-end" style={{ backgroundColor: 'rgba(0,0,0,0.7)' }}>
       <div className="w-full sm:w-96 h-full sm:h-auto sm:max-h-[90vh] flex flex-col"
@@ -135,10 +134,16 @@ function PoolDetailDrawer({
                       <span className="text-sm font-medium text-white">{vm.name}</span>
                       <span className="ml-2 text-xs text-gray-500 font-mono">#{vm.vmid}</span>
                     </div>
-                    <span className="text-xs px-2 py-0.5 rounded-full" style={{
-                      backgroundColor: vm.type === 'qemu' ? '#6366f122' : '#10b98122',
-                      color: vm.type === 'qemu' ? '#818cf8' : '#34d399',
-                    }}>{vm.type}</span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs px-2 py-0.5 rounded-full" style={{
+                        backgroundColor: vm.type === 'qemu' ? '#6366f122' : '#10b98122',
+                        color: vm.type === 'qemu' ? '#818cf8' : '#34d399',
+                      }}>{vm.type}</span>
+                      <button onClick={() => handleRemove(vm.vmid)} title="Retirer du pool"
+                        className="text-gray-600 hover:text-red-400 transition-colors">
+                        <X size={14} />
+                      </button>
+                    </div>
                   </div>
                 ))
               : <p className="text-sm text-gray-500">Aucune VM dans ce pool.</p>
@@ -233,14 +238,14 @@ export default function Pools() {
                   </div>
                   <div className="flex items-center gap-2 text-sm text-gray-400">
                     <Users size={14} />
-                    <span>{pool.members ?? 0} membres</span>
+                    <span>{pool.members ?? 0} VM</span>
                   </div>
                   <button
                     onClick={() => setDetailPool(pool)}
                     className="w-full text-sm py-1.5 rounded-lg text-harmony-400 hover:bg-harmony-500/10 transition-colors"
                     style={{ border: '1px solid #3a3a6a' }}
                   >
-                    Voir les membres
+                    Voir les VM
                   </button>
                 </div>
               ))}
@@ -251,15 +256,16 @@ export default function Pools() {
 
       {showCreate && (
         <CreatePoolModal
+          clusterId={clusterId}
           onClose={() => setShowCreate(false)}
-          onCreated={p => { setPools(prev => [...prev, p]); setShowCreate(false) }}
+          onCreated={() => { setShowCreate(false); loadPools() }}
         />
       )}
       {detailPool && (
         <PoolDetailDrawer
           pool={detailPool}
           clusterId={clusterId}
-          onClose={() => setDetailPool(null)}
+          onClose={() => { setDetailPool(null); loadPools() }}
         />
       )}
     </div>

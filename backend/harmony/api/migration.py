@@ -17,6 +17,7 @@ from datetime import datetime, timezone
 from typing import Dict, Any
 
 from flask import Blueprint, jsonify, request
+from harmony.events import emitter
 from harmony.proxmox import manager as mgr, PveApiError
 
 logger = logging.getLogger('harmony.api.migration')
@@ -56,6 +57,8 @@ def _run_migration(job_id: str, p: dict):
     def step(msg, pct):
         _update_job(job_id, status='running', message=msg, progress=pct)
         logger.info(f'[migration:{job_id}] {pct}% — {msg}')
+
+    event = {'cluster_id': p['src_cluster'], 'node': p['src_node'], 'vmid': p['vmid'], 'target_cluster': p['dst_cluster']}
 
     try:
         step('Connexion aux clusters…', 5)
@@ -120,11 +123,13 @@ def _run_migration(job_id: str, p: dict):
                     message=f'Migration terminée → {dst.host} VMID {dst_vmid}',
                     progress=100,
                     completed_at=datetime.now(timezone.utc).isoformat())
+        emitter.emit('migration.done', {**event, 'target_vmid': dst_vmid})
 
     except Exception as e:
         logger.error(f'[migration:{job_id}] {e}')
         _update_job(job_id, status='error', message=str(e),
                     completed_at=datetime.now(timezone.utc).isoformat())
+        emitter.emit('migration.error', {**event, 'error': str(e)})
 
 
 @bp.route('/preflight', methods=['POST'])

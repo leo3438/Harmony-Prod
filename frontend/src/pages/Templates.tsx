@@ -1,12 +1,11 @@
 import { useClusterChoice, useNodeOf } from '../hooks/useNodeChoice'
 import { LoadError } from '../components/ui/LoadError'
-import { errorMessage } from '../api/errors'
-import { useState, useEffect } from 'react'
-import { Package, HardDrive, Upload, X, RefreshCw } from 'lucide-react'
-import { createPortal } from 'react-dom'
+import { useFetch } from '../hooks/useFetch'
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Package, HardDrive, Upload, RefreshCw } from 'lucide-react'
 import { useAppStore } from '../store/appStore'
-import { listTemplates, deployTemplate } from '../api/templates'
-import type { Template } from '../api/templates'
+import type { ProvisionResources } from '../api/provision'
 
 const INPUT = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
 
@@ -16,114 +15,20 @@ function fmtSize(bytes: number): string {
   return `${(bytes / 1024).toFixed(0)} KB`
 }
 
-function DeployModal({
-  template,
-  clusterId,
-  node,
-  onClose,
-}: {
-  template: Template
-  clusterId: string
-  node: string
-  onClose: () => void
-}) {
-  const [vmid,    setVmid]    = useState(200)
-  const [name,    setName]    = useState(template.name.toLowerCase().replace(/\s+/g, '-'))
-  const [storage, setStorage] = useState('local-lvm')
-  const [loading, setLoading] = useState(false)
-  const [upid,    setUpid]    = useState<string | null>(null)
-  const addToast = useAppStore(s => s.addToast)
-
-  const handleDeploy = async () => {
-    setLoading(true)
-    try {
-      const r = await deployTemplate(clusterId, {
-        vmid, name, storage, node,
-        template_volid: template.volid,
-      })
-      setUpid(r.upid)
-      addToast('Déploiement lancé !', 'success')
-    } catch (e) {
-      addToast(`Déploiement non lancé : ${errorMessage(e)}`, 'error')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ backgroundColor: 'rgba(0,0,0,0.7)' }}>
-      <div className="card w-full max-w-md space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="font-semibold text-white">Déployer</h2>
-            <p className="text-xs text-gray-500">{template.name}</p>
-          </div>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-300"><X size={18} /></button>
-        </div>
-
-        {upid ? (
-          <div className="rounded-lg p-4 space-y-2" style={{ backgroundColor: '#0a2a1a', border: '1px solid #34d399' }}>
-            <p className="text-emerald-400 font-semibold text-sm">Déploiement lancé !</p>
-            <p className="text-xs font-mono text-gray-400 break-all">{upid}</p>
-          </div>
-        ) : (
-          <>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs text-gray-400 mb-1">VMID</label>
-                <input type="number" value={vmid} onChange={e => setVmid(Number(e.target.value))}
-                  className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none" style={INPUT} />
-              </div>
-              <div>
-                <label className="block text-xs text-gray-400 mb-1">Nom</label>
-                <input value={name} onChange={e => setName(e.target.value)}
-                  className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none" style={INPUT} />
-              </div>
-            </div>
-            <div>
-              <label className="block text-xs text-gray-400 mb-1">Storage</label>
-              <input value={storage} onChange={e => setStorage(e.target.value)}
-                className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none" style={INPUT} />
-            </div>
-            <div className="flex gap-3 justify-end">
-              <button onClick={onClose} className="px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-gray-200" style={INPUT}>Annuler</button>
-              <button onClick={handleDeploy} disabled={loading} className="btn-primary text-sm flex items-center gap-2">
-                {loading ? <RefreshCw size={14} className="animate-spin" /> : <Upload size={14} />}
-                {loading ? 'Déploiement…' : 'Déployer'}
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-    </div>,
-    document.body,
-  )
-}
-
 export default function Templates() {
   const clusters = useAppStore(s => s.clusters)
   const allClusters = clusters
 
   const [clusterId,  setClusterId]  = useClusterChoice()
   const { nodes, node, setNode, nodesError } = useNodeOf(clusterId)
-  const [templates,  setTemplates]  = useState<Template[]>([])
-  const [error, setError] = useState<string | null>(null)
-  const [loading,    setLoading]    = useState(false)
-  const [tab,        setTab]        = useState<'iso' | 'vztmpl'>('iso')
-  const [deployItem, setDeployItem] = useState<Template | null>(null)
+  const { data, error, loading, reload } = useFetch<ProvisionResources>(
+    node ? `/clusters/${clusterId}/provision/resources?node=${encodeURIComponent(node)}` : null)
+  const [tab, setTab] = useState<'iso' | 'vztmpl'>('iso')
+  const navigate = useNavigate()
 
-  const loadTemplates = () => {
-    if (!node) return
-    setLoading(true)
-    listTemplates(clusterId, node)
-      .then(t => { setTemplates(t); setError(null) })
-      .catch(e => { setTemplates([]); setError(errorMessage(e)) })
-      .finally(() => setLoading(false))
-  }
-
-  useEffect(() => { loadTemplates() }, [clusterId, node]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const filtered = templates.filter(t => t.content_type === tab)
+  const isIso = tab === 'iso'
+  const images = (isIso ? data?.isos : data?.templates) ?? []
+  const problem = nodesError ?? error ?? (data?.errors.join(' ; ') || null)
 
   return (
     <div className="flex flex-col h-full">
@@ -149,12 +54,12 @@ export default function Templates() {
               {nodes.map(n => <option key={n} value={n}>{n}</option>)}
             </select>
           </div>
-          <button onClick={loadTemplates} className="btn-primary text-sm py-2 flex items-center gap-2">
+          <button onClick={reload} className="btn-primary text-sm py-2 flex items-center gap-2">
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Actualiser
           </button>
         </div>
 
-        <LoadError message={nodesError ?? error} />
+        <LoadError message={problem} />
 
         {/* Tabs */}
         <div className="flex gap-1 p-1 rounded-lg w-fit" style={{ backgroundColor: '#1a1a2e' }}>
@@ -174,17 +79,17 @@ export default function Templates() {
         </div>
 
         {/* Grid */}
-        {error ? null : filtered.length === 0
-          ? <div className="text-center py-16 text-gray-500">Aucun {tab === 'iso' ? 'ISO' : 'template CT'} trouvé.</div>
+        {images.length === 0
+          ? data && !problem && <div className="text-center py-16 text-gray-500">Aucun {tab === 'iso' ? 'ISO' : 'template CT'} trouvé.</div>
           : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {filtered.map(tmpl => (
+              {images.map(tmpl => (
                 <div key={tmpl.volid} className="card flex flex-col gap-3 hover:border-harmony-400/40 transition-colors">
                   <div className="flex items-start gap-3">
                     <div className="p-2 rounded-lg flex-shrink-0" style={{
-                      backgroundColor: tmpl.content_type === 'iso' ? '#6366f122' : '#10b98122',
+                      backgroundColor: isIso ? '#6366f122' : '#10b98122',
                     }}>
-                      {tmpl.content_type === 'iso'
+                      {isIso
                         ? <HardDrive size={20} style={{ color: '#818cf8' }} />
                         : <Package size={20} style={{ color: '#34d399' }} />
                       }
@@ -197,18 +102,18 @@ export default function Templates() {
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-gray-400">{fmtSize(tmpl.size)}</span>
                     <span className="text-xs px-2 py-0.5 rounded-full" style={{
-                      backgroundColor: tmpl.content_type === 'iso' ? '#6366f122' : '#10b98122',
-                      color: tmpl.content_type === 'iso' ? '#818cf8' : '#34d399',
-                      border: `1px solid ${tmpl.content_type === 'iso' ? '#6366f144' : '#10b98144'}`,
+                      backgroundColor: isIso ? '#6366f122' : '#10b98122',
+                      color: isIso ? '#818cf8' : '#34d399',
+                      border: `1px solid ${isIso ? '#6366f144' : '#10b98144'}`,
                     }}>
-                      {tmpl.content_type === 'iso' ? 'ISO' : 'CT Template'}
+                      {isIso ? 'ISO' : 'CT Template'}
                     </span>
                   </div>
                   <button
-                    onClick={() => setDeployItem(tmpl)}
+                    onClick={() => navigate('/create-vm', { state: { clusterId, node, type: isIso ? 'qemu' : 'lxc', image: tmpl.volid } })}
                     className="w-full btn-primary flex items-center justify-center gap-2 text-sm py-1.5"
                   >
-                    <Upload size={14} /> Déployer
+                    <Upload size={14} /> {isIso ? 'Créer une VM' : 'Créer un conteneur'}
                   </button>
                 </div>
               ))}
@@ -216,15 +121,6 @@ export default function Templates() {
           )
         }
       </div>
-
-      {deployItem && (
-        <DeployModal
-          template={deployItem}
-          clusterId={clusterId}
-          node={node}
-          onClose={() => setDeployItem(null)}
-        />
-      )}
     </div>
   )
 }

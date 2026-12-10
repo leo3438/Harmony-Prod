@@ -12,6 +12,7 @@ GET  /api/clusters/<cluster_id>/vms/<vm_type>/<vmid>/status?node=<node>
 
 import logging
 from flask import Blueprint, jsonify, request
+from harmony.events import emitter
 from harmony.proxmox import manager as mgr
 
 logger = logging.getLogger('harmony.api.actions')
@@ -80,18 +81,7 @@ def vm_action(cluster_id, vm_type, vmid):
         result = client.vm_action(node, vm_type, vmid_val, action)
         upid = result if isinstance(result, str) else result.get('upid', result.get('status', 'ok'))
         logger.info(f'Action {action} sur {vm_type}/{vmid_val}@{node} (cluster {cluster_id}) → {upid}')
-        # Émettre l'événement webhook
-        try:
-            from harmony.events import emitter
-            emitter.emit(f'vm.{action}', {
-                'cluster_id': cluster_id,
-                'vmid': vmid_val,
-                'node': node,
-                'vm_type': vm_type,
-                'action': action,
-            })
-        except Exception:
-            pass  # Ne pas bloquer la réponse si l'émission échoue
+        emitter.emit_vm(action, cluster_id, node, vm_type, vmid_val)
         return jsonify({'upid': upid, 'status': 'ok'})
     except Exception as e:
         logger.warning(f'Action {action} échouée sur {vm_type}/{vmid}: {e}')

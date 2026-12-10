@@ -13,6 +13,7 @@ POST /api/clusters/<cid>/vms/bulk-action
 
 import logging
 from flask import Blueprint, jsonify, request
+from harmony.events import emitter
 from harmony.proxmox import manager as mgr
 
 logger = logging.getLogger('harmony.api.bulk')
@@ -50,6 +51,7 @@ def bulk_action(cid):
             else:
                 upid = client.vm_action(node, vm_type, int(vmid), action)
             results.append({'vmid': vmid, 'ok': True, 'upid': upid})
+            emitter.emit_vm(action, cid, node, vm_type, vmid)
         except Exception as e:
             logger.warning(f'bulk_action {action} {vm_type}/{vmid}@{node}: {e}')
             results.append({'vmid': vmid, 'ok': False, 'error': str(e)})

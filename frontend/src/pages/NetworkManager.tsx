@@ -1,3 +1,5 @@
+import { useFetch } from '../hooks/useFetch'
+import type { Vm } from '../api/types'
 import { useClusterChoice, useNodeOf } from '../hooks/useNodeChoice'
 import { LoadError } from '../components/ui/LoadError'
 import { errorMessage } from '../api/errors'
@@ -20,7 +22,6 @@ const TYPE_COLORS: Record<string, string> = {
 export default function NetworkManager() {
   const clusters = useAppStore(s => s.clusters)
   const addToast = useAppStore(s => s.addToast)
-  const vmsMap   = useAppStore(s => s.vms)
 
   const allClusters = clusters
   const [clusterId, setClusterId] = useClusterChoice()
@@ -30,9 +31,10 @@ export default function NetworkManager() {
   const [error, setError] = useState<string | null>(null)
   const [loadingNode, setLoadingNode] = useState(false)
 
-  const [vmInput,    setVmInput]    = useState('')
-  const [vmType,     setVmType]     = useState<'qemu' | 'lxc'>('qemu')
-  const [vmId,       setVmId]       = useState<number | null>(null)
+  const { data: vmData, error: vmsError } = useFetch<{ vms: Vm[] }>(clusterId ? `/clusters/${clusterId}/vms` : null)
+  const clusterVms = vmData?.vms ?? []
+  const [chosenVm,   setChosenVm]   = useState(0)
+  const vm = clusterVms.find(v => v.vmid === chosenVm) ?? clusterVms[0]
   const [vmIfaces,   setVmIfaces]   = useState<VmNetIface[] | null>(null)
   const [loadingVm,  setLoadingVm]  = useState(false)
 
@@ -47,20 +49,21 @@ export default function NetworkManager() {
 
   useEffect(() => { fetchNodeNet() }, [clusterId, node]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const fetchVmNet = () => {
-    const id = parseInt(vmInput, 10)
-    if (isNaN(id) || !node) return
-    const vmNode = clusterVms.find(v => v.vmid === id)?.node ?? node
-    setVmId(id)
-    setLoadingVm(true)
-    listVmNetworks(clusterId, vmType, id, vmNode)
-      .then(setVmIfaces)
-      .catch(e => { setVmIfaces(null); addToast(`Réseau de la VM illisible : ${errorMessage(e)}`, 'error') })
-      .finally(() => setLoadingVm(false))
-  }
+  // The interfaces shown are always those of the chosen VM
+  useEffect(() => { setVmIfaces(null) }, [clusterId, vm?.vmid])
 
-  // All VMs across selected cluster for name hint
-  const clusterVms = vmsMap[clusterId] ?? []
+  const fetchVmNet = async () => {
+    if (!vm) return
+    setLoadingVm(true)
+    try {
+      setVmIfaces(await listVmNetworks(clusterId, vm.type as 'qemu' | 'lxc', vm.vmid, vm.node))
+    } catch (e) {
+      setVmIfaces(null)
+      addToast(`Réseau de la VM illisible : ${errorMessage(e)}`, 'error')
+    } finally {
+      setLoadingVm(false)
+    }
+  }
 
   return (
     <div className="flex flex-col h-full">
@@ -93,7 +96,7 @@ export default function NetworkManager() {
           </div>
         </div>
 
-        <LoadError message={nodesError ?? error} />
+        <LoadError message={nodesError ?? error ?? vmsError} />
 
         {/* Node interfaces */}
         <section className="card space-y-3">
@@ -146,27 +149,13 @@ export default function NetworkManager() {
           <h2 className="font-semibold text-white">Réseau d'une VM / CT</h2>
           <div className="flex gap-3 flex-wrap items-end">
             <div>
-              <label className="block text-xs text-gray-400 mb-1">Type</label>
-              <select value={vmType} onChange={e => setVmType(e.target.value as 'qemu' | 'lxc')}
+              <label className="block text-xs text-gray-400 mb-1">VM</label>
+              <select value={vm?.vmid ?? ''} disabled={loadingVm} onChange={e => setChosenVm(Number(e.target.value))}
                 className="text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none" style={INPUT}>
-                <option value="qemu">VM (QEMU)</option>
-                <option value="lxc">Container (LXC)</option>
+                {clusterVms.map(v => <option key={v.vmid} value={v.vmid}>{v.vmid} — {v.name}</option>)}
               </select>
             </div>
-            <div>
-              <label className="block text-xs text-gray-400 mb-1">VMID ou nom</label>
-              <input
-                value={vmInput}
-                onChange={e => setVmInput(e.target.value)}
-                placeholder="100"
-                list="vm-list"
-                className="text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none w-40" style={INPUT}
-              />
-              <datalist id="vm-list">
-                {clusterVms.map(v => <option key={v.vmid} value={String(v.vmid)}>{v.name}</option>)}
-              </datalist>
-            </div>
-            <button onClick={fetchVmNet} className="btn-primary text-sm py-2 flex items-center gap-2">
+            <button onClick={fetchVmNet} disabled={!vm || loadingVm} className="btn-primary text-sm py-2 flex items-center gap-2">
               {loadingVm ? <RefreshCw size={14} className="animate-spin" /> : null}
               Charger
             </button>
@@ -174,7 +163,9 @@ export default function NetworkManager() {
 
           {vmIfaces && (
             <div className="space-y-2">
-              <p className="text-xs text-gray-500">Interfaces de la VM <span className="font-mono">{vmId}</span></p>
+              <p className="text-xs text-gray-500">
+                {vmIfaces.length ? 'Interfaces' : 'Aucune interface'} de la VM <span className="font-mono">{vm?.vmid}</span>
+              </p>
               {vmIfaces.map(iface => (
                 <div key={iface.key} className="rounded-lg px-4 py-3" style={INPUT}>
                   <div className="flex items-center justify-between">

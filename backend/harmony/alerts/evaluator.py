@@ -13,6 +13,7 @@ import time
 from datetime import datetime, timezone
 
 from harmony import db
+from harmony.events import emitter
 from harmony.proxmox import manager as mgr
 from harmony.alerts.notifier import send_webhook
 
@@ -111,6 +112,7 @@ def evaluate_once():
                             'resolved_at': None,
                         }
                         db.save_alert_event(event)
+                        emitter.emit('alert.fired', event)
                         logger.info(
                             f'[ALERT FIRED] {rule["name"]} — '
                             f'{rule["metric"]}={value:.1f}% sur {node}'
@@ -139,6 +141,7 @@ def evaluate_once():
                         active_event['resolved_at'] = _utcnow()
                         active_event['value']       = round(value, 2)
                         db.save_alert_event(active_event)
+                        emitter.emit('alert.resolved', active_event)
                         logger.info(
                             f'[ALERT RESOLVED] {rule["name"]} — '
                             f'{rule["metric"]}={value:.1f}% sur {node}'

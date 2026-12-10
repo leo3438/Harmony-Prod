@@ -11,6 +11,7 @@ import threading
 import logging
 from datetime import datetime, timezone
 
+from harmony.events import emitter
 from harmony.proxmox import manager as mgr
 from harmony import db
 
@@ -75,6 +76,7 @@ def _check_schedules():
             else:
                 client.vm_action(s['node'], s['vm_type'], s['vmid'], s['action'])
             logger.info(f'[scheduler] {s["name"]} — {s["action"]} #{s["vmid"]} OK')
+            emitter.emit_vm(s['action'], s['cluster_id'], s['node'], s['vm_type'], s['vmid'])
         except Exception as e:
             logger.warning(f'[scheduler] {s["name"]} échec: {e}')
         finally:

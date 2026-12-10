@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 
 from flask import Blueprint, jsonify, request
 from harmony import db
+from harmony.events import emitter
 from harmony.proxmox import manager as mgr
 
 logger = logging.getLogger('harmony.api.backup_policies')
@@ -119,6 +120,7 @@ def apply_policy(pid: str):
                 compress=policy['compress'],
                 remove=0,
             )
+            emitter.emit_vm('backup', cluster_id, node, vm_type, vmid)
             results.append({
                 'vmid': vmid,
                 'node': node,

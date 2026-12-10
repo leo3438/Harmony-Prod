@@ -2,8 +2,8 @@
 """
 Harmony — API Réseau.
 
-GET /<cluster_id>/nodes/<node>/networks                          — interfaces réseau du nœud
-GET /<cluster_id>/vms/<vm_type>/<vmid>/networks?node=<node>     — interfaces réseau de la VM
+GET /api/clusters/<cluster_id>/nodes/<node>/networks                          — interfaces réseau du nœud
+GET /api/clusters/<cluster_id>/vms/<vm_type>/<vmid>/networks?node=<node>     — interfaces réseau de la VM
 """
 
 import logging
@@ -11,7 +11,7 @@ from flask import Blueprint, jsonify, request
 from harmony.proxmox import manager as mgr
 
 logger = logging.getLogger('harmony.api.networks')
-bp = Blueprint('networks', __name__)
+bp = Blueprint('networks', __name__, url_prefix='/api/clusters')
 
 
 @bp.route('/<cluster_id>/nodes/<node>/networks', methods=['GET'])
@@ -34,7 +34,7 @@ def node_networks(cluster_id: str, node: str):
 @bp.route('/<cluster_id>/vms/<vm_type>/<int:vmid>/networks', methods=['GET'])
 def vm_networks(cluster_id: str, vm_type: str, vmid: int):
     """
-    Retourne les interfaces réseau (net0..net9) d'une VM ou d'un container.
+    Retourne les interfaces réseau d'une VM ou d'un container.
     Paramètre query : node (obligatoire)
     """
     client = mgr.get(cluster_id)

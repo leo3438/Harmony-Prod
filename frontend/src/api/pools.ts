@@ -8,7 +8,6 @@ export interface Pool {
 
 export interface PoolDetail {
   poolid: string
-  comment?: string
   vms: Array<{ vmid: number; name: string; type: string }>
 }
 
@@ -28,18 +27,8 @@ export const createPool = (
 export const deletePool = (clusterId: string, poolid: string): Promise<void> =>
   api.delete(`/clusters/${clusterId}/pools/${poolid}`).then(() => undefined)
 
-export const addVmsToPool = (
-  clusterId: string,
-  poolid: string,
-  vmids: number[],
-): Promise<void> =>
-  api.post(`/clusters/${clusterId}/pools/${poolid}/members`, { vmids }).then(() => undefined)
+export const addVmsToPool = (clusterId: string, poolid: string, vmids: number[]): Promise<void> =>
+  api.put(`/clusters/${clusterId}/pools/${poolid}`, { vms_add: vmids }).then(() => undefined)
 
-export const removeVmsFromPool = (
-  clusterId: string,
-  poolid: string,
-  vmids: number[],
-): Promise<void> =>
-  api
-    .delete(`/clusters/${clusterId}/pools/${poolid}/members`, { data: { vmids } })
-    .then(() => undefined)
+export const removeVmsFromPool = (clusterId: string, poolid: string, vmids: number[]): Promise<void> =>
+  api.put(`/clusters/${clusterId}/pools/${poolid}`, { vms_del: vmids }).then(() => undefined)

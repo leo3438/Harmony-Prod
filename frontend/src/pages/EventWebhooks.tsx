@@ -9,8 +9,9 @@ import type { EventWebhook } from '../api/eventWebhooks'
 import { useAppStore } from '../store/appStore'
 
 const ALL_EVENTS = [
-  'vm.start', 'vm.stop', 'vm.reboot', 'vm.snapshot',
-  'vm.backup', 'vm.clone', 'alert.fired', 'migration.done',
+  'vm.start', 'vm.stop', 'vm.shutdown', 'vm.reboot', 'vm.reset', 'vm.suspend', 'vm.resume',
+  'vm.snapshot', 'vm.backup', 'vm.clone',
+  'alert.fired', 'alert.resolved', 'migration.done', 'migration.error',
 ]
 
 const TYPE_BADGE: Record<string, string> = {
@@ -169,6 +170,7 @@ export default function EventWebhooks() {
 
             <div>
               <label className="block text-xs text-gray-500 mb-2">Événements</label>
+              <p className="text-xs text-gray-600 mb-2">Les événements vm.* partent dès que Proxmox accepte l'action.</p>
               <div className="flex flex-wrap gap-2">
                 {ALL_EVENTS.map(ev => (
                   <label key={ev} className="flex items-center gap-1.5 cursor-pointer">
@@ -193,7 +195,7 @@ export default function EventWebhooks() {
               </button>
               <button
                 onClick={handleCreate}
-                disabled={saving || !form.name || !form.url}
+                disabled={saving || !form.name || !form.url || !form.events.length}
                 className="px-4 py-2 rounded-lg text-sm font-medium text-white bg-harmony-500 hover:bg-harmony-600 transition-colors disabled:opacity-50"
               >
                 {saving ? 'Création…' : 'Créer'}
@@ -207,7 +209,7 @@ export default function EventWebhooks() {
           <div className="animate-pulse space-y-3">
             {[1,2,3].map(i => <div key={i} className="card h-20" style={{ backgroundColor: '#1a1a2e' }} />)}
           </div>
-        ) : webhooks.length === 0 ? (
+        ) : error ? null : webhooks.length === 0 ? (
           <p className="text-center text-gray-500 py-10">Aucun webhook configuré</p>
         ) : (
           <div className="space-y-3">

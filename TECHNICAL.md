@@ -175,7 +175,7 @@ python -m flask --app harmony.app run --port 5000
 | Fichier | Prefix | Description |
 |---------|--------|-------------|
 | `storage.py` | `/api/clusters/<id>/storage` | Stockages Proxmox |
-| `ceph.py` | `/api/ceph` | Gestion Ceph |
+| `ceph.py` | `/api/clusters/<id>/ceph` | Gestion Ceph |
 | `zfs.py` | `/api/zfs` | Pools ZFS |
 | `backup_history.py` | `/api/backup-history` | Historique sauvegardes |
 | `backup_policies.py` | `/api/backup-policies` | Politiques de backup |
@@ -187,7 +187,7 @@ python -m flask --app harmony.app run --port 5000
 | Fichier | Prefix | Description |
 |---------|--------|-------------|
 | `firewall.py` | `/api/clusters/<id>/firewall` | Firewall Proxmox |
-| `networks.py` | `/api/clusters/<id>/networks` | Interfaces réseau |
+| `networks.py` | `/api/clusters/<id>/nodes/<node>/networks` | Interfaces réseau |
 | `sdn_manager.py` | `/api/sdn` | SDN / VLANs |
 | `wireguard.py` | `/api/wireguard` | Tunnels WireGuard |
 | `pfsense.py` | `/api/pfsense` | Intégration pfSense |

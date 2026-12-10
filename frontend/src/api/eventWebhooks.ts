@@ -10,17 +10,19 @@ export interface EventWebhook {
   created_at: string
 }
 
+const URL = '/event-webhooks'
+
 export const listEventWebhooks = (): Promise<EventWebhook[]> =>
-  api.get<EventWebhook[]>('/webhooks').then(r => r.data)
+  api.get<EventWebhook[]>(URL).then(r => r.data)
 
 export const createEventWebhook = (wh: Omit<EventWebhook, 'id' | 'created_at'>): Promise<EventWebhook> =>
-  api.post<EventWebhook>('/webhooks', wh).then(r => r.data)
+  api.post<EventWebhook>(URL, wh).then(r => r.data)
 
 export const deleteEventWebhook = (id: string): Promise<void> =>
-  api.delete(`/webhooks/${id}`).then(() => undefined)
+  api.delete(`${URL}/${id}`).then(() => undefined)
 
 export const testEventWebhook = (id: string): Promise<void> =>
-  api.post(`/webhooks/${id}/test`).then(() => undefined)
+  api.post(`${URL}/${id}/test`).then(() => undefined)
 
 export const toggleEventWebhook = (id: string, enabled: boolean): Promise<EventWebhook> =>
-  api.patch<EventWebhook>(`/webhooks/${id}`, { enabled }).then(r => r.data)
+  api.patch<EventWebhook>(`${URL}/${id}`, { enabled }).then(r => r.data)

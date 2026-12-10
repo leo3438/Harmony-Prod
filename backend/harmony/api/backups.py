@@ -15,6 +15,7 @@ DELETE /api/clusters/<id>/nodes/<node>/backups/<path:volid>
 
 import logging
 from flask import Blueprint, jsonify, request
+from harmony.events import emitter
 from harmony.proxmox import manager as mgr
 
 logger = logging.getLogger('harmony.api.backups')
@@ -125,6 +126,7 @@ def create_backup(cluster_id, vm_type, vmid):
     try:
         upid = client.create_backup(node, vmid, storage, compress, mode, notes, remove)
         logger.info(f'Backup lancé: {vm_type}/{vmid}@{node} -> {storage}')
+        emitter.emit_vm('backup', cluster_id, node, vm_type, vmid, storage=storage)
         return jsonify({'upid': upid, 'status': 'ok'})
     except Exception as e:
         logger.warning(f'create_backup {vm_type}/{vmid}: {e}')
