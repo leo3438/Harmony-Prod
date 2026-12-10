@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Key, Save, TestTube, ExternalLink, Check, AlertCircle, Eye, EyeOff, Copy } from 'lucide-react'
 import { getOidcConfig, saveOidcConfig, testOidcConnection, type OidcConfig } from '../api/oidcSettings'
+import { oidcRedirectUri } from '../utils/backend'
 
 const PROVIDERS = [
   { id: 'google',    label: 'Google',    color: '#4285F4', emoji: '🔵', discoveryUrl: 'https://accounts.google.com/.well-known/openid-configuration' },
@@ -17,7 +18,7 @@ export default function OidcSettings() {
     client_id: '',
     client_secret: '',
     discovery_url: '',
-    redirect_uri: 'http://localhost:5000/api/auth/oidc/callback',
+    redirect_uri: oidcRedirectUri(),
     button_label: 'Se connecter avec SSO',
   })
   const [loading, setLoading] = useState(true)
@@ -29,7 +30,10 @@ export default function OidcSettings() {
   const [uriCopied, setUriCopied] = useState(false)
 
   useEffect(() => {
-    getOidcConfig().then(c => { setCfg(c); setLoading(false) })
+    getOidcConfig().then(c => {
+      setCfg({ ...c, redirect_uri: oidcRedirectUri(c.redirect_uri) })
+      setLoading(false)
+    })
   }, [])
 
   const selectProvider = (providerId: string) => {

@@ -18,6 +18,7 @@ export default defineConfig({
         target: backend,
         ws: true,
       },
+      '/metrics': { target: backend },
     },
   },
   build: {

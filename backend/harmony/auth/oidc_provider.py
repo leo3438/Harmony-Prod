@@ -15,7 +15,7 @@ class OIDCProvider:
         self.client_id = cfg.get('client_id', '')
         self.client_secret = cfg.get('client_secret', '')
         self.discovery_url = cfg.get('discovery_url', '')
-        self.redirect_uri = cfg.get('redirect_uri', 'http://localhost:5000/api/auth/oidc/callback')
+        self.redirect_uri = cfg.get('redirect_uri', '')
         self._config = None
 
     def is_enabled(self) -> bool:

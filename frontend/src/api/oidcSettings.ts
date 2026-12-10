@@ -1,4 +1,5 @@
 import api from './client'
+import { oidcRedirectUri } from '../utils/backend'
 
 export interface OidcConfig {
   enabled: number
@@ -18,7 +19,7 @@ export const getOidcConfig = (): Promise<OidcConfig> =>
     client_id: '',
     client_secret: '',
     discovery_url: '',
-    redirect_uri: 'http://localhost:5000/api/auth/oidc/callback',
+    redirect_uri: oidcRedirectUri(),
     button_label: 'Se connecter avec SSO',
     discovery_urls: {
       google: 'https://accounts.google.com/.well-known/openid-configuration',

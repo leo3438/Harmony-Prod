@@ -5,14 +5,10 @@ import {
 } from 'lucide-react'
 import { useAppStore } from '../store/appStore'
 import api from '../api/client'
+import { backendOrigin } from '../utils/backend'
 import clsx from 'clsx'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-
-const BACKEND_BASE =
-  typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_API_BASE
-    ? (import.meta as any).env.VITE_API_BASE.replace('/api', '')
-    : 'http://localhost:5000'
 
 function useCopy() {
   const [copied, setCopied] = useState(false)
@@ -111,7 +107,8 @@ const METRICS = [
 
 export default function Prometheus() {
   const addToast = useAppStore(s => s.addToast)
-  const metricsUrl = `${BACKEND_BASE}/metrics`
+  const backend = new URL(backendOrigin())
+  const metricsUrl = `${backend.origin}/metrics`
 
   const [preview, setPreview]   = useState<string | null>(null)
   const [loadingPrev, setLoadingPrev] = useState(false)
@@ -151,7 +148,8 @@ scrape_configs:
   - job_name: 'harmony'
     scrape_interval: 30s
     static_configs:
-      - targets: ['localhost:5000']
+      - targets: ['${backend.host}']
+    scheme: ${backend.protocol.replace(':', '')}
     metrics_path: /metrics`
 
   const grafanaQueries = [

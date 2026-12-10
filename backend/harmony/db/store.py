@@ -507,7 +507,7 @@ def init(data_dir: str = None):
                 client_id        TEXT DEFAULT '',
                 client_secret    TEXT DEFAULT '',
                 discovery_url    TEXT DEFAULT '',
-                redirect_uri     TEXT DEFAULT 'http://localhost:5000/api/auth/oidc/callback',
+                redirect_uri     TEXT DEFAULT '',
                 button_label     TEXT DEFAULT 'Se connecter avec SSO'
             )
         ''')
@@ -2249,7 +2249,7 @@ def get_oidc_config() -> dict:
         return {
             'enabled': 0, 'provider_name': 'custom',
             'client_id': '', 'client_secret': '', 'discovery_url': '',
-            'redirect_uri': 'http://localhost:5000/api/auth/oidc/callback',
+            'redirect_uri': '',
             'button_label': 'Se connecter avec SSO',
         }
     return dict(r)
@@ -2273,7 +2273,7 @@ def save_oidc_config(cfg: dict) -> None:
             cfg.get('client_id', ''),
             cfg.get('client_secret', ''),
             cfg.get('discovery_url', ''),
-            cfg.get('redirect_uri', 'http://localhost:5000/api/auth/oidc/callback'),
+            cfg.get('redirect_uri', ''),
             cfg.get('button_label', 'Se connecter avec SSO'),
         ))
         c.commit()

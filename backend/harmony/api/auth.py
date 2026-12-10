@@ -329,7 +329,7 @@ def oidc_save_config():
         'client_id': body.get('client_id', ''),
         'client_secret': secret,
         'discovery_url': body.get('discovery_url', ''),
-        'redirect_uri': body.get('redirect_uri', 'http://localhost:5000/api/auth/oidc/callback'),
+        'redirect_uri': body.get('redirect_uri', ''),
         'button_label': body.get('button_label', 'Se connecter avec SSO'),
     }
     db.save_oidc_config(cfg)

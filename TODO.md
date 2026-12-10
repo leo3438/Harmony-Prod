@@ -37,7 +37,7 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [x] 2.2 🟠 Corriger les 6 vulnérabilités npm
 - [x] 2.3 🟠 Docker : ajouter `.dockerignore`, activer l'authentification, valider le lancement complet
 - [x] 2.4 🟠 Nginx : WebSocket sous `/api/` (terminal, VNC)
-- [ ] 2.5 🟠 Front : retirer `localhost:5000` codé en dur (fait pour les métriques temps réel)
+- [x] 2.5 🟠 Front : retirer `localhost:5000` codé en dur (fait pour les métriques temps réel)
 - [ ] 2.6 🟡 Script de lancement local durable (port 5050, base de développement)
 - [ ] 2.7 🟡 Docker : remplacer Node 20, qui n'est plus maintenu
 - [ ] 2.8 🟠 Docker : vrai serveur web (celui de développement est utilisé) et conteneur sans droits root
@@ -57,7 +57,7 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [ ] 4.1 🔴 Création de VM et conteneurs (assistant et page Provision)
 - [ ] 4.2 🔴 Terminal SSH : même protocole des deux côtés, plus de mot de passe dans l'URL
 - [ ] 4.3 🔴 Changement de mot de passe
-- [ ] 4.4 🟠 Console VNC
+- [ ] 4.4 🟠 Console VNC (dont `ws://` forcé, bloqué en HTTPS)
 - [ ] 4.5 🟠 Webhooks
 - [ ] 4.6 🟠 Pools, templates, réseau et Ceph
 - [ ] 4.7 🟠 Recherche, coûts, IPAM, exports Terraform et YAML

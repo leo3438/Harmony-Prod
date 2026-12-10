@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Header } from '../components/layout/Header'
 import { Copy, CheckCircle, ChevronDown, ChevronRight, Lock, Globe, Zap } from 'lucide-react'
 import { useAppStore } from '../store/appStore'
+import { backendOrigin } from '../utils/backend'
 
 const CARD = { backgroundColor: '#16162a', border: '1px solid #2a2a4a' }
 const INPUT = { backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }
@@ -137,7 +138,7 @@ function EndpointRow({ ep }: { ep: Endpoint }) {
             </div>
           )}
           <div className="flex items-center gap-2">
-            <button onClick={() => copy(`curl -H "Authorization: Bearer YOUR_TOKEN" http://localhost:5000${ep.path}`)}
+            <button onClick={() => copy(`curl -H "Authorization: Bearer YOUR_TOKEN" ${backendOrigin()}${ep.path}`)}
               className="flex items-center gap-1.5 px-2 py-1 rounded text-[10px] text-gray-400 hover:text-gray-200 transition-colors"
               style={{ border: '1px solid #2a2a4a' }}>
               <Copy size={10} /> Copier curl
@@ -178,7 +179,7 @@ export default function ApiDocs() {
         <div>
           <h1 className="text-2xl font-bold text-white">Documentation API</h1>
           <p className="text-sm text-gray-400 mt-0.5">
-            API REST Harmony · Base URL : <code className="text-harmony-300 font-mono">http://localhost:5000</code>
+            API REST Harmony · Base URL : <code className="text-harmony-300 font-mono">{backendOrigin()}</code>
           </p>
         </div>
 
@@ -208,7 +209,7 @@ export default function ApiDocs() {
             <span className="text-emerald-300">curl</span>
             <span> -H </span>
             <span className="text-yellow-300">"Authorization: Bearer demo-token"</span>
-            <span className="text-gray-300"> http://localhost:5000/api/clusters</span>
+            <span className="text-gray-300"> {backendOrigin()}/api/clusters</span>
           </div>
         </div>
 

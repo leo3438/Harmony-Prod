@@ -180,3 +180,9 @@ def test_auth_is_on_unless_explicitly_disabled(monkeypatch, value, enabled):
 def test_disabled_auth_opens_api(anon, monkeypatch):
     monkeypatch.setenv('HARMONY_AUTH_ENABLED', 'false')
     assert anon.get('/api/clusters').status_code == 200
+
+
+def test_sso_callback_is_never_guessed(secured_app):
+    """Sans adresse enregistrée, le backend n'en invente pas une fausse."""
+    from harmony import db
+    assert db.get_oidc_config()['redirect_uri'] == ''

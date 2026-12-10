@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Header } from '../components/layout/Header'
+import { backendOrigin } from '../utils/backend'
 import {
   BookOpen, Server, Database, Shield, Cpu, Globe2, Package,
   ChevronRight, Code2, Layers, Wrench, BarChart2, Users,
@@ -245,7 +246,7 @@ function SectionFrontend() {
       <H3>Démarrage</H3>
       <CodeBlock lang="bash" code={`cd frontend
 npm install
-npm run dev      # Dev → http://localhost:5173
+npm run dev      # Dev → http://localhost:3000
 npm run build    # Production → dist/`} />
       <H3>State management Zustand</H3>
       <CodeBlock lang="typescript" code={`// appStore.ts
@@ -437,9 +438,9 @@ GET  /api/cmdb
 GET  /api/changes
 GET  /api/sysadmin-report/pdf        # → application/pdf`} />
       <H3>WebSockets</H3>
-      <CodeBlock lang="websocket" code={`ws://localhost:5000/api/terminal/<cluster>/<node>   # Terminal SSH
-ws://localhost:5000/api/ws/metrics/<cluster>       # Métriques live
-ws://localhost:5000/api/logstream/<cluster>/<node> # Logs live`} />
+      <CodeBlock lang="websocket" code={`${backendOrigin().replace(/^http/, 'ws')}/ws/metrics                                        # Métriques live
+${backendOrigin().replace(/^http/, 'ws')}/api/terminal/ssh                                  # Terminal SSH
+${backendOrigin().replace(/^http/, 'ws')}/api/clusters/<cluster>/vms/<type>/<vmid>/vncws    # Console VNC`} />
       <div className="rounded-xl p-4" style={{ backgroundColor: '#6366f110', border: '1px solid #6366f130' }}>
         <p className="text-xs text-harmony-300">💡 Documentation complète avec exemples interactifs disponible sur <strong>/api-docs</strong></p>
       </div>
@@ -458,7 +459,7 @@ python -m flask --app harmony.app run --port 5000 --debug
 
 # Terminal 2 — Frontend
 cd frontend && npm install && npm run dev
-# → http://localhost:5173`} />
+# → http://localhost:3000`} />
       <H3>Variables d'environnement backend</H3>
       <CodeBlock lang="bash" code={`FLASK_SECRET_KEY=<clé-secrète-forte>   # Signature JWT
 HARMONY_DB_PATH=/data/harmony.db         # Chemin SQLite
