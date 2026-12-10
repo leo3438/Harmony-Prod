@@ -3,7 +3,7 @@ import type { HarmonyUser } from '../api/auth'
 // Pages hidden from read-only accounts. The backend enforces the real rules
 // (harmony/auth/roles.py); this only avoids showing pages that would be refused.
 const ADMIN_PAGES = [
-  '/users', '/api-keys', '/credentials', '/audit', '/oidc-settings', '/settings', '/clients',
+  '/users', '/accounts', '/api-keys', '/credentials', '/audit', '/oidc-settings', '/settings', '/clients',
   '/add-cluster', '/create-vm', '/notifications', '/event-webhooks', '/ansible', '/postinstall',
   '/terminal', '/multi-terminal', '/vnc', '/console', '/wireguard', '/zammad', '/rolling-update',
 ]

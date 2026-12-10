@@ -1015,7 +1015,44 @@ def delete_harmony_user(uid: str):
     with _lock, _conn() as c:
         c.execute('DELETE FROM harmony_users WHERE id=?', (uid,))
         c.execute('DELETE FROM sso_identities WHERE user_id=?', (uid,))
+        c.execute('DELETE FROM harmony_sessions WHERE user_id=?', (uid,))
         c.commit()
+
+
+class LastAdmin(Exception):
+    """Il ne resterait aucun admin capable de se connecter avec un mot de passe."""
+
+
+def _keep_an_admin(c: sqlite3.Connection):
+    """À appeler avant de valider. Le SSO ne compte pas : il peut tomber en panne."""
+    if not c.execute("SELECT 1 FROM harmony_users WHERE role='admin'"
+                     ' AND id NOT IN (SELECT user_id FROM sso_identities)').fetchone():
+        c.rollback()
+        raise LastAdmin
+
+
+def remove_user(uid: str):
+    """Supprime un compte et ferme ses sessions ; LastAdmin si c'est le dernier admin."""
+    with _lock, _conn() as c:
+        c.execute('DELETE FROM harmony_users WHERE id=?', (uid,))
+        _keep_an_admin(c)
+        c.execute('DELETE FROM sso_identities WHERE user_id=?', (uid,))
+        c.execute('DELETE FROM harmony_sessions WHERE user_id=?', (uid,))
+        c.commit()
+
+
+def set_user_role(uid: str, role: str):
+    """Change le rôle et ferme les sessions ; LastAdmin si c'est le dernier admin."""
+    with _lock, _conn() as c:
+        c.execute('UPDATE harmony_users SET role=? WHERE id=?', (role, uid))
+        _keep_an_admin(c)
+        c.execute('DELETE FROM harmony_sessions WHERE user_id=?', (uid,))
+        c.commit()
+
+
+def sso_user_ids() -> set:
+    with _lock, _conn() as c:
+        return {r['user_id'] for r in c.execute('SELECT user_id FROM sso_identities')}
 
 
 def get_sso_user(issuer: str, subject: str) -> Optional[Dict]:

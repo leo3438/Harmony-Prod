@@ -8,6 +8,9 @@ GET    /api/auth/me              — utilisateur courant
 POST   /api/auth/change-password — changer son propre mot de passe
 GET    /api/auth/users           — liste les users (admin)
 POST   /api/auth/users           — créer un user
+PATCH  /api/auth/users/<id>      — changer le rôle
+POST   /api/auth/users/<id>/password — donner un nouveau mot de passe
+DELETE /api/auth/users/<id>/totp — couper la 2FA (téléphone perdu)
 DELETE /api/auth/users/<id>      — supprimer un user
 POST   /api/auth/totp/setup      — génère un secret TOTP (retourne secret, qr_uri, qr_image_b64)
 POST   /api/auth/totp/confirm    — vérifie le mot de passe et le code, active la 2FA
@@ -30,8 +33,9 @@ from harmony.auth.guard import (
 from harmony.auth.oidc_provider import (
     LOGIN_TTL, TICKET_TTL, SsoError, get_oidc_provider, parse_allowed, seal, unseal,
 )
-from harmony.auth.roles import ASSIGNABLE_ROLES, VIEWER
+from harmony.auth.roles import ASSIGNABLE_ROLES, CLIENT, VIEWER
 from harmony.auth.throttle import client_ip, throttle
+from harmony.settings import password_problem
 
 logger = logging.getLogger('harmony.api.auth')
 bp = Blueprint('auth', __name__, url_prefix='/api/auth')
@@ -172,21 +176,27 @@ def me():
 @require_auth
 def list_users():
     users = db.load_harmony_users()
-    return jsonify([_safe_user(u) for u in users])
+    sso = db.sso_user_ids()
+    return jsonify([{**_safe_user(u), 'sso': u['id'] in sso} for u in users])
 
 
 @bp.route('/users', methods=['POST'])
 @require_auth
 def create_user():
     body = request.get_json(silent=True) or {}
-    username = (body.get('username') or '').strip()
-    password = body.get('password') or ''
+    username, password = body.get('username') or '', body.get('password') or ''
+    if not isinstance(username, str) or not isinstance(password, str):
+        return jsonify({'error': 'username et password doivent être du texte'}), 400
+    username = username.strip()
     role = body.get('role') or VIEWER
 
     if not username or not password:
         return jsonify({'error': 'username et password sont requis'}), 400
     if role not in ASSIGNABLE_ROLES:
         return jsonify({'error': f'Rôle invalide, attendu : {", ".join(ASSIGNABLE_ROLES)}'}), 400
+
+    if problem := password_problem(password):
+        return jsonify({'error': f'Mot de passe refusé : {problem}'}), 400
 
     # Vérifier si le username existe déjà
     existing = db.get_harmony_user_by_username(username)
@@ -199,15 +209,76 @@ def create_user():
     return jsonify(_safe_user(user)), 201
 
 
+def _other_account(f):
+    """
+    Passe le compte visé à la route. Le sien est refusé : on pourrait s'enfermer
+    dehors, et une session volée contournerait le mot de passe demandé ailleurs.
+    """
+    @functools.wraps(f)
+    def decorated(uid):
+        user = db.get_harmony_user(uid)
+        if not user:
+            return jsonify({'error': 'Utilisateur non trouvé'}), 404
+        me = _current_user()
+        if me and me['id'] == uid:
+            return jsonify({'error': 'Impossible sur votre propre compte'}), 400
+        try:
+            return f(user)
+        except db.LastAdmin:
+            return jsonify({'error': 'Il doit rester au moins un admin avec un mot de passe'}), 409
+    return decorated
+
+
 @bp.route('/users/<uid>', methods=['DELETE'])
 @require_auth
-def delete_user(uid):
-    user = db.get_harmony_user(uid)
-    if not user:
-        return jsonify({'error': 'Utilisateur non trouvé'}), 404
-    db.delete_harmony_user(uid)
-    logger.info(f'[auth] Utilisateur supprimé: {user["username"]} ({uid})')
+@_other_account
+def delete_user(user):
+    db.remove_user(user['id'])
+    logger.info('[auth] Utilisateur supprimé : %r', user['username'])
     return jsonify({'status': 'deleted'})
+
+
+@bp.route('/users/<uid>', methods=['PATCH'])
+@require_auth
+@_other_account
+def set_role(user):
+    """Body : {role}. Ferme les sessions du compte."""
+    role = (request.get_json(silent=True) or {}).get('role')
+    if role not in ASSIGNABLE_ROLES:
+        return jsonify({'error': f'Rôle invalide, attendu : {", ".join(ASSIGNABLE_ROLES)}'}), 400
+    if user['role'] == CLIENT:
+        return jsonify({'error': 'Un compte client se gère depuis la fiche du client'}), 400
+    db.set_user_role(user['id'], role)
+    logger.info('[auth] %r devient %s', user['username'], role)
+    return jsonify(_safe_user({**user, 'role': role}))
+
+
+@bp.route('/users/<uid>/password', methods=['POST'])
+@require_auth
+@_other_account
+def reset_password(user):
+    """Body : {password}. Ferme les sessions du compte."""
+    password = (request.get_json(silent=True) or {}).get('password')
+    if not isinstance(password, str):
+        return jsonify({'error': 'Mot de passe requis'}), 400
+    if problem := password_problem(password):
+        return jsonify({'error': f'Mot de passe refusé : {problem}'}), 400
+    if user['id'] in db.sso_user_ids():
+        return jsonify({'error': 'Ce compte se connecte par SSO'}), 400
+    from werkzeug.security import generate_password_hash
+    db.set_user_password(user['id'], generate_password_hash(password))
+    logger.info('[auth] Mot de passe remplacé : %r', user['username'])
+    return jsonify({'status': 'ok'})
+
+
+@bp.route('/users/<uid>/totp', methods=['DELETE'])
+@require_auth
+@_other_account
+def reset_totp(user):
+    """Pour quelqu'un qui a perdu son téléphone."""
+    auth_mgr.disable_totp(user['id'])
+    logger.info('[auth] 2FA coupée par un admin : %r', user['username'])
+    return jsonify({'status': 'ok'})
 
 
 # ── Routes TOTP 2FA ───────────────────────────────────────────────────────────

@@ -61,6 +61,7 @@ import BackupCalendar from './pages/BackupCalendar'
 import ChangeFreeze from './pages/ChangeFreeze'
 import TerraformExport from './pages/TerraformExport'
 import VmYaml from './pages/VmYaml'
+import Accounts from './pages/Accounts'
 import OidcSettings from './pages/OidcSettings'
 import Assistant from './pages/Assistant'
 import RollingUpdate from './pages/RollingUpdate'
@@ -161,6 +162,7 @@ export default function App() {
           <Route path="/change-freeze"    element={<ChangeFreeze />} />
           <Route path="/terraform"        element={<TerraformExport />} />
           <Route path="/vm-yaml"          element={<VmYaml />} />
+          <Route path="/accounts"         element={<Accounts />} />
           <Route path="/oidc-settings"    element={<OidcSettings />} />
           {/* Phase 8 routes */}
           <Route path="/assistant"        element={<Assistant />} />

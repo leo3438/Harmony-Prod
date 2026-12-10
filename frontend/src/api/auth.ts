@@ -1,12 +1,14 @@
 import api from './client'
 
 export interface HarmonyUser {
-  id: number
+  id: string
   username: string
   role: 'admin' | 'viewer' | 'client'
   client_id?: string
   created_at: string
   has_totp: boolean
+  /** Logs in through SSO: no password here. Only in the list of accounts */
+  sso?: boolean
 }
 
 export interface LoginResponse {
@@ -23,14 +25,20 @@ export const logout = (): Promise<void> =>
 export const getMe = (): Promise<HarmonyUser> =>
   api.get<{ user: HarmonyUser }>('/auth/me').then(r => r.data.user)
 
-export const listUsers = (): Promise<HarmonyUser[]> =>
-  api.get<{ users: HarmonyUser[] }>('/auth/users').then(r => r.data.users)
+export const createAccount = (username: string, password: string, role: 'admin' | 'viewer'): Promise<HarmonyUser> =>
+  api.post<HarmonyUser>('/auth/users', { username, password, role }).then(r => r.data)
 
-export const createUser = (username: string, password: string, role: 'admin' | 'viewer' = 'viewer'): Promise<HarmonyUser> =>
-  api.post<{ user: HarmonyUser }>('/auth/users', { username, password, role }).then(r => r.data.user)
+export const setAccountRole = (id: string, role: 'admin' | 'viewer'): Promise<HarmonyUser> =>
+  api.patch<HarmonyUser>(`/auth/users/${id}`, { role }).then(r => r.data)
 
-export const deleteUser = (userId: number): Promise<void> =>
-  api.delete(`/auth/users/${userId}`).then(() => undefined)
+export const setAccountPassword = (id: string, password: string): Promise<void> =>
+  api.post(`/auth/users/${id}/password`, { password }).then(() => undefined)
+
+export const resetAccountTotp = (id: string): Promise<void> =>
+  api.delete(`/auth/users/${id}/totp`).then(() => undefined)
+
+export const deleteAccount = (id: string): Promise<void> =>
+  api.delete(`/auth/users/${id}`).then(() => undefined)
 
 /** Closes every session of the account; the answer holds the new one. */
 export const changeMyPassword = (currentPassword: string, newPassword: string): Promise<LoginResponse> =>

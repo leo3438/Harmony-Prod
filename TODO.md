@@ -28,8 +28,8 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [ ] 1.11 🟠 Vérifier l'identité des serveurs SSH et les certificats TLS
 - [ ] 1.12 🟡 Protéger `/metrics`
 - [x] 1.13 🔴 Journal d'audit : masquer tous les secrets (`ssh_password`, `token_secret`…) et purger ceux déjà enregistrés
-- [ ] 1.14 🟡 Empêcher la suppression du dernier admin
-- [ ] 1.15 🟠 Page de gestion des comptes Harmony (aujourd'hui seulement par l'API)
+- [x] 1.14 🟡 Empêcher la suppression du dernier admin
+- [x] 1.15 🟠 Page de gestion des comptes Harmony (aujourd'hui seulement par l'API)
 - [x] 1.16 🟠 Chiffrer les secrets 2FA en base, et demander le mot de passe pour activer ou couper la 2FA
 - [x] 1.17 🟠 Chiffrer les autres secrets en base (SMTP, Zammad, Kubernetes, pfSense, WireGuard, SSO, clé IA, notifications)
 - [x] 1.18 🔴 👤 Définir la vraie `HARMONY_SECRET_KEY` au prochain démarrage sur la vraie base, et la sauvegarder

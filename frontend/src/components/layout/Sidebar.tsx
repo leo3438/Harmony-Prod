@@ -60,7 +60,8 @@ const NAV_GROUPS: NavGroup[] = [
     id: 'security', label: 'Réseau & Sécurité', icon: Shield,
     items: [
       { to: '/firewall',     icon: Shield,      label: 'Firewall'        },
-      { to: '/users',        icon: Users,       label: 'Utilisateurs'    },
+      { to: '/users',        icon: Users,       label: 'Utilisateurs Proxmox' },
+      { to: '/accounts',     icon: Users,       label: 'Comptes Harmony' },
       { to: '/api-keys',     icon: Key,         label: 'API Keys & RBAC' },
       { to: '/credentials',  icon: Lock,        label: 'Coffre-fort'     },
       { to: '/audit',        icon: FileText,    label: 'Audit'           },

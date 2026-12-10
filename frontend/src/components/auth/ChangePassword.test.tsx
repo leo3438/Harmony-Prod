@@ -8,7 +8,7 @@ import { ChangePassword } from './ChangePassword'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
-const USER = { id: 1, username: 'arnaud', role: 'admin' as const, created_at: '', has_totp: false }
+const USER = { id: '1', username: 'arnaud', role: 'admin' as const, created_at: '', has_totp: false }
 const originalAdapter = api.defaults.adapter
 
 let root: Root

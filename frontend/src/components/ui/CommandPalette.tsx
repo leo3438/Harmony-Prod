@@ -30,6 +30,7 @@ const PAGES: PageEntry[] = [
   { kind: 'page', id: 'restore',       label: 'Restore Wizard',         sub: 'Restauration guidée',            icon: <ArchiveRestore size={15} />,  path: '/restore-wizard' },
   { kind: 'page', id: 'logs',          label: 'Logs agrégés',           sub: 'Multi-VM log viewer',            icon: <ScrollText size={15} />,      path: '/log-aggregation' },
   { kind: 'page', id: 'api-docs',      label: 'API Docs',               sub: 'Documentation API REST',         icon: <FileText size={15} />,        path: '/api-docs' },
+  { kind: 'page', id: 'accounts',      label: 'Comptes Harmony',        sub: "Accès à l'application",          icon: <Key size={15} />,             path: '/accounts' },
   { kind: 'page', id: 'settings',      label: 'Paramètres',             sub: "Clusters, métriques, SMTP",      icon: <Settings size={15} />,        path: '/settings' },
 ]
 

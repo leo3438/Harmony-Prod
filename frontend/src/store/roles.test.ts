@@ -11,6 +11,7 @@ it.each([
   ['viewer', '/vms', null],
   ['viewer', '/totp-setup', null],
   ['viewer', '/users', '/'],
+  ['viewer', '/accounts', '/'],
   ['viewer', '/terminal', '/'],
   ['viewer', '/portal', '/'],
   ['client', '/', '/portal'],
