@@ -30,6 +30,7 @@ from flask_sock import Sock
 from simple_websocket import ConnectionClosed
 
 from harmony import trust
+from harmony.auth.middleware import audit_console
 
 logger = logging.getLogger('harmony.api.terminal')
 
@@ -99,15 +100,20 @@ def _handle_ssh_session(ws):
         if raw is None:
             raise Invalid('Identifiants non reçus')
         host, port, username, password, (cols, rows) = _parse_target(raw)
-        ssh = _connect(host, port, username, password)
+        target = f'{username}@{host}:{port}'
+        try:
+            ssh = _connect(host, port, username, password)
+        except Invalid:
+            audit_console('SSH', target, opened=False)
+            raise
     except Invalid as e:
         send(type='error', message=str(e))
         return
 
     who = getattr(g, 'user', None) or {}
-    target = f'{username}@{host}:{port}'
     logger.info('[terminal] %s ouvre %s', who.get('username', '?'), target)
     try:
+        audit_console('SSH', target, opened=True)
         channel = ssh.invoke_shell(term='xterm-256color', width=cols, height=rows)
         send(type='connected')
         threading.Thread(target=_forward_output, args=(channel, ws, send), daemon=True).start()

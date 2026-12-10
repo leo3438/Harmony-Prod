@@ -15,6 +15,7 @@ from flask_sock import Sock
 from simple_websocket import Client, ConnectionClosed
 from werkzeug.serving import make_server
 
+from harmony import db
 from harmony.api import console
 from harmony.proxmox import manager as mgr
 
@@ -69,7 +70,8 @@ def pve(monkeypatch):
 
 
 @pytest.fixture()
-def open_console():
+def open_console(client):  # `client` prépare la base
+    db.clear_audit_log()
     app = Flask('console_test')
     console.init_vnc_proxy(app)
     server = serve(app)
@@ -172,3 +174,11 @@ def test_nothing_is_sent_to_an_impostor(pve, open_console, monkeypatch):
     _, first = open_console()
     assert first['type'] == 'error' and 'identité changée' in first['message']
     assert pve.seen == []
+
+
+def test_audit_log_notes_the_opening(pve, open_console):
+    open_console()
+    open_console('/api/clusters/inconnu/vms/qemu/1/vncws?node=n1')
+    assert [(e['method'], e['path'], e['status']) for e in db.load_audit_log()] == [
+        ('VNC', 'inconnu/qemu/1', 502), ('VNC', 'cv/qemu/100', 200)]
+    assert TICKET not in str(db.load_audit_log())

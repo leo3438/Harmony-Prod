@@ -43,7 +43,7 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [x] 1.26 🔴 Ajouter un cluster Proxmox depuis l'interface ne marche pas : la page n'envoie pas le type de connexion (le mot de passe est perdu), ne propose pas de jeton d'API, et annonce « ajouté avec succès »
 - [x] 1.27 🟠 Modifier un cluster depuis l'interface (mot de passe ou jeton changé) : aujourd'hui il faut le retirer et l'ajouter à nouveau
 - [x] 1.28 🟠 Journal d'audit : il n'indique pas quel utilisateur (ou quelle clé d'API) a fait l'action
-- [ ] 1.29 🟡 Journal d'audit : l'ouverture d'un terminal ou d'une console n'y apparaît pas
+- [x] 1.29 🟡 Journal d'audit : l'ouverture d'un terminal ou d'une console n'y apparaît pas
 
 ## Étape 2 — Build et déploiement
 - [x] 2.1 🔴 Corriger les 16 erreurs TypeScript
@@ -80,7 +80,7 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [ ] 4.9 🟡 Test automatique : chaque appel du front a une route backend
 - [ ] 4.10 🟠 Ansible : choisir le compte et la clé SSH, sans mot de passe en clair
 - [x] 4.11 🔴 Proxmox : se reconnecter quand le ticket expire (2 h), et afficher la vraie raison d'un refus
-- [ ] 4.12 🟠 CMDB et journal des changements : enregistrer en base (perdus à chaque redémarrage)
+- [x] 4.12 🟠 CMDB et journal des changements : enregistrer en base (perdus à chaque redémarrage)
 - [ ] 4.13 🟠 SLA : mesurer vraiment la disponibilité (rien ne l'enregistre, et le calcul lit les événements à l'envers)
 - [ ] 4.14 🟡 Tâches cron : pouvoir les modifier (la page est en lecture seule, l'ancienne édition ne faisait rien)
 - [ ] 4.15 🟠 pfSense : vérifier les appels sur un vrai pfSense (noms de méthodes douteux)

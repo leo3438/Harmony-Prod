@@ -12,6 +12,19 @@ from harmony.auth.audit_filter import summarize_body
 from harmony.auth.throttle import client_ip
 
 
+def audit_console(kind: str, target: str, opened: bool):
+    """Note l'ouverture (ou son échec) d'un terminal « SSH » ou d'une console « VNC »."""
+    db.save_audit_entry(
+        method=kind,
+        path=target[:200].encode('utf-8', 'replace').decode(),
+        status=200 if opened else 502,
+        duration_ms=0,
+        ip=client_ip(),
+        user_agent=request.headers.get('User-Agent', '')[:100],
+        username=getattr(g, 'audit_user', ''),
+    )
+
+
 def init_audit(app):
     @app.before_request
     def _before():

@@ -96,7 +96,8 @@ export default function ChangeLog() {
     }
   }
 
-  const remove = async (id: string) => {
+  const remove = async (id: string, title: string) => {
+    if (!confirm(`Supprimer « ${title} » du journal ?`)) return
     try {
       await api.delete(`/changes/${id}`)
       setChanges(prev => prev.filter(c => c.id !== id))
@@ -143,7 +144,7 @@ export default function ChangeLog() {
               ))}
             </div>
           </div>
-          <button onClick={() => { setForm(EMPTY_FORM); setModal(true) }} className="btn-primary flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium">
+          <button onClick={() => { setForm({ ...EMPTY_FORM, cluster_id: selectedCluster ?? '' }); setModal(true) }} className="btn-primary flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium">
             <Plus size={15} /> Enregistrer un changement
           </button>
         </div>
@@ -214,7 +215,7 @@ export default function ChangeLog() {
                           <span className="px-2 py-0.5 rounded text-xs font-mono" style={{ backgroundColor: '#1e1e3a', color: '#818cf8', border: '1px solid #2a2a4a' }}>{c.ticket}</span>
                         )}
                       </div>
-                      <button onClick={() => remove(c.id)} className="p-1.5 rounded transition-colors hover:bg-red-500/10 text-gray-600 hover:text-red-400">
+                      <button title={`Supprimer ${c.title}`} onClick={() => remove(c.id, c.title)} className="p-1.5 rounded transition-colors hover:bg-red-500/10 text-gray-600 hover:text-red-400">
                         <Trash2 size={13} />
                       </button>
                     </div>
@@ -225,7 +226,7 @@ export default function ChangeLog() {
                       <span>{new Date(c.ts).toLocaleString('fr-FR')}</span>
                       {c.author && <span>· par <span className="text-gray-400">{c.author}</span></span>}
                       {c.vm_name && <span>· <span className="text-gray-400">{c.vm_name}</span></span>}
-                      {c.cluster_id && <span>· {c.cluster_id}</span>}
+                      {c.cluster_id && <span>· {clusters.find(k => k.id === c.cluster_id)?.name ?? c.cluster_id}</span>}
                     </div>
                   </div>
                 </div>
@@ -272,11 +273,14 @@ export default function ChangeLog() {
                 </div>
                 <div>
                   <label className="text-xs text-gray-400 block mb-1">Auteur</label>
-                  <input value={form.author} onChange={e => setF('author', e.target.value)} className="w-full px-3 py-2 rounded-lg text-sm text-white outline-none" style={INPUT} />
+                  <input placeholder="Vous" value={form.author} onChange={e => setF('author', e.target.value)} className="w-full px-3 py-2 rounded-lg text-sm text-white outline-none" style={INPUT} />
                 </div>
                 <div>
                   <label className="text-xs text-gray-400 block mb-1">Cluster</label>
-                  <input value={form.cluster_id} onChange={e => setF('cluster_id', e.target.value)} className="w-full px-3 py-2 rounded-lg text-sm text-white outline-none" style={INPUT} />
+                  <select value={form.cluster_id} onChange={e => setF('cluster_id', e.target.value)} className="w-full px-3 py-2 rounded-lg text-sm text-white outline-none" style={INPUT}>
+                    <option value="">Tous</option>
+                    {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
                 </div>
               </div>
               <div>

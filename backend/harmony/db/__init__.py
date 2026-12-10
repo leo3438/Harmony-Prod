@@ -74,6 +74,9 @@ from .store import (
     list_ssh_keys, save_ssh_key, delete_ssh_key,
     # Runbooks
     list_runbooks, get_runbook, save_runbook, delete_runbook,
+    # CMDB et journal des changements
+    list_cmdb_entries, get_cmdb_entry, save_cmdb_entry, delete_cmdb_entry, CMDB_FIELDS,
+    list_changes, save_change, delete_change, CHANGE_FIELDS,
     # DR plans
     list_dr_plans, get_dr_plan, save_dr_plan, update_dr_plan_tested, delete_dr_plan,
     # Patch status

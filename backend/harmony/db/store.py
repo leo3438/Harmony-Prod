@@ -30,6 +30,11 @@ def _conn() -> sqlite3.Connection:
     return c
 
 
+CMDB_FIELDS = ('vm_name', 'cluster_id', 'os', 'kernel', 'ip', 'fqdn', 'owner', 'env', 'criticality', 'sla_target',
+               'contacts', 'dependencies', 'description', 'tags', 'notes')
+CHANGE_FIELDS = ('title', 'category', 'severity', 'status', 'author', 'vm_name', 'cluster_id', 'description', 'ticket')
+
+
 def _migrate_legacy_file(d: Path):
     """Reprend une base créée sous l'ancien nom du projet (armony.db)."""
     if (d / 'harmony.db').exists() or not (d / 'armony.db').exists():
@@ -740,6 +745,14 @@ def init(data_dir: str = None):
                 PRIMARY KEY (cluster_id, volid)
             )
         ''')
+        c.execute('''
+            CREATE TABLE IF NOT EXISTS cmdb_entries (
+                id TEXT PRIMARY KEY, updated_at TEXT NOT NULL, vmid INTEGER NOT NULL DEFAULT 0,
+                ''' + ', '.join(f"{f} TEXT NOT NULL DEFAULT ''" for f in CMDB_FIELDS) + ')')
+        c.execute('''
+            CREATE TABLE IF NOT EXISTS change_log (
+                id TEXT PRIMARY KEY, ts TEXT NOT NULL,
+                ''' + ', '.join(f"{f} TEXT NOT NULL DEFAULT ''" for f in CHANGE_FIELDS) + ')')
         c.commit()
         _purge_audit_secrets(c)
         count = crypto.reencrypt_database(c)
@@ -2908,3 +2921,53 @@ def delete_alert_rule_cfg(rule_id: str):
     with _lock, _conn() as c:
         c.execute('DELETE FROM alert_rules_cfg WHERE id=?', (rule_id,))
         c.commit()
+
+
+# ── CMDB et journal des changements ───────────────────────────────────────────
+
+def _replace(table: str, row: dict):
+    names = list(row)
+    with _lock, _conn() as c:
+        c.execute(f"INSERT OR REPLACE INTO {table} ({', '.join(names)}) VALUES ({', '.join('?' * len(names))})",
+                  [row[n] for n in names])
+        c.commit()
+
+
+def _delete(table: str, row_id: str) -> bool:
+    with _lock, _conn() as c:
+        found = c.execute(f'DELETE FROM {table} WHERE id=?', (row_id,)).rowcount > 0
+        c.commit()
+    return found
+
+
+def list_cmdb_entries() -> List[Dict]:
+    with _lock, _conn() as c:
+        return [dict(r) for r in c.execute('SELECT * FROM cmdb_entries ORDER BY vm_name COLLATE NOCASE')]
+
+
+def get_cmdb_entry(entry_id: str) -> Optional[Dict]:
+    with _lock, _conn() as c:
+        r = c.execute('SELECT * FROM cmdb_entries WHERE id=?', (entry_id,)).fetchone()
+    return dict(r) if r else None
+
+
+def save_cmdb_entry(entry: dict):
+    _replace('cmdb_entries', entry)
+
+
+def delete_cmdb_entry(entry_id: str) -> bool:
+    return _delete('cmdb_entries', entry_id)
+
+
+def list_changes() -> List[Dict]:
+    """Du plus récent au plus ancien."""
+    with _lock, _conn() as c:
+        return [dict(r) for r in c.execute('SELECT * FROM change_log ORDER BY ts DESC, rowid DESC')]
+
+
+def save_change(change: dict):
+    _replace('change_log', change)
+
+
+def delete_change(change_id: str) -> bool:
+    return _delete('change_log', change_id)

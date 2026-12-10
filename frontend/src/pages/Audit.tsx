@@ -36,6 +36,8 @@ function MethodBadge({ method }: { method: string }) {
     PUT:    'bg-yellow-900/40 text-yellow-300',
     PATCH:  'bg-yellow-900/40 text-yellow-300',
     DELETE: 'bg-red-900/40 text-red-300',
+    SSH:    'bg-purple-900/40 text-purple-300',
+    VNC:    'bg-purple-900/40 text-purple-300',
   }
   return (
     <span className={clsx('text-[11px] font-mono font-bold px-1.5 py-0.5 rounded w-14 text-center inline-block',
@@ -206,7 +208,7 @@ export default function Audit() {
                           <StatusBadge status={e.status} />
                         </td>
                         <td className="px-4 py-2 text-gray-400 text-xs font-mono">
-                          {e.duration_ms}ms
+                          {['SSH', 'VNC'].includes(e.method) ? '—' : `${e.duration_ms}ms`}
                         </td>
                         <td className="px-4 py-2 text-gray-400 text-xs font-mono">{e.ip}</td>
                         <td className="px-4 py-2 text-gray-600">

@@ -241,3 +241,12 @@ def test_audit_names_the_account(anon, browser):
 def test_failed_login_is_not_attributed(anon):
     anon.post('/api/auth/login', json={'username': 'admin', 'password': 'faux'})
     assert _last() == ('/api/auth/login', 401, '')
+
+
+def test_audit_names_who_opened_a_console(secured_app):
+    from flask import g
+    from harmony.auth.middleware import audit_console
+    with secured_app.test_request_context():
+        g.audit_user = 'alix'
+        audit_console('VNC', 'c1/qemu/100', opened=True)
+    assert _last() == ('c1/qemu/100', 200, 'alix')

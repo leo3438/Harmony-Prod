@@ -27,6 +27,7 @@ from flask_sock import Sock
 from simple_websocket import ConnectionClosed
 
 from harmony import trust
+from harmony.auth.middleware import audit_console
 from harmony.proxmox import manager as mgr
 
 logger = logging.getLogger('harmony.api.console')
@@ -99,17 +100,19 @@ def _open(cluster_id: str, vm_type: str, vmid: int, node: str):
 
 
 def _handle_vnc(ws, cluster_id, vm_type, vmid, node):
+    target = f'{cluster_id}/{vm_type}/{vmid}'
     try:
         pve, password = _open(cluster_id, vm_type, vmid, node)
     except Unavailable as e:
-        logger.warning('[console] %s/%s/%s : %s', cluster_id, vm_type, vmid, e)
+        logger.warning('[console] %s : %s', target, e)
+        audit_console('VNC', target, opened=False)
         ws.send(json.dumps({'type': 'error', 'message': str(e)}))
         return
 
     who = getattr(g, 'user', None) or {}
-    target = f'{cluster_id}/{vm_type}/{vmid}'
     logger.info('[console] %s ouvre %s', who.get('username', '?'), target)
     try:
+        audit_console('VNC', target, opened=True)
         ws.send(json.dumps({'type': 'ready', 'password': password}))
         threading.Thread(target=_forward_screen, args=(pve, ws), daemon=True).start()
         while True:

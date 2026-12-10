@@ -12,6 +12,7 @@ from flask import Flask
 from simple_websocket import Client, ConnectionClosed
 from werkzeug.serving import make_server
 
+from harmony import db
 from harmony.api import terminal
 
 PASSWORD = 'secret-ssh'
@@ -85,7 +86,8 @@ def ssh(host_key):
 
 
 @pytest.fixture()
-def ws_open():
+def ws_open(client):  # `client` prépare la base
+    db.clear_audit_log()
     app = Flask('terminal_test')
     terminal.init_terminal(app)
     server = make_server('127.0.0.1', 0, app, threaded=True)
@@ -198,7 +200,7 @@ def test_silent_browser_is_dropped(ws_open, monkeypatch):
     assert receive(ws_open())['type'] == 'error'
 
 
-def test_idle_terminal_stays_open():
+def test_idle_terminal_stays_open(client):
     """L'ancien terminal se fermait après 30 s sans frappe : receive() ne doit pas expirer."""
     timeouts = []
 
@@ -218,7 +220,7 @@ def test_idle_terminal_stays_open():
         ssh.invoke_shell.return_value.recv.return_value = b''
         Ws.close = lambda self: None
         mp.setattr(terminal, '_connect', lambda *a: ssh)
-        with Flask('x').app_context():
+        with Flask('x').test_request_context():
             terminal._handle_ssh_session(Ws())
         ssh.close.assert_called_once()
     assert timeouts == [terminal.CREDENTIALS_TIMEOUT, None]
@@ -229,3 +231,20 @@ def test_password_is_never_logged(ws_open, ssh, caplog):
     login(ws_open(), ssh)
     login(ws_open(), ssh, password='mauvais-mdp')
     assert PASSWORD not in caplog.text and 'mauvais-mdp' not in caplog.text
+
+
+def audit():
+    return [(e['method'], e['path'], e['status']) for e in db.load_audit_log()]
+
+
+def test_audit_log_notes_the_opening(session, ssh):
+    session.send(json.dumps({'type': 'input', 'data': 'mot-tapé\n'}))
+    output_until(session, 'mot-tapé')
+    assert audit() == [('SSH', f"root@127.0.0.1:{ssh['port']}", 200)]
+    assert PASSWORD not in str(db.load_audit_log()) and 'mot-tapé' not in str(db.load_audit_log())
+
+
+def test_audit_log_notes_the_refusal(ws_open, ssh):
+    login(ws_open(), ssh, password='faux', username='root\ud800')
+    (method, path, status), = audit()
+    assert (method, status) == ('SSH', 502) and path.endswith(f"@127.0.0.1:{ssh['port']}")

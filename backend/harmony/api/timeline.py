@@ -59,6 +59,8 @@ def get_timeline():
             continue
         method = entry.get('method', '')
         path = entry.get('path', '')
+        if method in ('SSH', 'VNC'):  # réservé au journal d'audit
+            continue
         title = f"{method} {path}"
         etype = 'vm_action'
         severity = 'info'

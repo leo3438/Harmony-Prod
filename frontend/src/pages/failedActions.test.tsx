@@ -2,11 +2,12 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { AxiosError } from 'axios'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import api from '../api/client'
 import { useAppStore } from '../store/appStore'
 import { FirewallDrawer } from '../components/vm/FirewallDrawer'
 import ApiKeys from './ApiKeys'
+import ChangeLog from './ChangeLog'
 import Heatmap from './Heatmap'
 import LiveMigration from './LiveMigration'
 import NodeMaintenance from './NodeMaintenance'
@@ -195,4 +196,23 @@ it('names the cluster whose nodes cannot be read', async () => {
   await show(Heatmap)
   expect(text()).toContain('En panne : Refusé par Proxmox')
   expect(text()).toContain('n1')
+})
+
+describe('change log', () => {
+  const CHANGE = { id: 'x', ts: '2026-07-01T10:00:00+00:00', title: 'Migration', category: 'deploy', severity: 'low', cluster_id: 'c1' }
+  const del = () => act(async () => host.querySelector<HTMLButtonElement>('[title="Supprimer Migration"]')!.click())
+
+  it('asks before deleting, and keeps the entry if refused', async () => {
+    replies['get /changes'] = [CHANGE]
+    await show(ChangeLog)
+    expect(host.textContent).toContain('Mon cluster')
+    const ask = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    await del()
+    expect(useAppStore.getState().toasts).toEqual([])
+    ask.mockReturnValue(true)
+    await del()
+    expect(useAppStore.getState().toasts[0].message).toContain('non supprimé')
+    expect(host.textContent).toContain('Migration')
+    ask.mockRestore()
+  })
 })
