@@ -286,8 +286,9 @@ class ProxmoxClient(BaseHypervisorClient):
             data['bwlimit'] = bwlimit
         return self._post(f'/nodes/{node}/qemu/{vmid}/remote_migrate', data)
 
-    def qemu_next_id(self) -> int:
-        return int(self._get('/cluster/nextid') or 100)
+    def qemu_next_id(self, vmid: int = None) -> int:
+        """Un VMID libre sur ce cluster. Avec `vmid` : celui-là, ou une erreur s'il est déjà pris."""
+        return int(self._get('/cluster/nextid', {'vmid': vmid} if vmid else None))
 
     # Containers LXC
     def lxc_list(self, node: str) -> list:

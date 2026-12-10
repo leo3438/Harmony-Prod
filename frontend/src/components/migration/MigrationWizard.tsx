@@ -108,7 +108,8 @@ export function MigrationWizard({ initialVm }: Props) {
         dst_storage: form.dst_storage,
       })
       setPreflightResult(result)
-      if (!form.dst_vmid && result.suggested_dst_vmid) set({ dst_vmid: result.suggested_dst_vmid })
+      // Always the latest: an earlier check may have been for another cluster
+      set({ dst_vmid: result.suggested_dst_vmid ?? null })
       if (!form.dst_bridge && result.dst_bridges?.[0]) set({ dst_bridge: result.dst_bridges[0] })
     } catch (e) {
       setError(`Vérification impossible : ${errorMessage(e)}`)

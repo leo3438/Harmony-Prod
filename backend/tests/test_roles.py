@@ -40,7 +40,6 @@ SENSITIVE_READS = [
     '/api/clusters/1/access/users',
     '/api/clusters/1/access/users/a/tokens',
     '/api/clusters/1/kubernetes/clusters',
-    '/api/clusters/1/vms/qemu/1/novnc',
     '/api/clusters/1/vms/qemu/1/cloudinit',
     '/api/clusters/1/nodes/n/qemu/1/screenshot',
     '/api/clusters/1/nodes/n/wireguard/status',

@@ -62,7 +62,7 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [x] 4.1 🔴 Création de VM et conteneurs : un seul assistant, branché sur Proxmox
 - [x] 4.2 🔴 Terminal SSH : même protocole des deux côtés, plus de mot de passe dans l'URL
 - [x] 4.3 🔴 Changement de mot de passe
-- [ ] 4.4 🟠 Console VNC (dont `ws://` forcé, bloqué en HTTPS)
+- [x] 4.4 🟠 Console VNC : marche en HTTPS, noVNC intégré, plus de ticket dans l'URL
 - [x] 4.5 🟠 Webhooks : créer, activer, tester, supprimer ; tous les événements proposés sont vraiment envoyés
 - [x] 4.6 🟠 Pools, templates, réseau et Ceph
 - [ ] 4.7 🟠 Exports Terraform (stockage et réseau écrits en dur) et import YAML (création impossible) ; afficher les clusters illisibles dans la recherche, les coûts et l'IPAM
@@ -82,8 +82,10 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [ ] 4.21 🟠 Gel des changements : une VM reste modifiable si le gel ne peut pas être lu (`actions.py`)
 - [ ] 4.22 🟡 WireGuard : reconfigurer un nœud crée un second serveur, et Harmony continue de lire l'ancien
 - [ ] 4.23 🟠 Tâches planifiées : l'action « backup » ne peut pas marcher (elle appelle `status/backup`, absent de Proxmox)
-- [ ] 4.24 🔴 Migration entre clusters : le VMID libre est cherché sur le cluster source au lieu de la destination
+- [x] 4.24 🔴 Migration entre clusters : le VMID libre est cherché sur la destination
 - [ ] 4.25 🟡 Sauvegardes d'une VM : un stockage illisible est ignoré sans le dire
+- [ ] 4.26 🔴 Migration entre clusters : le nœud choisi est ignoré (la VM arrive sur le nœud auquel Harmony est connecté) et le pont réseau est choisi sans le dire
+- [ ] 4.27 🟠 Migration entre clusters : limite de débit affichée en MB/s mais lue en KiB/s par Proxmox ; connexion par mot de passe refusée par Proxmox (il faut un jeton) ; une tâche finie avec avertissements passe pour un échec
 
 ## Étape 5 — Qualité et finitions
 - [x] 5.1 🟠 Installer Vitest (au plus tard à la première tâche front, 1.4)

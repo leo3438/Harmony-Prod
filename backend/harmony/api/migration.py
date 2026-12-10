@@ -78,13 +78,9 @@ def _run_migration(job_id: str, p: dict):
         step('Construction du target-endpoint…', 25)
         target_endpoint = dst.build_target_endpoint(fp)
 
-        dst_vmid = p.get('dst_vmid')
-        if not dst_vmid:
-            step('Calcul du VMID libre…', 30)
-            try:
-                dst_vmid = src.qemu_next_id()
-            except Exception:
-                dst_vmid = p['vmid']
+        # Le VMID doit être libre sur la destination, pas sur la source
+        step('Vérification du VMID…', 30)
+        dst_vmid = dst.qemu_next_id(p.get('dst_vmid'))
         _update_job(job_id, dst_vmid=dst_vmid)
 
         step(f'Lancement remote_migrate → {dst.host} VMID {dst_vmid}…', 40)
@@ -156,7 +152,7 @@ def preflight():
 
     free_vmid = None
     try:
-        free_vmid = src.qemu_next_id()
+        free_vmid = dst.qemu_next_id()
         chk('free_vmid', True, str(free_vmid))
     except Exception as e:
         chk('free_vmid', False, str(e))

@@ -5,7 +5,7 @@ import type { HarmonyUser } from '../api/auth'
 const ADMIN_PAGES = [
   '/users', '/api-keys', '/credentials', '/audit', '/oidc-settings', '/settings', '/clients',
   '/add-cluster', '/create-vm', '/notifications', '/event-webhooks', '/ansible', '/postinstall',
-  '/terminal', '/multi-terminal', '/vnc', '/wireguard', '/zammad', '/rolling-update',
+  '/terminal', '/multi-terminal', '/vnc', '/console', '/wireguard', '/zammad', '/rolling-update',
 ]
 
 /** Page to show instead of `path` for this user, or null when access is fine. */

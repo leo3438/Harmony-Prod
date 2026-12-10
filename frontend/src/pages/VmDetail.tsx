@@ -1139,7 +1139,7 @@ export default function VmDetail() {
                   <Monitor size={14} /> Ouvrir la console
                 </button>
                 <a
-                  href={`https://${currentVm.node}:8006/?console=${currentVm.type === 'qemu' ? 'kvm' : 'lxc'}&vmid=${currentVm.vmid}&node=${currentVm.node}&novnc=1`}
+                  href={`https://${clusters.find(c => c.id === clusterId)?.host ?? currentVm.node}:8006/?console=${currentVm.type === 'qemu' ? 'kvm' : 'lxc'}&vmid=${currentVm.vmid}&node=${currentVm.node}&novnc=1`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-gray-200 transition-colors"

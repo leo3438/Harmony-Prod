@@ -37,6 +37,7 @@ import GpuManager from './pages/GpuManager'
 import Reports from './pages/Reports'
 import AnsibleRunner from './pages/AnsibleRunner'
 import VncConsole from './pages/VncConsole'
+import ConsoleTab from './pages/ConsoleTab'
 import PluginMarketplace from './pages/PluginMarketplace'
 // Phase 3 pages
 import NodeHealth from './pages/NodeHealth'
@@ -99,6 +100,9 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         {/* Portail client — hors layout admin */}
         <Route path="/portal" element={<AuthGuard><ClientPortal /></AuthGuard>} />
+
+        {/* Console VNC dans son onglet */}
+        <Route path="/console" element={<AuthGuard><ConsoleTab /></AuthGuard>} />
 
         {/* Layout principal — protégé par AuthGuard */}
         <Route element={<AuthGuard><AppLayout /></AuthGuard>}>
