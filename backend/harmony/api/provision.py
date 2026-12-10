@@ -1,147 +1,136 @@
 # -*- coding: utf-8 -*-
 """
-Harmony — API Provision VM/LXC (wizard de création).
+Harmony — création de VM et de conteneurs.
 
-GET  /<cluster_id>/provision/resources?node=<node>  — ressources disponibles (ISOs, templates, storages, bridges)
-POST /<cluster_id>/provision/vm                     — créer une VM QEMU
-POST /<cluster_id>/provision/lxc                    — créer un container LXC
+GET  /api/clusters/<cid>/provision/resources?node   images, stockages, ponts, VMID libre
+POST /api/clusters/<cid>/provision                  lance la création, renvoie l'UPID
+
+L'UPID dit seulement que Proxmox a démarré la tâche.
 """
 
+import ipaddress
 import logging
+import re
+
 from flask import Blueprint, jsonify, request
+
 from harmony.proxmox import manager as mgr
 
 logger = logging.getLogger('harmony.api.provision')
-bp = Blueprint('provision', __name__)
+bp = Blueprint('provision', __name__, url_prefix='/api/clusters')
+
+IMAGE_KIND = {'qemu': 'iso', 'lxc': 'vztmpl'}
+PASSWORD_MIN = 5   # imposé par Proxmox
+
+# Ces valeurs entrent dans des chaînes « a=b,c=d » : une virgule ajouterait une option
+NAME = re.compile(r'[A-Za-z0-9]([A-Za-z0-9.-]{0,61}[A-Za-z0-9])?')
+IDENT = re.compile(r'[A-Za-z0-9][A-Za-z0-9._-]*')
+VOLID = re.compile(r'[A-Za-z0-9][A-Za-z0-9._-]*:(iso|vztmpl)/[^,/]+')
+
+
+class Invalid(ValueError):
+    """Demande refusée avant d'appeler Proxmox."""
+
+
+def _client(cluster_id):
+    client = mgr.get(cluster_id)
+    if client is None:
+        return None, (jsonify({'error': 'Cluster non connecté'}), 404)
+    if client.get_type() != 'proxmox':
+        return None, (jsonify({'error': 'Création possible uniquement sur Proxmox'}), 400)
+    return client, None
+
+
+def _text(body, key, label, pattern):
+    value = body.get(key)
+    if not isinstance(value, str) or not pattern.fullmatch(value):
+        raise Invalid(f'{label} invalide')
+    return value
+
+
+def _number(body, key, label, low, high):
+    value = body.get(key)
+    if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
+        raise Invalid(f'{label} : nombre attendu entre {low} et {high}')
+    return value
+
+
+def _address(body):
+    """(ip, passerelle) d'un conteneur."""
+    ip, gateway = body.get('ip') or 'dhcp', body.get('gateway') or ''
+    if ip == 'dhcp':
+        return ip, ''
+    try:
+        if '/' not in ip:
+            raise ValueError
+        ipaddress.IPv4Interface(ip)
+    except ValueError:
+        raise Invalid('Adresse IP invalide (exemple : 10.0.0.5/24)') from None
+    try:
+        if gateway:
+            ipaddress.IPv4Address(gateway)
+    except ValueError:
+        raise Invalid('Passerelle invalide') from None
+    return ip, gateway
+
+
+def _parse(body):
+    """(type, paramètres du client Proxmox)"""
+    vm_type = body.get('type')
+    if vm_type not in IMAGE_KIND:
+        raise Invalid('Type invalide')
+    image = _text(body, 'image', 'Image', VOLID)
+    if f':{IMAGE_KIND[vm_type]}/' not in image:
+        raise Invalid('Image invalide pour ce type de machine')
+    params = {
+        'node': _text(body, 'node', 'Nœud', IDENT),
+        'vmid': _number(body, 'vmid', 'VMID', 100, 999_999_999),
+        'memory': _number(body, 'memory', 'Mémoire', 16, 16_777_216),
+        'cores': _number(body, 'cores', 'Processeurs', 1, 512),
+        'storage': _text(body, 'storage', 'Stockage', IDENT),
+        'bridge': _text(body, 'bridge', 'Pont réseau', IDENT),
+        'vlan': _number(body, 'vlan', 'VLAN', 1, 4094) if body.get('vlan') is not None else None,
+        'start_after': body.get('start') is True,
+    }
+    name = _text(body, 'name', 'Nom', NAME)
+    disk = _number(body, 'disk', 'Disque', 1, 131_072)
+    if vm_type == 'qemu':
+        return vm_type, {**params, 'name': name, 'disk_size': disk, 'iso': image}
+    password = body.get('password')
+    if not isinstance(password, str) or len(password) < PASSWORD_MIN:
+        raise Invalid(f'Mot de passe root : {PASSWORD_MIN} caractères minimum')
+    ip, gateway = _address(body)
+    return vm_type, {**params, 'hostname': name, 'disk': disk, 'ostemplate': image,
+                     'swap': 512, 'password': password, 'ip': ip, 'gateway': gateway}
 
 
 @bp.route('/<cluster_id>/provision/resources', methods=['GET'])
-def provision_resources(cluster_id: str):
-    """
-    Retourne les ressources disponibles pour le wizard de création VM/LXC :
-    ISOs, templates CT, storages et bridges réseau du nœud.
-    """
-    client = mgr.get(cluster_id)
-    if not client:
-        return jsonify({'error': f'Cluster {cluster_id} non trouvé'}), 404
-
-    node = request.args.get('node', '').strip()
-    if not node:
-        return jsonify({'error': 'Paramètre node requis'}), 400
-
+def get_resources(cluster_id: str):
+    client, err = _client(cluster_id)
+    if err:
+        return err
     try:
-        resources = client.provision_resources(node)
-        return jsonify(resources)
+        node = _text(request.args, 'node', 'Nœud', IDENT)
+        return jsonify({**client.provision_resources(node), 'next_vmid': client.qemu_next_id()})
+    except Invalid as e:
+        return jsonify({'error': str(e)}), 400
     except Exception as e:
-        logger.error(f'[provision] resources {cluster_id}/{node}: {e}')
-        return jsonify({'error': str(e)}), 500
+        return jsonify({'error': str(e)}), 502
 
 
-@bp.route('/<cluster_id>/provision/vm', methods=['POST'])
-def create_vm(cluster_id: str):
-    """
-    Crée une VM QEMU sur le cluster.
-    Body attendu :
-      node, vmid, name, memory, cores, disk_size, storage, iso, bridge
-      cpu (optionnel, défaut kvm64), start_after (optionnel, défaut false)
-    """
-    client = mgr.get(cluster_id)
-    if not client:
-        return jsonify({'error': f'Cluster {cluster_id} non trouvé'}), 404
-
-    body = request.get_json(silent=True) or {}
-    node = body.get('node', '').strip()
-    vmid = body.get('vmid')
-    name = body.get('name', '').strip()
-    memory = body.get('memory')
-    cores = body.get('cores')
-    disk_size = body.get('disk_size', '').strip()
-    storage = body.get('storage', '').strip()
-    iso = body.get('iso', '').strip()
-    bridge = body.get('bridge', '').strip()
-    cpu = body.get('cpu', 'kvm64').strip()
-    start_after = bool(body.get('start_after', False))
-
-    # Validation des champs obligatoires
-    missing = [f for f, v in [
-        ('node', node), ('vmid', vmid), ('name', name),
-        ('memory', memory), ('cores', cores), ('disk_size', disk_size),
-        ('storage', storage), ('iso', iso), ('bridge', bridge),
-    ] if not v]
-    if missing:
-        return jsonify({'error': f'Champs manquants : {", ".join(missing)}'}), 400
-
+@bp.route('/<cluster_id>/provision', methods=['POST'])
+def create(cluster_id: str):
+    client, err = _client(cluster_id)
+    if err:
+        return err
+    body = request.get_json(silent=True)
     try:
-        upid = client.create_vm(
-            node=node,
-            vmid=int(vmid),
-            name=name,
-            memory=int(memory),
-            cores=int(cores),
-            disk_size=disk_size,
-            storage=storage,
-            iso=iso,
-            bridge=bridge,
-            cpu=cpu,
-            start_after=start_after,
-        )
-        logger.info(f'[provision] VM créée: cluster={cluster_id} vmid={vmid} node={node}')
-        return jsonify({'status': 'ok', 'upid': upid, 'vmid': int(vmid)}), 201
+        vm_type, params = _parse(body if isinstance(body, dict) else {})
+        upid = (client.create_vm if vm_type == 'qemu' else client.create_lxc)(**params)
+    except Invalid as e:
+        return jsonify({'error': str(e)}), 400
     except Exception as e:
-        logger.error(f'[provision] create_vm {cluster_id}/{node}/{vmid}: {e}')
-        return jsonify({'error': str(e)}), 500
-
-
-@bp.route('/<cluster_id>/provision/lxc', methods=['POST'])
-def create_lxc(cluster_id: str):
-    """
-    Crée un container LXC sur le cluster.
-    Body attendu :
-      node, vmid, hostname, memory, swap, disk, storage, ostemplate, password, net0_bridge
-      start_after (optionnel, défaut false)
-    """
-    client = mgr.get(cluster_id)
-    if not client:
-        return jsonify({'error': f'Cluster {cluster_id} non trouvé'}), 404
-
-    body = request.get_json(silent=True) or {}
-    node = body.get('node', '').strip()
-    vmid = body.get('vmid')
-    hostname = body.get('hostname', '').strip()
-    memory = body.get('memory')
-    swap = body.get('swap', 0)
-    disk = body.get('disk', '').strip()
-    storage = body.get('storage', '').strip()
-    ostemplate = body.get('ostemplate', '').strip()
-    password = body.get('password', '')
-    bridge = body.get('net0_bridge', '').strip()
-    start_after = bool(body.get('start_after', False))
-
-    # Validation des champs obligatoires
-    missing = [f for f, v in [
-        ('node', node), ('vmid', vmid), ('hostname', hostname),
-        ('memory', memory), ('disk', disk), ('storage', storage),
-        ('ostemplate', ostemplate), ('password', password), ('net0_bridge', bridge),
-    ] if not v]
-    if missing:
-        return jsonify({'error': f'Champs manquants : {", ".join(missing)}'}), 400
-
-    try:
-        upid = client.create_lxc(
-            node=node,
-            vmid=int(vmid),
-            hostname=hostname,
-            memory=int(memory),
-            swap=int(swap),
-            disk=disk,
-            storage=storage,
-            ostemplate=ostemplate,
-            password=password,
-            bridge=bridge,
-            start_after=start_after,
-        )
-        logger.info(f'[provision] LXC créé: cluster={cluster_id} vmid={vmid} node={node}')
-        return jsonify({'status': 'ok', 'upid': upid, 'vmid': int(vmid)}), 201
-    except Exception as e:
-        logger.error(f'[provision] create_lxc {cluster_id}/{node}/{vmid}: {e}')
-        return jsonify({'error': str(e)}), 500
+        logger.warning('[provision] %s : %s', cluster_id, e)
+        return jsonify({'error': str(e)}), 502
+    logger.info('[provision] %s %s@%s', vm_type, params['vmid'], params['node'])
+    return jsonify({'upid': upid}), 202

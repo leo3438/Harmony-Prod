@@ -94,7 +94,7 @@ export default function VirtualMachines() {
             </button>
             <button
               className="btn-primary flex items-center gap-2"
-              onClick={() => navigate('/provision')}
+              onClick={() => navigate('/create-vm')}
             >
               <Plus size={16} /> Nouvelle VM
             </button>

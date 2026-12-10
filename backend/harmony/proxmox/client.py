@@ -640,135 +640,84 @@ class ProxmoxClient(BaseHypervisorClient):
 
     def provision_resources(self, node: str) -> Dict:
         """
-        Récupère les ressources disponibles pour le wizard de création VM/LXC.
-        Retourne ISOs, templates CT, storages et bridges réseau du nœud.
+        Images, stockages et ponts réseau utilisables sur un nœud.
+        Ce qui n'a pas pu être lu est signalé dans « errors ».
         """
-        isos = []
-        templates = []
-        storages_raw = []
-        bridges = []
-
-        # Liste des storages du nœud
-        try:
-            storages_raw = self._get(f'/nodes/{node}/storage') or []
-        except Exception:
-            storages_raw = []
-
-        # Pour chaque storage, on récupère ISOs et templates CT si supportés
-        for st in storages_raw:
-            storage_name = st.get('storage', '')
-            content_types = st.get('content', '')
-
-            if 'iso' in content_types:
+        isos, templates, bridges, errors = [], [], [], []
+        storages = [s for s in self._get(f'/nodes/{node}/storage') or []
+                    if s.get('active') and s.get('enabled', 1)]
+        for st in storages:
+            for content, found in (('iso', isos), ('vztmpl', templates)):
+                if content not in st.get('content', '').split(','):
+                    continue
                 try:
-                    items = self._get(
-                        f'/nodes/{node}/storage/{storage_name}/content',
-                        {'content': 'iso'}
-                    ) or []
-                    for item in items:
-                        isos.append({
-                            'volid': item.get('volid', ''),
-                            'name': item.get('volid', '').split('/')[-1],
-                            'size': item.get('size', 0),
-                            'storage': storage_name,
-                        })
-                except Exception:
-                    pass  # Ce storage ne supporte pas la liste de contenu, on ignore
-
-            if 'vztmpl' in content_types:
-                try:
-                    items = self._get(
-                        f'/nodes/{node}/storage/{storage_name}/content',
-                        {'content': 'vztmpl'}
-                    ) or []
-                    for item in items:
-                        templates.append({
-                            'volid': item.get('volid', ''),
-                            'name': item.get('volid', '').split('/')[-1],
-                            'size': item.get('size', 0),
-                            'storage': storage_name,
-                        })
-                except Exception:
-                    pass
-
-        # Bridges réseau du nœud
+                    items = self.storage_content(node, st['storage'], content)
+                except Exception as e:
+                    errors.append(f"{st['storage']} : {e}")
+                    continue
+                found += [{'volid': i['volid'], 'name': i['volid'].split('/')[-1],
+                           'size': i.get('size', 0), 'storage': st['storage']} for i in items]
         try:
-            networks = self._get(f'/nodes/{node}/network', {'type': 'bridge'}) or []
-            bridges = [
-                {
-                    'iface': n.get('iface', ''),
-                    'active': n.get('active', 0),
-                    'cidr': n.get('cidr', ''),
-                }
-                for n in networks
-            ]
-        except Exception:
-            bridges = []
-
-        # Storages disponibles (pour le stockage des disques VM)
-        storages = [
-            {
-                'storage': s.get('storage', ''),
-                'type': s.get('type', ''),
-                'content': s.get('content', ''),
-                'avail': s.get('avail', 0),
-                'total': s.get('total', 0),
-                'active': s.get('active', 0),
-            }
-            for s in storages_raw
-        ]
-
+            bridges = [{'iface': n['iface'], 'active': bool(n.get('active'))}
+                       for n in self._get(f'/nodes/{node}/network', {'type': 'any_bridge'}) or []]
+        except Exception as e:
+            errors.append(f'réseau : {e}')
         return {
-            'isos': isos,
-            'templates': templates,
-            'storages': storages,
-            'bridges': bridges,
+            'isos': isos, 'templates': templates, 'bridges': bridges, 'errors': errors,
+            'storages': [{k: s.get(k) for k in ('storage', 'type', 'content', 'avail')}
+                         for s in storages],
         }
 
+    @staticmethod
+    def _gigabytes(size) -> int:
+        """Proxmox veut un nombre de Go sans unité : « 20G » → 20."""
+        return int(str(size).strip().rstrip('Gg'))
+
     def create_vm(self, node: str, vmid: int, name: str,
-                  memory: int, cores: int, disk_size: str,
+                  memory: int, cores: int, disk_size,
                   storage: str, iso: str, bridge: str,
-                  cpu: str = 'kvm64', start_after: bool = False) -> str:
-        """
-        Crée une VM QEMU sur le nœud donné.
-        Retourne le UPID de la tâche PVE.
-        Si start_after=True, démarre la VM après création.
-        """
+                  cpu: str = 'kvm64', start_after: bool = False, vlan: int = None) -> str:
+        """Crée une VM QEMU. Renvoie l'UPID de la tâche."""
         data: Dict = {
             'vmid': vmid,
             'name': name,
             'memory': memory,
             'cores': cores,
             'cpu': cpu,
-            f'scsi0': f'{storage}:{disk_size}',
+            'scsi0': f'{storage}:{self._gigabytes(disk_size)}',
             'scsihw': 'virtio-scsi-pci',
             'ide2': f'{iso},media=cdrom',
-            'net0': f'virtio,bridge={bridge}',
+            'net0': f'virtio,bridge={bridge}' + (f',tag={vlan}' if vlan else ''),
             'ostype': 'l26',
-            'boot': 'order=ide2;scsi0',
+            # Le disque, vide, cède la place au CD ; une fois installé, il démarre
+            'boot': 'order=scsi0;ide2',
         }
         if start_after:
             data['start'] = 1  # Proxmox démarre lui-même, une fois la création finie
         return self._post(f'/nodes/{node}/qemu', data) or ''
 
     def create_lxc(self, node: str, vmid: int, hostname: str,
-                   memory: int, swap: int, disk: str,
+                   memory: int, swap: int, disk,
                    storage: str, ostemplate: str, password: str,
-                   bridge: str, start_after: bool = False) -> str:
-        """
-        Crée un container LXC sur le nœud donné.
-        Retourne le UPID de la tâche PVE.
-        Si start_after=True, démarre le container après création.
-        """
+                   bridge: str, start_after: bool = False, cores: int = 1,
+                   vlan: int = None, ip: str = 'dhcp', gateway: str = '') -> str:
+        """Crée un conteneur LXC non privilégié. Renvoie l'UPID de la tâche."""
+        net0 = f'name=eth0,bridge={bridge},ip={ip}'
+        if gateway:
+            net0 += f',gw={gateway}'
+        if vlan:
+            net0 += f',tag={vlan}'
         data: Dict = {
             'vmid': vmid,
             'hostname': hostname,
             'memory': memory,
             'swap': swap,
-            'rootfs': f'{storage}:{disk}',
+            'cores': cores,
+            'rootfs': f'{storage}:{self._gigabytes(disk)}',
             'ostemplate': ostemplate,
             'password': password,
-            'net0': f'name=eth0,bridge={bridge},ip=dhcp',
+            'unprivileged': 1,
+            'net0': net0,
         }
         if start_after:
             data['start'] = 1  # Proxmox démarre lui-même, une fois la création finie

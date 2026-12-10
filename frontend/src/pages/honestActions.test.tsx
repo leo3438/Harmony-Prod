@@ -7,7 +7,6 @@ import api from '../api/client'
 import { ToastContainer } from '../components/ui/ToastContainer'
 import { useAppStore } from '../store/appStore'
 import CreateVmWizard from './CreateVmWizard'
-import Provision from './Provision'
 import RestoreWizard from './RestoreWizard'
 import RollingUpdate from './RollingUpdate'
 
@@ -22,8 +21,9 @@ const BACKUP = {
 }
 const VMS = [100, 101].map(vmid => ({ vmid, name: `vm${vmid}`, type: 'qemu', status: 'stopped', node: 'n1' }))
 const RESOURCES = {
-  isos: [{ volid: 'nas:iso/x.iso', name: 'x.iso', size: 1, storage: 'nas' }], templates: [],
-  storages: [{ storage: 'nas', type: 'nfs' }], bridges: [{ iface: 'vmbr0', active: true }],
+  errors: [], next_vmid: 123,
+  isos: [{ volid: 'nas:iso/x.iso', name: 'x.iso', size: 1, storage: 'nas' }], templates: [{ volid: 'nas:vztmpl/deb.tar.zst', name: 'deb', size: 1, storage: 'nas' }],
+  storages: [{ storage: 'nas', type: 'nfs', content: 'images,iso' }, { storage: 'ct', type: 'dir', content: 'rootdir' }], bridges: [{ iface: 'vmbr0', active: true }],
 }
 const refuse = (status: number, error: string) => ({ refuse: { status, data: { error } } })
 const DOWN = { down: true }
@@ -46,8 +46,8 @@ beforeEach(() => {
     },
     '/restore/execute': { upid: UPID },
     '/provision': { upid: UPID },
-    '/provision-resources': RESOURCES,
-    '/qemu': { upid: UPID },
+    '/provision/resources': RESOURCES,
+    '/nodes': { data: [{ node: 'n1', status: 'online' }, { node: 'n2', status: 'offline' }] },
     '/status': { status: { status: 'running' } },
     '/vms': { vms: VMS },
   }
@@ -87,6 +87,7 @@ const type = (el: HTMLElement, value: string) => act(async () => {
   Object.getOwnPropertyDescriptor(proto, 'value')!.set!.call(el, value)
   el.dispatchEvent(new Event(el instanceof HTMLSelectElement ? 'change' : 'input', { bubbles: true }))
 })
+const typeIn = (label: string, value: string) => type(field(label), value)
 const taskEnds = async (exitstatus: string) => {
   replies['/status'] = { status: { status: 'stopped', exitstatus } }
   await wait(2000)
@@ -190,16 +191,60 @@ it('invents no backup', async () => {
 
 // ── Creation ────────────────────────────────────────────────────────────────
 
-const create = async () => {
-  await open(<Provision />)
-  await type(host.querySelector('input')!, 'n1')
+const FIXED = {
+  node: 'n1', vmid: 123, name: 'neuve', memory: 2048, cores: 2, disk: 20, bridge: 'vmbr0', start: true,
+}
+
+const create = async (type: 'VM' | 'conteneur' = 'VM') => {
+  await open(<CreateVmWizard />)
+  if (type === 'conteneur') await click('Conteneur LXC')
+  await click('Suivant')
+  await click(type === 'VM' ? 'x.iso' : 'deb')
+  await click('Suivant')
+  await typeIn('Nom', 'neuve')
+  if (type === 'conteneur') await typeIn('Mot de passe root', 'secret')
+  await click('Suivant')
+  await click('Suivant')
+  await click('Créer')
+}
+
+it('creates the VM that was asked for', async () => {
+  await create()
+  expect(posted).toEqual([{ url: '/clusters/c1/provision', data: { ...FIXED, type: 'qemu', image: 'nas:iso/x.iso', storage: 'nas' } }])
+})
+
+it('creates the container that was asked for', async () => {
+  await create('conteneur')
+  expect(posted[0].data).toEqual({
+    ...FIXED, type: 'lxc', image: 'nas:vztmpl/deb.tar.zst', storage: 'ct', password: 'secret', ip: 'dhcp',
+  })
+})
+
+it('asks for a root password instead of choosing one', async () => {
+  await open(<CreateVmWizard />)
+  await click('Conteneur LXC')
+  await click('Suivant')
+  await click('deb')
+  await click('Suivant')
+  await typeIn('Nom', 'neuve')
+  expect(button('Suivant').disabled).toBe(true)
+  expect(text()).not.toContain('harmony')
+})
+
+it('only offers nodes that are on', async () => {
+  await open(<CreateVmWizard />)
+  expect([...field('Nœud').querySelectorAll('option')].map(o => o.textContent)).toEqual(['n1'])
+})
+
+it('drops the image when the machine type changes', async () => {
+  await open(<CreateVmWizard />)
   await click('Suivant')
   await click('x.iso')
+  await click('Précédent')
+  await click('Conteneur LXC')
   await click('Suivant')
-  await type(host.querySelector('input[placeholder="ma-vm"]')!, 'neuve')
-  await click('Suivant')
-  await click('Créer la VM')
-}
+  expect(button('Suivant').disabled).toBe(true)
+})
 
 it('announces a created VM only once it exists', async () => {
   await create()
@@ -208,38 +253,28 @@ it('announces a created VM only once it exists', async () => {
   expect(text()).toContain('La création est terminée')
 })
 
-it.each([refuse(500, 'disque plein'), refuse(404, 'disque plein')])('shows why a VM was not created', async reply => {
-  replies['/qemu'] = reply
+it('shows why the task failed', async () => {
+  await create()
+  await taskEnds('boom')
+  expect(text()).toContain('La création a échoué')
+  expect(text()).toContain('boom')
+})
+
+it('shows why a VM was not created, and lets one fix it', async () => {
+  replies['/provision'] = refuse(502, 'disque plein')
   await create()
   expect(text()).toContain('La création a échoué')
   expect(text()).toContain('disque plein')
-  await click('Modifier et réessayer')
-  expect(button('Créer la VM')).toBeTruthy()
+  await click('Modifier')
+  expect(button('Créer')).toBeTruthy()
 })
 
-it.each([['Provision', Provision], ['CreateVmWizard', CreateVmWizard]])('%s invents no ISO', async (_, Page) => {
-  replies['/provision-resources'] = refuse(500, 'nœud éteint')
-  await open(<Page />)
-  await type(host.querySelector('input')!, 'n1')
+it('invents no ISO', async () => {
+  replies['/provision/resources'] = refuse(502, 'nœud éteint')
+  await open(<CreateVmWizard />)
   await click('Suivant')
   expect(text()).toContain('nœud éteint')
   expect(button('Suivant').disabled).toBe(true)
-})
-
-it.each([['OK', 'La création est terminée'], ['boom', 'La création a échoué']])('the wizard waits for the task (%s)', async (exit, expected) => {
-  replies['/provision/vm'] = { upid: UPID }
-  await open(<CreateVmWizard />)
-  await type(host.querySelector('input')!, 'n1')
-  await click('Suivant')
-  await click('x.iso')
-  await click('Suivant')
-  await type(host.querySelector('input[placeholder="my-vm"]')!, 'neuve')
-  await click('Suivant')
-  await click('Suivant')
-  await click('Créer')
-  expect(text()).toContain('est en cours')
-  await taskEnds(exit)
-  expect(text()).toContain(expected)
 })
 
 // ── Rolling update ──────────────────────────────────────────────────────────

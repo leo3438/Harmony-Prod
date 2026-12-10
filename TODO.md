@@ -58,7 +58,7 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [ ] 3.9 🟠 WireGuard : signaler l'échec d'ajout d'un client au lieu d'annoncer un succès
 
 ## Étape 4 — Réparer ce qui est cassé
-- [ ] 4.1 🔴 Création de VM et conteneurs (assistant et page Provision) : routes, format du disque, mot de passe root `harmony` imposé aux conteneurs
+- [x] 4.1 🔴 Création de VM et conteneurs : un seul assistant, branché sur Proxmox
 - [ ] 4.2 🔴 Terminal SSH : même protocole des deux côtés, plus de mot de passe dans l'URL
 - [ ] 4.3 🔴 Changement de mot de passe
 - [ ] 4.4 🟠 Console VNC (dont `ws://` forcé, bloqué en HTTPS)

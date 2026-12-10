@@ -217,7 +217,7 @@ export default function Dashboard() {
               <NavLink to="/terminal" className="flex items-center gap-2 text-xs text-gray-300 hover:text-harmony-400 transition-colors p-1.5 rounded hover:bg-white/5">
                 <TerminalIcon size={12} /> Terminal
               </NavLink>
-              <NavLink to="/provision" className="flex items-center gap-2 text-xs text-gray-300 hover:text-harmony-400 transition-colors p-1.5 rounded hover:bg-white/5">
+              <NavLink to="/create-vm" className="flex items-center gap-2 text-xs text-gray-300 hover:text-harmony-400 transition-colors p-1.5 rounded hover:bg-white/5">
                 <Server size={12} /> Provisionner
               </NavLink>
             </div>

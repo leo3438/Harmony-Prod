@@ -1,43 +1,41 @@
 import api from './client'
 
+interface Image { volid: string; name: string; size: number; storage: string }
+
 export interface ProvisionResources {
-  isos: Array<{ volid: string; name: string; size: number; storage: string }>
-  templates: Array<{ volid: string; name: string; size: number; storage: string }>
-  storages: Array<{ storage: string; type: string }>
-  bridges: Array<{ iface: string; active: boolean }>
+  isos: Image[]
+  templates: Image[]
+  storages: { storage: string; type: string; content: string; avail?: number }[]
+  bridges: { iface: string; active: boolean }[]
+  next_vmid: number
+  /** What could not be read */
+  errors: string[]
 }
 
-export interface CreateVmParams {
+export interface CreateParams {
+  type: 'qemu' | 'lxc'
+  node: string
   vmid: number
   name: string
   memory: number
   cores: number
-  disk_size: number
-  storage: string
-  iso: string
-  bridge: string
-  cpu?: string
-  start_after?: boolean
-}
-
-export interface CreateLxcParams {
-  vmid: number
-  hostname: string
-  memory: number
-  swap: number
   disk: number
   storage: string
-  ostemplate: string
-  password: string
+  image: string
   bridge: string
-  start_after?: boolean
+  vlan?: number
+  start: boolean
+  // Containers only
+  password?: string
+  ip?: string
+  gateway?: string
 }
 
-export const getProvisionResources = (clusterId: string, node: string): Promise<ProvisionResources> =>
-  api.get<ProvisionResources>(`/clusters/${clusterId}/nodes/${node}/provision-resources`).then(r => r.data)
+// Reading every storage of a node takes time
+const SLOW = { timeout: 60_000 }
 
-export const createVm = (clusterId: string, node: string, params: CreateVmParams): Promise<{ upid: string }> =>
-  api.post<{ upid: string }>(`/clusters/${clusterId}/nodes/${node}/qemu`, params).then(r => r.data)
+export const getProvisionResources = (clusterId: string, node: string) =>
+  api.get<ProvisionResources>(`/clusters/${clusterId}/provision/resources`, { params: { node }, ...SLOW }).then(r => r.data)
 
-export const createLxc = (clusterId: string, node: string, params: CreateLxcParams): Promise<{ upid: string }> =>
-  api.post<{ upid: string }>(`/clusters/${clusterId}/nodes/${node}/lxc`, params).then(r => r.data)
+export const createMachine = (clusterId: string, params: CreateParams) =>
+  api.post<{ upid: string }>(`/clusters/${clusterId}/provision`, params, SLOW).then(r => r.data)
