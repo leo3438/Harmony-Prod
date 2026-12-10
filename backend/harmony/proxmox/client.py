@@ -8,9 +8,6 @@ Supporte l'authentification par token API (recommandé) ou par ticket de session
 Documentation PVE API : https://pve.proxmox.com/pve-docs/api-viewer/
 """
 
-import ssl
-import socket
-import hashlib
 import logging
 import re
 import requests
@@ -18,6 +15,7 @@ import urllib3
 from urllib.parse import unquote
 from typing import Any, Dict, Optional, Tuple
 
+from harmony import trust
 from harmony.plugins.base import BaseHypervisorClient
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
@@ -69,7 +67,8 @@ class ProxmoxClient(BaseHypervisorClient):
         self._csrf: Optional[str] = None
 
         self._session = requests.Session()
-        self._session.verify = verify_ssl
+        if not verify_ssl:
+            trust.pin(self._session)
 
     # ── Authentification ──────────────────────────────────────────────────────
 
@@ -850,14 +849,9 @@ class ProxmoxClient(BaseHypervisorClient):
         """Empreinte SHA-256 du certificat TLS d'un nœud (par défaut, celui de ce client)."""
         host = host or self.host
         try:
-            ctx = ssl.create_default_context()
-            ctx.check_hostname = False
-            ctx.verify_mode = ssl.CERT_NONE
-            with socket.create_connection((host, self.port), timeout=5) as raw:
-                with ctx.wrap_socket(raw, server_hostname=host) as s:
-                    der = s.getpeercert(binary_form=True)
-                    h = hashlib.sha256(der).hexdigest()
-                    return ':'.join(h[i:i+2].upper() for i in range(0, len(h), 2))
+            return trust.tls_fingerprint(host, self.port)
+        except trust.CertificateChanged:
+            raise
         except Exception as e:
             logger.debug(f'[fingerprint] {host}: {e}')
             return None

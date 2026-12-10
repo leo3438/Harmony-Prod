@@ -11,6 +11,8 @@ import json
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 
+from harmony import trust
+
 try:
     import requests as _requests
     HAS_REQUESTS = True
@@ -40,7 +42,7 @@ class NotificationSender:
 
             with smtplib.SMTP(host, port, timeout=10) as server:
                 if use_tls:
-                    server.starttls()
+                    server.starttls(context=trust.verified_context())
                 if username and password:
                     server.login(username, password)
                 server.sendmail(from_addr, [to], msg.as_string())

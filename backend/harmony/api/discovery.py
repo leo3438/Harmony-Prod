@@ -83,8 +83,8 @@ def _run_discovery(disc_id: str, cluster_id: str, vmid: int, node: str,
         import paramiko
         import io
 
-        client = paramiko.SSHClient()
-        client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+        from harmony import trust
+        client = trust.ssh_client()
         if ssh_key:
             pkey = paramiko.RSAKey.from_private_key(io.StringIO(ssh_key))
             client.connect(ssh_host, port=ssh_port, username=ssh_user, pkey=pkey, timeout=30)

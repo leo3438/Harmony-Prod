@@ -46,6 +46,7 @@ from .kubernetes      import bp as kubernetes_bp
 from .ipam            import bp as ipam_bp
 from .costs           import bp as costs_bp
 from .apikeys         import bp as apikeys_bp
+from .trust           import bp as trust_bp
 from .logstream       import bp as logstream_bp
 from .postinstall     import bp as postinstall_bp
 from .discovery       import bp as discovery_bp
@@ -143,6 +144,7 @@ def register_blueprints(app: Flask):
     app.register_blueprint(ipam_bp)
     app.register_blueprint(costs_bp)
     app.register_blueprint(apikeys_bp)
+    app.register_blueprint(trust_bp)
     app.register_blueprint(logstream_bp)
     # Phase 4 blueprints
     app.register_blueprint(postinstall_bp)

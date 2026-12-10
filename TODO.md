@@ -23,9 +23,9 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [x] 1.6 🔴 Rechiffrer les identifiants existants avec une vraie clé (dépend de 1.5)
 - [x] 1.7 🟠 SSO : vérifier le `state`, ne plus créer d'admin d'office, ne plus passer le token dans l'URL, afficher le bouton SSO hors connexion
 - [x] 1.8 🟠 Supprimer le mot de passe `harmony` des conteneurs créés
-- [ ] 1.9 🟠 Clés API : les vérifier vraiment, ou retirer la page
+- [x] 1.9 🟠 Clés API : les vérifier vraiment, ou retirer la page
 - [x] 1.10 🟠 Limiter les tentatives de connexion
-- [ ] 1.11 🟠 Vérifier l'identité des serveurs SSH et les certificats TLS
+- [x] 1.11 🟠 Vérifier l'identité des serveurs SSH et les certificats TLS
 - [ ] 1.12 🟡 Protéger `/metrics`
 - [x] 1.13 🔴 Journal d'audit : masquer tous les secrets (`ssh_password`, `token_secret`…) et purger ceux déjà enregistrés
 - [x] 1.14 🟡 Empêcher la suppression du dernier admin
@@ -39,6 +39,8 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [x] 1.22 🟠 Service worker : la page d'accueil est gardée en cache sans fin, une mise à jour peut ne pas apparaître
 - [ ] 1.23 🟡 Sessions : les jetons sont en clair en base (n'en garder qu'une empreinte)
 - [ ] 1.24 🟡 2FA : aucune commande de secours si on perd son téléphone (`manage.py`)
+- [ ] 1.25 🟡 Hyper-V et Docker distant : vérifier que les identifiants ne passent pas en HTTP sans chiffrement
+- [ ] 1.26 🔴 Ajouter un cluster Proxmox depuis l'interface ne marche pas : la page n'envoie pas le type de connexion (le mot de passe est perdu), ne propose pas de jeton d'API, et annonce « ajouté avec succès »
 
 ## Étape 2 — Build et déploiement
 - [x] 2.1 🔴 Corriger les 16 erreurs TypeScript

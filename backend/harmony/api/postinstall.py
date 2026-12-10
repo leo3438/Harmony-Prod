@@ -17,7 +17,7 @@ import threading
 import datetime
 
 from flask import Blueprint, jsonify, request
-from harmony import db
+from harmony import db, trust
 
 logger = logging.getLogger('harmony.api.postinstall')
 bp = Blueprint('postinstall', __name__)
@@ -31,8 +31,7 @@ def _run_ssh_job(job_id: str, host: str, port: int, user: str,
         import paramiko
         import io
 
-        client = paramiko.SSHClient()
-        client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+        client = trust.ssh_client()
         if key_str:
             pkey = paramiko.RSAKey.from_private_key(io.StringIO(key_str))
             client.connect(host, port=port, username=user, pkey=pkey, timeout=30)

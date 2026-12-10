@@ -10,6 +10,7 @@ import logging
 import xmlrpc.client
 from typing import Any
 
+from harmony import trust
 from harmony.plugins.base import BaseHypervisorClient
 
 logger = logging.getLogger('harmony.plugin.xcpng')
@@ -45,9 +46,10 @@ class XCPNGClient(BaseHypervisorClient):
         self.password = password
         self.verify_ssl = verify_ssl
         self.timeout = timeout
-        # Utiliser http (XAPI RPC standard)
-        self._url = f'http://{host}/RPC2'
-        self._proxy = xmlrpc.client.ServerProxy(self._url)
+        # Le mot de passe passe par là : jamais en HTTP
+        self._url = f'https://{host}/RPC2'
+        self._proxy = xmlrpc.client.ServerProxy(
+            self._url, transport=None if verify_ssl else trust.PinnedTransport())
         self._session_ref: str = None
 
     def _login(self) -> str:

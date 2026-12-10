@@ -3,6 +3,7 @@
 
 import json
 import logging
+import socket
 import ssl
 import threading
 from types import SimpleNamespace
@@ -56,6 +57,7 @@ def pve(monkeypatch):
         state.options = options
         return real(url.replace('wss://', 'ws://'), **options)
     monkeypatch.setattr(console.websocket, 'create_connection', connect)
+    monkeypatch.setattr(console.trust, 'tls_connect', lambda host, port, timeout: socket.create_connection((host, port)))
     state.client = SimpleNamespace(
         host='127.0.0.1', port=server.port, verify_ssl=False,
         vm_vncproxy=lambda node, kind, vmid: {'port': '5901', 'ticket': TICKET},
@@ -156,8 +158,17 @@ def test_cluster_without_vnc(open_console):
     assert first == {'type': 'error', 'message': "Ce type de cluster n'a pas de console VNC"}
 
 
-@pytest.mark.parametrize('verify,expected', [(True, ssl.CERT_REQUIRED), (False, ssl.CERT_NONE)])
-def test_certificate_follows_the_cluster_setting(pve, open_console, verify, expected):
-    pve.client.verify_ssl = verify
+def test_certificate_is_checked_by_an_authority_when_asked(pve, open_console):
+    pve.client.verify_ssl = True
     open_console()
-    assert pve.options['sslopt']['cert_reqs'] == expected
+    assert pve.options['sslopt']['cert_reqs'] == ssl.CERT_REQUIRED
+    assert 'socket' not in pve.options
+
+
+def test_nothing_is_sent_to_an_impostor(pve, open_console, monkeypatch):
+    def refuse(*_):
+        raise console.trust.CertificateChanged('identité changée')
+    monkeypatch.setattr(console.trust, 'tls_connect', refuse)
+    _, first = open_console()
+    assert first['type'] == 'error' and 'identité changée' in first['message']
+    assert pve.seen == []

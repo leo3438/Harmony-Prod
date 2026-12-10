@@ -12,7 +12,7 @@ DELETE /api/clusters/<cid>/kubernetes/clusters/<kid>
 import logging
 import uuid
 from flask import Blueprint, jsonify, request
-from harmony import db
+from harmony import db, trust
 from harmony.api.errors import report_errors
 
 logger = logging.getLogger('harmony.api.kubernetes')
@@ -25,7 +25,7 @@ def _call_k8s_api(api_url: str, token: str, path: str):
         import requests
         headers = {'Authorization': f'Bearer {token}', 'Accept': 'application/json'}
         url = f'{api_url.rstrip("/")}{path}'
-        resp = requests.get(url, headers=headers, verify=False, timeout=10)
+        resp = trust.pin(requests.Session()).get(url, headers=headers, timeout=10)
         resp.raise_for_status()
         return resp.json()
     except Exception as e:

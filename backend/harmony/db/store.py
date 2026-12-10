@@ -270,24 +270,29 @@ def init(data_dir: str = None):
                 updated_at      TEXT DEFAULT (datetime('now'))
             )
         ''')
+        # Jamais vérifiées, ces anciennes clés ne doivent pas se mettre à marcher
+        c.execute('DROP TABLE IF EXISTS api_keys')
+        c.execute('DROP TABLE IF EXISTS rbac_roles')
         c.execute('''
-            CREATE TABLE IF NOT EXISTS api_keys (
-                id               TEXT PRIMARY KEY,
-                user_id          TEXT NOT NULL,
-                name             TEXT NOT NULL,
-                permissions      TEXT DEFAULT '["read"]',
-                key_secret_hash  TEXT NOT NULL,
-                created_at       TEXT DEFAULT (datetime('now')),
-                last_used        TEXT
-            )
-        ''')
-        c.execute('''
-            CREATE TABLE IF NOT EXISTS rbac_roles (
+            CREATE TABLE IF NOT EXISTS access_keys (
                 id          TEXT PRIMARY KEY,
                 name        TEXT NOT NULL,
-                permissions TEXT DEFAULT '[]',
-                cluster_ids TEXT DEFAULT '[]',
-                created_at  TEXT DEFAULT (datetime('now'))
+                role        TEXT NOT NULL,
+                secret_hash TEXT UNIQUE NOT NULL,
+                user_id     TEXT NOT NULL,   -- qui l'a créée
+                created_at  TEXT NOT NULL,
+                expires_at  TEXT,            -- NULL = jamais
+                last_used   TEXT
+            )
+        ''')
+        # Certificats retenus à la première connexion (harmony/trust.py)
+        c.execute('''
+            CREATE TABLE IF NOT EXISTS trusted_certificates (
+                host        TEXT NOT NULL,
+                port        INTEGER NOT NULL,
+                fingerprint TEXT NOT NULL,
+                since       TEXT NOT NULL DEFAULT (datetime('now')),
+                PRIMARY KEY (host, port)
             )
         ''')
         c.execute('''
@@ -1517,79 +1522,90 @@ def load_cost_config() -> Optional[Dict]:
     return dict(r) if r else None
 
 
-# ── CRUD api_keys ─────────────────────────────────────────────────────────────
+# ── Clés d'API ────────────────────────────────────────────────────────────────
 
-def create_api_key_record(key: Dict):
-    """Insère une nouvelle API key."""
+# Une clé ne survit pas aux droits de la personne qui l'a créée
+_ACTIVE_KEY = ("EXISTS (SELECT 1 FROM harmony_users u WHERE u.id = k.user_id AND u.role = 'admin')"
+               ' AND (k.expires_at IS NULL OR k.expires_at > ?)')
+
+
+def _now() -> str:
+    from datetime import datetime, timezone
+    return datetime.now(timezone.utc).isoformat()
+
+
+def save_api_key(key: Dict):
     with _lock, _conn() as c:
-        c.execute('''
-            INSERT INTO api_keys (id, user_id, name, permissions, key_secret_hash, created_at, last_used)
-            VALUES (?,?,?,?,?,?,?)
-        ''', (
-            key['id'], key['user_id'], key['name'],
-            key.get('permissions', '["read"]'),
-            key['key_secret_hash'],
-            key.get('created_at', 'now'),
-            key.get('last_used'),
-        ))
+        c.execute('INSERT INTO access_keys (id, name, role, secret_hash, user_id, created_at, expires_at)'
+                  ' VALUES (:id, :name, :role, :secret_hash, :user_id, :created_at, :expires_at)', key)
         c.commit()
 
 
-def list_api_keys(user_id: str) -> List[Dict]:
-    """Liste les API keys d'un utilisateur."""
+def list_api_keys() -> List[Dict]:
+    """Toutes les clés, sans leur empreinte."""
     with _lock, _conn() as c:
         rows = c.execute(
-            'SELECT * FROM api_keys WHERE user_id=? ORDER BY created_at DESC',
-            (user_id,)
-        ).fetchall()
-    return [dict(r) for r in rows]
+            f'SELECT k.id, k.name, k.role, k.created_at, k.expires_at, k.last_used,'
+            f' u.username AS created_by, {_ACTIVE_KEY} AS active'
+            f' FROM access_keys k LEFT JOIN harmony_users u ON u.id = k.user_id'
+            f' ORDER BY k.created_at DESC', (_now(),)).fetchall()
+    return [{**dict(r), 'active': bool(r['active'])} for r in rows]
 
 
-def revoke_api_key(key_id: str):
-    """Révoque (supprime) une API key."""
+def use_api_key(secret_hash: str) -> Optional[Dict]:
+    """Clé valable correspondant à cette empreinte, dont l'utilisation est notée."""
+    now = _now()
     with _lock, _conn() as c:
-        c.execute('DELETE FROM api_keys WHERE id=?', (key_id,))
-        c.commit()
-
-
-def get_api_key_by_secret_hash(secret_hash: str) -> Optional[Dict]:
-    """Retourne une API key par hash du secret."""
-    with _lock, _conn() as c:
-        r = c.execute('SELECT * FROM api_keys WHERE key_secret_hash=?', (secret_hash,)).fetchone()
+        r = c.execute(f'SELECT k.* FROM access_keys k WHERE k.secret_hash=? AND {_ACTIVE_KEY}',
+                      (secret_hash, now)).fetchone()
+        # À la minute près, pour ne pas écrire à chaque requête
+        if r and (r['last_used'] or '')[:16] != now[:16]:
+            c.execute('UPDATE access_keys SET last_used=? WHERE id=?', (now, r['id']))
+            c.commit()
     return dict(r) if r else None
 
 
-# ── CRUD rbac_roles ───────────────────────────────────────────────────────────
-
-def save_rbac_role(role: Dict):
-    """Insère ou met à jour un rôle RBAC."""
+def revoke_api_key(key_id: str):
     with _lock, _conn() as c:
-        c.execute('''
-            INSERT INTO rbac_roles (id, name, permissions, cluster_ids, created_at)
-            VALUES (?,?,?,?,?)
-            ON CONFLICT(id) DO UPDATE SET
-              name=excluded.name, permissions=excluded.permissions,
-              cluster_ids=excluded.cluster_ids
-        ''', (
-            role['id'], role['name'],
-            role.get('permissions', '[]'),
-            role.get('cluster_ids', '[]'),
-            role.get('created_at', 'now'),
-        ))
+        c.execute('DELETE FROM access_keys WHERE id=?', (key_id,))
         c.commit()
 
 
-def list_rbac_roles() -> List[Dict]:
-    """Retourne tous les rôles RBAC."""
+# ── Certificats retenus ───────────────────────────────────────────────────────
+
+def get_trusted_certificate(host: str, port: int) -> Optional[str]:
     with _lock, _conn() as c:
-        rows = c.execute('SELECT * FROM rbac_roles ORDER BY created_at').fetchall()
+        r = c.execute('SELECT fingerprint FROM trusted_certificates WHERE host=? AND port=?',
+                      (host, port)).fetchone()
+    return r['fingerprint'] if r else None
+
+
+def trust_certificate(host: str, port: int, fingerprint: str) -> str:
+    """Retient ce certificat si c'est le premier. Retourne celui qui est retenu."""
+    with _lock, _conn() as c:
+        c.execute('INSERT OR IGNORE INTO trusted_certificates (host, port, fingerprint) VALUES (?,?,?)',
+                  (host, port, fingerprint))
+        c.commit()
+        return c.execute('SELECT fingerprint FROM trusted_certificates WHERE host=? AND port=?',
+                         (host, port)).fetchone()['fingerprint']
+
+
+def replace_certificate(host: str, port: int, fingerprint: str):
+    with _lock, _conn() as c:
+        c.execute('UPDATE trusted_certificates SET fingerprint=? WHERE host=? AND port=?',
+                  (fingerprint, host, port))
+        c.commit()
+
+
+def list_trusted_certificates() -> List[Dict]:
+    with _lock, _conn() as c:
+        rows = c.execute('SELECT * FROM trusted_certificates ORDER BY host, port').fetchall()
     return [dict(r) for r in rows]
 
 
-def delete_rbac_role(role_id: str):
-    """Supprime un rôle RBAC."""
+def forget_certificate(host: str, port: int):
     with _lock, _conn() as c:
-        c.execute('DELETE FROM rbac_roles WHERE id=?', (role_id,))
+        c.execute('DELETE FROM trusted_certificates WHERE host=? AND port=?', (host, port))
         c.commit()
 
 

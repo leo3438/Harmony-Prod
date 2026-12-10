@@ -15,7 +15,7 @@ import logging
 import threading
 from typing import Optional, Tuple
 
-from harmony import db
+from harmony import db, trust
 from harmony.proxmox import manager as mgr
 
 logger = logging.getLogger('harmony.ssh')
@@ -84,8 +84,7 @@ def _get_conn(cluster_id: str, host: str, timeout: int):
             _pool.pop(key, None)
 
     user, password = _creds(cluster_id)
-    cli = paramiko.SSHClient()
-    cli.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+    cli = trust.ssh_client()
     cli.connect(
         hostname=host, port=22, username=user, password=password,
         timeout=timeout, banner_timeout=timeout, auth_timeout=timeout,

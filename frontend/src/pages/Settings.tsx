@@ -6,6 +6,7 @@ import { Plus, Trash2, RefreshCw, ShieldCheck, KeyRound, ExternalLink, Mail, Eye
 import { getSmtpConfig, saveSmtpConfig, testSmtp } from '../api/clientReports'
 import { useNavigate } from 'react-router-dom'
 import { HypervisorBadge } from '../components/ui/HypervisorBadge'
+import { TrustedServers } from '../components/settings/TrustedServers'
 import { AUTH_ENABLED } from '../store/authStore'
 
 const INPUT_STYLE = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
@@ -265,6 +266,9 @@ export default function Settings() {
 
         {/* SMTP */}
         <SmtpSection />
+
+        {/* Identité des serveurs */}
+        <TrustedServers />
 
         {/* 2FA */}
         <TwoFASection />

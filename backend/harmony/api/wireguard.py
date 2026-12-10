@@ -32,9 +32,8 @@ def _generate_keys():
 
 def _ssh_exec(host, user, password, port, command):
     """Exécute une commande SSH et rend (stdout, stderr) ; lève une erreur si elle échoue."""
-    import paramiko
-    with paramiko.SSHClient() as ssh:
-        ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+    from harmony import trust
+    with trust.ssh_client() as ssh:
         ssh.connect(hostname=host, port=port, username=user, password=password, timeout=30, allow_agent=False, look_for_keys=False)
         _, stdout, stderr = ssh.exec_command(command)
         out = stdout.read().decode()

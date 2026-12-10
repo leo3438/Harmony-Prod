@@ -83,13 +83,12 @@ it('keeps a pool that could not be deleted', async () => {
 
 it('shows no secret for an API key that was not created', async () => {
   replies['get /auth/api-keys'] = { api_keys: [] }
-  replies['get /auth/rbac/roles'] = { roles: [] }
   await show(ApiKeys)
   await click(button('Créer une clé'))
   await choose([...host.querySelectorAll('input')].pop()!, 'ma-cle')
   await click(button('Créer'))
   expectOnlyErrors()
-  expect(text()).not.toMatch(/hmy_|copiez/i)
+  expect(text()).not.toMatch(/harmony_|copiez/i)
 })
 
 it('reports a migration that did not start', async () => {

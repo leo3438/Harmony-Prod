@@ -25,8 +25,9 @@ from .store import (
     save_k8s_cluster, load_k8s_clusters, get_k8s_cluster, delete_k8s_cluster,
     save_ipam_reservation, load_ipam_reservations, delete_ipam_reservation,
     save_cost_config, load_cost_config,
-    create_api_key_record, list_api_keys, revoke_api_key, get_api_key_by_secret_hash,
-    save_rbac_role, list_rbac_roles, delete_rbac_role,
+    save_api_key, list_api_keys, use_api_key, revoke_api_key,
+    get_trusted_certificate, trust_certificate, replace_certificate,
+    list_trusted_certificates, forget_certificate,
     # Phase 4 — post-install, discovery, pfSense
     save_postinstall_script, list_postinstall_scripts, get_postinstall_script, delete_postinstall_script,
     save_postinstall_job, update_postinstall_job, list_postinstall_jobs, get_postinstall_job,

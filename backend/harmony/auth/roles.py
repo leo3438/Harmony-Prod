@@ -22,7 +22,7 @@ ACCOUNT_ENDPOINTS = frozenset({
 # Interdits au viewer même en lecture : secrets, données clients, prise en main.
 # Le blueprint 'users' concerne les comptes Proxmox.
 ADMIN_BLUEPRINTS = frozenset({
-    'auth', 'apikeys', 'users', 'audit', 'credentials', 'smtp',
+    'auth', 'apikeys', 'trust', 'users', 'audit', 'credentials', 'smtp',
     'clients', 'client_credentials', 'client_reports', 'portal',
     'notifications', 'event_webhooks', 'ansible', 'postinstall',
     'console', 'cloudinit', 'wireguard', 'pfsense',

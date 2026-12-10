@@ -85,6 +85,9 @@ def app():
 def _fresh_throttle():
     from harmony.auth.throttle import throttle
     throttle.reset()
+    # Les faux serveurs SSH réutilisent des ports : oublier les clés du test précédent
+    from harmony.trust import known_hosts_path
+    Path(known_hosts_path()).unlink(missing_ok=True)
 
 
 @pytest.fixture()

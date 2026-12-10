@@ -307,7 +307,7 @@ function SectionDatabase() {
         rows={[
           ['`clusters`', 'Clusters Proxmox (host, port, credentials chiffrés)'],
           ['`users`', 'Comptes admin (password bcrypt, totp_secret)'],
-          ['`api_keys`', 'Clés API avec permissions RBAC'],
+          ['`access_keys`', "Clés d'API"],
           ['`vm_notes`', 'Notes chronologiques par VM'],
           ['`ssl_certificates`', 'Suivi certifs SSL avec date expiration'],
           ['`ssh_keys`', 'Inventaire clés SSH (fingerprint + public_key)'],
@@ -342,13 +342,13 @@ Content-Type: application/json
 
 // Toutes les requêtes suivantes :
 Authorization: Bearer <token>`} />
-      <H3>Niveaux d'accès RBAC</H3>
+      <H3>Niveaux d'accès</H3>
       <Table
         headers={['Rôle', 'Droits']}
         rows={[
           ['`admin`', 'Accès complet — gestion clusters, users, settings'],
-          ['`operator`', 'Lecture + actions VM, pas de suppression de cluster'],
-          ['`viewer`', 'Lecture seule sur toutes les ressources'],
+          ['`viewer`', 'Lecture seule, hors secrets et administration'],
+          ['`client`', 'Son portail uniquement'],
         ]}
       />
       <H3>Chiffrement</H3>

@@ -144,7 +144,7 @@ def test_empty_stays_empty(base):
 
 def test_no_new_secret_column_is_left_in_clear(base):
     """Une colonne au nom évocateur doit être chiffrée, ou justifiée ici."""
-    known = {('harmony_users', 'password_hash'), ('api_keys', 'key_secret_hash'),
+    known = {('harmony_users', 'password_hash'), ('access_keys', 'secret_hash'),
              ('clusters', 'credentials'), ('credentials', 'secret'),
              ('harmony_sessions', 'token')}  # TODO 1.23
     with sqlite3.connect(base) as c:

@@ -6,7 +6,7 @@ import logging
 from datetime import datetime, timezone
 
 from flask import Blueprint, request, jsonify
-from harmony import db
+from harmony import db, trust
 
 bp = Blueprint('credentials', __name__)
 logger = logging.getLogger('harmony.api.credentials')
@@ -101,8 +101,7 @@ def test_cred(cred_id):
         if ctype in ('ssh_password', 'ssh_key', 'pfsense'):
             try:
                 import paramiko
-                ssh = paramiko.SSHClient()
-                ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+                ssh = trust.ssh_client()
                 kwargs = {
                     'hostname': cred['host'],
                     'port': int(cred.get('port', 22)),
@@ -134,11 +133,11 @@ def test_cred(cred_id):
 
         elif ctype == 'api_token':
             try:
-                import requests as req
+                import requests
                 host = cred['host'].rstrip('/')
                 if not host.startswith('http'):
                     host = f'https://{host}'
-                r = req.get(f'{host}/api', headers={'Authorization': f'Bearer {cred["secret"]}'}, timeout=10, verify=False)
+                r = trust.pin(requests.Session()).get(f'{host}/api', headers={'Authorization': f'Bearer {cred["secret"]}'}, timeout=10)
                 latency = int((time.time() - start) * 1000)
                 db.update_credential_last_used(cred_id)
                 return jsonify({'success': r.status_code < 400, 'message': f'HTTP {r.status_code}', 'latency_ms': latency})

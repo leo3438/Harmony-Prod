@@ -1,292 +1,141 @@
-import { LoadError } from '../components/ui/LoadError'
-import { errorMessage } from '../api/errors'
-import { useState, useEffect } from 'react'
-import { Header } from '../components/layout/Header'
-import { useAppStore } from '../store/appStore'
-import { Key, Plus, Trash2, Copy, Shield, CheckCircle } from 'lucide-react'
+import { useState } from 'react'
+import { CheckCircle, Copy, Key, Plus, Trash2 } from 'lucide-react'
 import api from '../api/client'
-import clsx from 'clsx'
+import { errorMessage } from '../api/errors'
+import { Header } from '../components/layout/Header'
+import { LoadError } from '../components/ui/LoadError'
+import { useFetch } from '../hooks/useFetch'
+import { useAppStore } from '../store/appStore'
 
 interface ApiKey {
   id: string
   name: string
-  permissions: string
+  role: 'admin' | 'viewer'
   created_at: string
+  created_by: string | null
+  expires_at: string | null
   last_used: string | null
+  active: boolean
 }
 
-interface RbacRole {
-  id: string
-  name: string
-  permissions: string
-  cluster_ids: string
-  created_at: string
-}
-
-const PERMISSIONS = ['read', 'write', 'admin']
+const FIELD = 'block mt-1 px-3 py-2 rounded-lg text-sm text-gray-200 outline-none'
+const FIELD_STYLE = { backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }
+const ROLES = { viewer: 'Lecture seule', admin: 'Tous les droits' }
+const NEW_KEY = { name: '', role: 'viewer', days: '90' }
+const date = (iso: string) => new Date(iso).toLocaleDateString('fr-FR')
 
 export default function ApiKeys() {
+  const { data, error, loading, reload } = useFetch<{ api_keys: ApiKey[] }>('/auth/api-keys')
   const addToast = useAppStore(s => s.addToast)
-  const [keys, setKeys] = useState<ApiKey[]>([])
-  const [roles, setRoles] = useState<RbacRole[]>([])
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [showKeyForm, setShowKeyForm] = useState(false)
-  const [showRoleForm, setShowRoleForm] = useState(false)
-  const [newKeyName, setNewKeyName] = useState('')
-  const [newKeyPerms, setNewKeyPerms] = useState<string[]>(['read'])
-  const [newRoleName, setNewRoleName] = useState('')
-  const [newRolePerms, setNewRolePerms] = useState<string[]>(['read'])
-  const [createdSecret, setCreatedSecret] = useState<string | null>(null)
-  const [copiedSecret, setCopiedSecret] = useState(false)
+  const [form, setForm] = useState<typeof NEW_KEY | null>(null)
   const [saving, setSaving] = useState(false)
+  const [secret, setSecret] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
 
-  const load = async () => {
-    setLoading(true)
-    try {
-      const [keysResp, rolesResp] = await Promise.all([
-        api.get<{ api_keys: ApiKey[] }>('/auth/api-keys'),
-        api.get<{ roles: RbacRole[] }>('/auth/rbac/roles'),
-      ])
-      setKeys(keysResp.data.api_keys ?? [])
-      setRoles(rolesResp.data.roles ?? [])
-      setError(null)
-    } catch (e) {
-      setKeys([])
-      setRoles([])
-      setError(errorMessage(e))
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => { load() }, [])
-
-  const handleCreateKey = async () => {
+  const create = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!form) return
     setSaving(true)
     try {
-      const resp = await api.post<{ key_secret: string } & ApiKey>('/auth/api-keys', { name: newKeyName, permissions: newKeyPerms })
-      setCreatedSecret(resp.data.key_secret)
-      addToast('Clé API créée', 'success')
-      setShowKeyForm(false)
-      setNewKeyName('')
-      setNewKeyPerms(['read'])
-      load()
-    } catch (e) {
-      addToast(`Clé non créée : ${errorMessage(e)}`, 'error')
+      const { data: key } = await api.post<{ key_secret: string }>('/auth/api-keys', {
+        name: form.name, role: form.role, days: form.days ? Number(form.days) : null,
+      })
+      setSecret(key.key_secret)
+      setCopied(false)
+      setForm(null)
+      reload()
+    } catch (err) {
+      addToast(`Clé non créée : ${errorMessage(err)}`, 'error')
     } finally {
       setSaving(false)
     }
   }
 
-  const handleRevokeKey = async (id: string) => {
+  const revoke = async (key: ApiKey) => {
+    if (!confirm(`Révoquer la clé « ${key.name} » ? Ce qui l'utilise cessera de marcher.`)) return
     try {
-      await api.delete(`/auth/api-keys/${id}`)
-      setKeys(prev => prev.filter(k => k.id !== id))
+      await api.delete(`/auth/api-keys/${key.id}`)
       addToast('Clé révoquée', 'success')
     } catch (e) {
       addToast(`Clé non révoquée, elle reste utilisable : ${errorMessage(e)}`, 'error')
     }
+    reload()
   }
 
-  const handleCreateRole = async () => {
-    setSaving(true)
+  const copy = async () => {
     try {
-      await api.post('/auth/rbac/roles', { name: newRoleName, permissions: newRolePerms })
-      addToast('Rôle créé', 'success')
-      setShowRoleForm(false)
-      setNewRoleName('')
-      setNewRolePerms(['read'])
-      load()
-    } catch (e) {
-      addToast(`Rôle non créé : ${errorMessage(e)}`, 'error')
-    } finally {
-      setSaving(false)
+      await navigator.clipboard.writeText(secret!)
+      setCopied(true)
+    } catch {
+      addToast('Copie impossible, sélectionnez la clé à la main', 'error')
     }
-  }
-
-  const handleDeleteRole = async (id: string) => {
-    try {
-      await api.delete(`/auth/rbac/roles/${id}`)
-      setRoles(prev => prev.filter(r => r.id !== id))
-      addToast('Rôle supprimé', 'success')
-    } catch (e) {
-      addToast(`Rôle non supprimé : ${errorMessage(e)}`, 'error')
-    }
-  }
-
-  const copySecret = () => {
-    if (createdSecret) {
-      navigator.clipboard.writeText(createdSecret).catch(() => {})
-      setCopiedSecret(true)
-      setTimeout(() => setCopiedSecret(false), 2000)
-    }
-  }
-
-  const parsePerms = (perms: string): string[] => {
-    try { return JSON.parse(perms) } catch { return [] }
   }
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="API Keys & RBAC" onRefresh={load} loading={loading} />
-      <div className="flex-1 overflow-auto p-6 space-y-6">
+      <Header title="Clés d'API" subtitle="Pour que vos scripts utilisent Harmony" onRefresh={reload} loading={loading} />
+      <div className="flex-1 overflow-auto p-6 space-y-4 max-w-3xl">
         <LoadError message={error} />
 
-        {/* Secret one-time display */}
-        {createdSecret && (
+        {secret && (
           <div className="rounded-xl p-4 space-y-3" style={{ backgroundColor: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)' }}>
-            <div className="flex items-center gap-2">
-              <CheckCircle size={16} className="text-emerald-400" />
-              <p className="text-sm font-semibold text-emerald-400">Clé créée — copiez-la maintenant, elle ne sera plus affichée</p>
-            </div>
-            <div className="flex items-center gap-2 rounded-lg p-3" style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}>
-              <code className="text-xs font-mono text-emerald-300 flex-1 break-all">{createdSecret}</code>
-              <button onClick={copySecret} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-emerald-400 hover:bg-emerald-900/30 flex-shrink-0">
-                {copiedSecret ? <CheckCircle size={12} /> : <Copy size={12} />}
-                {copiedSecret ? 'Copié' : 'Copier'}
+            <p className="text-sm font-semibold text-emerald-400">Clé créée : copiez-la maintenant, elle ne sera plus affichée</p>
+            <div className="flex items-center gap-2 rounded-lg p-3" style={FIELD_STYLE}>
+              <code className="text-xs font-mono text-emerald-300 flex-1 break-all">{secret}</code>
+              <button onClick={copy} className="flex items-center gap-1 text-xs text-emerald-400">
+                {copied ? <CheckCircle size={12} /> : <Copy size={12} />} {copied ? 'Copié' : 'Copier'}
               </button>
             </div>
-            <button onClick={() => setCreatedSecret(null)} className="text-xs text-gray-500 hover:text-gray-300">Fermer</button>
+            <p className="text-xs text-gray-400">À envoyer dans l'en-tête <code>Authorization: Bearer {'<clé>'}</code></p>
+            <button onClick={() => setSecret(null)} className="text-xs text-gray-500 hover:text-gray-300">Fermer</button>
           </div>
         )}
 
-        {/* API Keys */}
-        <section>
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider flex items-center gap-2">
-              <Key size={13} /> API Keys
-            </h2>
-            <button onClick={() => setShowKeyForm(true)} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-harmony-400 hover:bg-harmony-900/20 transition-colors" style={{ border: '1px solid rgba(99,102,241,0.3)' }}>
-              <Plus size={12} /> Créer une clé
-            </button>
-          </div>
+        {form ? (
+          <form onSubmit={create} className="card flex flex-wrap items-end gap-3">
+            <label className="text-xs text-gray-400">Droits
+              <select value={form.role} onChange={e => setForm({ ...form, role: e.target.value })} className={FIELD} style={FIELD_STYLE}>
+                {Object.entries(ROLES).map(([role, label]) => <option key={role} value={role}>{label}</option>)}
+              </select>
+            </label>
+            <label className="text-xs text-gray-400">Expire
+              <select value={form.days} onChange={e => setForm({ ...form, days: e.target.value })} className={FIELD} style={FIELD_STYLE}>
+                <option value="30">dans 30 jours</option>
+                <option value="90">dans 90 jours</option>
+                <option value="365">dans un an</option>
+                <option value="">jamais</option>
+              </select>
+            </label>
+            <label className="text-xs text-gray-400">Nom
+              <input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="sauvegarde-nuit" className={FIELD} style={FIELD_STYLE} />
+            </label>
+            <button type="submit" disabled={saving || !form.name.trim()} className="btn-primary text-sm disabled:opacity-40">Créer</button>
+            <button type="button" onClick={() => setForm(null)} className="text-sm text-gray-400 hover:text-white py-2">Annuler</button>
+          </form>
+        ) : (
+          <button onClick={() => setForm(NEW_KEY)} className="btn-primary flex items-center gap-2 text-sm"><Plus size={14} /> Créer une clé</button>
+        )}
 
-          {showKeyForm && (
-            <div className="rounded-xl p-4 space-y-3 mb-3" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
-              <div>
-                <label className="text-xs text-gray-400 block mb-1">Nom de la clé</label>
-                <input
-                  placeholder="CI/CD Pipeline"
-                  value={newKeyName}
-                  onChange={e => setNewKeyName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
-                  style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
-                />
-              </div>
-              <div>
-                <label className="text-xs text-gray-400 block mb-2">Permissions</label>
-                <div className="flex gap-2">
-                  {PERMISSIONS.map(p => (
-                    <button key={p} onClick={() => setNewKeyPerms(prev => prev.includes(p) ? prev.filter(x => x !== p) : [...prev, p])}
-                      className={clsx('px-3 py-1 rounded-lg text-xs transition-colors', newKeyPerms.includes(p) ? 'bg-harmony-500/20 text-harmony-400' : 'text-gray-400 hover:text-gray-200')}
-                      style={{ border: `1px solid ${newKeyPerms.includes(p) ? 'rgba(99,102,241,0.5)' : '#2a2a4a'}` }}>
-                      {p}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <button onClick={handleCreateKey} disabled={saving || !newKeyName} className="btn-primary text-xs py-1.5">
-                  {saving ? 'Création...' : 'Créer'}
-                </button>
-                <button onClick={() => setShowKeyForm(false)} className="px-3 py-1.5 rounded-lg text-xs text-gray-400 hover:text-gray-200 transition-colors" style={{ border: '1px solid #2a2a4a' }}>Annuler</button>
-              </div>
+        {data?.api_keys.length === 0 && <p className="text-sm text-gray-500">Aucune clé</p>}
+        {data?.api_keys.map(k => (
+          <div key={k.id} className="card flex items-center gap-4">
+            <Key size={14} className="text-harmony-400 flex-shrink-0" />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm text-gray-200 font-medium break-all">
+                {k.name} <span className="text-xs text-gray-500">{ROLES[k.role]}</span>
+                {!k.active && <span className="text-xs text-red-400"> · inactive</span>}
+              </p>
+              <p className="text-xs text-gray-500">
+                {[
+                  `Créée le ${date(k.created_at)} par ${k.created_by ?? 'un compte supprimé'}`,
+                  k.expires_at ? `expire le ${date(k.expires_at)}` : "n'expire jamais",
+                  k.last_used ? `utilisée le ${date(k.last_used)}` : 'jamais utilisée',
+                ].join(' · ')}
+              </p>
             </div>
-          )}
-
-          <div className="space-y-2">
-            {keys.map(k => (
-              <div key={k.id} className="flex items-center gap-4 rounded-xl px-4 py-3"
-                style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
-                <Key size={14} className="text-harmony-400 flex-shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm text-gray-200 font-medium">{k.name}</p>
-                  <p className="text-xs text-gray-500">
-                    Créée {new Date(k.created_at).toLocaleDateString('fr-FR')}
-                    {k.last_used && ` · Dernière utilisation: ${new Date(k.last_used).toLocaleDateString('fr-FR')}`}
-                  </p>
-                </div>
-                <div className="flex gap-1.5">
-                  {parsePerms(k.permissions).map(p => (
-                    <span key={p} className={clsx(
-                      'text-xs px-2 py-0.5 rounded-full',
-                      p === 'admin' ? 'bg-red-900/30 text-red-400' : p === 'write' ? 'bg-yellow-900/30 text-yellow-400' : 'bg-blue-900/30 text-blue-400'
-                    )}>{p}</span>
-                  ))}
-                </div>
-                <button onClick={() => handleRevokeKey(k.id)} className="text-red-500 hover:text-red-400 transition-colors flex-shrink-0">
-                  <Trash2 size={14} />
-                </button>
-              </div>
-            ))}
+            <button title="Révoquer" onClick={() => revoke(k)} className="text-red-500 hover:text-red-400"><Trash2 size={14} /></button>
           </div>
-        </section>
-
-        {/* RBAC Roles */}
-        <section>
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider flex items-center gap-2">
-              <Shield size={13} /> Rôles RBAC
-            </h2>
-            <button onClick={() => setShowRoleForm(true)} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-harmony-400 hover:bg-harmony-900/20 transition-colors" style={{ border: '1px solid rgba(99,102,241,0.3)' }}>
-              <Plus size={12} /> Créer un rôle
-            </button>
-          </div>
-
-          {showRoleForm && (
-            <div className="rounded-xl p-4 space-y-3 mb-3" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
-              <div>
-                <label className="text-xs text-gray-400 block mb-1">Nom du rôle</label>
-                <input
-                  placeholder="Ops"
-                  value={newRoleName}
-                  onChange={e => setNewRoleName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
-                  style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
-                />
-              </div>
-              <div>
-                <label className="text-xs text-gray-400 block mb-2">Permissions</label>
-                <div className="flex gap-2">
-                  {PERMISSIONS.map(p => (
-                    <button key={p} onClick={() => setNewRolePerms(prev => prev.includes(p) ? prev.filter(x => x !== p) : [...prev, p])}
-                      className={clsx('px-3 py-1 rounded-lg text-xs transition-colors', newRolePerms.includes(p) ? 'bg-harmony-500/20 text-harmony-400' : 'text-gray-400 hover:text-gray-200')}
-                      style={{ border: `1px solid ${newRolePerms.includes(p) ? 'rgba(99,102,241,0.5)' : '#2a2a4a'}` }}>
-                      {p}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <button onClick={handleCreateRole} disabled={saving || !newRoleName} className="btn-primary text-xs py-1.5">
-                  {saving ? 'Création...' : 'Créer'}
-                </button>
-                <button onClick={() => setShowRoleForm(false)} className="px-3 py-1.5 rounded-lg text-xs text-gray-400 hover:text-gray-200 transition-colors" style={{ border: '1px solid #2a2a4a' }}>Annuler</button>
-              </div>
-            </div>
-          )}
-
-          <div className="space-y-2">
-            {roles.map(r => (
-              <div key={r.id} className="flex items-center gap-4 rounded-xl px-4 py-3"
-                style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
-                <Shield size={14} className="text-harmony-400 flex-shrink-0" />
-                <div className="flex-1">
-                  <p className="text-sm text-gray-200 font-medium">{r.name}</p>
-                </div>
-                <div className="flex gap-1.5">
-                  {parsePerms(r.permissions).map(p => (
-                    <span key={p} className="text-xs px-2 py-0.5 rounded-full bg-gray-900/50 text-gray-400">{p}</span>
-                  ))}
-                </div>
-                <button onClick={() => handleDeleteRole(r.id)} className="text-red-500 hover:text-red-400 transition-colors flex-shrink-0">
-                  <Trash2 size={14} />
-                </button>
-              </div>
-            ))}
-          </div>
-        </section>
+        ))}
       </div>
     </div>
   )

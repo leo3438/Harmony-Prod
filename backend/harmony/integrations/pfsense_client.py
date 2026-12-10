@@ -1,19 +1,12 @@
 # -*- coding: utf-8 -*-
 """Client XML-RPC pour pfSense."""
-import ssl
 import logging
 import xmlrpc.client
 from typing import Optional
 
+from harmony import trust
+
 logger = logging.getLogger('harmony.pfsense')
-
-
-class _UnverifiedTransport(xmlrpc.client.SafeTransport):
-    """Transport HTTPS sans vérification SSL."""
-    def make_connection(self, host):
-        self._connection = (host, None)
-        import http.client
-        return http.client.HTTPSConnection(host, context=ssl._create_unverified_context())
 
 
 class PfSenseClient:
@@ -24,7 +17,7 @@ class PfSenseClient:
         self.user = user
         self.password = password
         self.base_url = f"https://{host}:{port}/xmlrpc.php"
-        transport = None if verify_ssl else _UnverifiedTransport()
+        transport = None if verify_ssl else trust.PinnedTransport()
         self._proxy = xmlrpc.client.ServerProxy(self.base_url, transport=transport, allow_none=True)
 
     def _call(self, method: str, *args):

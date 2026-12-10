@@ -26,6 +26,7 @@ from flask import Blueprint, g, jsonify, request
 from flask_sock import Sock
 from simple_websocket import ConnectionClosed
 
+from harmony import trust
 from harmony.proxmox import manager as mgr
 
 logger = logging.getLogger('harmony.api.console')
@@ -44,12 +45,19 @@ def vm_screenshot(cluster_id, node, vmid):
     return jsonify({'error': "Proxmox ne permet pas la capture d'écran par son API"}), 501
 
 
-def _ssl_options(client) -> dict:
+def _tls_options(client) -> dict:
     """Même vérification du certificat que pour le reste de l'API Proxmox."""
     if not client.verify_ssl:
-        return {'cert_reqs': ssl.CERT_NONE, 'check_hostname': False}
-    return {'cert_reqs': ssl.CERT_REQUIRED,
-            'ca_certs': os.environ.get('REQUESTS_CA_BUNDLE') or certifi.where()}
+        sock = trust.tls_connect(client.host, client.port, CONNECT_TIMEOUT)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+        return {'socket': sock}
+    return {'sslopt': {'cert_reqs': ssl.CERT_REQUIRED,
+                       'ca_certs': os.environ.get('REQUESTS_CA_BUNDLE') or certifi.where()}}
+
+
+def _close(tls: dict):
+    if 'socket' in tls:
+        tls['socket'].close()
 
 
 def _open(cluster_id: str, vm_type: str, vmid: int, node: str):
@@ -61,7 +69,9 @@ def _open(cluster_id: str, vm_type: str, vmid: int, node: str):
         raise Unavailable(f'Cluster {cluster_id} non connecté')
     if not hasattr(client, 'vm_vncproxy'):
         raise Unavailable("Ce type de cluster n'a pas de console VNC")
+    tls = {}
     try:
+        tls = _tls_options(client)
         proxy = client.vm_vncproxy(node, vm_type, vmid)
         params = urlencode({'port': proxy['port'], 'vncticket': proxy['ticket']})
         pve = websocket.create_connection(
@@ -70,16 +80,19 @@ def _open(cluster_id: str, vm_type: str, vmid: int, node: str):
             timeout=CONNECT_TIMEOUT,
             header=[f'{k}: {v}' for k, v in client._headers().items()],
             subprotocols=['binary'],
-            sslopt=_ssl_options(client),
             # Se rendre compte que Proxmox a disparu
             sockopt=[(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)],
             enable_multithread=True,
+            **tls,
         )
     except websocket.WebSocketBadStatusException as e:
+        _close(tls)
         raise Unavailable(f'Proxmox a refusé la console (code {e.status_code})') from None
     except KeyError:
+        _close(tls)
         raise Unavailable("Proxmox n'a pas donné de ticket VNC") from None
     except Exception as e:
+        _close(tls)
         raise Unavailable(f'Console indisponible : {e}') from None
     pve.settimeout(None)  # un écran peut rester immobile longtemps
     return pve, proxy['ticket']

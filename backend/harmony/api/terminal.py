@@ -29,6 +29,8 @@ from flask import g
 from flask_sock import Sock
 from simple_websocket import ConnectionClosed
 
+from harmony import trust
+
 logger = logging.getLogger('harmony.api.terminal')
 
 CREDENTIALS_TIMEOUT = 10
@@ -70,8 +72,7 @@ def _parse_target(raw):
 
 
 def _connect(host, port, username, password):
-    ssh = paramiko.SSHClient()
-    ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+    ssh = trust.ssh_client()
     try:
         ssh.connect(
             hostname=host, port=port, username=username, password=password,
@@ -80,6 +81,8 @@ def _connect(host, port, username, password):
     except paramiko.AuthenticationException:
         ssh.close()
         raise Invalid('Utilisateur ou mot de passe refusé par le serveur') from None
+    except trust.HostKeyChanged as e:
+        raise Invalid(str(e)) from None
     except Exception as e:
         ssh.close()
         raise Invalid(f'Connexion SSH impossible : {e}') from None

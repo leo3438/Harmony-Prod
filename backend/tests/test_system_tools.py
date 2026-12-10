@@ -186,18 +186,18 @@ def test_wireguard_setup_cannot_smuggle_a_command(client, wg_server):
 
 @pytest.mark.parametrize('code', [0, 1])
 def test_failed_ssh_command_is_an_error(monkeypatch, code):
-    import paramiko
+    from harmony import trust
 
     class Ssh:
         __enter__ = lambda self: self
         __exit__ = lambda self, *a: None
-        set_missing_host_key_policy = connect = lambda self, *a, **k: None
+        connect = lambda self, *a, **k: None
 
         def exec_command(self, _):
             def stream(text):
                 return SimpleNamespace(read=lambda: text, channel=SimpleNamespace(recv_exit_status=lambda: code))
             return None, stream(b'sortie'), stream(b'refus')
-    monkeypatch.setattr(paramiko, 'SSHClient', Ssh)
+    monkeypatch.setattr(trust, 'ssh_client', Ssh)
     if code:
         with pytest.raises(RuntimeError, match='refus'):
             wireguard._ssh_exec('h', 'u', 'p', 22, 'wg set')

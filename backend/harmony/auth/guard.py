@@ -20,6 +20,9 @@ logger = logging.getLogger('harmony.auth.guard')
 
 SESSION_COOKIE = 'harmony_session'
 
+# Une clé volée ne doit pas pouvoir s'en fabriquer d'autres, ni créer de compte
+KEY_FORBIDDEN = frozenset({'auth', 'apikeys', 'client_credentials', 'trust'})
+
 PUBLIC_ENDPOINTS = frozenset({
     'auth.login',
     'auth.logout',
@@ -100,9 +103,13 @@ def init_guard(app):
         token = request_token()
         user = auth_mgr.verify_token(token) if token else None
         if not user:
+            user = auth_mgr.verify_api_key(bearer_token())
+        if not user:
             return jsonify({'error': 'Authentification requise'}), 401
         if _is_websocket() and not _websocket_origin_allowed():
             return jsonify({'error': 'Origine non autorisée'}), 403
+        if 'api_key' in user and request.blueprint in KEY_FORBIDDEN:
+            return jsonify({'error': "Accès refusé à une clé d'API"}), 403
         if not is_allowed(user['role'], request.endpoint, request.method,
                           request.url_rule.websocket):
             return jsonify({'error': 'Accès refusé : droits insuffisants'}), 403

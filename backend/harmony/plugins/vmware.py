@@ -11,6 +11,7 @@ import requests
 import urllib3
 from typing import Any
 
+from harmony import trust
 from harmony.plugins.base import BaseHypervisorClient
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
@@ -50,7 +51,8 @@ class VMwareClient(BaseHypervisorClient):
         self.timeout = timeout
         self._session_token: str = None
         self._http = requests.Session()
-        self._http.verify = verify_ssl
+        if not verify_ssl:
+            trust.pin(self._http)
 
     def _base_url(self) -> str:
         return f'https://{self.host}:{self.port}/api'

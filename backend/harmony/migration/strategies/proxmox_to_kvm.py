@@ -160,7 +160,7 @@ def run(job: dict):
     kvm_image_path = f'/var/lib/libvirt/images/{filename}'
 
     def _transfer_disk():
-        scp_opts = '-o StrictHostKeyChecking=no -o ConnectTimeout=10'
+        scp_opts = '-o StrictHostKeyChecking=accept-new -o ConnectTimeout=10'
         cmd = (
             f'scp {scp_opts} {export_file} '
             f'{kvm_user}@{kvm_host}:{kvm_image_path}'

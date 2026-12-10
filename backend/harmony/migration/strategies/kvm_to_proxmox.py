@@ -169,8 +169,8 @@ def run(job: dict):
         if not src_disk:
             raise RuntimeError('Chemin du disque source non disponible')
         # scp depuis le nœud PVE vers l'hôte KVM
-        # Note: Le nœud PVE doit avoir accès SSH à l'hôte KVM (clé SSH ou StrictHostKeyChecking=no)
-        scp_opts = '-o StrictHostKeyChecking=no -o ConnectTimeout=10'
+        # Note: Le nœud PVE doit avoir accès SSH à l'hôte KVM (clé SSH)
+        scp_opts = '-o StrictHostKeyChecking=accept-new -o ConnectTimeout=10'
         cmd = f'scp {scp_opts} {kvm_user}@{kvm_host}:{src_disk} {tmp_qcow2}'
         run_ssh_checked(pve_host, pve_user, password=pve_pass, key_path=pve_key,
                         command=cmd, timeout=3600)

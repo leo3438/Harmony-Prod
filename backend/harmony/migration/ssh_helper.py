@@ -27,8 +27,8 @@ def run_ssh(host: str, username: str, password: str = None, key_path: str = None
     except ImportError:
         raise RuntimeError('paramiko requis pour SSH (pip install paramiko)')
 
-    client = paramiko.SSHClient()
-    client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+    from harmony import trust
+    client = trust.ssh_client()
 
     connect_kwargs = {
         'hostname': host,

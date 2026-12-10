@@ -6,6 +6,7 @@ Distinct des utilisateurs PVE : ces comptes servent à authentifier
 l'accès au dashboard Harmony lui-même.
 """
 
+import hashlib
 import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -22,6 +23,7 @@ except ImportError:
     _PYOTP_AVAILABLE = False
 
 TOKEN_TTL_HOURS = 24
+API_KEY_PREFIX = 'harmony_'
 
 
 class WrongPassword(ValueError):
@@ -94,6 +96,14 @@ def verify_token(token: str):
         db.delete_harmony_session(token)
         return None
     return db.get_harmony_user(session['user_id'])
+
+
+def verify_api_key(secret: str):
+    """Le « compte » d'une clé d'API valable, sinon None."""
+    if not secret.startswith(API_KEY_PREFIX):
+        return None
+    key = db.use_api_key(hashlib.sha256(secret.encode()).hexdigest())
+    return key and {'id': None, 'username': f'clé {key["name"]}', 'role': key['role'], 'api_key': key['id']}
 
 
 def logout(token: str):

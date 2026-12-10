@@ -19,7 +19,7 @@ SENSITIVE_READS = [
     '/api/auth/users',
     '/api/auth/oidc/config',
     '/api/auth/api-keys',
-    '/api/auth/rbac/roles',
+    '/api/trusted-servers',
     '/api/audit/',
     '/api/credentials',
     '/api/credentials/1',

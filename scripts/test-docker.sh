@@ -84,6 +84,12 @@ echo 'ok : tentatives de connexion limitées'
 expect 'état du SSO hors connexion' 200 "$URL/api/auth/oidc/status"
 expect 'SSO non configuré' 302 "$URL/api/auth/oidc/authorize"
 
+KEY=$(curl -s -m 10 -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"name":"essai","role":"admin"}' "$URL/api/auth/api-keys" |
+  sed -n 's/.*"key_secret": *"\([^"]*\)".*/\1/p')
+[ -n "$KEY" ] || fail 'création de la clé API'
+expect 'clé API acceptée' 200 -H "Authorization: Bearer $KEY" "$URL/api/clusters"
+expect 'clé API sans pouvoir sur les comptes' 403 -H "Authorization: Bearer $KEY" "$URL/api/auth/users"
+
 echo '--- Outils'
 post() { curl -s -m 20 -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$2" "$URL/api$1"; }
 post /ipam/ping '{"ip":"127.0.0.1"}' | grep -q '"alive": *true' || fail 'ping'

@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
-from harmony import db
+from harmony import db, trust
 from harmony.proxmox import manager as mgr
 
 logger = logging.getLogger('harmony.reports')
@@ -174,9 +174,9 @@ def send_report_email(to: str, client_name: str, html: str):
     host, port = smtp['host'], int(smtp.get('port', 587))
     if smtp.get('use_tls'):
         server = smtplib.SMTP(host, port, timeout=10)
-        server.starttls()
+        server.starttls(context=trust.verified_context())
     else:
-        server = smtplib.SMTP_SSL(host, port, timeout=10)
+        server = smtplib.SMTP_SSL(host, port, timeout=10, context=trust.verified_context())
 
     if smtp.get('username') and smtp.get('password'):
         server.login(smtp['username'], smtp['password'])

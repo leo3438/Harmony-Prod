@@ -286,6 +286,9 @@ export default function AddCluster() {
                 {['proxmox', 'vmware', 'xcpng'].includes(form.type) && (
                   <Toggle checked={form.verify_ssl} onChange={v => set('verify_ssl', v)} label="Vérifier le certificat SSL" />
                 )}
+                {['proxmox', 'vmware', 'xcpng'].includes(form.type) && !form.verify_ssl && (
+                  <p className="text-xs text-gray-500">Harmony retiendra le certificat actuel du serveur et refusera de s'y connecter s'il change.</p>
+                )}
                 {form.type === 'docker' && (
                   <Toggle checked={form.tls} onChange={v => set('tls', v)} label="TLS activé" />
                 )}

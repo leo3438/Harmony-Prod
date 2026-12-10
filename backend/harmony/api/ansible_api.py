@@ -25,6 +25,7 @@ import tempfile
 from datetime import datetime, timezone
 from flask import Blueprint, jsonify, request
 from harmony import db
+from harmony.trust import known_hosts_path
 from harmony.plugins.guard import require_plugin
 
 logger = logging.getLogger('harmony.api.ansible')
@@ -113,11 +114,9 @@ def _ansible_env() -> dict:
     """Environnement d'ansible-playbook : sans les secrets d'Harmony."""
     env = {k: v for k, v in os.environ.items() if not k.startswith('HARMONY_')}
     # Retenir l'identité de chaque serveur au premier contact, puis refuser si elle change
-    known_hosts = os.path.join(
-        os.path.abspath(os.environ.get('HARMONY_DATA_DIR', './data')), 'known_hosts')
     env.setdefault('ANSIBLE_SSH_COMMON_ARGS',
-                   '-o StrictHostKeyChecking=accept-new '
-                   f'-o UserKnownHostsFile="{known_hosts}"')
+                   '-o StrictHostKeyChecking=accept-new -o HashKnownHosts=no '
+                   f'-o UserKnownHostsFile="{known_hosts_path()}"')
     env.setdefault('ANSIBLE_NOCOLOR', '1')
     return env
 
