@@ -13,6 +13,8 @@ export interface Schedule {
   action: ScheduleAction
   /** Snapshots: what their name starts with */
   snap_name?: string
+  /** Snapshots: how many of this task are kept (null: all) */
+  keep_last?: number | null
   /** Backups: where they go */
   storage?: string
   hour: number
@@ -21,9 +23,11 @@ export interface Schedule {
   enabled: boolean
   last_run?: string | null
   last_error?: string | null
+  /** Result of the last run, as Proxmox gives it */
+  last_status?: 'running' | 'ok' | 'error' | 'unknown' | null
 }
 
-export type ScheduleCreate = Omit<Schedule, 'id' | 'last_run' | 'last_error'>
+export type ScheduleCreate = Omit<Schedule, 'id' | 'last_run' | 'last_error' | 'last_status'>
 
 export const listSchedules = (): Promise<Schedule[]> =>
   api.get('/schedules').then(r => {

@@ -12,7 +12,7 @@ from harmony import db, freeze
 from harmony.events import emitter
 from harmony.proxmox import manager as mgr
 from harmony.proxmox.client import ProxmoxClient
-from harmony.scheduler import runner
+from harmony.scheduler import runner, tasks
 
 URL = '/api/schedules'
 TASK = {'name': 'nuit', 'cluster_id': 'cs', 'vmid': 100, 'node': 'n1', 'vm_type': 'qemu',
@@ -25,16 +25,27 @@ class Pve(ProxmoxClient):
     def __init__(self):
         super().__init__('h', token_id='t', token_secret='s')
         self.posts, self.refuse = [], False
+        self.exitstatus, self.snapshots, self.deleted = 'OK', [], []
 
     def _request(self, method, path, params=None, data=None):
         if self.refuse:
             raise RuntimeError('refusé par Proxmox')
+        if method == 'GET' and path.endswith('/status'):
+            return {'status': 'stopped', 'exitstatus': self.exitstatus}
+        if method == 'GET' and path.endswith('/snapshot'):
+            return self.snapshots
+        if method == 'DELETE':
+            self.deleted.append(path.rsplit('/', 1)[1])
+            return 'UPID:del'
         self.posts.append((path, data))
         return 'UPID:x'
 
 
 @pytest.fixture()
-def pve(client):
+def pve(client, monkeypatch):
+    # Le suivi de la tâche, d'habitude en arrière-plan, se fait ici tout de suite
+    monkeypatch.setattr(tasks, '_background', lambda target, *args: target(*args))
+    monkeypatch.setattr(tasks, 'POLL', 0)
     fake = Pve()
     mgr.register('cs', fake)
     yield fake
@@ -97,6 +108,90 @@ def test_failure_is_kept_until_the_next_success(client, pve):
     run(client, sid)
     s, = client.get(URL).get_json()['schedules']
     assert s['last_error'] is None and s['last_run']
+
+
+def status(client):
+    s, = client.get(URL).get_json()['schedules']
+    return s['last_status'], s['last_error']
+
+
+def test_result_is_the_one_of_proxmox(client, pve):
+    sid = create(client)['id']
+    run(client, sid)
+    assert status(client) == ('ok', None)
+    pve.exitstatus = 'job errors'
+    assert run(client, sid).status_code == 200  # lancée : l'échec vient après
+    assert status(client) == ('error', 'Proxmox : job errors')
+
+
+def test_warnings_are_not_a_failure(client, pve):
+    pve.exitstatus = 'WARNINGS: 1'
+    run(client, create(client)['id'])
+    assert status(client) == ('ok', None)
+
+
+def test_task_is_followed_in_the_background(client, monkeypatch):
+    started = []
+    monkeypatch.setattr(tasks, '_background', lambda target, *args: started.append(target))
+    fake = Pve()
+    mgr.register('cs', fake)
+    try:
+        run(client, create(client)['id'])
+        assert started == [tasks.follow] and status(client) == ('running', None)
+    finally:
+        mgr.unregister('cs')
+        for s in db.load_schedules():
+            db.delete_schedule(s['id'])
+
+
+def test_restart_forgets_the_running_tasks(client, pve):
+    sid = create(client)['id']
+    db.update_schedule_last_run(sid, 'x', 'running')
+    db.forget_running_schedules()
+    state, error = status(client)
+    assert state == 'unknown' and 'redémarré' in error
+
+
+def snap(name, when):
+    return {'name': name, 'snaptime': when}
+
+
+def test_only_the_last_snapshots_of_the_task_are_kept(client, pve):
+    s = create(client, action='snapshot', snap_name='nuit', keep_last=2)
+    pve.snapshots = [snap('nuit-20261201-020000', 1), snap('nuit-20261203-020000', 3),
+                     snap('nuit-20261202-020000', 2), snap('nuit-20261204-020000', 4),
+                     snap('avant-maj', 0), snap('nuitee-20261201-020000', 0),
+                     snap('nuit-manuel', 0), {'name': 'current'}]
+    run(client, s['id'])
+    assert pve.deleted == ['nuit-20261201-020000', 'nuit-20261202-020000']
+    assert status(client) == ('ok', None)
+
+
+def test_snapshots_are_limited_by_default(client, pve):
+    assert create(client, action='snapshot')['keep_last'] == 7
+    assert create(client)['keep_last'] is None  # une sauvegarde n'est pas un snapshot
+
+
+def test_rotation_failure_is_shown(client, pve, monkeypatch):
+    s = create(client, action='snapshot', snap_name='nuit', keep_last=1)
+    pve.snapshots = [snap('nuit-20261201-020000', 1), snap('nuit-20261202-020000', 2)]
+    monkeypatch.setattr(Pve, 'vm_snapshot_delete', lambda *a: (_ for _ in ()).throw(RuntimeError('verrou')))
+    run(client, s['id'])
+    state, error = status(client)
+    assert state == 'error' and 'anciens restent' in error and 'verrou' in error
+
+
+def test_failed_snapshot_deletes_nothing(client, pve):
+    s = create(client, action='snapshot', snap_name='nuit', keep_last=1)
+    pve.snapshots = [snap('nuit-20261201-020000', 1), snap('nuit-20261202-020000', 2)]
+    pve.exitstatus = 'snapshot failed'
+    run(client, s['id'])
+    assert pve.deleted == [] and status(client)[0] == 'error'
+
+
+@pytest.mark.parametrize('keep', [0, 101, 'x', True, 2.5])
+def test_wrong_number_to_keep_is_refused(client, pve, keep):
+    assert client.post(URL, json={**TASK, 'action': 'snapshot', 'keep_last': keep}).status_code == 400
 
 
 def test_old_backup_task_explains_itself(client, pve):
@@ -183,4 +278,4 @@ def test_old_database_gets_the_new_columns(tmp_path):
             columns = {r[1] for r in c.execute('PRAGMA table_info(schedules)')}
     finally:
         db.store._db_path = previous
-    assert {'storage', 'last_error'} <= columns
+    assert {'storage', 'last_error', 'last_status', 'keep_last'} <= columns

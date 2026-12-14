@@ -4,7 +4,7 @@ from .store import (
     save_alert_rule, load_alert_rules, delete_alert_rule,
     save_alert_event, load_alert_events, get_active_event_for_rule_node,
     save_schedule, load_schedules, delete_schedule,
-    update_schedule_last_run, get_schedule,
+    update_schedule_last_run, update_schedule_result, forget_running_schedules, get_schedule,
     save_audit_entry, load_audit_log, clear_audit_log,
     save_harmony_user, load_harmony_users, get_harmony_user,
     get_harmony_user_by_username, delete_harmony_user, set_user_password,

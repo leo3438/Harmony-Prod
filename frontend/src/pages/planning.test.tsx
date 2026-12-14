@@ -104,3 +104,30 @@ it('sends and shows freezes in the right time zone', async () => {
   await click('Créer')
   expect(sent['post /change-freeze']).toMatchObject({ start_dt: utc('2026-07-01T12:00'), end_dt: utc('2026-07-01T14:00') })
 })
+
+it('limits the snapshots a task keeps', async () => {
+  replies['get /schedules'] = { schedules: [] }
+  replies['get /clusters/c1/vms'] = { vms: [{ vmid: 100, name: 'a', type: 'qemu', node: 'n1' }] }
+  replies['post /schedules'] = { schedule: { ...SCHEDULE, action: 'snapshot', keep_last: 3 } }
+  await show(Scheduler)
+  await click('Nouvelle tâche')
+  await fill('Nom', 'snaps')
+  await fill('Action', 'snapshot')
+  expect(field('Snapshots gardés').value).toBe('7')
+  await fill('Snapshots gardés', '0')
+  expect(button('Créer la tâche').disabled).toBe(true)
+  await fill('Snapshots gardés', '3')
+  await click('Créer la tâche')
+  expect(sent['post /schedules']).toMatchObject({ action: 'snapshot', keep_last: 3 })
+})
+
+it('tells what Proxmox made of the last run', async () => {
+  replies['get /schedules'] = { schedules: [
+    { ...SCHEDULE, id: 'a', last_status: 'running' },
+    { ...SCHEDULE, id: 'b', last_status: 'unknown', last_error: 'Harmony a redémarré' },
+    { ...SCHEDULE, id: 'c', action: 'snapshot', keep_last: null }] }
+  await show(Scheduler)
+  expect(host.textContent).toContain('En cours sur Proxmox')
+  expect(host.textContent).toContain('Résultat inconnu : Harmony a redémarré')
+  expect(host.textContent).not.toContain('Dernier échec')
+})

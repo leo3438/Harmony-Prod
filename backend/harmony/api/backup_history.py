@@ -41,7 +41,7 @@ def list_backup_history(cid, node):
             all_storages = client.node_storages(node, content='backup')
             storages_to_check = [s.get('storage', '') for s in all_storages if s.get('storage')]
 
-        backups = []
+        backups, errors = [], []
         for storage_id in storages_to_check:
             if not storage_id:
                 continue
@@ -63,12 +63,14 @@ def list_backup_history(cid, node):
                     }
                     backups.append(entry)
             except Exception as ex:
-                logger.debug(f'backup_history {cid}/{node}/{storage_id}: {ex}')
+                errors.append(f'{storage_id} : {ex}')
 
         # Trier du plus récent au plus ancien
         backups.sort(key=lambda b: b.get('ctime') or 0, reverse=True)
-        return jsonify({'backups': backups})
+        if errors and len(errors) == len(storages_to_check):
+            return jsonify({'error': 'Aucun stockage lisible : ' + ' ; '.join(errors)}), 502
+        return jsonify({'backups': backups, 'errors': errors})
 
     except Exception as e:
         logger.warning(f'list_backup_history {cid}/{node}: {e}')
-        return jsonify({'error': str(e)}), 500
+        return jsonify({'error': str(e)}), 502

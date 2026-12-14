@@ -50,7 +50,7 @@ def backup_storages(cluster_id, node):
         return jsonify({'storages': storages})
     except Exception as e:
         logger.warning(f'backup_storages {cluster_id}/{node}: {e}')
-        return jsonify({'error': str(e)}), 500
+        return jsonify({'error': str(e)}), 502
 
 
 # ── Liste des backups d'une VM ────────────────────────────────────────────────
@@ -73,29 +73,29 @@ def list_backups(cluster_id, vm_type, vmid):
         # Si storage précisé, chercher directement dedans
         if storage:
             backups = client.list_vm_backups(node, storage, vmid)
-            return jsonify({'backups': backups})
+            return jsonify({'backups': backups, 'errors': []})
 
         # Sinon chercher dans tous les storages backup du noeud
-        storages = client.node_storages(node, content='backup')
-        all_backups = []
-        for s in storages:
-            sid = s.get('storage', '')
-            if not sid:
-                continue
+        storages = [s['storage'] for s in client.node_storages(node, content='backup') if s.get('storage')]
+        all_backups, errors = [], []
+        for sid in storages:
             try:
                 items = client.list_vm_backups(node, sid, vmid)
-                for item in items:
-                    item['_storage'] = sid   # annoter avec le storage source
-                all_backups.extend(items)
-            except Exception:
-                pass
+            except Exception as e:
+                errors.append(f'{sid} : {e}')
+                continue
+            for item in items:
+                item['_storage'] = sid   # annoter avec le storage source
+            all_backups.extend(items)
+        if errors and len(errors) == len(storages):
+            return jsonify({'error': 'Aucun stockage lisible : ' + ' ; '.join(errors)}), 502
 
         # Trier du plus récent au plus ancien
         all_backups.sort(key=lambda b: b.get('ctime', 0), reverse=True)
-        return jsonify({'backups': all_backups})
+        return jsonify({'backups': all_backups, 'errors': errors})
     except Exception as e:
         logger.warning(f'list_backups {cluster_id}/{vm_type}/{vmid}: {e}')
-        return jsonify({'error': str(e)}), 500
+        return jsonify({'error': str(e)}), 502
 
 
 # ── Lancer un backup ──────────────────────────────────────────────────────────

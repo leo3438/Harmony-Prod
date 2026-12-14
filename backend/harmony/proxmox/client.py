@@ -366,22 +366,12 @@ class ProxmoxClient(BaseHypervisorClient):
     # Backups VM / LXC
     def node_storages(self, node: str, content: str = 'backup') -> list:
         """Liste les storages d'un noeud qui supportent un type de contenu (backup par défaut)."""
-        try:
-            storages = self._get(f'/nodes/{node}/storage', {'content': content}) or []
-            return [s for s in storages if s.get('active', 0) and s.get('enabled', 1)]
-        except Exception:
-            return []
+        storages = self._get(f'/nodes/{node}/storage', {'content': content}) or []
+        return [s for s in storages if s.get('active', 0) and s.get('enabled', 1)]
 
     def list_vm_backups(self, node: str, storage: str, vmid: int) -> list:
         """Liste les backups vzdump d'une VM dans un storage."""
-        try:
-            items = self._get(
-                f'/nodes/{node}/storage/{storage}/content',
-                {'content': 'backup', 'vmid': vmid}
-            ) or []
-            return items
-        except Exception:
-            return []
+        return self._get(f'/nodes/{node}/storage/{storage}/content', {'content': 'backup', 'vmid': vmid}) or []
 
     def create_backup(self, node: str, vmid: int, storage: str,
                       compress: str = 'zstd', mode: str = 'snapshot',

@@ -43,6 +43,10 @@ def _mistake(s: dict):
         return 'Choisir le stockage de la sauvegarde'
     if s['action'] == 'snapshot' and s.get('snap_name') and not SNAP_PREFIX.fullmatch(s['snap_name']):
         return 'Préfixe de snapshot invalide (une lettre, puis lettres, chiffres, - ou _ ; 24 au plus)'
+    if s['action'] == 'snapshot':
+        keep = s.get('keep_last')
+        if keep is not None and (isinstance(keep, bool) or not isinstance(keep, int) or not 1 <= keep <= 100):
+            return 'Nombre de snapshots à garder : de 1 à 100'
     return None
 
 
@@ -95,6 +99,8 @@ def create_schedule():
         'action': body['action'],
         'snap_name': body.get('snap_name'),
         'storage': body.get('storage'),
+        # Sans limite, les snapshots finissent par remplir le stockage
+        'keep_last': body.get('keep_last', 7) if body.get('action') == 'snapshot' else None,
         'hour': int(body['hour']),
         'minute': int(body.get('minute', 0)),
         'days': days_str,
@@ -119,7 +125,7 @@ def update_schedule(sid):
     # Fusionner les modifications
     updated = {**existing}
     for field in ('name', 'cluster_id', 'vmid', 'node', 'vm_type', 'action',
-                  'snap_name', 'storage', 'hour', 'minute', 'enabled'):
+                  'snap_name', 'storage', 'hour', 'minute', 'enabled', 'keep_last'):
         if field in body:
             updated[field] = body[field]
 

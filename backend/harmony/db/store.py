@@ -169,9 +169,9 @@ def init(data_dir: str = None):
                 created_at  TEXT DEFAULT (datetime('now'))
             )
         ''')
-        for column in ('storage', 'last_error'):  # base d'avant la sauvegarde planifiée
+        for column in ('storage TEXT', 'last_error TEXT', 'last_status TEXT', 'keep_last INTEGER'):
             try:
-                c.execute(f'ALTER TABLE schedules ADD COLUMN {column} TEXT')
+                c.execute(f'ALTER TABLE schedules ADD COLUMN {column}')
             except sqlite3.OperationalError:
                 pass  # colonne déjà présente
         c.execute('''
@@ -953,14 +953,15 @@ def save_schedule(s: Dict):
         c.execute('''
             INSERT INTO schedules
               (id, name, cluster_id, vmid, node, vm_type, action, snap_name,
-               hour, minute, days, enabled, last_run, created_at, storage)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+               hour, minute, days, enabled, last_run, created_at, storage, keep_last)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
             ON CONFLICT(id) DO UPDATE SET
               name=excluded.name, cluster_id=excluded.cluster_id,
               vmid=excluded.vmid, node=excluded.node, vm_type=excluded.vm_type,
               action=excluded.action, snap_name=excluded.snap_name,
               hour=excluded.hour, minute=excluded.minute, days=excluded.days,
-              enabled=excluded.enabled, last_run=excluded.last_run, storage=excluded.storage
+              enabled=excluded.enabled, last_run=excluded.last_run, storage=excluded.storage,
+              keep_last=excluded.keep_last
         ''', (
             s['id'], s['name'], s['cluster_id'], int(s['vmid']),
             s['node'], s['vm_type'], s['action'], s.get('snap_name'),
@@ -970,6 +971,7 @@ def save_schedule(s: Dict):
             s.get('last_run'),
             s.get('created_at', 'now'),
             s.get('storage'),
+            s.get('keep_last'),
         ))
         c.commit()
 
@@ -992,9 +994,23 @@ def delete_schedule(sid: str):
         c.commit()
 
 
-def update_schedule_last_run(sid: str, ts: str, error: str = None):
+def update_schedule_last_run(sid: str, ts: str, status: str, error: str = None):
     with _lock, _conn() as c:
-        c.execute('UPDATE schedules SET last_run=?, last_error=? WHERE id=?', (ts, error, sid))
+        c.execute('UPDATE schedules SET last_run=?, last_status=?, last_error=? WHERE id=?', (ts, status, error, sid))
+        c.commit()
+
+
+def update_schedule_result(sid: str, status: str, error: str = None):
+    """Fin d'une tâche lancée : ok ou error."""
+    with _lock, _conn() as c:
+        c.execute('UPDATE schedules SET last_status=?, last_error=? WHERE id=?', (status, error, sid))
+        c.commit()
+
+
+def forget_running_schedules():
+    with _lock, _conn() as c:
+        c.execute("UPDATE schedules SET last_status='unknown', last_error=? WHERE last_status='running'",
+                  ('Harmony a redémarré avant la fin de la tâche : résultat inconnu',))
         c.commit()
 
 

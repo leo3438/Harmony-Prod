@@ -58,5 +58,7 @@ def start():
     if _started:
         return
     _started = True
+    # Une tâche suivie au moment de l'arrêt : on ne saura pas comment elle a fini
+    db.forget_running_schedules()
     threading.Thread(target=_run, daemon=True, name='harmony-scheduler').start()
     logger.info('[scheduler] démarré')

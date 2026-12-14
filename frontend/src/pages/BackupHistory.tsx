@@ -5,6 +5,8 @@ import { useAppStore } from '../store/appStore'
 import { listBackups } from '../api/backupHistory'
 import { getClusterNodes } from '../api/clusters'
 import { errorMessage } from '../api/errors'
+import { LoadError } from '../components/ui/LoadError'
+import { UnreadableStorages } from '../components/backups/UnreadableStorages'
 import type { BackupFile } from '../api/backupHistory'
 
 function formatSize(bytes: number): string {
@@ -26,14 +28,18 @@ export default function BackupHistory() {
   const [storage, setStorage] = useState('')
   const [backups, setBackups] = useState<BackupFile[]>([])
   const [loading, setLoading] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [unreadable, setUnreadable] = useState<string[]>([])
 
   const load = () => {
     setBackups([])
+    setUnreadable([])
+    setLoadError(null)
     if (!clusterId || !node) return
     setLoading(true)
     listBackups(clusterId, node)
-      .then(d => setBackups(d.backups))
-      .catch(e => addToast(`Impossible de lire les backups : ${errorMessage(e)}`, 'error'))
+      .then(d => { setBackups(d.backups); setUnreadable(d.errors) })
+      .catch(e => setLoadError(errorMessage(e)))
       .finally(() => setLoading(false))
   }
 
@@ -84,6 +90,9 @@ export default function BackupHistory() {
         </select>
       </div>
 
+      <LoadError message={loadError} />
+      <UnreadableStorages errors={unreadable} />
+
       {/* Table */}
       <div className="card overflow-hidden">
         <table className="w-full text-sm">
@@ -101,6 +110,8 @@ export default function BackupHistory() {
           <tbody>
             {loading ? (
               <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-500">Chargement…</td></tr>
+            ) : loadError ? (
+              <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-500">Liste non lue</td></tr>
             ) : shown.length === 0 ? (
               <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-500">Aucun backup trouvé</td></tr>
             ) : shown.map(b => (

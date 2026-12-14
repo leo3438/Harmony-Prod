@@ -11,6 +11,8 @@ import {
 } from '../../api/backups'
 import type { Backup, BackupStorage } from '../../api/backups'
 import { errorMessage } from '../../api/errors'
+import { LoadError } from '../ui/LoadError'
+import { UnreadableStorages } from '../backups/UnreadableStorages'
 import type { Vm } from '../../api/types'
 import clsx from 'clsx'
 import { format, fromUnixTime } from 'date-fns'
@@ -41,6 +43,8 @@ export function BackupDrawer({ vm, onClose }: Props) {
   const [backups,  setBackups]   = useState<Backup[]>([])
   const [storages, setStorages]  = useState<BackupStorage[]>([])
   const [loading,  setLoading]   = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [unreadable, setUnreadable] = useState<string[]>([])
 
   // Formulaire creation
   const [storage,   setStorage]  = useState('')
@@ -60,11 +64,17 @@ export function BackupDrawer({ vm, onClose }: Props) {
     Promise.all([
       listBackupStorages(vm.cluster_id, vm.node),
       listBackups(vm.cluster_id, vm.type as 'qemu' | 'lxc', vm.vmid, vm.node),
-    ]).then(([sts, bks]) => {
+    ]).then(([sts, found]) => {
       setStorages(sts)
-      setBackups(bks)
+      setBackups(found.backups)
+      setUnreadable(found.errors)
+      setLoadError(null)
       if (sts.length > 0 && !storage) setStorage(sts[0].storage)
-    }).catch(e => addToast(`Impossible de lire les backups : ${errorMessage(e)}`, 'error'))
+    }).catch(e => {
+      setBackups([])
+      setUnreadable([])
+      setLoadError(errorMessage(e))
+    })
       .finally(() => setLoading(false))
   }
 
@@ -163,14 +173,18 @@ export function BackupDrawer({ vm, onClose }: Props) {
               )}
             </div>
 
+            <div className="space-y-2 mb-3 empty:hidden">
+              <LoadError message={loading ? null : loadError} />
+              <UnreadableStorages errors={loading ? [] : unreadable} />
+            </div>
             {loading ? (
               <div className="flex items-center gap-2 text-gray-500 text-sm py-4">
                 <Loader2 size={14} className="animate-spin" />
                 Chargement...
               </div>
-            ) : backups.length === 0 ? (
+            ) : loadError ? null : backups.length === 0 ? (
               <p className="text-sm text-gray-500 py-4 text-center">
-                Aucun backup pour cette VM
+                Aucun backup {unreadable.length ? 'dans les stockages lus' : 'pour cette VM'}
               </p>
             ) : (
               <div className="space-y-2">

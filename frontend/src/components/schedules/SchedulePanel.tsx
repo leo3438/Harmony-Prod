@@ -67,6 +67,7 @@ function ScheduleForm({ target, clusters, onSave, onCancel }: FormProps) {
   const [chosenStorage, setStorage] = useState('')
   const [action,    setAction]    = useState<ScheduleAction>('backup')
   const [snapName,  setSnapName]  = useState('auto')
+  const [keepLast,  setKeepLast]  = useState('7')
   const [hour,      setHour]      = useState('2')
   const [minute,    setMinute]    = useState('0')
   const [days,      setDays]      = useState<Set<DayOfWeek>>(new Set([1,2,3,4,5]))
@@ -80,7 +81,9 @@ function ScheduleForm({ target, clusters, onSave, onCancel }: FormProps) {
     isBackup && vm ? `/clusters/${clusterId}/nodes/${vm.node}/backup-storages` : null)
   const storages = (storageData?.storages ?? []).map(s => s.storage)
   const storage = storages.includes(chosenStorage) ? chosenStorage : storages[0]
-  const ready = !!name && !!vm && days.size > 0 && (!isBackup || !!storage)
+  const keep = Number(keepLast)
+  const keepOk = action !== 'snapshot' || (Number.isInteger(keep) && keep >= 1 && keep <= 100)
+  const ready = !!name && !!vm && days.size > 0 && (!isBackup || !!storage) && keepOk
 
   const toggleDay = (d: DayOfWeek) => {
     setDays(prev => {
@@ -97,6 +100,7 @@ function ScheduleForm({ target, clusters, onSave, onCancel }: FormProps) {
       await onSave({
         name, cluster_id: clusterId, vmid: vm.vmid, node: vm.node, vm_type: vm.type as 'qemu' | 'lxc', action,
         snap_name: action === 'snapshot' ? snapName : undefined,
+        keep_last: action === 'snapshot' ? keep : undefined,
         storage: isBackup ? storage : undefined,
         hour: parseInt(hour), minute: parseInt(minute),
         days: Array.from(days).sort() as DayOfWeek[],
@@ -147,6 +151,15 @@ function ScheduleForm({ target, clusters, onSave, onCancel }: FormProps) {
             <label className="block text-xs text-gray-400 mb-1">Début du nom (la date est ajoutée)</label>
             <input value={snapName} onChange={e => setSnapName(e.target.value)}
                    placeholder="auto" className={inputCls} style={inputStyle} />
+          </div>
+        )}
+        {action === 'snapshot' && (
+          <div>
+            <label className="block text-xs text-gray-400 mb-1">Snapshots gardés (les plus anciens sont supprimés)</label>
+            <input type="number" min="1" max="100" value={keepLast}
+                   onChange={e => setKeepLast(e.target.value)}
+                   className={inputCls} style={inputStyle} />
+            {!keepOk && <p className="text-xs text-yellow-300 mt-1">De 1 à 100</p>}
           </div>
         )}
         {isBackup && (
@@ -296,6 +309,18 @@ export function SchedulePanel({ target }: { target?: ScheduleTarget }) {
 
   useEffect(() => { load() }, [load])
 
+  // A task still running on Proxmox: fetch its result when it ends
+  const waiting = schedules.some(s => s.last_status === 'running')
+  useEffect(() => {
+    if (!waiting) return
+    const timer = setInterval(() => {
+      listSchedules()
+        .then(all => setSchedules(clusterId ? all.filter(s => s.cluster_id === clusterId && s.vmid === vmid) : all))
+        .catch(() => {})  // the next round will try again; the list shown stays the last one read
+    }, 10_000)
+    return () => clearInterval(timer)
+  }, [waiting, clusterId, vmid])
+
   const handleCreate = async (data: ScheduleCreate) => {
     try {
       const s = await createSchedule(data)
@@ -331,7 +356,7 @@ export function SchedulePanel({ target }: { target?: ScheduleTarget }) {
     setRunning(s.id)
     try {
       await runScheduleNow(s.id)
-      addToast(`"${s.name}" lancée`, 'success')
+      addToast(`"${s.name}" lancée sur Proxmox : le résultat s'affichera ici`, 'success')
       setTimeout(load, 1500)
     } catch (e) {
       load()
@@ -425,7 +450,12 @@ export function SchedulePanel({ target }: { target?: ScheduleTarget }) {
                         <DayBadge key={d} day={d} active={s.days.includes(d as DayOfWeek)} />
                       ))}
                     </div>
-                    {s.last_error && <p className="text-xs text-red-400 mt-1">Dernier échec : {s.last_error}</p>}
+                    {s.last_status === 'running' && <p className="text-xs text-blue-300 mt-1">En cours sur Proxmox…</p>}
+                    {s.last_error && (
+                      <p className={clsx('text-xs mt-1', s.last_status === 'unknown' ? 'text-yellow-300' : 'text-red-400')}>
+                        {s.last_status === 'unknown' ? 'Résultat inconnu' : 'Dernier échec'} : {s.last_error}
+                      </p>
+                    )}
                   </div>
                   {/* Actions */}
                   <div className="flex items-center gap-1 flex-shrink-0" onClick={e => e.stopPropagation()}>
@@ -467,7 +497,11 @@ export function SchedulePanel({ target }: { target?: ScheduleTarget }) {
                       <span>VMID : <span className="text-gray-300 font-mono">{s.vmid}</span></span>
                       {s.storage && <span>Stockage : <span className="text-gray-300 font-mono">{s.storage}</span></span>}
                       {s.snap_name && <span>Nom snap : <span className="text-gray-300 font-mono">{s.snap_name}</span></span>}
-                      <span>Dernier lancement : <span className="text-gray-300">{fmtDate(s.last_run)}</span></span>
+                      {s.action === 'snapshot' && (
+                        <span>Snapshots gardés : <span className="text-gray-300">{s.keep_last ?? 'tous (aucune limite)'}</span></span>
+                      )}
+                      <span>Dernier lancement : <span className="text-gray-300">{fmtDate(s.last_run)}</span>
+                        {s.last_status === 'ok' && <span className="text-emerald-400"> · réussi</span>}</span>
                     </div>
                   </div>
                 )}
