@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from conftest import PASSWORD, bearer
+from conftest import PASSWORD, bearer, session_token
 from harmony.auth.audit_filter import summarize_body
 
 TOTP = 'JBSWY3DPEHPK3PXP'
@@ -45,7 +45,7 @@ def test_login_and_me_hide_2fa_secret(secured_app, user_with_2fa):
     resp = http.post('/api/auth/login', json={
         'username': 'avec-2fa', 'password': PASSWORD, 'totp_code': pyotp.TOTP(TOTP).now()})
     assert resp.status_code == 200
-    me = http.get('/api/auth/me', headers=bearer(resp.get_json()['token']))
+    me = http.get('/api/auth/me', headers=bearer(session_token(resp)))
     for r in (resp, me):
         assert TOTP not in r.get_data(as_text=True)
 

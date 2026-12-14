@@ -8,7 +8,7 @@ import pytest
 from ldap3.protocol import rfc4511 as ldap
 from pyasn1.codec.ber import decoder, encoder
 
-from conftest import PASSWORD, bearer
+from conftest import PASSWORD, bearer, session_token
 from harmony import db
 from harmony.auth import ldap_provider, manager
 from test_trust import certificate
@@ -135,7 +135,7 @@ def test_first_login_creates_a_read_only_account(anon, directory):
     r = login(anon)
     assert r.status_code == 200
     assert (r.get_json()['user']['username'], r.get_json()['user']['role']) == ('alix', 'viewer')
-    headers = bearer(r.get_json()['token'])
+    headers = bearer(session_token(r))
     assert anon.get('/api/clusters', headers=headers).status_code == 200
     assert anon.post('/api/clusters', headers=headers, json={}).status_code == 403
 
@@ -240,7 +240,7 @@ def test_attempts_are_limited_whatever_the_case(anon, directory):
 def test_two_factor(anon, directory):
     import pyotp
     secret = pyotp.random_base32()
-    token = login(anon).get_json()['token']
+    token = session_token(login(anon))
 
     def confirm(password):
         return anon.post('/api/auth/totp/confirm', headers=bearer(token), json={
@@ -251,8 +251,7 @@ def test_two_factor(anon, directory):
 
 
 def test_password_is_not_managed_here(anon, directory):
-    body = login(anon).get_json()
-    r = anon.post('/api/auth/change-password', headers=bearer(body['token']),
+    r = anon.post('/api/auth/change-password', headers=bearer(session_token(login(anon))),
                   json={'current_password': 'mdp-alix', 'new_password': 'un-nouveau-mot-de-passe'})
     assert r.status_code == 400 and 'mot de passe' in r.get_json()['error']
     admin = bearer(manager.authenticate('admin', PASSWORD))

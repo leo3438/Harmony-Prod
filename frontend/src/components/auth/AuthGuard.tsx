@@ -8,12 +8,11 @@ interface Props {
 
 export function AuthGuard({ children }: Props) {
   const location = useLocation()
-  const token    = useAuthStore(s => s.token)
-  const user     = useAuthStore(s => s.user)
+  const user = useAuthStore(s => s.user)
 
   if (!AUTH_ENABLED) return <>{children}</>
 
-  if (!token) {
+  if (!user) {
     return <Navigate to="/login" state={{ from: location }} replace />
   }
 

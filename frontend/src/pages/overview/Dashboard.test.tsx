@@ -48,7 +48,7 @@ beforeEach(() => {
     return { status: 200, statusText: '', data, headers: {}, config }
   }
   useAppStore.setState({ clusters: CLUSTERS as never, selectedCluster: null, toasts: [] })
-  useAuthStore.setState({ user: { username: 'admin', role: 'admin' } as never, token: 't' })
+  useAuthStore.setState({ user: { username: 'admin', role: 'admin' } as never })
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)

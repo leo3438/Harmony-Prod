@@ -103,6 +103,16 @@ def bearer(token):
     return {'Authorization': f'Bearer {token}'}
 
 
+def session_token(response):
+    """Jeton de session posé par une réponse (il n'est que dans le cookie)."""
+    from harmony.auth.guard import SESSION_COOKIE
+    for header in response.headers.getlist('Set-Cookie'):
+        name, _, rest = header.partition('=')
+        if name == SESSION_COOKIE:
+            return rest.split(';', 1)[0]
+    raise AssertionError('aucun cookie de session')
+
+
 @pytest.fixture(scope='module')
 def secured_app(tmp_path_factory):
     """Vraie factory de prod, sans ses threads d'arrière-plan."""

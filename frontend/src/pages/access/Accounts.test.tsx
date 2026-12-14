@@ -29,7 +29,7 @@ beforeEach(async () => {
   sent = []
   vi.stubGlobal('confirm', vi.fn(() => true))
   useAppStore.setState({ toasts: [] })
-  useAuthStore.getState().setAuth('t', ACCOUNTS[0] as never)
+  useAuthStore.getState().setAuth(ACCOUNTS[0] as never)
   api.defaults.adapter = async config => {
     const get = config.method === 'get'
     if (!get) sent.push([`${config.method} ${config.url}`, config.data ? JSON.parse(config.data) : undefined])

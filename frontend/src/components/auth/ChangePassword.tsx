@@ -40,8 +40,8 @@ export function ChangePassword() {
     setBad(null)
     setSaving(true)
     try {
-      const { token, user } = await changeMyPassword(form.current, form.next)
-      setAuth(token, user)
+      const { user } = await changeMyPassword(form.current, form.next)
+      setAuth(user)
       setForm(EMPTY)
       addToast('Mot de passe changé. Vos autres sessions ont été fermées.', 'success')
     } catch (err) {

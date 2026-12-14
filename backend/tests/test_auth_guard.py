@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from conftest import PASSWORD, bearer
+from conftest import PASSWORD, bearer, session_token
 
 # Liste écrite en dur : rendre une route publique doit être un choix explicite,
 # visible dans ce test.
@@ -71,7 +71,7 @@ def test_bad_tokens_are_refused(anon, header):
 
 
 def test_bearer_gives_access(browser, anon):
-    token = _login(browser).get_json()['token']
+    token = session_token(_login(browser))
     assert anon.get('/api/clusters', headers=bearer(token)).status_code == 200
 
 
@@ -105,23 +105,28 @@ def test_cookie_is_secure_behind_https(browser):
     assert 'Secure' in resp.headers['Set-Cookie']
 
 
-def test_cookie_can_read_but_not_modify(browser):
-    """Le cookie part tout seul : l'accepter en écriture ouvrirait au CSRF."""
-    _login(browser)
+def test_cookie_modifies_only_with_the_harmony_header(browser):
+    """Le cookie part tout seul : sans l'en-tête de l'interface, ce serait du CSRF."""
+    login = _login(browser)
+    assert 'token' not in login.get_json()  # le code de la page ne voit pas le jeton
     assert browser.get('/api/clusters').status_code == 200
-    assert browser.post('/api/clients', json={'name': 'x'}).status_code == 401
-    assert browser.delete('/api/clients/1').status_code == 401
+    assert browser.post('/api/clients', json={'name': 'x'}).status_code == 403
+    assert browser.delete('/api/clients/1').status_code == 403
+    assert browser.post('/api/clients', json={'name': 'x'},
+                        headers={'X-Harmony-Request': '0'}).status_code == 403
+    r = browser.post('/api/clients', json={'name': 'x'}, headers={'X-Harmony-Request': '1'})
+    assert r.status_code == 201, r.get_json()
 
 
 def test_logout_revokes_session(browser, anon):
-    token = _login(browser).get_json()['token']
+    token = session_token(_login(browser))
     browser.post('/api/auth/logout', headers=bearer(token))
     assert browser.get('/api/clusters').status_code == 401
     assert anon.get('/api/clusters', headers=bearer(token)).status_code == 401
 
 
 def test_logout_revokes_cookie_session_withoutbearer(browser, anon):
-    token = _login(browser).get_json()['token']
+    token = session_token(_login(browser))
     browser.post('/api/auth/logout')
     assert anon.get('/api/clusters', headers=bearer(token)).status_code == 401
 
@@ -193,7 +198,7 @@ def test_sso_callback_is_never_guessed(secured_app):
 def test_metrics_need_a_session_or_a_key(anon, browser):
     from harmony import db
     assert anon.get('/metrics').status_code == 401
-    token = _login(browser).get_json()['token']
+    token = session_token(_login(browser))
     assert browser.get('/metrics').status_code == 200  # ouvert dans un onglet
     key = anon.post('/api/auth/api-keys', headers=bearer(token), json={'name': 'prometheus', 'role': 'viewer'}).get_json()
     response = anon.get('/metrics', headers=bearer(key['key_secret']))
@@ -214,7 +219,7 @@ def _last():
 def test_audit_names_the_account(anon, browser):
     from harmony import db
     from harmony.auth import manager
-    token = _login(browser).get_json()['token']
+    token = session_token(_login(browser))
     assert _last() == ('/api/auth/login', 200, 'admin')
     anon.post('/api/clusters', headers=bearer(token), json={})
     assert _last() == ('/api/clusters', 400, 'admin')

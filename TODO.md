@@ -127,7 +127,7 @@ Maquette d'Arnaud : `~/Downloads/Harmony-maquette/` (ouvrir `index.html`).
 ## Étape 7 — Remise à plat avant la mise en ligne (demande du 14 décembre 2026)
 
 - [x] 7.1 🔴 Audit de sécurité complet de l'appli (14 décembre 2026) : injection de commandes par le nom de machine (libvirt, Hyper-V, Docker, VMware), secrets des plugins renvoyés par la liste, codes 2FA réutilisables, durée de réponse qui trahissait les comptes, pickle dans la base de connaissances, adresse Zammad non vérifiée, en-têtes de sécurité absents. Test général : aucun secret ne sort par une route de lecture
-- [ ] 7.10 🟠 👤 À décider après l'audit : un compte en lecture seule lit les journaux et la liste des processus des nœuds, qui peuvent contenir des mots de passe ; le jeton de session est gardé dans le navigateur (localStorage), le mettre seulement en cookie demande une protection CSRF ; un admin exécute ce qu'il veut sur le serveur Harmony via Ansible (`connection: local`), à documenter
+- [x] 7.10 🟠 Points de sécurité après l'audit : journaux, processus et journal en direct réservés aux admins ; jeton de session seulement en cookie, avec l'en-tête `X-Harmony-Request` contre le CSRF ; Ansible `connection: local` documenté dans `docs/ARCHITECTURE.md`
 - [x] 7.11 🟡 Retirer les clés de chiffrement par défaut des anciennes versions (`_LEGACY_KEYS`), inutiles avec une base neuve (7.8)
 - [ ] 7.12 👤 Changer le mot de passe root du Proxmox 192.168.1.152 : il était écrit dans des scripts retirés en 7.2, et reste dans l'historique Git
 - [x] 7.2 🟠 Retirer ce qui n'a pas de sens ou ne sert à rien (pages, code, dépendances)
@@ -140,3 +140,16 @@ Maquette d'Arnaud : `~/Downloads/Harmony-maquette/` (ouvrir `index.html`).
 - [ ] 7.13 🟡 Suites de la revue des pages : la chronologie montre les requêtes brutes (`POST /api/auth/login`), la topologie affiche deux fois son erreur en dev, les onglets de Migration entre hyperviseurs et de Machines en YAML ne sont pas au style des sélecteurs
 - [x] 7.8 🟠 Repartir d'une base de données neuve et tout tester proprement (schéma unique dans `backend/harmony/db/schema.sql`, anciennes bases refusées avec un message clair, migrations héritées retirées)
 - [x] 7.9 🟠 Documentation et préparation pour publier sur Coolify (VPS d'Arnaud) (`docker-compose.coolify.yml`, `docs/COOLIFY.md`, commande `manage.py backup`)
+
+## Étape 8 — Publication du projet (décision du 14 décembre 2026)
+
+Harmony est un projet d'école. Le code devient public, l'appli tourne en local chez chacun,
+et un site en ligne présente le projet avec sa documentation.
+
+- [ ] 8.1 🟠 Guide d'utilisation complet, en Markdown dans `docs/guide/` : installation, premiers pas (jeton d'API Proxmox et ses droits, premier cluster), chaque partie de l'appli, comptes et rôles, sauvegarde, mise à jour, dépannage. Il sert de base à la maquette du site et à la doc en ligne
+- [ ] 8.2 🟠 👤 Maquette de la landing page et de la doc en ligne (Arnaud, à partir de 8.1)
+- [ ] 8.3 🟠 Site en ligne : landing page et documentation générée depuis `docs/guide/` (une seule source pour la doc), mis en ligne sur le VPS avec Coolify
+- [ ] 8.4 🟠 Images Docker publiées automatiquement sur ghcr.io à chaque version : l'installation se fait sans construire l'appli
+- [ ] 8.5 🟡 Numéros de version et notes de mise à jour (`CHANGELOG.md`, versions taguées dans Git)
+- [ ] 8.6 🔴 👤 Avant de rendre le dépôt public : faire 0.6 et 0.7 (mots de passe dans l'historique Git), et vérifier qu'aucun autre secret n'y reste
+- [ ] 8.7 🟠 👤 Rendre le dépôt public, avec une licence et un README de présentation (captures d'écran)

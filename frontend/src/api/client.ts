@@ -6,20 +6,24 @@ const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL ?? '/api',
   timeout: 15_000,
   withCredentials: true,
+  // Le serveur n'accepte le cookie de session pour modifier qu'avec cet en-tête,
+  // qu'un autre site ne peut pas ajouter (protection CSRF)
+  headers: { 'X-Harmony-Request': '1' },
 })
 
+type WithSession = { session?: number }
+
 api.interceptors.request.use((config) => {
-  const { token } = useAuthStore.getState()
-  if (token) config.headers['Authorization'] = `Bearer ${token}`
+  (config as WithSession).session = useAuthStore.getState().session
   return config
 })
 
 // Session refused by the server: drop it, AuthGuard then redirects to /login.
-// Compare tokens so a late 401 from an old session cannot end a newer one.
+// Compare sessions so a late 401 from an old session cannot end a newer one.
 api.interceptors.response.use(undefined, (error) => {
-  const { token, clearAuth } = useAuthStore.getState()
-  const sent = error?.config?.headers?.['Authorization']
-  if (error?.response?.status === 401 && token && sent === `Bearer ${token}`) clearAuth()
+  const { user, session, clearAuth } = useAuthStore.getState()
+  const sent = (error?.config as WithSession | undefined)?.session
+  if (error?.response?.status === 401 && user && sent === session) clearAuth()
 
   // Some pages report success even when the server refuses: say so ourselves.
   if (error?.response?.status === 403 && error.config?.method !== 'get') {

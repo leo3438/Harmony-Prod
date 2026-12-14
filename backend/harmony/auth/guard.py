@@ -51,17 +51,29 @@ def _is_websocket() -> bool:
     return request.headers.get('Upgrade', '').lower() == 'websocket'
 
 
+# Posé par l'interface sur chaque requête. Un autre site ne peut pas l'ajouter
+# sans l'accord de CORS : une requête qui le porte vient bien d'Harmony.
+CSRF_HEADER = 'X-Harmony-Request'
+SAFE_METHODS = ('GET', 'HEAD', 'OPTIONS')
+
+
+def cookie_without_csrf_header() -> bool:
+    """Requête qui modifie, authentifiée par le seul cookie, sans l'en-tête d'Harmony."""
+    return (request.method not in SAFE_METHODS and not bearer_token()
+            and bool(request.cookies.get(SESSION_COOKIE))
+            and request.headers.get(CSRF_HEADER) != '1')
+
+
 def request_token() -> str:
     """
-    Token de la requête : en-tête Bearer, sinon cookie de session.
+    Token de la requête : en-tête Bearer (clés d'API, scripts), sinon cookie de
+    session (l'interface, qui ne voit jamais le jeton).
 
-    Le cookie sert aux WebSockets et aux ouvertures d'onglet, où le navigateur
-    ne peut pas ajouter d'en-tête. Comme il est envoyé automatiquement, on ne
-    l'accepte qu'en lecture : sinon un autre site pourrait agir à la place de
-    l'utilisateur (CSRF).
+    Le navigateur envoie le cookie de lui-même : pour une requête qui modifie,
+    il n'est accepté qu'avec l'en-tête CSRF_HEADER.
     """
     token = bearer_token()
-    if not token and request.method in ('GET', 'HEAD'):
+    if not token and not cookie_without_csrf_header():
         token = request.cookies.get(SESSION_COOKIE, '')
     return token
 
@@ -98,6 +110,8 @@ def init_guard(app):
         if not auth_enabled() or request.endpoint in PUBLIC_ENDPOINTS:
             return None
 
+        if cookie_without_csrf_header():
+            return jsonify({'error': 'Requête refusée : elle ne vient pas de l\'interface d\'Harmony'}), 403
         token = request_token()
         user = auth_mgr.verify_token(token) if token else None
         if not user:

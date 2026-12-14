@@ -34,20 +34,20 @@ it('redirects to login by default when logged out', () => {
 })
 
 it('shows the page when logged in', () => {
-  useAuthStore.getState().setAuth('abc', user)
+  useAuthStore.getState().setAuth(user)
   render()
   expect(host.textContent).toBe('private page')
 })
 
 it('redirects as soon as the session ends', () => {
-  useAuthStore.getState().setAuth('abc', user)
+  useAuthStore.getState().setAuth(user)
   render()
   act(() => useAuthStore.getState().clearAuth())
   expect(host.textContent).toBe('login page')
 })
 
 it('keeps a client out of the admin interface', () => {
-  useAuthStore.getState().setAuth('abc', { ...(user as object), role: 'client' } as never)
+  useAuthStore.getState().setAuth({ ...(user as object), role: 'client' } as never)
   render()
   expect(host.textContent).toBe('portal')
 })

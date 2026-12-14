@@ -101,10 +101,8 @@ def login():
     throttle.succeed(ip, username)
     g.audit_user = user['username']
     logger.info(f'[auth] Login réussi: {username}')
-    response = jsonify({
-        'token': token,
-        'user': _safe_user(user),
-    })
+    # Le jeton ne va que dans le cookie : le code de la page ne le voit jamais
+    response = jsonify({'user': _safe_user(user)})
     set_session_cookie(response, token)
     return response
 
@@ -145,7 +143,7 @@ def change_password():
         throttle.forgive(ip, name)
         return jsonify({'error': str(e), 'field': 'new_password'}), 400
     logger.info('[auth] Mot de passe changé : %s', user['username'])
-    response = jsonify({'token': token, 'user': _safe_user(user)})
+    response = jsonify({'user': _safe_user(user)})
     set_session_cookie(response, token)
     return response
 
@@ -556,7 +554,7 @@ def oidc_session():
     token = auth_mgr.open_session(user['id'])
     g.audit_user = user['username']
     logger.info('[sso] Login réussi : %r', user['username'])
-    response = jsonify({'token': token, 'user': _safe_user(user)})
+    response = jsonify({'user': _safe_user(user)})
     set_session_cookie(response, token)
     response.delete_cookie(TICKET_COOKIE, path=SSO_PATH)
     return response

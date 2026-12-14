@@ -26,6 +26,8 @@ ADMIN_BLUEPRINTS = frozenset({
     'notifications', 'event_webhooks', 'ansible', 'postinstall',
     'console', 'cloudinit', 'wireguard', 'pfsense',
     'rolling_update',  # montre les commandes lancées et leur sortie
+    # Journaux et lignes de commande des nœuds : peuvent contenir des mots de passe
+    'log_aggregation', 'logstream', 'process_monitor',
 })
 ADMIN_ENDPOINTS = frozenset({
     'alerts.list_rules',             # URL de webhooks

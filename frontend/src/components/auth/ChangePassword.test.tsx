@@ -20,12 +20,12 @@ let refusal: string | null
 
 beforeEach(() => {
   useAppStore.setState({ toasts: [] })
-  useAuthStore.getState().setAuth('old-token', USER)
+  useAuthStore.getState().setAuth(USER)
   posted = []
   refusal = null
   api.defaults.adapter = async config => {
     posted.push({ url: config.url, data: JSON.parse(config.data) })
-    const response = { status: 200, statusText: '', headers: {}, config, data: { token: 'new-token', user: USER } as any }
+    const response = { status: 200, statusText: '', headers: {}, config, data: { user: USER } as any }
     if (refusal) throw new AxiosError('', '', config, null, { ...response, status: 400, data: { error: refusal, field: 'current_password' } })
     return response
   }
@@ -50,10 +50,11 @@ const submit = () => act(async () => {
 })
 
 it('changes the password and stays logged in', async () => {
+  const before = useAuthStore.getState().session
   fill('ancien', 'nouveau-mot-de-passe', 'nouveau-mot-de-passe')
   await submit()
   expect(posted).toEqual([{ url: '/auth/change-password', data: { current_password: 'ancien', new_password: 'nouveau-mot-de-passe' } }])
-  expect(useAuthStore.getState().token).toBe('new-token')
+  expect(useAuthStore.getState().session).toBe(before + 1) // nouvelle session, ouverte par le serveur
   expect(host.textContent).toContain('Mot de passe changé')
   expect(inputs().map(i => i.value)).toEqual(['', '', ''])
 })
@@ -65,7 +66,7 @@ it('shows why it was refused, without logging out', async () => {
   expect(host.textContent).toContain('Mot de passe actuel incorrect')
   expect(inputs().map(i => i.getAttribute('aria-invalid'))).toEqual(['true', 'false', 'false'])
   expect(host.textContent).not.toContain('Mot de passe changé')
-  expect(useAuthStore.getState().token).toBe('old-token')
+  expect(useAuthStore.getState().user).toEqual(USER)
 })
 
 it.each([

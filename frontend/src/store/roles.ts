@@ -6,6 +6,7 @@ const ADMIN_PAGES = [
   '/users', '/accounts', '/api-keys', '/credentials', '/audit', '/oidc-settings', '/settings', '/clients',
   '/add-cluster', '/create-vm', '/notifications', '/event-webhooks', '/ansible', '/postinstall',
   '/terminal', '/multi-terminal', '/vnc', '/console', '/wireguard', '/zammad', '/rolling-update',
+  '/process-monitor', '/log-aggregation', '/logs',
 ]
 
 /** Page to open instead of `path` for this user (client portal), or null. */

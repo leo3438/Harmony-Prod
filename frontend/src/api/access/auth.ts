@@ -17,7 +17,6 @@ export interface HarmonyUser {
 }
 
 export interface LoginResponse {
-  token: string
   user: HarmonyUser
 }
 

@@ -6,7 +6,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from conftest import PASSWORD, bearer
+from conftest import PASSWORD, bearer, session_token
 from harmony import db
 from harmony.auth import manager, oidc_provider
 from harmony.auth.oidc_provider import seal, unseal
@@ -95,13 +95,15 @@ def test_first_login_creates_a_read_only_account(browser, idp, anon):
     assert back.location == '/login#sso=ok'
     body = session.get_json()
     assert (body['user']['username'], body['user']['role']) == ('alix@exemple.fr', 'viewer')
-    assert anon.get('/api/auth/me', headers=bearer(body['token'])).status_code == 200
-    assert anon.post('/api/clusters', headers=bearer(body['token']), json={}).status_code == 403
+    token = session_token(session)
+    assert 'token' not in body
+    assert anon.get('/api/auth/me', headers=bearer(token)).status_code == 200
+    assert anon.post('/api/clusters', headers=bearer(token), json={}).status_code == 403
 
 
 def test_no_token_in_any_address_and_cookies_are_hidden(browser, idp):
     back, session = full_login(browser, idp)
-    assert session.get_json()['token'] not in back.location
+    assert session_token(session) not in back.location
     cookies = [c for c in back.headers.getlist('Set-Cookie') if 'ticket' in c]
     assert len(cookies) == 1 and 'HttpOnly' in cookies[0] and 'SameSite=Strict' in cookies[0]
 

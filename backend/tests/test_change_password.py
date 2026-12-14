@@ -4,7 +4,7 @@ import uuid
 
 import pytest
 
-from conftest import bearer
+from conftest import bearer, session_token
 from harmony import db
 from harmony.auth import manager
 
@@ -42,9 +42,9 @@ def test_every_role_can_change_its_password(anon, account):
     # Les sessions ouvertes ailleurs (ou volées) sont fermées, la sienne continue
     assert me(anon, other) == 401 and me(anon, account['token']) == 401
     body = r.get_json()
-    assert me(anon, body['token']) == 200 and body['user']['username'] == account['name']
-    assert 'password_hash' not in body['user']
-    assert body['token'] in r.headers['Set-Cookie'] and 'HttpOnly' in r.headers['Set-Cookie']
+    assert me(anon, session_token(r)) == 200 and body['user']['username'] == account['name']
+    assert 'password_hash' not in body['user'] and 'token' not in body
+    assert 'HttpOnly' in r.headers['Set-Cookie']
 
 
 @pytest.mark.parametrize('current,new', [

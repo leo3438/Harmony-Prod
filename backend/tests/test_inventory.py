@@ -4,7 +4,7 @@ import os
 
 import pytest
 
-from conftest import PASSWORD, bearer
+from conftest import PASSWORD, bearer, session_token
 from harmony import db
 
 BAD = [None, [], 'x', {}, {'vm_name': ' ', 'title': ' '}, {'vm_name': 5, 'title': 5},
@@ -95,6 +95,6 @@ def test_changes_refuse(client, body):
 
 
 def test_author_defaults_to_the_account(anon):
-    token = anon.post('/api/auth/login', json={'username': 'admin', 'password': PASSWORD}).get_json()['token']
+    token = session_token(anon.post('/api/auth/login', json={'username': 'admin', 'password': PASSWORD}))
     add = lambda **b: anon.post('/api/changes', headers=bearer(token), json={'title': 'a', **b}).get_json()['author']  # noqa: E731
     assert (add(), add(author='Alix')) == ('admin', 'Alix')

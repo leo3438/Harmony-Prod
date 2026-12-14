@@ -46,7 +46,7 @@ const show = (hash = '') => act(async () => {
     <Route path="/login" element={<Login />} /><Route path="/" element={<>home</>} />
   </Routes></MemoryRouter></StrictMode>)
 })
-const session = { token: 'abc', user: { id: '1', username: 'alix', role: 'viewer' } }
+const session = { user: { id: '1', username: 'alix', role: 'viewer' } }
 
 const fill = (input: Element, value: string) => act(async () => {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
@@ -75,7 +75,7 @@ it('hides the SSO button when it is off', async () => {
 it('opens the session once, back from the provider', async () => {
   replies['post /auth/oidc/session'] = [200, session]
   await show('#sso=ok')
-  expect(useAuthStore.getState().token).toBe('abc')
+  expect(useAuthStore.getState().user?.username).toBe('alix')
   expect(host.textContent).toBe('home')
   expect(calls.filter(c => c.startsWith('post'))).toHaveLength(1)
   expect(window.location.hash).toBe('')
@@ -83,7 +83,7 @@ it('opens the session once, back from the provider', async () => {
 
 it('ignores a token placed in the address', async () => {
   await show('#oidc_token=volé')
-  expect(useAuthStore.getState().token).toBeNull()
+  expect(useAuthStore.getState().user).toBeNull()
 })
 
 it('explains why SSO was refused', async () => {

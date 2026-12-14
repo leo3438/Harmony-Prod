@@ -21,7 +21,7 @@ const USER = { id: '1', username: 'arnaud', role: 'admin' as const, created_at: 
 beforeEach(() => {
   sent = []
   useAppStore.setState({ toasts: [] })
-  useAuthStore.setState({ token: 't', user: USER })
+  useAuthStore.setState({ user: USER })
   api.defaults.adapter = async config => {
     if (config.method === 'patch') sent.push(JSON.parse(config.data))
     const [status, data] = config.method === 'patch' ? reply : [200, { has_totp: false, secret: '', qr_uri: '', qr_image_b64: '' }]
@@ -56,7 +56,6 @@ it('saves the name, display name and e-mail, and keeps the session', async () =>
   await act(async () => save().click())
   expect(sent).toEqual([{ username: 'arnaud.r', display_name: '', email: 'a@exemple.fr' }])
   expect(useAuthStore.getState().user?.username).toBe('arnaud.r')
-  expect(useAuthStore.getState().token).toBe('t')
   expect(host.textContent).toContain('Profil enregistré')
 })
 

@@ -9,13 +9,13 @@ import TwoFactor from './TotpSetup'
 const ROLE = { admin: 'Administrateur', viewer: 'Lecture seule', client: 'Client' } as const
 
 function Identity() {
-  const { token, user, setAuth } = useAuthStore()
+  const { user, updateUser } = useAuthStore()
   const [form, setForm] = useState({
     username: user?.username ?? '', display_name: user?.display_name ?? '', email: user?.email ?? '',
   })
   const [saving, setSaving] = useState(false)
   const addToast = useAppStore(s => s.addToast)
-  if (!user || !token) return null
+  if (!user) return null
 
   const changed = form.username !== user.username || form.display_name !== (user.display_name ?? '')
     || form.email !== (user.email ?? '')
@@ -25,7 +25,7 @@ function Identity() {
     setSaving(true)
     try {
       const fresh = await updateMe(form)
-      setAuth(token, { ...user, ...fresh })
+      updateUser({ ...user, ...fresh })
       addToast('Profil enregistré', 'success')
     } catch (err) {
       addToast(`Profil non enregistré : ${errorMessage(err)}`, 'error')

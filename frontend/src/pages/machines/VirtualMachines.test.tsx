@@ -24,7 +24,7 @@ beforeEach(() => {
     { id: 'c2', name: 'garons', host: 'h', status: 'connected' },
     { id: 'c3', name: 'lab', host: 'h', status: 'error' },
   ] })
-  useAuthStore.setState({ user: { username: 'admin', role: 'admin' } as never, token: 't' })
+  useAuthStore.setState({ user: { username: 'admin', role: 'admin' } as never })
   api.defaults.adapter = async config => {
     const url = config.url ?? ''
     if (config.method === 'post') {

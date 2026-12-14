@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from conftest import PASSWORD, bearer
+from conftest import PASSWORD, bearer, session_token
 
 WS_HEADERS = {'Upgrade': 'websocket', 'Connection': 'Upgrade'}
 ACCOUNT = {'auth.me', 'auth.update_me', 'auth.change_password', 'auth.totp_setup', 'auth.totp_confirm', 'auth.totp_disable'}
@@ -38,6 +38,10 @@ SENSITIVE_READS = [
     '/api/kb/config',
     '/api/clusters/1/access/users',
     '/api/clusters/1/access/users/a/tokens',
+    # journaux et lignes de commande des nœuds
+    '/api/logs/aggregate',
+    '/api/processes/1/n1',
+    '/api/clusters/1/nodes/n1/qemu/100/logs',
     '/api/clusters/1/kubernetes/clusters',
     '/api/clusters/1/vms/qemu/1/cloudinit',
     '/api/clusters/1/nodes/n/qemu/1/screenshot',
@@ -157,8 +161,8 @@ def test_portal_works_for_its_client(secured_app, as_role):
     created = as_role('admin')('POST', '/api/clients', json={'name': 'ACME'}).get_json()
     db.upsert_client_credentials(created['id'], 'acme', generate_password_hash(PASSWORD))
     http = secured_app.test_client(use_cookies=False)
-    token = http.post('/api/auth/login',
-                      json={'username': 'acme', 'password': PASSWORD}).get_json()['token']
+    token = session_token(http.post('/api/auth/login',
+                      json={'username': 'acme', 'password': PASSWORD}))
     me = http.get('/api/portal/me', headers=bearer(token))
     assert me.status_code == 200
     assert me.get_json()['client']['name'] == 'ACME'

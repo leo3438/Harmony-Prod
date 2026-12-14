@@ -61,7 +61,7 @@ export default function Login() {
     }
     openOidcSession()
       .then(resp => {
-        setAuth(resp.token, resp.user)
+        setAuth(resp.user)
         navigate('/', { replace: true })
       })
       .catch(e => addToast(errorMessage(e), 'error'))
@@ -73,7 +73,7 @@ export default function Login() {
     setLoading(true)
     try {
       const resp = await login(username, password)
-      setAuth(resp.token, resp.user)
+      setAuth(resp.user)
       // Redirection portail client si rôle client
       if (resp.user.role === 'client') {
         navigate('/portal', { replace: true })
@@ -84,9 +84,7 @@ export default function Login() {
       // Vérifier si le backend indique que le TOTP est requis
       const axiosErr = err as { response?: { data?: { totp_required?: boolean; error?: string } } }
       if (axiosErr?.response?.data?.totp_required) {
-        // Stocker le contexte pour après validation TOTP
-        // On ne peut pas avoir le token ici car le login n'est pas complet côté backend
-        // On garde juste les credentials pour renvoyer avec le code TOTP
+        // Les identifiants restent dans le formulaire, renvoyés avec le code
         setTotpRequired(true)
       } else {
         addToast(errorMessage(err), 'error')
@@ -103,7 +101,7 @@ export default function Login() {
     try {
       // Ré-envoyer le login avec le code TOTP inclus
       const resp = await login(username, password, totpCode)
-      setAuth(resp.token, resp.user)
+      setAuth(resp.user)
       navigate(from, { replace: true })
     } catch (err) {
       addToast(errorMessage(err), 'error')

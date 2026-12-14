@@ -20,10 +20,10 @@ expect() { # libellé, code attendu, arguments curl
   [ "$got" = "$want" ] || fail "$label (attendu $want, reçu $got)"
   echo "ok : $label"
 }
-login() {
-  curl -s -m 10 -X POST "$URL/api/auth/login" -H 'Content-Type: application/json' \
+login() { # le jeton n'est que dans le cookie de session
+  curl -s -m 10 -o /dev/null -D - -X POST "$URL/api/auth/login" -H 'Content-Type: application/json' \
     -d "{\"username\":\"admin\",\"password\":\"$HARMONY_ADMIN_PASSWORD\"}" |
-    sed -n 's/.*"token": *"\([^"]*\)".*/\1/p'
+    sed -n 's/^[Ss]et-[Cc]ookie: harmony_session=\([^;]*\).*/\1/p'
 }
 
 echo '--- Configuration'
@@ -83,6 +83,11 @@ expect 'mauvais mot de passe refusé' 401 -X POST "$URL/api/auth/login" \
 TOKEN=$(login); [ -n "$TOKEN" ] || fail 'connexion admin'
 echo 'ok : connexion admin'
 expect 'API ouverte une fois connecté' 200 -H "Authorization: Bearer $TOKEN" "$URL/api/clusters"
+expect 'cookie accepté en lecture' 200 -b "harmony_session=$TOKEN" "$URL/api/clusters"
+expect 'cookie seul refusé pour modifier (CSRF)' 403 -b "harmony_session=$TOKEN" \
+  -H 'Content-Type: application/json' -d '{"name":"csrf"}' "$URL/api/clients"
+expect "cookie accepté avec l'en-tête d'Harmony" 201 -b "harmony_session=$TOKEN" -H 'X-Harmony-Request: 1' \
+  -H 'Content-Type: application/json' -d '{"name":"csrf"}' "$URL/api/clients"
 
 try_login() { curl -s -m 10 -o /dev/null -w '%{http_code}' -X POST "$URL/api/auth/login" -H 'Content-Type: application/json' -H 'X-Real-IP: 203.0.113.9' -d '{"username":"inconnu","password":"faux"}'; }
 for _ in 1 2 3 4 5; do try_login >/dev/null; done

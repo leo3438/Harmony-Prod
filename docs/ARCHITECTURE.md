@@ -90,12 +90,15 @@ Les routes de `api/` sont rangées comme les pages de l'interface :
 1. **nginx** reçoit `/api/...`, ajoute l'adresse du visiteur (`X-Real-IP`) et transmet.
 2. **Audit** (`auth/middleware.py`) : chaque requête qui modifie quelque chose (POST, PUT, PATCH,
    DELETE) est notée dans le journal, avec le compte, l'adresse et le résultat, même si elle est refusée ensuite.
-3. **Contrôle d'accès** (`auth/guard.py`) : le jeton vient de l'en-tête `Authorization: Bearer`
-   ou du cookie de session (utilisé par les WebSockets et les onglets de console). Une clé d'API
-   commence par `harmony_`. Les routes publiques sont listées dans `guard.py` ; toutes les autres
-   demandent une session.
-4. **Rôle** (`auth/roles.py`) : `admin` peut tout, `viewer` lit sans voir les secrets ni ouvrir
-   de console, `client` ne voit que son portail.
+3. **Contrôle d'accès** (`auth/guard.py`) : l'interface s'authentifie par le cookie de session
+   (`HttpOnly`, le code de la page ne voit jamais le jeton). Pour une requête qui modifie, le
+   cookie n'est accepté qu'avec l'en-tête `X-Harmony-Request: 1`, qu'un autre site ne peut pas
+   ajouter (protection CSRF). Les scripts utilisent l'en-tête `Authorization: Bearer` avec une
+   clé d'API, qui commence par `harmony_`. Les routes publiques sont listées dans `guard.py` ;
+   toutes les autres demandent une session.
+4. **Rôle** (`auth/roles.py`) : `admin` peut tout, `viewer` lit sans voir les secrets, les
+   journaux ni les processus des nœuds, et sans ouvrir de console ; `client` ne voit que son
+   portail.
 5. **Gel des changements** (`freeze.py`) : pendant un gel, les actions sur les machines sont
    refusées.
 6. **La route** lit ou agit. Pour Proxmox, elle demande le client du cluster à
@@ -158,6 +161,10 @@ tables sont décrites dans `db/schema.sql`, appliqué tel quel à une base vide 
 - **Conteneurs** sans privilège (`cap_drop: ALL`) ; le backend ne publie aucun port.
 - **Commandes** : une valeur envoyée sur un nœud par SSH passe par `shlex.quote` ou une liste
   blanche. `test_plugin_injection.py` vérifie qu'un nom de machine piégé reste un seul argument.
+- **Ansible** : un admin lance les playbooks qu'il veut. Avec `connection: local`, un playbook
+  s'exécute dans le conteneur d'Harmony lui-même, avec ses droits : il peut lire la base et la
+  variable `HARMONY_SECRET_KEY`. C'est voulu (un admin a déjà accès à tout), mais ne donner le
+  rôle admin qu'à des personnes de confiance.
 
 ## Frontend
 
