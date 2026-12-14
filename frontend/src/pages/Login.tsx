@@ -1,6 +1,7 @@
+import { Logo } from '../components/layout/icons'
 import { useState, FormEvent, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { Loader2, Lock, Eye, EyeOff, ShieldCheck, ExternalLink } from 'lucide-react'
+import { Loader2, Lock, Eye, EyeOff, ShieldCheck, ExternalLink } from '../components/ui/icon'
 import { login } from '../api/auth'
 import { getOidcStatus, oidcLoginUrl, openOidcSession } from '../api/oidcSettings'
 import { errorMessage } from '../api/errors'
@@ -117,7 +118,7 @@ export default function Login() {
     return (
       <div
         className="min-h-screen flex items-center justify-center"
-        style={{ backgroundColor: '#080812' }}
+        style={{ backgroundColor: 'var(--bg)' }}
       >
         <div className="w-full max-w-sm">
           <div className="text-center mb-8">
@@ -132,7 +133,7 @@ export default function Login() {
 
           <div
             className="rounded-2xl p-8 space-y-5"
-            style={{ backgroundColor: '#0d0d18', border: '1px solid #2a2a4a' }}
+            style={{ backgroundColor: 'var(--side)', border: '1px solid var(--line)' }}
           >
             <form onSubmit={handleTotpVerify} className="space-y-4">
               <div>
@@ -146,8 +147,7 @@ export default function Login() {
                   onChange={e => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   placeholder="123456"
                   autoFocus
-                  className="w-full text-center text-2xl font-mono tracking-widest text-gray-200 rounded-lg px-3 py-3 focus:outline-none focus:ring-2 focus:ring-harmony-500"
-                  style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
+                  className="field w-full text-center font-mono tracking-widest"
                 />
               </div>
 
@@ -160,7 +160,7 @@ export default function Login() {
               <button
                 type="submit"
                 disabled={totpLoading || totpCode.length < 6}
-                className="w-full btn-primary flex items-center justify-center gap-2 py-2.5 text-sm font-medium"
+                className="btn bp w-full justify-center"
               >
                 {totpLoading ? <Loader2 size={15} className="animate-spin" /> : <ShieldCheck size={15} />}
                 Vérifier
@@ -184,14 +184,12 @@ export default function Login() {
   return (
     <div
       className="min-h-screen flex items-center justify-center"
-      style={{ backgroundColor: '#080812' }}
+      style={{ backgroundColor: 'var(--bg)' }}
     >
       <div className="w-full max-w-sm">
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="w-14 h-14 rounded-2xl bg-harmony-600 flex items-center justify-center mx-auto mb-4">
-            <span className="text-white text-xl font-bold">H</span>
-          </div>
+          <div className="flex justify-center mb-4"><Logo size={56} /></div>
           <h1 className="text-2xl font-bold text-white">
             Harmony
           </h1>
@@ -201,7 +199,7 @@ export default function Login() {
         {/* Card */}
         <div
           className="rounded-2xl p-8 space-y-5"
-          style={{ backgroundColor: '#0d0d18', border: '1px solid #2a2a4a' }}
+          style={{ backgroundColor: 'var(--side)', border: '1px solid var(--line)' }}
         >
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
@@ -213,8 +211,7 @@ export default function Login() {
                 placeholder="admin"
                 autoComplete="username"
                 autoFocus
-                className="w-full text-gray-200 text-sm rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-harmony-500"
-                style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
+                className="field w-full"
               />
             </div>
             <div>
@@ -226,8 +223,7 @@ export default function Login() {
                   onChange={e => setPassword(e.target.value)}
                   placeholder="••••••••"
                   autoComplete="current-password"
-                  className="w-full text-gray-200 text-sm rounded-lg px-3 py-2.5 pr-10 focus:outline-none focus:ring-2 focus:ring-harmony-500"
-                  style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
+                  className="field w-full pr-10"
                 />
                 <button
                   type="button"
@@ -248,7 +244,7 @@ export default function Login() {
             <button
               type="submit"
               disabled={loading || !username || !password}
-              className="w-full btn-primary flex items-center justify-center gap-2 py-2.5 text-sm font-medium"
+              className="btn bp w-full justify-center"
             >
               {loading ? <Loader2 size={15} className="animate-spin" /> : <Lock size={15} />}
               Se connecter
@@ -258,7 +254,7 @@ export default function Login() {
 
         {/* SSO / OIDC button */}
         {oidcEnabled && (
-          <div className="rounded-2xl p-6" style={{ backgroundColor: '#0d0d18', border: '1px solid #2a2a4a', marginTop: '1rem' }}>
+          <div className="rounded-2xl p-6" style={{ backgroundColor: 'var(--side)', border: '1px solid var(--line)', marginTop: '1rem' }}>
             <div className="flex items-center gap-2 mb-3">
               <div className="flex-1 h-px bg-gray-800" />
               <span className="text-xs text-gray-600">ou</span>
@@ -267,7 +263,7 @@ export default function Login() {
             <a
               href={oidcLoginUrl()}
               className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium transition-colors"
-              style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a', color: '#e2e8f0' }}
+              style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)', color: 'var(--ink)' }}
             >
               <ExternalLink size={14} />
               {oidcButtonLabel}
@@ -276,7 +272,7 @@ export default function Login() {
         )}
 
         <p className="text-center text-xs text-gray-600 mt-6">
-          Harmony — interface Proxmox multi-cluster
+          Harmony, interface Proxmox multi-cluster
         </p>
       </div>
     </div>

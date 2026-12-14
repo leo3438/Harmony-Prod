@@ -2,18 +2,18 @@ import { useState } from 'react'
 import {
   Cpu, MemoryStick, HardDrive, Network, Clock,
   ChevronDown, ChevronUp, Wifi, WifiOff
-} from 'lucide-react'
+} from '../ui/icon'
 import type { NodeDetail, NetworkIface, StoragePool } from '../../api/nodes'
 import { fmtBytes, fmtUptime } from '../../utils/format'
 import clsx from 'clsx'
 
 // ── Mini barre de progression ─────────────────────────────────────────────────
 
-function Bar({ pct, color = '#6366f1' }: { pct: number; color?: string }) {
+function Bar({ pct, color = 'var(--acc)' }: { pct: number; color?: string }) {
   const p = Math.min(100, Math.max(0, pct))
-  const c = p >= 90 ? '#ef4444' : p >= 70 ? '#f59e0b' : color
+  const c = p >= 90 ? 'var(--err)' : p >= 70 ? 'var(--warn)' : color
   return (
-    <div className="w-full h-1.5 rounded-full" style={{ backgroundColor: '#2a2a4a' }}>
+    <div className="w-full h-1.5 rounded-full" style={{ backgroundColor: 'var(--line)' }}>
       <div
         className="h-1.5 rounded-full transition-all duration-500"
         style={{ width: `${p}%`, backgroundColor: c }}
@@ -54,7 +54,7 @@ function StorageSection({ pools }: { pools: StoragePool[] }) {
                 <span className="ml-1 text-gray-600">({pct.toFixed(0)}%)</span>
               </span>
             </div>
-            <Bar pct={pct} color="#818cf8" />
+            <Bar pct={pct} color="var(--acc)" />
           </div>
         )
       })}
@@ -111,7 +111,7 @@ export function NodeCard({ node, status, detail, loading }: Props) {
   return (
     <div
       className="card space-y-4"
-      style={{ borderColor: status === 'online' ? '#2a2a4a' : '#3f2020' }}
+      style={{ borderColor: status === 'online' ? 'var(--line)' : 'var(--err)' }}
     >
       {/* En-tete */}
       <div className="flex items-start justify-between">
@@ -128,15 +128,11 @@ export function NodeCard({ node, status, detail, loading }: Props) {
           </div>
         </div>
         <div className="flex items-center gap-1.5">
-          {status === 'online'
-            ? <Wifi size={13} className="text-emerald-400" />
-            : <WifiOff size={13} className="text-red-500" />
-          }
           <span className={clsx(
             'text-xs font-medium',
             status === 'online' ? 'text-emerald-400' : 'text-red-400'
           )}>
-            {status}
+            {status === 'online' ? 'En ligne' : status === 'offline' ? 'Hors ligne' : 'Inconnu'}
           </span>
         </div>
       </div>
@@ -144,17 +140,17 @@ export function NodeCard({ node, status, detail, loading }: Props) {
       {loading ? (
         <div className="animate-pulse space-y-2">
           {[...Array(4)].map((_, i) => (
-            <div key={i} className="h-4 rounded" style={{ backgroundColor: '#1a1a2e' }} />
+            <div key={i} className="h-4 rounded" style={{ backgroundColor: 'var(--hov)' }} />
           ))}
         </div>
       ) : status === 'offline' ? (
         <div className="text-center py-4 space-y-1">
           <WifiOff size={22} className="mx-auto text-red-500 opacity-60" />
           <p className="text-sm text-gray-500">Nœud hors ligne</p>
-          {s?.uptime === 0 && <p className="text-xs text-gray-600">Derniere activite inconnue</p>}
+          {s?.uptime === 0 && <p className="text-xs text-gray-600">Dernière activité inconnue</p>}
         </div>
       ) : !s ? (
-        <p className="text-sm text-gray-500 text-center py-2">Donnees indisponibles</p>
+        <p className="text-sm text-gray-500 text-center py-2">Données indisponibles</p>
       ) : (
         <>
           {/* CPU */}
@@ -202,12 +198,12 @@ export function NodeCard({ node, status, detail, loading }: Props) {
                   {fmtBytes(s.swap.used)} / {fmtBytes(s.swap.total)}
                 </span>
               </div>
-              <Bar pct={swapPct} color="#a78bfa" />
+              <Bar pct={swapPct} color="var(--acc)" />
             </div>
           )}
 
           {/* Infos rapides */}
-          <div className="grid grid-cols-2 gap-3 pt-1" style={{ borderTop: '1px solid #2a2a4a' }}>
+          <div className="grid grid-cols-2 gap-3 pt-1" style={{ borderTop: '1px solid var(--line)' }}>
             <Stat label="Uptime" value={fmtUptime(s.uptime)} />
             {s.cpuinfo?.model && (
               <Stat label="CPU model" value={s.cpuinfo.model.split(' ').slice(0,3).join(' ')} />
@@ -226,7 +222,7 @@ export function NodeCard({ node, status, detail, loading }: Props) {
 
           {/* Stockage */}
           {detail.storage.length > 0 && (
-            <div style={{ borderTop: '1px solid #2a2a4a' }} className="pt-3">
+            <div style={{ borderTop: '1px solid var(--line)' }} className="pt-3">
               <button
                 className="flex items-center justify-between w-full mb-2 text-xs text-gray-400 hover:text-gray-200"
                 onClick={() => setShowStorage(v => !v)}
@@ -244,14 +240,14 @@ export function NodeCard({ node, status, detail, loading }: Props) {
 
           {/* Reseau */}
           {detail.network.length > 0 && (
-            <div style={{ borderTop: '1px solid #2a2a4a' }} className="pt-3">
+            <div style={{ borderTop: '1px solid var(--line)' }} className="pt-3">
               <button
                 className="flex items-center justify-between w-full mb-2 text-xs text-gray-400 hover:text-gray-200"
                 onClick={() => setShowNetwork(v => !v)}
               >
                 <div className="flex items-center gap-1.5">
                   <Network size={12} />
-                  <span>Reseau</span>
+                  <span>Réseau</span>
                   <span className="text-gray-600">({detail.network.length})</span>
                 </div>
                 {showNetwork ? <ChevronUp size={12} /> : <ChevronDown size={12} />}

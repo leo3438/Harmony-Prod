@@ -6,7 +6,7 @@ import { useState, useEffect, useCallback } from 'react'
 import {
   CalendarClock, Plus, Trash2, ToggleLeft, ToggleRight,
   Play, Loader2, RefreshCw, ChevronDown, ChevronUp
-} from 'lucide-react'
+} from '../ui/icon'
 import { useAppStore } from '../../store/appStore'
 import {
   listSchedules, createSchedule, deleteSchedule,
@@ -32,7 +32,7 @@ const ACTION_COLORS: Record<ScheduleAction, string> = {
 }
 
 function fmtDate(s?: string | null) {
-  if (!s) return '—'
+  if (!s) return ''
   try { return format(parseISO(s), 'dd MMM HH:mm', { locale: fr }) }
   catch { return s }
 }
@@ -41,7 +41,7 @@ function DayBadge({ day, active }: { day: number; active: boolean }) {
   return (
     <span className={clsx(
       'text-[10px] font-medium w-7 h-5 flex items-center justify-center rounded',
-      active ? 'bg-harmony-600/70 text-white' : 'bg-[#1a1a2e] text-gray-600'
+      active ? 'bg-harmony-600/70 text-white' : 'bg-[var(--hov)] text-gray-600'
     )}>
       {DAY_LABELS[day]}
     </span>
@@ -109,8 +109,8 @@ function ScheduleForm({ target, clusters, onSave, onCancel }: FormProps) {
     } finally { setSaving(false) }
   }
 
-  const inputCls = "w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
-  const inputStyle = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
+  const inputCls = "field w-full"
+  const inputStyle = { backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }
 
   return (
     <div className="space-y-3">
@@ -119,28 +119,28 @@ function ScheduleForm({ target, clusters, onSave, onCancel }: FormProps) {
         <div className="col-span-2">
           <label className="block text-xs text-gray-400 mb-1">Nom</label>
           <input value={name} onChange={e => setName(e.target.value)}
-                 placeholder="ex: Backup nuit" className={inputCls} style={inputStyle} />
+                 placeholder="ex: Backup nuit" className={inputCls} />
         </div>
         {!target && <>
         <div>
           <label className="block text-xs text-gray-400 mb-1">Cluster</label>
           <select value={clusterId} onChange={e => setClusterId(e.target.value)}
-                  className={inputCls} style={inputStyle}>
+                  className={inputCls}>
             {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </div>
         <div>
           <label className="block text-xs text-gray-400 mb-1">VM</label>
           <select value={vm?.vmid ?? ''} onChange={e => setChosenVm(Number(e.target.value))}
-                  className={inputCls} style={inputStyle}>
-            {vms.map(v => <option key={v.vmid} value={v.vmid}>{v.vmid} — {v.name} ({v.node})</option>)}
+                  className={inputCls}>
+            {vms.map(v => <option key={v.vmid} value={v.vmid}>{v.vmid}, {v.name} ({v.node})</option>)}
           </select>
         </div>
         </>}
         <div>
           <label className="block text-xs text-gray-400 mb-1">Action</label>
           <select value={action} onChange={e => setAction(e.target.value as ScheduleAction)}
-                  className={inputCls} style={inputStyle}>
+                  className={inputCls}>
             {(Object.keys(ACTION_LABELS) as ScheduleAction[]).map(a => (
               <option key={a} value={a}>{ACTION_LABELS[a]}</option>
             ))}
@@ -150,7 +150,7 @@ function ScheduleForm({ target, clusters, onSave, onCancel }: FormProps) {
           <div>
             <label className="block text-xs text-gray-400 mb-1">Début du nom (la date est ajoutée)</label>
             <input value={snapName} onChange={e => setSnapName(e.target.value)}
-                   placeholder="auto" className={inputCls} style={inputStyle} />
+                   placeholder="auto" className={inputCls} />
           </div>
         )}
         {action === 'snapshot' && (
@@ -158,7 +158,7 @@ function ScheduleForm({ target, clusters, onSave, onCancel }: FormProps) {
             <label className="block text-xs text-gray-400 mb-1">Snapshots gardés (les plus anciens sont supprimés)</label>
             <input type="number" min="1" max="100" value={keepLast}
                    onChange={e => setKeepLast(e.target.value)}
-                   className={inputCls} style={inputStyle} />
+                   className={inputCls} />
             {!keepOk && <p className="text-xs text-yellow-300 mt-1">De 1 à 100</p>}
           </div>
         )}
@@ -166,7 +166,7 @@ function ScheduleForm({ target, clusters, onSave, onCancel }: FormProps) {
           <div>
             <label className="block text-xs text-gray-400 mb-1">Stockage</label>
             <select value={storage ?? ''} onChange={e => setStorage(e.target.value)}
-                    className={inputCls} style={inputStyle}>
+                    className={inputCls}>
               {storages.map(s => <option key={s} value={s}>{s}</option>)}
             </select>
             {storageData && storages.length === 0 && (
@@ -178,13 +178,13 @@ function ScheduleForm({ target, clusters, onSave, onCancel }: FormProps) {
           <label className="block text-xs text-gray-400 mb-1">Heure (du serveur)</label>
           <input type="number" min="0" max="23" value={hour}
                  onChange={e => setHour(e.target.value)}
-                 className={inputCls} style={inputStyle} />
+                 className={inputCls} />
         </div>
         <div>
           <label className="block text-xs text-gray-400 mb-1">Minute</label>
           <input type="number" min="0" max="59" value={minute}
                  onChange={e => setMinute(e.target.value)}
-                 className={inputCls} style={inputStyle} />
+                 className={inputCls} />
         </div>
         <div className="col-span-2">
           <label className="block text-xs text-gray-400 mb-1">Jours</label>
@@ -197,10 +197,10 @@ function ScheduleForm({ target, clusters, onSave, onCancel }: FormProps) {
                 className={clsx(
                   'text-[11px] font-medium w-9 h-7 rounded transition-colors',
                   days.has(d)
-                    ? 'bg-harmony-600 text-white'
+                    ? 'bg-harmony-600 text-on'
                     : 'text-gray-500 hover:text-gray-300'
                 )}
-                style={!days.has(d) ? { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' } : {}}
+                style={!days.has(d) ? { backgroundColor: 'var(--hov)', border: '1px solid var(--line)' } : {}}
               >
                 {DAY_LABELS[d]}
               </button>
@@ -227,7 +227,7 @@ function ScheduleForm({ target, clusters, onSave, onCancel }: FormProps) {
         <button
           onClick={handleSubmit}
           disabled={!ready || saving}
-          className="btn-primary flex items-center gap-2 px-4 py-2 text-sm"
+          className="btn bp"
         >
           {saving ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}
           Créer la tâche
@@ -235,7 +235,7 @@ function ScheduleForm({ target, clusters, onSave, onCancel }: FormProps) {
         <button
           onClick={onCancel}
           className="text-sm text-gray-400 hover:text-gray-200 px-4 py-2 rounded-lg transition-colors"
-          style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
+          style={{ backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }}
         >
           Annuler
         </button>
@@ -261,11 +261,11 @@ function TimeGrid({ schedules }: { schedules: Schedule[] }) {
         {hours.map(h => (
           <div key={h} className="flex-1 min-w-0">
             <div className="text-center text-[10px] text-gray-600 mb-1">{String(h).padStart(2,'0')}</div>
-            <div className="h-10 rounded relative" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+            <div className="h-10 rounded relative" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
               {(byHour[h] ?? []).map((s, i) => (
                 <div
                   key={s.id}
-                  title={`${s.name} — ${ACTION_LABELS[s.action]}`}
+                  title={`${s.name}, ${ACTION_LABELS[s.action]}`}
                   className={clsx(
                     'absolute top-0 left-0 right-0 h-full rounded',
                     s.enabled ? ACTION_COLORS[s.action].replace('text-','bg-').replace('-400','-900/60') : 'bg-gray-800/40'
@@ -381,11 +381,11 @@ export function SchedulePanel({ target }: { target?: ScheduleTarget }) {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={load} className="p-1.5 rounded-lg text-gray-400 hover:text-gray-200 hover:bg-[#1a1a2e]">
+          <button onClick={load} className="p-1.5 rounded-lg text-gray-400 hover:text-gray-200 hover:bg-[var(--hov)]">
             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
           </button>
           <button onClick={() => setShowForm(true)}
-                  className="btn-primary flex items-center gap-1.5 px-3 py-1.5 text-sm">
+                  className="btn bp">
             <Plus size={14} /> Nouvelle tâche
           </button>
         </div>
@@ -416,7 +416,7 @@ export function SchedulePanel({ target }: { target?: ScheduleTarget }) {
         {loading ? (
           <div className="animate-pulse space-y-2">
             {[...Array(3)].map((_, i) => (
-              <div key={i} className="h-14 rounded" style={{ backgroundColor: '#1a1a2e' }} />
+              <div key={i} className="h-14 rounded" style={{ backgroundColor: 'var(--hov)' }} />
             ))}
           </div>
         ) : error ? null : schedules.length === 0 ? (
@@ -426,10 +426,10 @@ export function SchedulePanel({ target }: { target?: ScheduleTarget }) {
             const isExpanded = expanded === s.id
             return (
               <div key={s.id} className="rounded-lg overflow-hidden"
-                   style={{ border: '1px solid #2a2a4a', opacity: s.enabled ? 1 : 0.55 }}>
+                   style={{ border: '1px solid var(--line)', opacity: s.enabled ? 1 : 0.55 }}>
                 <div
-                  className="flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-[#1a1a2e]/50"
-                  style={{ backgroundColor: '#16162a' }}
+                  className="flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-[var(--hov)]/50"
+                  style={{ backgroundColor: 'var(--surf)' }}
                   onClick={() => setExpanded(isExpanded ? null : s.id)}
                 >
                   {/* Heure */}
@@ -489,7 +489,7 @@ export function SchedulePanel({ target }: { target?: ScheduleTarget }) {
                 {/* Détail expandable */}
                 {isExpanded && (
                   <div className="px-4 py-3 text-xs text-gray-400 space-y-1"
-                       style={{ backgroundColor: '#12121f', borderTop: '1px solid #2a2a4a' }}>
+                       style={{ backgroundColor: 'var(--side)', borderTop: '1px solid var(--line)' }}>
                     <div className="grid grid-cols-2 gap-x-8 gap-y-1">
                       <span>Cluster : <span className="text-gray-300">{s.cluster_id}</span></span>
                       <span>Nœud : <span className="text-gray-300 font-mono">{s.node}</span></span>

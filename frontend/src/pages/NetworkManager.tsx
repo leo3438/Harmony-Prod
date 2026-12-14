@@ -1,22 +1,23 @@
+import { tint } from '../theme/colors'
 import { useFetch } from '../hooks/useFetch'
 import type { Vm } from '../api/types'
 import { useClusterChoice, useNodeOf } from '../hooks/useNodeChoice'
 import { LoadError } from '../components/ui/LoadError'
 import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
-import { Globe, RefreshCw, Wifi, WifiOff } from 'lucide-react'
+import { Globe, RefreshCw, Wifi, WifiOff } from '../components/ui/icon'
 import { useAppStore } from '../store/appStore'
 import { listNodeNetworks, listVmNetworks } from '../api/networks'
 import type { NodeNetworkIface, VmNetIface } from '../api/networks'
 
-const INPUT = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
+const INPUT = { backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }
 
 const TYPE_COLORS: Record<string, string> = {
-  bridge:   '#6366f1',
-  eth:      '#3b82f6',
-  bond:     '#f59e0b',
-  loopback: '#6b7280',
-  vlan:     '#10b981',
+  bridge:   'var(--acc)',
+  eth:      'var(--acc)',
+  bond:     'var(--warn)',
+  loopback: 'var(--mut)',
+  vlan:     'var(--ok)',
 }
 
 export default function NetworkManager() {
@@ -66,31 +67,31 @@ export default function NetworkManager() {
   }
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex items-center gap-3 px-6 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
-        <Globe size={20} style={{ color: '#818cf8' }} />
-        <h1 className="text-lg font-semibold text-white">Gestionnaire Réseau</h1>
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 flex flex-col h-full">
+      <div className="flex items-center gap-3 px-6 py-4" style={{ borderBottom: '1px solid var(--line)' }}>
+        <Globe size={20} style={{ color: 'var(--acc)' }} />
+        <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Gestionnaire Réseau</h1>
       </div>
 
-      <div className="flex-1 overflow-auto p-6 space-y-6 max-w-5xl">
+      <div className="flex-1 overflow-auto p-6 space-y-6">
         {/* Selectors */}
         <div className="flex gap-4 flex-wrap">
           <div>
             <label className="block text-xs text-gray-400 mb-1">Cluster</label>
             <select value={clusterId} onChange={e => setClusterId(e.target.value)}
-              className="text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none" style={INPUT}>
+              className="field">
               {allClusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </div>
           <div>
             <label className="block text-xs text-gray-400 mb-1">Nœud</label>
             <select value={node} onChange={e => setNode(e.target.value)}
-              className="text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none" style={INPUT}>
+              className="field">
               {nodes.map(n => <option key={n} value={n}>{n}</option>)}
             </select>
           </div>
           <div className="flex items-end">
-            <button onClick={fetchNodeNet} className="btn-primary flex items-center gap-2 text-sm py-2">
+            <button onClick={fetchNodeNet} className="btn bp">
               <RefreshCw size={14} className={loadingNode ? 'animate-spin' : ''} /> Actualiser
             </button>
           </div>
@@ -99,12 +100,12 @@ export default function NetworkManager() {
         <LoadError message={nodesError ?? error ?? vmsError} />
 
         {/* Node interfaces */}
-        <section className="card space-y-3">
+        <section className="space-y-3">
           <h2 className="font-semibold text-white">Interfaces du nœud <span className="text-gray-400 font-mono text-sm">{node}</span></h2>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-gray-500 border-b border-[#2a2a4a]">
+                <tr className="text-left text-gray-500 border-b border-[var(--line)]">
                   <th className="pb-2 pr-4">Interface</th>
                   <th className="pb-2 pr-4">Type</th>
                   <th className="pb-2 pr-4">Adresse IP</th>
@@ -113,23 +114,23 @@ export default function NetworkManager() {
                   <th className="pb-2">Autostart</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#2a2a4a]">
+              <tbody className="divide-y divide-[var(--line)]">
                 {nodeIfaces.map(iface => (
-                  <tr key={iface.iface} className="hover:bg-[#1a1a2e] transition-colors">
+                  <tr key={iface.iface} className="hover:bg-[var(--hov)] transition-colors">
                     <td className="py-2 pr-4 font-mono text-white font-medium">{iface.iface}</td>
                     <td className="py-2 pr-4">
                       <span className="text-xs font-semibold px-2 py-0.5 rounded-full" style={{
-                        backgroundColor: (TYPE_COLORS[iface.type] ?? '#6b7280') + '22',
-                        color: TYPE_COLORS[iface.type] ?? '#9ca3af',
-                        border: `1px solid ${TYPE_COLORS[iface.type] ?? '#6b7280'}44`,
+                        backgroundColor: tint((TYPE_COLORS[iface.type] ?? 'var(--mut)'), '22'),
+                        color: TYPE_COLORS[iface.type] ?? 'var(--mut)',
+                        border: `1px solid ${tint(TYPE_COLORS[iface.type] ?? 'var(--mut)', '44')}`,
                       }}>
                         {iface.type}
                       </span>
                     </td>
                     <td className="py-2 pr-4 font-mono text-gray-300 text-xs">
-                      {iface.address ? `${iface.address}${iface.netmask ? ` / ${iface.netmask}` : ''}` : '—'}
+                      {iface.address ? `${iface.address}${iface.netmask ? ` / ${iface.netmask}` : ''}` : ''}
                     </td>
-                    <td className="py-2 pr-4 font-mono text-gray-400 text-xs">{iface.bridge_ports ?? '—'}</td>
+                    <td className="py-2 pr-4 font-mono text-gray-400 text-xs">{iface.bridge_ports ?? ''}</td>
                     <td className="py-2 pr-4">
                       {iface.active
                         ? <span className="flex items-center gap-1 text-emerald-400 text-xs"><Wifi size={12} /> actif</span>
@@ -151,11 +152,11 @@ export default function NetworkManager() {
             <div>
               <label className="block text-xs text-gray-400 mb-1">VM</label>
               <select value={vm?.vmid ?? ''} disabled={loadingVm} onChange={e => setChosenVm(Number(e.target.value))}
-                className="text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none" style={INPUT}>
-                {clusterVms.map(v => <option key={v.vmid} value={v.vmid}>{v.vmid} — {v.name}</option>)}
+                className="field">
+                {clusterVms.map(v => <option key={v.vmid} value={v.vmid}>{v.vmid}, {v.name}</option>)}
               </select>
             </div>
-            <button onClick={fetchVmNet} disabled={!vm || loadingVm} className="btn-primary text-sm py-2 flex items-center gap-2">
+            <button onClick={fetchVmNet} disabled={!vm || loadingVm} className="btn bp">
               {loadingVm ? <RefreshCw size={14} className="animate-spin" /> : null}
               Charger
             </button>

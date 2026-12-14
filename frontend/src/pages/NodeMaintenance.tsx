@@ -4,7 +4,7 @@ import { useNodeOf } from '../hooks/useNodeChoice'
 import { LoadError } from '../components/ui/LoadError'
 import { errorMessage } from '../api/errors'
 import { useState, useEffect, useRef } from 'react'
-import { Wrench, Play, Square, Loader2, CheckCircle, XCircle, Clock, ChevronRight } from 'lucide-react'
+import { Wrench, Play, Square, Loader2, CheckCircle, XCircle, Clock, ChevronRight } from '../components/ui/icon'
 import { useAppStore } from '../store/appStore'
 import {
   getMaintenanceStatus, startMaintenance, getMaintenanceProgress,
@@ -126,20 +126,20 @@ export default function NodeMaintenance() {
     showStartModal ? `/clusters/${selectedCluster}/vms` : null)
   const nodeVms = (vmData?.vms ?? []).filter(v => v.node === selectedNode)
 
-  const inputCls = 'w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none bg-[#0f0f1a] border border-[#2a2a4a]'
+  const inputCls = 'field w-full'
 
   return (
-    <div className="flex flex-col h-full bg-[#0f0f1a]">
-      <div className="flex-shrink-0 px-6 py-5 flex items-center justify-between" style={{ borderBottom: '1px solid #2a2a4a' }}>
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 flex flex-col h-full bg-[var(--bg)]">
+      <div className="flex-shrink-0 px-6 py-5 flex items-center justify-between" style={{ borderBottom: '1px solid var(--line)' }}>
         <div className="flex items-center gap-3">
           <Wrench size={20} className="text-orange-400" />
-          <h1 className="text-lg font-bold text-white">Mode maintenance nœud</h1>
+          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Mode maintenance nœud</h1>
         </div>
       </div>
 
       <div className="flex-1 overflow-auto p-6 space-y-6">
         {/* Sélecteurs */}
-        <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+        <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
           <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Sélection</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -164,7 +164,7 @@ export default function NodeMaintenance() {
         {selectedNode && !error && (
           <>
             {/* Status card */}
-            <div className="rounded-xl p-5" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+            <div className="rounded-xl p-5" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <h2 className="text-sm font-semibold text-white">{selectedNode}</h2>
@@ -179,7 +179,7 @@ export default function NodeMaintenance() {
                     <button
                       onClick={() => setShowStartModal(true)}
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-orange-400 hover:bg-orange-900/20 transition-colors"
-                      style={{ border: '1px solid rgba(251,146,60,0.3)' }}
+                      style={{ border: '1px solid color-mix(in srgb, var(--warn) 30%, transparent)' }}
                     >
                       <Play size={13} /> Démarrer maintenance
                     </button>
@@ -188,7 +188,7 @@ export default function NodeMaintenance() {
                     <button
                       onClick={handleEnd}
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-emerald-400 hover:bg-emerald-900/20 transition-colors"
-                      style={{ border: '1px solid rgba(52,211,153,0.3)' }}
+                      style={{ border: '1px solid color-mix(in srgb, var(--ok) 30%, transparent)' }}
                     >
                       <Square size={13} /> Terminer maintenance
                     </button>
@@ -227,10 +227,10 @@ export default function NodeMaintenance() {
               {sessions.length === 0 ? (
                 <p className="text-sm text-gray-600 text-center py-8">Aucune session enregistrée</p>
               ) : (
-                <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #2a2a4a' }}>
+                <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
                   <table className="w-full text-xs">
                     <thead>
-                      <tr style={{ backgroundColor: '#0f0f1a', borderBottom: '1px solid #2a2a4a' }}>
+                      <tr style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
                         {['Date', 'Nœud', 'Raison', 'VMs', 'Durée', 'Statut'].map(h => (
                           <th key={h} className="text-left px-4 py-2 text-gray-500">{h}</th>
                         ))}
@@ -240,12 +240,12 @@ export default function NodeMaintenance() {
                       {sessions.map(s => {
                         const dur = s.started_at && s.ended_at
                           ? Math.round((new Date(s.ended_at).getTime() - new Date(s.started_at).getTime()) / 60000) + 'min'
-                          : '—'
+                          : ''
                         return (
-                          <tr key={s.id} className="hover:bg-white/5" style={{ borderBottom: '1px solid rgba(42,42,74,0.3)' }}>
-                            <td className="px-4 py-2 text-gray-400">{s.created_at ? new Date(s.created_at).toLocaleDateString('fr-FR') : '—'}</td>
+                          <tr key={s.id} className="hover:bg-white/5" style={{ borderBottom: '1px solid color-mix(in srgb, var(--line) 30%, transparent)' }}>
+                            <td className="px-4 py-2 text-gray-400">{s.created_at ? new Date(s.created_at).toLocaleDateString('fr-FR') : ''}</td>
                             <td className="px-4 py-2 text-gray-200 font-mono">{s.node}</td>
-                            <td className="px-4 py-2 text-gray-400 truncate max-w-[120px]">{s.reason || '—'}</td>
+                            <td className="px-4 py-2 text-gray-400 truncate max-w-[120px]">{s.reason || ''}</td>
                             <td className="px-4 py-2 text-gray-300">{s.vm_migrations.length}</td>
                             <td className="px-4 py-2 text-gray-400">{dur}</td>
                             <td className="px-4 py-2">
@@ -270,8 +270,8 @@ export default function NodeMaintenance() {
       {/* Start maintenance modal */}
       {showStartModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div className="w-full max-w-lg rounded-2xl p-6 space-y-4" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
-            <h2 className="text-base font-semibold text-white">Démarrer la maintenance — {selectedNode}</h2>
+          <div className="w-full max-w-lg rounded-2xl p-6 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+            <h2 className="text-base font-semibold text-white">Mettre {selectedNode} en maintenance</h2>
 
             <div>
               <label className="text-xs text-gray-400 block mb-1">Raison de la maintenance</label>
@@ -304,7 +304,7 @@ export default function NodeMaintenance() {
             </div>
 
             {/* Preview VMs */}
-            <div className="rounded-lg p-3 space-y-1 text-xs max-h-48 overflow-auto" style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}>
+            <div className="rounded-lg p-3 space-y-1 text-xs max-h-48 overflow-auto" style={{ backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }}>
               <p className="text-gray-500 mb-2">VMs qui seront migrées (preview) :</p>
               <LoadError message={vmsError} />
               {!vmsError && nodeVms.length === 0 && <p className="text-gray-400">Aucune VM sur ce nœud</p>}
@@ -318,8 +318,8 @@ export default function NodeMaintenance() {
             </div>
 
             <div className="flex gap-2 justify-end">
-              <button onClick={() => setShowStartModal(false)} className="px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-gray-200 transition-colors" style={{ border: '1px solid #2a2a4a' }}>Annuler</button>
-              <button onClick={handleStart} disabled={starting || startForm.target_nodes.length === 0} className="btn-primary flex items-center gap-2 disabled:opacity-50">
+              <button onClick={() => setShowStartModal(false)} className="px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-gray-200 transition-colors" style={{ border: '1px solid var(--line)' }}>Annuler</button>
+              <button onClick={handleStart} disabled={starting || startForm.target_nodes.length === 0} className="btn bp">
                 {starting ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
                 Lancer la migration
               </button>

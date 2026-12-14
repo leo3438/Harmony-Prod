@@ -57,11 +57,12 @@ export const TASK_TYPE_LABELS: Record<string, string> = {
 export const listTasks = (
   clusterId: string,
   node: string,
-  limit = 50
+  limit = 50,
+  typefilter?: string
 ): Promise<PveTask[]> =>
   api.get<{ tasks: PveTask[] }>(
     `/clusters/${clusterId}/nodes/${node}/tasks`,
-    { params: { limit } }
+    { params: { limit, typefilter } }
   ).then(r => r.data.tasks ?? (Array.isArray(r.data) ? r.data : []))
 
 export const getTaskStatus = (

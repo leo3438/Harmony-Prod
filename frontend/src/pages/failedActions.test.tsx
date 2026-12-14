@@ -79,7 +79,7 @@ const expectOnlyErrors = () => {
 it('keeps a pool that could not be deleted', async () => {
   replies['get /clusters/c1/pools'] = [{ poolid: 'mon-pool' }]
   await show(Pools)
-  await click(host.querySelector('.lucide-trash2, .lucide-trash-2')?.closest('button'))
+  await click(host.querySelector('button[aria-label=Supprimer]'))
   expectOnlyErrors()
   expect(text()).toContain('mon-pool')
 })
@@ -158,7 +158,7 @@ it.each([
   api.defaults.adapter = async config => config.method === 'get'
     ? { status: 200, statusText: '', data: [row], headers: {}, config } : refuse(config)
   await show(Page)
-  await click(host.querySelector('.lucide-trash2, .lucide-trash-2')?.closest('button'))
+  await click([...host.querySelectorAll('button')].find(b => (b.getAttribute('aria-label') ?? b.textContent?.trim()) === 'Supprimer'))
   expectOnlyErrors()
   expect(text()).toContain(row.name)
 })
@@ -167,7 +167,7 @@ it('does not open an unreadable runbook, which saving would empty', async () => 
   replies['get /runbooks'] = [{ id: 'x', title: 'mon-runbook', category: 'general', tags: '', description: '', content: '' }]
   await show(Runbooks)
   await click([...host.querySelectorAll('button')].find(b => b.textContent?.includes('mon-runbook')))
-  await click([...host.querySelectorAll('button')].find(b => b.textContent?.includes('Modifier') || b.querySelector('[class*=lucide-edit], [class*=lucide-pen]')))
+  await click([...host.querySelectorAll('button')].find(b => b.textContent?.includes('Modifier') || b.getAttribute('aria-label') === 'Modifier'))
   expectOnlyErrors()
   expect(button('Sauvegarder')).toBeUndefined()
 })

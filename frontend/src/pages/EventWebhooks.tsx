@@ -1,7 +1,7 @@
 import { LoadError } from '../components/ui/LoadError'
 import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
-import { Bell, Plus, Trash2, PlayCircle, CheckCircle2, XCircle } from 'lucide-react'
+import { Bell, Plus, Trash2, PlayCircle, CheckCircle2, XCircle } from '../components/ui/icon'
 import {
   listEventWebhooks, createEventWebhook, deleteEventWebhook, testEventWebhook, toggleEventWebhook,
 } from '../api/eventWebhooks'
@@ -120,19 +120,19 @@ export default function EventWebhooks() {
       events: f.events.includes(ev) ? f.events.filter(e => e !== ev) : [...f.events, ev],
     }))
 
-  const inputCls = "w-full bg-[#16162a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-harmony-500"
+  const inputCls = "field w-full"
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 flex flex-col h-full">
       {/* Header */}
-      <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
+      <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: '1px solid var(--line)' }}>
         <div className="flex items-center gap-3">
           <Bell size={20} className="text-harmony-400" />
-          <h1 className="text-lg font-semibold text-white">Webhooks Événements</h1>
+          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Webhooks Événements</h1>
         </div>
         <button
           onClick={() => setShowForm(v => !v)}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white bg-harmony-500 hover:bg-harmony-600 transition-colors"
+          className="btn bp"
         >
           <Plus size={16} />
           Nouveau webhook
@@ -189,14 +189,14 @@ export default function EventWebhooks() {
             <div className="flex gap-3">
               <button
                 onClick={() => { setShowForm(false); setForm(EMPTY_FORM) }}
-                className="px-4 py-2 rounded-lg text-sm text-gray-400 border border-[#2a2a4a] hover:text-gray-200 transition-colors"
+                className="px-4 py-2 rounded-lg text-sm text-gray-400 border border-[var(--line)] hover:text-gray-200 transition-colors"
               >
                 Annuler
               </button>
               <button
                 onClick={handleCreate}
                 disabled={saving || !form.name || !form.url || !form.events.length}
-                className="px-4 py-2 rounded-lg text-sm font-medium text-white bg-harmony-500 hover:bg-harmony-600 transition-colors disabled:opacity-50"
+                className="btn bp"
               >
                 {saving ? 'Création…' : 'Créer'}
               </button>
@@ -207,7 +207,7 @@ export default function EventWebhooks() {
         {/* Liste */}
         {loading ? (
           <div className="animate-pulse space-y-3">
-            {[1,2,3].map(i => <div key={i} className="card h-20" style={{ backgroundColor: '#1a1a2e' }} />)}
+            {[1,2,3].map(i => <div key={i} className="card h-20" style={{ backgroundColor: 'var(--hov)' }} />)}
           </div>
         ) : error ? null : webhooks.length === 0 ? (
           <p className="text-center text-gray-500 py-10">Aucun webhook configuré</p>
@@ -230,7 +230,7 @@ export default function EventWebhooks() {
                   <p className="text-xs text-gray-500 font-mono truncate">{maskUrl(wh.url)}</p>
                   <div className="flex flex-wrap gap-1.5 mt-2">
                     {wh.events.map(ev => (
-                      <span key={ev} className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#1a1a2e] text-gray-400">
+                      <span key={ev} className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--hov)] text-gray-400">
                         {ev}
                       </span>
                     ))}

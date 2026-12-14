@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { FileDown, Loader2 } from 'lucide-react'
+import { FileDown, Loader2 } from './icon'
 import api from '../../api/client'
 
 interface Props {
@@ -38,7 +38,7 @@ export function ExportPdfButton({ endpoint, params, filename = 'report.pdf', lab
       onClick={download}
       disabled={loading}
       className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-colors disabled:opacity-50 ${className}`}
-      style={{ border: '1px solid rgba(99,102,241,0.3)', color: '#818cf8' }}
+      style={{ border: '1px solid color-mix(in srgb, var(--acc) 30%, transparent)', color: 'var(--acc)' }}
     >
       {loading ? <Loader2 size={13} className="animate-spin" /> : <FileDown size={13} />}
       {label}

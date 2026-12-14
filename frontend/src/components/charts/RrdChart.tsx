@@ -1,9 +1,10 @@
+import { Segmented } from '../ui/Segmented'
 import { useState, useEffect } from 'react'
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, Legend
 } from 'recharts'
-import { Loader2, RefreshCw } from 'lucide-react'
+import { Loader2, RefreshCw } from '../ui/icon'
 import { fetchNodeRrd, fetchVmRrd } from '../../api/rrd'
 import type { RrdPoint, Timeframe } from '../../api/rrd'
 import { format } from 'date-fns'
@@ -20,12 +21,13 @@ const TIMEFRAMES: { label: string; value: Timeframe }[] = [
 ]
 
 const CHART_COLORS = {
-  cpu:      '#818cf8',
-  mem:      '#34d399',
-  netin:    '#38bdf8',
-  netout:   '#f472b6',
-  diskread: '#fb923c',
-  diskwrite:'#a78bfa',
+  // Une seule couleur par courbe ; deux courbes d'un même graphique ne se ressemblent jamais
+  cpu:      'var(--acc)',
+  mem:      'var(--acc)',
+  netin:    'var(--acc)',
+  netout:   'var(--warn)',
+  diskread: 'var(--acc)',
+  diskwrite:'var(--warn)',
 }
 
 function fmtBytes(b: number): string {
@@ -62,7 +64,7 @@ function MiniChart({ data, title, series, tf }: MiniChartProps) {
   const filtered = data.filter(d => series.some(s => d[s.key] != null))
 
   return (
-    <div className="rounded-xl p-4" style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}>
+    <div className="rounded-xl p-4" style={{ backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }}>
       <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">{title}</p>
       <ResponsiveContainer width="100%" height={140}>
         <AreaChart data={filtered} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
@@ -74,25 +76,25 @@ function MiniChart({ data, title, series, tf }: MiniChartProps) {
               </linearGradient>
             ))}
           </defs>
-          <CartesianGrid strokeDasharray="3 3" stroke="#2a2a4a" />
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" />
           <XAxis
             dataKey="time"
             tickFormatter={v => tickTime(v, tf)}
-            tick={{ fill: '#6b7280', fontSize: 10 }}
+            tick={{ fill: 'var(--mut)', fontSize: 10 }}
             tickLine={false}
             axisLine={false}
             interval="preserveStartEnd"
           />
           <YAxis
             tickFormatter={v => series[0]?.fmt(v) ?? String(v)}
-            tick={{ fill: '#6b7280', fontSize: 10 }}
+            tick={{ fill: 'var(--mut)', fontSize: 10 }}
             tickLine={false}
             axisLine={false}
             width={52}
           />
           <Tooltip
-            contentStyle={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a', borderRadius: '8px', fontSize: 12 }}
-            labelStyle={{ color: '#9ca3af' }}
+            contentStyle={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)', borderRadius: 4, fontSize: 12 }}
+            labelStyle={{ color: 'var(--mut)' }}
             labelFormatter={v => tickTime(v as number, tf)}
             formatter={(val: number, name: string) => {
               const s = series.find(s => s.label === name)
@@ -100,7 +102,7 @@ function MiniChart({ data, title, series, tf }: MiniChartProps) {
             }}
           />
           {series.length > 1 && (
-            <Legend wrapperStyle={{ fontSize: 11, color: '#9ca3af', paddingTop: 6 }} />
+            <Legend wrapperStyle={{ fontSize: 11, color: 'var(--mut)', paddingTop: 6 }} />
           )}
           {series.map(s => (
             <Area
@@ -162,28 +164,12 @@ export function RrdChart({ clusterId, node, vmType, vmid, title }: RrdChartProps
       <div className="flex items-center justify-between flex-wrap gap-2">
         {title && <p className="text-sm font-semibold text-white">{title}</p>}
         <div className="flex items-center gap-2 ml-auto">
-          <div className="flex rounded-lg overflow-hidden" style={{ border: '1px solid #2a2a4a' }}>
-            {TIMEFRAMES.map(t => (
-              <button
-                key={t.value}
-                onClick={() => setTf(t.value)}
-                className={clsx(
-                  'px-2.5 py-1 text-xs transition-colors',
-                  tf === t.value
-                    ? 'bg-harmony-500/30 text-harmony-300'
-                    : 'text-gray-500 hover:text-gray-300'
-                )}
-                style={{ backgroundColor: tf === t.value ? undefined : '#0f0f1a' }}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+          <Segmented label="Période" value={tf} onChange={setTf} options={TIMEFRAMES.map(t => ({ value: t.value, label: t.label }))} />
           <button
             onClick={() => load(tf)}
             disabled={loading}
             className="p-1.5 rounded-lg text-gray-500 hover:text-gray-200 transition-colors"
-            style={{ border: '1px solid #2a2a4a', backgroundColor: '#0f0f1a' }}
+            style={{ border: '1px solid var(--line)', backgroundColor: 'var(--bg)' }}
           >
             {loading
               ? <Loader2 size={13} className="animate-spin" />
@@ -207,7 +193,7 @@ export function RrdChart({ clusterId, node, vmType, vmid, title }: RrdChartProps
           {/* CPU */}
           <MiniChart
             data={data} title="CPU" tf={tf}
-            series={[{ key: 'cpu', color: CHART_COLORS.cpu, label: 'CPU', fmt: fmtPct }]}
+            series={[{ key: 'cpu', color: CHART_COLORS.cpu, label: 'Processeur', fmt: fmtPct }]}
           />
 
           {/* RAM */}
@@ -215,7 +201,7 @@ export function RrdChart({ clusterId, node, vmType, vmid, title }: RrdChartProps
             data={data} title="RAM" tf={tf}
             series={[
               { key: 'mem',    color: CHART_COLORS.mem,  label: 'Utilisée', fmt: fmtBytes },
-              { key: 'maxmem', color: '#4b5563',          label: 'Total',    fmt: fmtBytes },
+              { key: 'maxmem', color: 'var(--ctl)',          label: 'Total',    fmt: fmtBytes },
             ]}
           />
 
@@ -223,8 +209,8 @@ export function RrdChart({ clusterId, node, vmType, vmid, title }: RrdChartProps
           <MiniChart
             data={data} title="Réseau" tf={tf}
             series={[
-              { key: 'netin',  color: CHART_COLORS.netin,  label: 'In',  fmt: fmtBytes },
-              { key: 'netout', color: CHART_COLORS.netout, label: 'Out', fmt: fmtBytes },
+              { key: 'netin',  color: CHART_COLORS.netin,  label: 'Reçu',  fmt: fmtBytes },
+              { key: 'netout', color: CHART_COLORS.netout, label: 'Envoyé', fmt: fmtBytes },
             ]}
           />
 
@@ -245,7 +231,7 @@ export function RrdChart({ clusterId, node, vmType, vmid, title }: RrdChartProps
 // ── Modal RRD ─────────────────────────────────────────────────────────────────
 
 import { createPortal } from 'react-dom'
-import { X, Activity } from 'lucide-react'
+import { X, Activity } from '../ui/icon'
 
 interface RrdModalProps {
   clusterId: string
@@ -264,11 +250,11 @@ export function RrdModal({ clusterId, node, vmType, vmid, name, onClose }: RrdMo
            onClick={onClose} />
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
         <div className="pointer-events-auto w-full max-w-3xl rounded-2xl overflow-hidden"
-             style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a', maxHeight: '90vh' }}>
+             style={{ backgroundColor: 'var(--bg)', border: '1px solid var(--line)', maxHeight: '90vh' }}>
 
           {/* Header */}
           <div className="flex items-center justify-between px-5 py-4"
-               style={{ borderBottom: '1px solid #2a2a4a' }}>
+               style={{ borderBottom: '1px solid var(--line)' }}>
             <div className="flex items-center gap-2.5">
               <Activity size={16} className="text-harmony-400" />
               <div>

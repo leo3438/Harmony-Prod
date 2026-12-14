@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { Plus, Server, Box, Cpu, Wifi, WifiOff } from 'lucide-react'
+import { Plus, Server, Box, Cpu, Wifi, WifiOff } from '../components/ui/icon'
 import type { HypervisorType } from '../api/types'
 import { HypervisorBadge } from '../components/ui/HypervisorBadge'
 import { useAppStore } from '../store/appStore'
@@ -15,13 +15,13 @@ interface ClusterInfo {
 }
 
 const HYPERVISOR_COLORS: Record<HypervisorType, string> = {
-  proxmox: '#e4a11b',
-  vmware:  '#61AFE0',
-  libvirt: '#22c55e',
-  xcpng:   '#a855f7',
-  hyperv:  '#3b82f6',
-  docker:  '#0ea5e9',
-  aws:     '#f97316',
+  proxmox: 'var(--warn)',
+  vmware:  'var(--acc)',
+  libvirt: 'var(--ok)',
+  xcpng:   'var(--acc)',
+  hyperv:  'var(--acc)',
+  docker:  'var(--acc)',
+  aws:     'var(--warn)',
 }
 
 const HYPERVISOR_LABELS: Record<HypervisorType, string> = {
@@ -70,13 +70,13 @@ export default function HypervisorOverview() {
   const connected     = allClusters.filter(c => c.status === 'connected').length
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 flex flex-col h-full">
       {/* Header */}
-      <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
-        <h1 className="text-lg font-semibold text-white">Vue d'ensemble multi-hyperviseur</h1>
+      <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: '1px solid var(--line)' }}>
+        <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Vue d'ensemble multi-hyperviseur</h1>
         <button
           onClick={() => navigate('/add-cluster')}
-          className="btn-primary flex items-center gap-2 text-sm"
+          className="btn bp"
         >
           <Plus size={14} /> Ajouter un hyperviseur
         </button>
@@ -129,7 +129,7 @@ export default function HypervisorOverview() {
                   <div
                     key={c.id}
                     className="flex items-center justify-between rounded-lg px-3 py-2"
-                    style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
+                    style={{ backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }}
                   >
                     <div className="flex items-center gap-2.5">
                       {c.status === 'connected' ? (

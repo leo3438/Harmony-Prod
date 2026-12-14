@@ -4,8 +4,8 @@
   "description": "Gestion multi-cluster Proxmox",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0f0f1a",
-  "theme_color": "#6366f1",
+  "background_color": "#FBFBFA",
+  "theme_color": "#0E5E8A",
   "orientation": "portrait-primary",
   "icons": [
     { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }

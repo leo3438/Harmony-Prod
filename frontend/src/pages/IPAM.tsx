@@ -4,7 +4,7 @@ import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
 import { Header } from '../components/layout/Header'
 import { useAppStore } from '../store/appStore'
-import { Plus, Trash2, Download, AlertTriangle, Wifi, WifiOff } from 'lucide-react'
+import { Plus, Trash2, Download, AlertTriangle, Wifi, WifiOff } from '../components/ui/icon'
 import api from '../api/client'
 import clsx from 'clsx'
 
@@ -123,27 +123,26 @@ export default function IPAM() {
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="IPAM — Gestion des IPs" onRefresh={() => { loadIps(); loadReservations() }} loading={loading} />
-      <div className="flex-1 overflow-auto p-6 space-y-6">
+      <Header title="Adresses IP" onRefresh={() => { loadIps(); loadReservations() }} loading={loading} />
+      <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
         <LoadError message={error} />
 
         <div className="flex gap-3 flex-wrap items-center">
           <select
             value={selectedCluster}
             onChange={e => setSelectedCluster(e.target.value)}
-            className="px-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
-            style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}
+            className="field"
           >
             {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
-          <button onClick={exportCsv} className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-emerald-400 hover:bg-emerald-900/20 transition-colors" style={{ border: '1px solid rgba(52,211,153,0.3)' }}>
+          <button onClick={exportCsv} className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-emerald-400 hover:bg-emerald-900/20 transition-colors" style={{ border: '1px solid color-mix(in srgb, var(--ok) 30%, transparent)' }}>
             <Download size={14} /> Export CSV
           </button>
         </div>
 
         {/* Conflits */}
         {conflicts.length > 0 && (
-          <div className="rounded-xl p-4 flex items-start gap-3" style={{ backgroundColor: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)' }}>
+          <div className="rounded-xl p-4 flex items-start gap-3" style={{ backgroundColor: 'color-mix(in srgb, var(--err) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--err) 30%, transparent)' }}>
             <AlertTriangle size={16} className="text-red-400 flex-shrink-0 mt-0.5" />
             <div>
               <p className="text-sm font-semibold text-red-400 mb-1">Conflits IP détectés</p>
@@ -159,10 +158,10 @@ export default function IPAM() {
           <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
             IPs détectées ({ips.length})
           </h2>
-          <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #2a2a4a' }}>
+          <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
             <table className="w-full text-sm">
               <thead>
-                <tr style={{ backgroundColor: '#0f0f1a', borderBottom: '1px solid #2a2a4a' }}>
+                <tr style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
                   {['VM', 'Node', 'IP', 'MAC', 'Bridge', 'Interface', 'Ping', 'Services'].map(h => (
                     <th key={h} className="text-left px-4 py-2 text-xs font-semibold text-gray-500">{h}</th>
                   ))}
@@ -171,16 +170,16 @@ export default function IPAM() {
               <tbody>
                 {ips.map((entry, i) => (
                   <tr key={i} className={clsx('hover:bg-white/5 transition-colors', entry.conflict && 'bg-red-900/10')}
-                    style={{ borderBottom: '1px solid rgba(42,42,74,0.4)' }}>
+                    style={{ borderBottom: '1px solid color-mix(in srgb, var(--line) 40%, transparent)' }}>
                     <td className="px-4 py-2.5 text-gray-200 text-xs">
                       <span className="font-medium">{entry.vm_name}</span>
                       <span className="text-gray-500 ml-1">#{entry.vm_id}</span>
                       {entry.conflict && <AlertTriangle size={10} className="text-red-400 inline ml-1" />}
                     </td>
                     <td className="px-4 py-2.5 text-gray-400 text-xs font-mono">{entry.node}</td>
-                    <td className="px-4 py-2.5 font-mono text-harmony-300 text-xs">{entry.ip || <span className="text-gray-600">—</span>}</td>
-                    <td className="px-4 py-2.5 font-mono text-gray-400 text-xs">{entry.mac || '—'}</td>
-                    <td className="px-4 py-2.5 text-gray-400 text-xs">{entry.bridge || '—'}</td>
+                    <td className="px-4 py-2.5 font-mono text-harmony-300 text-xs">{entry.ip || <span className="text-gray-600"></span>}</td>
+                    <td className="px-4 py-2.5 font-mono text-gray-400 text-xs">{entry.mac || ''}</td>
+                    <td className="px-4 py-2.5 text-gray-400 text-xs">{entry.bridge || ''}</td>
                     <td className="px-4 py-2.5 text-gray-500 text-xs font-mono">{entry.iface}</td>
                     <td className="px-4 py-2.5 text-xs">
                       {entry.ip ? (
@@ -198,10 +197,10 @@ export default function IPAM() {
                             {pingLoading[entry.ip] ? '...' : 'Ping'}
                           </button>
                         )
-                      ) : <span className="text-gray-600">—</span>}
+                      ) : <span className="text-gray-600"></span>}
                     </td>
                     <td className="px-4 py-2.5 text-gray-400 text-xs font-mono">
-                      {entry.services || '—'}
+                      {entry.services || ''}
                     </td>
                   </tr>
                 ))}
@@ -214,13 +213,13 @@ export default function IPAM() {
         <section>
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Réservations manuelles</h2>
-            <button onClick={() => setShowResForm(true)} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-harmony-400 hover:bg-harmony-900/20 transition-colors" style={{ border: '1px solid rgba(99,102,241,0.3)' }}>
+            <button onClick={() => setShowResForm(true)} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-harmony-400 hover:bg-harmony-900/20 transition-colors" style={{ border: '1px solid color-mix(in srgb, var(--acc) 30%, transparent)' }}>
               <Plus size={12} /> Réserver une IP
             </button>
           </div>
 
           {showResForm && (
-            <div className="rounded-xl p-4 space-y-3 mb-3" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+            <div className="rounded-xl p-4 space-y-3 mb-3" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
               <div className="grid grid-cols-3 gap-3">
                 {[
                   { key: 'ip',    label: 'Adresse IP', placeholder: '192.168.1.x' },
@@ -233,15 +232,14 @@ export default function IPAM() {
                       placeholder={f.placeholder}
                       value={newRes[f.key as keyof typeof newRes]}
                       onChange={e => setNewRes(prev => ({ ...prev, [f.key]: e.target.value }))}
-                      className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
-                      style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
+                      className="field w-full"
                     />
                   </div>
                 ))}
               </div>
               <div className="flex gap-2">
-                <button onClick={handleCreateReservation} className="btn-primary text-xs py-1.5">Réserver</button>
-                <button onClick={() => setShowResForm(false)} className="px-3 py-1.5 rounded-lg text-xs text-gray-400 hover:text-gray-200 transition-colors" style={{ border: '1px solid #2a2a4a' }}>Annuler</button>
+                <button onClick={handleCreateReservation} className="btn bp">Réserver</button>
+                <button onClick={() => setShowResForm(false)} className="px-3 py-1.5 rounded-lg text-xs text-gray-400 hover:text-gray-200 transition-colors" style={{ border: '1px solid var(--line)' }}>Annuler</button>
               </div>
             </div>
           )}
@@ -249,10 +247,10 @@ export default function IPAM() {
           {reservations.length === 0 ? (
             <p className="text-sm text-gray-600 text-center py-6">Aucune réservation</p>
           ) : (
-            <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #2a2a4a' }}>
+            <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
               <table className="w-full text-sm">
                 <thead>
-                  <tr style={{ backgroundColor: '#0f0f1a', borderBottom: '1px solid #2a2a4a' }}>
+                  <tr style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
                     {['IP', 'Label', 'VM ID', ''].map(h => (
                       <th key={h} className="text-left px-4 py-2 text-xs font-semibold text-gray-500">{h}</th>
                     ))}
@@ -260,12 +258,12 @@ export default function IPAM() {
                 </thead>
                 <tbody>
                   {reservations.map(r => (
-                    <tr key={r.id} className="hover:bg-white/5" style={{ borderBottom: '1px solid rgba(42,42,74,0.4)' }}>
+                    <tr key={r.id} className="hover:bg-white/5" style={{ borderBottom: '1px solid color-mix(in srgb, var(--line) 40%, transparent)' }}>
                       <td className="px-4 py-2.5 font-mono text-harmony-300 text-xs">{r.ip}</td>
-                      <td className="px-4 py-2.5 text-gray-300 text-xs">{r.label || '—'}</td>
-                      <td className="px-4 py-2.5 text-gray-400 text-xs font-mono">{r.vm_id || '—'}</td>
+                      <td className="px-4 py-2.5 text-gray-300 text-xs">{r.label || ''}</td>
+                      <td className="px-4 py-2.5 text-gray-400 text-xs font-mono">{r.vm_id || ''}</td>
                       <td className="px-4 py-2.5 text-right">
-                        <button onClick={() => handleDeleteReservation(r.id)} className="text-red-500 hover:text-red-400 transition-colors">
+                        <button aria-label="Supprimer" onClick={() => handleDeleteReservation(r.id)} className="text-red-500 hover:text-red-400 transition-colors">
                           <Trash2 size={13} />
                         </button>
                       </td>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { ArchiveRestore, AlertTriangle, HardDrive } from 'lucide-react'
+import { ArchiveRestore, AlertTriangle, HardDrive } from '../components/ui/icon'
 import { Header } from '../components/layout/Header'
 import { TaskProgress } from '../components/ui/TaskProgress'
 import { errorMessage } from '../api/errors'
@@ -9,9 +9,9 @@ import type { RestorableBackup, RestoreTargets } from '../api/restore'
 import { useTask } from '../hooks/useTask'
 import { useAppStore } from '../store/appStore'
 
-const CARD = { backgroundColor: '#16162a', border: '1px solid #2a2a4a' }
-const INPUT = { backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }
-const FIELD = 'w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-harmony-500'
+const CARD = { backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }
+const INPUT = { backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }
+const FIELD = 'field w-full'
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
 const fmtSize = (bytes: number) => `${(bytes / 1e9).toFixed(1)} Go`
@@ -97,21 +97,21 @@ export default function RestoreWizard() {
   return (
     <div className="flex flex-col h-full">
       <Header title="Restauration" loading={loading} onRefresh={task.phase === 'idle' ? load : undefined} />
-      <div className="flex-1 overflow-auto p-6">
-        <div className="max-w-3xl mx-auto space-y-4">
+      <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto">
+        <div className="space-y-4">
           {task.phase !== 'idle' ? (
             <div className="rounded-xl p-4" style={CARD}>
               <TaskProgress task={task} name="La restauration" />
               {ended && (
                 <div className="flex justify-center gap-3">
                   {task.phase === 'failed' && <button onClick={reset} className="px-4 py-2 rounded-lg text-sm text-gray-300" style={INPUT}>Modifier</button>}
-                  <button onClick={again} className="btn-primary px-4 py-2 rounded-lg text-sm">Nouvelle restauration</button>
+                  <button onClick={again} className="btn bp">Nouvelle restauration</button>
                 </div>
               )}
             </div>
           ) : (
             <>
-              <select value={clusterId} onChange={e => setClusterId(e.target.value)} className={FIELD} style={INPUT} aria-label="Cluster">
+              <select value={clusterId} onChange={e => setClusterId(e.target.value)} className={FIELD} aria-label="Cluster">
                 {!clusters.length && <option value="">Aucun cluster</option>}
                 {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
@@ -143,7 +143,7 @@ export default function RestoreWizard() {
                 <div className="rounded-xl p-5 space-y-4" style={CARD}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-white">{label(selected)} — {fmtDate(selected.created_at)}</p>
+                      <p className="text-sm font-medium text-white">{label(selected)}, {fmtDate(selected.created_at)}</p>
                       <p className="text-xs text-gray-500 font-mono truncate">{selected.volid}</p>
                     </div>
                     <button onClick={() => setSelected(null)} className="text-xs text-harmony-400 flex-shrink-0">Changer</button>
@@ -151,15 +151,15 @@ export default function RestoreWizard() {
 
                   <div className="grid grid-cols-3 gap-4">
                     <label className="text-xs text-gray-400">VMID cible
-                      <input value={vmid} onChange={e => { setVmid(e.target.value.trim()); setOverwrite(false) }} className={FIELD} style={INPUT} />
+                      <input value={vmid} onChange={e => { setVmid(e.target.value.trim()); setOverwrite(false) }} className={FIELD} />
                     </label>
                     <label className="text-xs text-gray-400">Nœud cible
-                      <select value={node} onChange={e => { setNode(e.target.value); setStorage('') }} className={FIELD} style={INPUT}>
+                      <select value={node} onChange={e => { setNode(e.target.value); setStorage('') }} className={FIELD}>
                         {nodes.map(n => <option key={n.node} value={n.node}>{n.node}</option>)}
                       </select>
                     </label>
                     <label className="text-xs text-gray-400">Stockage cible
-                      <select value={storage} onChange={e => setStorage(e.target.value)} className={FIELD} style={INPUT}>
+                      <select value={storage} onChange={e => setStorage(e.target.value)} className={FIELD}>
                         <option value="">Choisir…</option>
                         {storages.map(s => <option key={s.storage} value={s.storage}>{s.storage}</option>)}
                       </select>
@@ -172,7 +172,7 @@ export default function RestoreWizard() {
                   </label>
 
                   {existing && (
-                    <div className="rounded-lg p-3 flex gap-3" style={{ backgroundColor: '#ef444415', border: '1px solid #ef444455' }}>
+                    <div className="rounded-lg p-3 flex gap-3" style={{ backgroundColor: 'color-mix(in srgb, var(--err) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--err) 33%, transparent)' }}>
                       <AlertTriangle size={16} className="text-red-400 flex-shrink-0 mt-0.5" />
                       {existing.status === 'running' ? (
                         <p className="text-xs text-red-300">« {existing.name} » (#{existing.vmid}) est allumée : arrêtez-la avant de l'écraser, ou choisissez un autre VMID.</p>
@@ -186,7 +186,7 @@ export default function RestoreWizard() {
                   )}
 
                   <button onClick={execute} disabled={!ready}
-                    className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-semibold bg-red-600 hover:bg-red-700 text-white disabled:opacity-40">
+                    className="btn bd">
                     <ArchiveRestore size={14} /> Lancer la restauration
                   </button>
                 </div>

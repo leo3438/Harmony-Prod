@@ -1,95 +1,50 @@
-import { RefreshCw, Bell, Search } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import type { ReactNode } from 'react'
 import { useAppStore } from '../../store/appStore'
-import { useEffect, useState } from 'react'
-import { countActiveAlerts } from '../../api/alerts'
 
 interface Props {
   title: string
-  subtitle?: string
+  subtitle?: ReactNode
   onRefresh?: () => void
   loading?: boolean
+  /** Boutons de la page, à droite du titre */
+  actions?: ReactNode
+  /** Texte discret avant le choix du cluster (« Actualisé il y a 4 s ») ; caché sur téléphone */
+  note?: ReactNode
+  /** Montrer le choix du cluster (par défaut : oui s'il y en a plusieurs) ; caché sur téléphone */
+  clusterPicker?: boolean
 }
 
-export function Header({ title, subtitle, onRefresh, loading }: Props) {
-  const { clusters, selectedCluster, setSelectedCluster, setCommandPaletteOpen } = useAppStore()
-  const navigate = useNavigate()
-  const [alertCount, setAlertCount] = useState(0)
-
-  useEffect(() => {
-    countActiveAlerts()
-      .then(setAlertCount)
-      .catch(() => {})
-    const t = setInterval(() => {
-      countActiveAlerts().then(setAlertCount).catch(() => {})
-    }, 30000)
-    return () => clearInterval(t)
-  }, [])
+/** Ligne de titre d'une page, comme la maquette */
+export function Header({ title, subtitle, onRefresh, loading, actions, note, clusterPicker }: Props) {
+  const { clusters, selectedCluster, setSelectedCluster } = useAppStore()
+  const showPicker = clusterPicker ?? clusters.length > 1
 
   return (
-    <header
-      className="flex items-center justify-between px-6 py-3 backdrop-blur"
-      style={{ borderBottom: '1px solid #2a2a4a', backgroundColor: 'rgba(13,13,24,0.7)' }}
-    >
-      <div>
-        <h1 className="text-lg font-semibold text-white">{title}</h1>
-        {subtitle && <p className="text-xs text-gray-500">{subtitle}</p>}
+    <header className="flex flex-wrap items-center px-4 pt-5 md:px-6 md:pt-8" style={{ gap: '12px 16px' }}>
+      <div className="flex flex-wrap items-baseline min-w-0" style={{ gap: '4px 16px', flexGrow: 1 }}>
+        <h1 className="text-[22px] md:text-[26px]" style={{ margin: 0, fontWeight: 600, color: 'var(--ink)' }}>{title}</h1>
+        {subtitle && <span style={{ fontSize: 15, color: 'var(--mut)' }}>{subtitle}</span>}
       </div>
 
-      <div className="flex items-center gap-3">
-        {/* Bouton recherche globale */}
-        <button
-          onClick={() => setCommandPaletteOpen(true)}
-          className="flex items-center gap-2 text-sm text-gray-500 hover:text-gray-300 transition-colors px-3 py-1.5 rounded-lg"
-          style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
-        >
-          <Search size={13} />
-          <span className="hidden sm:inline text-xs">Rechercher…</span>
-          <kbd className="hidden sm:inline text-[10px] text-gray-600 px-1 py-0.5 rounded"
-               style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}>
-            ⌘K
-          </kbd>
-        </button>
-
-        {clusters.length > 0 && (
-          <select
-            value={selectedCluster ?? ''}
-            onChange={e => setSelectedCluster(e.target.value || null)}
-            className="text-gray-200 text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-harmony-500"
-            style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
-          >
-            <option value="">Tous les clusters</option>
-            {clusters.map(c => (
-              <option key={c.id} value={c.id}>
-                {c.name} ({c.host})
-              </option>
-            ))}
+      {note && <span className="hidden md:inline" style={{ fontSize: 13, color: 'var(--mut)' }}>{note}</span>}
+      {showPicker && (
+        <label className="hidden md:flex items-center" style={{ gap: 8, fontSize: 14, color: 'var(--mut)' }}>
+          Cluster
+          <select className="field" style={{ padding: '0 8px' }} value={selectedCluster ?? ''}
+            onChange={e => setSelectedCluster(e.target.value || null)}>
+            <option value="">Tous</option>
+            {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
-        )}
+        </label>
+      )}
 
-        {onRefresh && (
-          <button
-            onClick={onRefresh}
-            disabled={loading}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-200 hover:bg-[#1a1a2e] disabled:opacity-50"
-          >
-            <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
-          </button>
-        )}
-
-        <button
-          onClick={() => navigate('/alerts')}
-          className="p-1.5 rounded-lg text-gray-400 hover:text-gray-200 hover:bg-[#1a1a2e] relative"
-          title="Alertes"
-        >
-          <Bell size={16} />
-          {alertCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center leading-none">
-              {alertCount > 9 ? '9+' : alertCount}
-            </span>
-          )}
+      {onRefresh && (
+        <button type="button" className="btn" onClick={onRefresh} disabled={loading}>
+          {loading && <span className="spin" aria-hidden="true" />}
+          {loading ? 'Lecture en cours' : 'Actualiser'}
         </button>
-      </div>
+      )}
+      {actions}
     </header>
   )
 }

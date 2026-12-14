@@ -5,12 +5,12 @@ import type { NodeHwHealth, SmartDisk } from '../api/sysadmin'
 import { errorMessage } from '../api/errors'
 import { LoadError } from '../components/ui/LoadError'
 import { useAppStore } from '../store/appStore'
-import { Cpu, HardDrive, Thermometer, AlertTriangle, CheckCircle, Wind } from 'lucide-react'
+import { Cpu, HardDrive, Thermometer, AlertTriangle, CheckCircle, Wind } from '../components/ui/icon'
 
-const CARD = { backgroundColor: '#16162a', border: '1px solid #2a2a4a' }
+const CARD = { backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }
 
 function TempGauge({ temp, label }: { temp: number; label: string }) {
-  const color = temp >= 80 ? '#ef4444' : temp >= 70 ? '#f97316' : temp >= 60 ? '#f59e0b' : '#10b981'
+  const color = temp >= 80 ? 'var(--err)' : temp >= 70 ? 'var(--warn)' : temp >= 60 ? 'var(--warn)' : 'var(--ok)'
   const pct = Math.min(100, (temp / 100) * 100)
   return (
     <div className="space-y-1">
@@ -18,7 +18,7 @@ function TempGauge({ temp, label }: { temp: number; label: string }) {
         <span className="text-xs text-gray-400">{label}</span>
         <span className="text-sm font-mono font-bold" style={{ color }}>{temp}°C</span>
       </div>
-      <div className="h-1.5 rounded-full" style={{ backgroundColor: '#2a2a4a' }}>
+      <div className="h-1.5 rounded-full" style={{ backgroundColor: 'var(--line)' }}>
         <div className="h-full rounded-full transition-all duration-500" style={{ width: `${pct}%`, backgroundColor: color }} />
       </div>
     </div>
@@ -28,7 +28,7 @@ function TempGauge({ temp, label }: { temp: number; label: string }) {
 function SmartStatus({ disk }: { disk: SmartDisk }) {
   const ok = disk.smart_status === 'PASSED'
   return (
-    <div className="flex items-center justify-between py-2" style={{ borderBottom: '1px solid rgba(42,42,74,0.5)' }}>
+    <div className="flex items-center justify-between py-2" style={{ borderBottom: '1px solid color-mix(in srgb, var(--line) 50%, transparent)' }}>
       <div className="flex items-center gap-2">
         <HardDrive size={13} className={ok ? 'text-emerald-400' : 'text-red-400'} />
         <span className="text-sm text-gray-200 font-mono">{disk.device}</span>
@@ -72,7 +72,7 @@ export default function HwHealth() {
   return (
     <div className="flex flex-col h-full">
       <Header title="HW Health" loading={loading} onRefresh={load} />
-      <div className="flex-1 overflow-auto p-6 space-y-6">
+      <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold text-white">Santé Matérielle</h1>
@@ -102,7 +102,7 @@ export default function HwHealth() {
         <div className="space-y-4">
           {nodes.map(node => (
             <div key={node.node} className="rounded-xl overflow-hidden" style={CARD}>
-              <div className="px-5 py-4 border-b" style={{ borderColor: '#2a2a4a' }}>
+              <div className="px-5 py-4 border-b" style={{ borderColor: 'var(--line)' }}>
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
                     <Cpu size={16} className="text-harmony-400" />
@@ -132,7 +132,7 @@ export default function HwHealth() {
 
           {nodes.length === 0 && !loading && (
             <div className="rounded-xl p-12 text-center" style={CARD}>
-              <Thermometer size={40} className="mx-auto mb-3 text-gray-700" />
+              <Thermometer size={40} className="mx-auto mb-3 text-gray-600" />
               <p className="text-gray-400">Aucune donnée matérielle disponible</p>
             </div>
           )}

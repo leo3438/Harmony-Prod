@@ -3,7 +3,7 @@ import { errorMessage } from '../api/errors'
 import { LoadError } from '../components/ui/LoadError'
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Server, Cpu, MemoryStick, HardDrive, LogOut, RefreshCw, Clock } from 'lucide-react'
+import { Server, Cpu, MemoryStick, HardDrive, LogOut, RefreshCw, Clock } from '../components/ui/icon'
 import { useAuthStore } from '../store/authStore'
 import { logout } from '../api/auth'
 import { ChangePassword } from '../components/auth/ChangePassword'
@@ -15,7 +15,7 @@ function formatBytes(bytes: number) {
 }
 
 function formatUptime(s: number) {
-  if (!s) return '—'
+  if (!s) return ''
   const d = Math.floor(s / 86400)
   const h = Math.floor((s % 86400) / 3600)
   if (d > 0) return `${d}j ${h}h`
@@ -94,7 +94,7 @@ export default function ClientPortal() {
           )}
           <div>
             <span className="font-semibold text-white">{client?.name ?? 'Portail client'}</span>
-            {client?.company && <span className="text-gray-400 text-sm ml-2">— {client.company}</span>}
+            {client?.company && <span className="text-gray-400 text-sm ml-2">{client.company}</span>}
           </div>
         </div>
         <div className="flex items-center gap-3">
@@ -121,7 +121,7 @@ export default function ClientPortal() {
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-6 py-8">
+      <main className="px-6 py-8">
         {showPassword && <div className="max-w-xl mb-8"><ChangePassword /></div>}
         {loading ? (
           <div className="flex items-center justify-center py-24 text-gray-500">

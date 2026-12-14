@@ -1,7 +1,7 @@
 import { LoadError } from '../components/ui/LoadError'
 import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
-import { Plus, Trash2, Play, RefreshCw, ChevronDown, ChevronRight, Loader2 } from 'lucide-react'
+import { Plus, Trash2, Play, RefreshCw, ChevronDown, ChevronRight, Loader2 } from '../components/ui/icon'
 import { useAppStore } from '../store/appStore'
 import { listPlaybooks, savePlaybook, deletePlaybook, runPlaybook, listJobs } from '../api/ansible'
 import type { Playbook, AnsibleJob } from '../api/ansible'
@@ -87,13 +87,13 @@ export default function AnsibleRunner() {
     }
   }
 
-  const inputCls = "w-full bg-[#16162a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-harmony-500"
+  const inputCls = "field w-full"
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-white">Ansible Runner</h1>
+          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Ansible Runner</h1>
           <p className="text-sm text-gray-400 mt-1">Exécutez des playbooks Ansible sur vos VMs</p>
         </div>
         <button onClick={load}
@@ -105,10 +105,10 @@ export default function AnsibleRunner() {
       <LoadError message={error} />
 
       {/* Tabs */}
-      <div className="flex gap-1 p-1 rounded-lg w-fit" style={{ backgroundColor: '#0d0d18' }}>
+      <div className="flex gap-1 p-1 rounded-lg w-fit" style={{ backgroundColor: 'var(--side)' }}>
         {(['playbooks', 'jobs'] as const).map(t => (
           <button key={t} onClick={() => setTab(t)}
-            className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${tab === t ? 'bg-harmony-500 text-white' : 'text-gray-400 hover:text-gray-200'}`}>
+            className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${tab === t ? 'bg-harmony-500 text-on' : 'text-gray-400 hover:text-gray-200'}`}>
             {t === 'playbooks' ? `Playbooks (${playbooks.length})` : `Jobs (${jobs.length})`}
           </button>
         ))}
@@ -118,7 +118,7 @@ export default function AnsibleRunner() {
         <div className="space-y-4">
           <div className="flex justify-end">
             <button onClick={() => setShowNew(v => !v)}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white bg-harmony-500 hover:bg-harmony-600 transition-colors">
+              className="btn bp">
               <Plus size={14} />
               Nouveau playbook
             </button>
@@ -137,9 +137,9 @@ export default function AnsibleRunner() {
                   className={inputCls + ' font-mono text-xs resize-y'} />
               </div>
               <div className="flex gap-3">
-                <button onClick={() => setShowNew(false)} className="px-4 py-2 rounded-lg text-sm text-gray-400 border border-[#2a2a4a] hover:text-gray-200 transition-colors">Annuler</button>
+                <button onClick={() => setShowNew(false)} className="px-4 py-2 rounded-lg text-sm text-gray-400 border border-[var(--line)] hover:text-gray-200 transition-colors">Annuler</button>
                 <button onClick={handleSave} disabled={saving || !newName.trim()}
-                  className="px-4 py-2 rounded-lg text-sm font-medium text-white bg-harmony-500 hover:bg-harmony-600 transition-colors disabled:opacity-50">
+                  className="btn bp">
                   {saving ? 'Sauvegarde…' : 'Sauvegarder'}
                 </button>
               </div>
@@ -156,17 +156,17 @@ export default function AnsibleRunner() {
                   </div>
                   <div className="flex gap-2">
                     <button onClick={() => setRunModal(pb)}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-white bg-emerald-600 hover:bg-emerald-700 transition-colors">
+                      className="btn bp">
                       <Play size={12} />
                       Exécuter
                     </button>
-                    <button onClick={() => handleDelete(pb.id)}
+                    <button aria-label="Supprimer" onClick={() => handleDelete(pb.id)}
                       className="p-1.5 rounded text-gray-600 hover:text-red-400 transition-colors">
                       <Trash2 size={14} />
                     </button>
                   </div>
                 </div>
-                <pre className="text-xs text-gray-400 font-mono bg-[#0d0d18] rounded-lg p-3 overflow-x-auto max-h-32 overflow-y-auto">{pb.content}</pre>
+                <pre className="text-xs text-gray-400 font-mono bg-[var(--side)] rounded-lg p-3 overflow-x-auto max-h-32 overflow-y-auto">{pb.content}</pre>
               </div>
             ))}
           </div>
@@ -198,7 +198,7 @@ export default function AnsibleRunner() {
                   </div>
                 </div>
                 {expandedJob === j.id && (
-                  <pre className="text-xs text-gray-400 font-mono bg-[#0d0d18] rounded-lg p-3 overflow-x-auto max-h-48 overflow-y-auto">{j.output}</pre>
+                  <pre className="text-xs text-gray-400 font-mono bg-[var(--side)] rounded-lg p-3 overflow-x-auto max-h-48 overflow-y-auto">{j.output}</pre>
                 )}
               </div>
             )
@@ -215,12 +215,12 @@ export default function AnsibleRunner() {
               <label className="block text-xs text-gray-500 mb-1">Machines (noms ou IP, séparés par des virgules)</label>
               <input value={runHosts} onChange={e => setRunHosts(e.target.value)}
                 placeholder="192.168.1.10, web-2.lan"
-                className="w-full bg-[#16162a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-harmony-500" />
+                className="field w-full" />
             </div>
             <div>
               <label className="block text-xs text-gray-500 mb-1">Compte SSH (coffre)</label>
               <select value={credId} onChange={e => setChosenCred(e.target.value)}
-                className="w-full bg-[#16162a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-harmony-500">
+                className="field w-full">
                 {sshCreds.map(c => (
                   <option key={c.id} value={c.id}>{c.name} : {c.username || 'root'} ({c.type === 'ssh_key' ? 'clé' : 'mot de passe'})</option>
                 ))}
@@ -231,9 +231,9 @@ export default function AnsibleRunner() {
               )}
             </div>
             <div className="flex gap-3 justify-end">
-              <button onClick={() => setRunModal(null)} className="px-4 py-2 rounded-lg text-sm text-gray-400 border border-[#2a2a4a] hover:text-gray-200 transition-colors">Annuler</button>
+              <button onClick={() => setRunModal(null)} className="px-4 py-2 rounded-lg text-sm text-gray-400 border border-[var(--line)] hover:text-gray-200 transition-colors">Annuler</button>
               <button onClick={handleRun} disabled={!runHosts.trim() || !credId}
-                className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 transition-colors disabled:opacity-50">
+                className="btn bp">
                 <Play size={14} />
                 Lancer
               </button>

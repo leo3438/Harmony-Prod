@@ -4,7 +4,7 @@ import { useClusterChoice, useNodeOf } from '../hooks/useNodeChoice'
 import { LoadError } from '../components/ui/LoadError'
 import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
-import { Zap, CheckCircle2, AlertTriangle } from 'lucide-react'
+import { Zap, CheckCircle2, AlertTriangle } from '../components/ui/icon'
 import { useAppStore } from '../store/appStore'
 import { checkMigration, startMigration } from '../api/liveMigration'
 import type { MigrationCheck } from '../api/liveMigration'
@@ -29,7 +29,7 @@ export default function LiveMigration() {
   const [migrating, setMigrating] = useState(false)
   const [lastUpid, setLastUpid] = useState('')
 
-  const selectCls = "bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-harmony-500"
+  const selectCls = "field"
 
   // A verdict only holds for the VM and the target it was asked for
   useEffect(() => { setCheckResult(null); setLastUpid('') }, [selectedVm?.vmid, targetNode])
@@ -59,7 +59,7 @@ export default function LiveMigration() {
         storage: storageTarget || undefined,
       })
       setLastUpid(r.upid)
-      addToast(`Migration lancée — UPID: ${r.upid}`, 'success')
+      addToast(`Migration lancée (tâche ${r.upid})`, 'success')
     } catch (e) {
       addToast(`Migration non lancée : ${errorMessage(e)}`, 'error')
     } finally {
@@ -68,10 +68,10 @@ export default function LiveMigration() {
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-white">Migration Live</h1>
+          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Migration Live</h1>
           <p className="text-sm text-gray-400 mt-1">Migrez vos VMs entre nœuds sans interruption</p>
         </div>
       </div>
@@ -98,7 +98,7 @@ export default function LiveMigration() {
               className={selectCls + ' w-full'}
             >
               {vms.map(v => (
-                <option key={v.vmid} value={v.vmid}>{v.vmid} — {v.name} ({v.type}) @ {v.node}</option>
+                <option key={v.vmid} value={v.vmid}>{v.vmid}, {v.name} ({v.type}) @ {v.node}</option>
               ))}
             </select>
           </div>
@@ -116,7 +116,7 @@ export default function LiveMigration() {
               value={storageTarget}
               onChange={e => setStorageTarget(e.target.value)}
               placeholder="ex: local-lvm"
-              className="w-full bg-[#16162a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-harmony-500"
+              className="field w-full"
             />
           </div>
 
@@ -125,18 +125,18 @@ export default function LiveMigration() {
               onClick={() => setOnline(v => !v)}
               className={`relative w-10 h-5 rounded-full transition-colors ${online ? 'bg-harmony-500' : 'bg-gray-700'}`}
             >
-              <div className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform ${online ? 'translate-x-5' : ''}`} />
+              <div className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-paper shadow transition-transform ${online ? 'translate-x-5' : ''}`} />
             </div>
             <span className="text-sm text-gray-300">Migration à chaud (online)</span>
           </label>
 
           <div className="flex gap-3">
             <button onClick={handleCheck} disabled={checking || !ready}
-              className="flex-1 px-4 py-2 rounded-lg text-sm text-gray-300 border border-[#2a2a4a] hover:bg-white/5 transition-colors disabled:opacity-50">
+              className="flex-1 px-4 py-2 rounded-lg text-sm text-gray-300 border border-[var(--line)] hover:bg-white/5 transition-colors disabled:opacity-50">
               {checking ? 'Vérification…' : 'Vérifier'}
             </button>
             <button onClick={handleMigrate} disabled={migrating || !ready}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white bg-harmony-500 hover:bg-harmony-600 transition-colors disabled:opacity-50">
+              className="btn bp flex-1 justify-center">
               <Zap size={14} />
               {migrating ? 'Migration…' : 'Migrer'}
             </button>

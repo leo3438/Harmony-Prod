@@ -2,7 +2,7 @@ import { LoadError } from '../components/ui/LoadError'
 import { errorMessage } from '../api/errors'
 import { useState, useEffect, type ReactNode } from 'react'
 import { Header } from '../components/layout/Header'
-import { Bell, Plus, Trash2, TestTube, Mail, MessageCircle, Hash, CheckCircle, XCircle } from 'lucide-react'
+import { Bell, Plus, Trash2, TestTube, Mail, MessageCircle, Hash, CheckCircle, XCircle } from '../components/ui/icon'
 import api from '../api/client'
 import { useAppStore } from '../store/appStore'
 import clsx from 'clsx'
@@ -115,7 +115,7 @@ export default function NotificationSettings() {
   return (
     <div className="flex flex-col h-full">
       <Header title="Notifications" onRefresh={load} loading={loading} />
-      <div className="flex-1 overflow-auto p-6 space-y-6">
+      <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
         <LoadError message={error} />
 
         {/* Header + Add button */}
@@ -126,7 +126,7 @@ export default function NotificationSettings() {
           <button
             onClick={() => setShowForm(true)}
             className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-harmony-400 hover:bg-harmony-900/20 transition-colors"
-            style={{ border: '1px solid rgba(99,102,241,0.3)' }}
+            style={{ border: '1px solid color-mix(in srgb, var(--acc) 30%, transparent)' }}
           >
             <Plus size={14} /> Ajouter un canal
           </button>
@@ -134,7 +134,7 @@ export default function NotificationSettings() {
 
         {/* Form d'ajout */}
         {showForm && (
-          <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+          <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
             <h3 className="text-sm font-semibold text-white flex items-center gap-2">
               <Bell size={14} className="text-harmony-400" /> Nouveau canal de notification
             </h3>
@@ -152,7 +152,7 @@ export default function NotificationSettings() {
                         ? 'bg-harmony-500/20 text-harmony-400 border-harmony-500/50'
                         : 'text-gray-400 hover:text-gray-200',
                     )}
-                    style={{ border: `1px solid ${newType === t ? 'rgba(99,102,241,0.5)' : '#2a2a4a'}` }}
+                    style={{ border: `1px solid ${newType === t ? 'color-mix(in srgb, var(--acc) 50%, transparent)' : 'var(--line)'}` }}
                   >
                     {TYPE_ICONS[t]} {t}
                   </button>
@@ -169,8 +169,7 @@ export default function NotificationSettings() {
                     placeholder={f.placeholder}
                     value={formData[f.key] ?? ''}
                     onChange={e => setFormData(prev => ({ ...prev, [f.key]: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
-                    style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
+                    className="field w-full"
                   />
                 </div>
               ))}
@@ -180,14 +179,14 @@ export default function NotificationSettings() {
               <button
                 onClick={handleCreate}
                 disabled={saving}
-                className="btn-primary flex items-center gap-2"
+                className="btn bp"
               >
                 {saving ? 'Création...' : 'Créer le canal'}
               </button>
               <button
                 onClick={() => { setShowForm(false); setFormData({}) }}
                 className="px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-gray-200 transition-colors"
-                style={{ border: '1px solid #2a2a4a' }}
+                style={{ border: '1px solid var(--line)' }}
               >
                 Annuler
               </button>
@@ -198,14 +197,14 @@ export default function NotificationSettings() {
         {/* Liste des canaux */}
         <div className="space-y-3">
           {channels.length === 0 && !loading && !error && (
-            <div className="rounded-xl p-8 text-center" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
-              <Bell size={32} className="text-gray-700 mx-auto mb-3" />
+            <div className="rounded-xl p-8 text-center" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+              <Bell size={32} className="text-gray-600 mx-auto mb-3" />
               <p className="text-sm text-gray-400">Aucun canal configuré</p>
             </div>
           )}
           {channels.map(ch => (
             <div key={ch.id} className="rounded-xl p-4 flex items-center gap-4"
-              style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+              style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
               <div className={clsx('flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium', TYPE_COLORS[ch.type])}>
                 {TYPE_ICONS[ch.type]}
                 {ch.type}
@@ -213,7 +212,7 @@ export default function NotificationSettings() {
               <div className="flex-1 min-w-0">
                 <div className="text-sm text-gray-300 font-mono truncate">
                   {ch.type === 'email' && ch.config.to}
-                  {ch.type === 'telegram' && `chat_id: ${ch.config.chat_id || '—'}`}
+                  {ch.type === 'telegram' && `chat_id: ${ch.config.chat_id || ''}`}
                   {ch.type === 'slack' && 'Slack Webhook'}
                 </div>
               </div>
@@ -231,14 +230,14 @@ export default function NotificationSettings() {
                   onClick={() => handleTest(ch.id)}
                   disabled={testingId === ch.id}
                   className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-sky-400 hover:bg-sky-900/20 transition-colors"
-                  style={{ border: '1px solid rgba(56,189,248,0.2)' }}
+                  style={{ border: '1px solid color-mix(in srgb, var(--acc) 20%, transparent)' }}
                 >
                   <TestTube size={12} /> {testingId === ch.id ? 'Test...' : 'Tester'}
                 </button>
-                <button
+                <button aria-label="Supprimer"
                   onClick={() => handleDelete(ch.id)}
                   className="p-1.5 rounded-lg text-red-500 hover:bg-red-900/20 transition-colors"
-                  style={{ border: '1px solid rgba(248,113,113,0.2)' }}
+                  style={{ border: '1px solid color-mix(in srgb, var(--err) 20%, transparent)' }}
                 >
                   <Trash2 size={14} />
                 </button>

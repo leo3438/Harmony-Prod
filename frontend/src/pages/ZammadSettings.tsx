@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { MessageSquare, Save, CheckCircle, XCircle, Loader2, ExternalLink } from 'lucide-react'
+import { MessageSquare, Save, CheckCircle, XCircle, Loader2, ExternalLink } from '../components/ui/icon'
 import { useAppStore } from '../store/appStore'
 import {
   getZammadConfig, saveZammadConfig, testZammad, listTickets,
@@ -72,18 +72,18 @@ export default function ZammadSettings() {
     }
   }
 
-  const inputCls = 'w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none bg-[#0f0f1a] border border-[#2a2a4a] focus:border-harmony-500'
+  const inputCls = 'field w-full'
 
   return (
-    <div className="flex flex-col h-full bg-[#0f0f1a]">
-      <div className="flex-shrink-0 px-6 py-5 flex items-center gap-3" style={{ borderBottom: '1px solid #2a2a4a' }}>
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 flex flex-col h-full bg-[var(--bg)]">
+      <div className="flex-shrink-0 px-6 py-5 flex items-center gap-3" style={{ borderBottom: '1px solid var(--line)' }}>
         <MessageSquare size={20} className="text-blue-400" />
-        <h1 className="text-lg font-bold text-white">Intégration Zammad</h1>
+        <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Intégration Zammad</h1>
       </div>
 
       <div className="flex-1 overflow-auto p-6 space-y-6">
         {/* Connexion */}
-        <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+        <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-white">Connexion Zammad</h2>
             <label className="flex items-center gap-2 cursor-pointer">
@@ -92,7 +92,7 @@ export default function ZammadSettings() {
                 onClick={() => setConfig(p => ({ ...p, enabled: !p.enabled }))}
                 className={clsx('w-9 h-5 rounded-full transition-colors cursor-pointer relative', config.enabled ? 'bg-harmony-500' : 'bg-gray-700')}
               >
-                <span className={clsx('absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all', config.enabled ? 'left-4' : 'left-0.5')} />
+                <span className={clsx('absolute top-0.5 w-4 h-4 rounded-full bg-paper transition-all', config.enabled ? 'left-4' : 'left-0.5')} />
               </div>
             </label>
           </div>
@@ -107,7 +107,7 @@ export default function ZammadSettings() {
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <button onClick={handleTest} disabled={testing || !config.url} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm text-blue-400 hover:bg-blue-900/20 transition-colors disabled:opacity-50" style={{ border: '1px solid rgba(96,165,250,0.2)' }}>
+            <button onClick={handleTest} disabled={testing || !config.url} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm text-blue-400 hover:bg-blue-900/20 transition-colors disabled:opacity-50" style={{ border: '1px solid color-mix(in srgb, var(--acc) 20%, transparent)' }}>
               {testing ? <Loader2 size={14} className="animate-spin" /> : <MessageSquare size={14} />}
               Tester la connexion
             </button>
@@ -121,7 +121,7 @@ export default function ZammadSettings() {
         </div>
 
         {/* Automatisations */}
-        <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+        <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
           <h2 className="text-sm font-semibold text-white">Automatisations</h2>
           <div className="space-y-3">
             {([
@@ -134,7 +134,7 @@ export default function ZammadSettings() {
                   className={clsx('w-9 h-5 rounded-full transition-colors cursor-pointer relative flex-shrink-0 mt-0.5',
                     config[key] ? 'bg-harmony-500' : 'bg-gray-700')}
                 >
-                  <span className={clsx('absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all', config[key] ? 'left-4' : 'left-0.5')} />
+                  <span className={clsx('absolute top-0.5 w-4 h-4 rounded-full bg-paper transition-all', config[key] ? 'left-4' : 'left-0.5')} />
                 </div>
                 <div>
                   <p className="text-sm text-gray-200">{label}</p>
@@ -157,7 +157,7 @@ export default function ZammadSettings() {
 
         {/* Sauvegarder */}
         <div className="flex justify-end">
-          <button onClick={handleSave} disabled={saving} className="btn-primary flex items-center gap-2">
+          <button onClick={handleSave} disabled={saving} className="btn bp">
             {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
             Sauvegarder
           </button>
@@ -178,10 +178,10 @@ export default function ZammadSettings() {
           ) : tickets.length === 0 ? (
             <p className="text-sm text-gray-600 text-center py-8">Aucun ticket ouvert</p>
           ) : (
-            <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #2a2a4a' }}>
+            <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
               <table className="w-full text-xs">
                 <thead>
-                  <tr style={{ backgroundColor: '#0f0f1a', borderBottom: '1px solid #2a2a4a' }}>
+                  <tr style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
                     {['#', 'Titre', 'Statut', 'Créé le', ''].map(h => (
                       <th key={h} className="text-left px-4 py-2 text-gray-500">{h}</th>
                     ))}
@@ -189,7 +189,7 @@ export default function ZammadSettings() {
                 </thead>
                 <tbody>
                   {tickets.map(t => (
-                    <tr key={t.id} className="hover:bg-white/5" style={{ borderBottom: '1px solid rgba(42,42,74,0.3)' }}>
+                    <tr key={t.id} className="hover:bg-white/5" style={{ borderBottom: '1px solid color-mix(in srgb, var(--line) 30%, transparent)' }}>
                       <td className="px-4 py-2 text-gray-500 font-mono">#{t.number}</td>
                       <td className="px-4 py-2 text-gray-200">{t.title}</td>
                       <td className="px-4 py-2">
@@ -197,7 +197,7 @@ export default function ZammadSettings() {
                           {t.state}
                         </span>
                       </td>
-                      <td className="px-4 py-2 text-gray-400">{t.created_at ? new Date(t.created_at).toLocaleDateString('fr-FR') : '—'}</td>
+                      <td className="px-4 py-2 text-gray-400">{t.created_at ? new Date(t.created_at).toLocaleDateString('fr-FR') : ''}</td>
                       <td className="px-4 py-2">
                         {t.url && t.url !== '#' && (
                           <a href={t.url} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:text-blue-300 transition-colors">

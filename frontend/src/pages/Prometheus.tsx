@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import {
   Activity, Copy, CheckCheck, RefreshCw, ChevronDown, ChevronRight,
   ExternalLink, Info, Loader2
-} from 'lucide-react'
+} from '../components/ui/icon'
 import { useAppStore } from '../store/appStore'
 import api from '../api/client'
 import { backendOrigin } from '../utils/backend'
@@ -35,7 +35,7 @@ function CopyBtn({ text, small }: { text: string; small?: boolean }) {
         small ? 'p-1 text-xs' : 'px-2 py-1 text-xs',
         copied
           ? 'text-emerald-400 bg-emerald-900/20'
-          : 'text-gray-400 hover:text-gray-200 hover:bg-[#1a1a2e]'
+          : 'text-gray-400 hover:text-gray-200 hover:bg-[var(--hov)]'
       )}
     >
       {copied ? <CheckCheck size={12} /> : <Copy size={12} />}
@@ -46,14 +46,14 @@ function CopyBtn({ text, small }: { text: string; small?: boolean }) {
 
 function CodeBlock({ code, lang = '' }: { code: string; lang?: string }) {
   return (
-    <div className="relative rounded-lg overflow-hidden" style={{ border: '1px solid #2a2a4a' }}>
+    <div className="relative rounded-lg overflow-hidden" style={{ border: '1px solid var(--line)' }}>
       <div className="flex items-center justify-between px-3 py-1.5"
-           style={{ backgroundColor: '#16162a', borderBottom: '1px solid #2a2a4a' }}>
+           style={{ backgroundColor: 'var(--surf)', borderBottom: '1px solid var(--line)' }}>
         <span className="text-[11px] text-gray-500 font-mono">{lang || 'text'}</span>
         <CopyBtn text={code} />
       </div>
       <pre className="px-4 py-3 text-xs font-mono text-gray-300 overflow-x-auto leading-relaxed"
-           style={{ backgroundColor: '#0d0d18' }}>
+           style={{ backgroundColor: 'var(--side)' }}>
         {code}
       </pre>
     </div>
@@ -67,17 +67,17 @@ function Section({ title, children, defaultOpen = true }: {
 }) {
   const [open, setOpen] = useState(defaultOpen)
   return (
-    <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #2a2a4a' }}>
+    <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
       <button
         onClick={() => setOpen(o => !o)}
         className="w-full flex items-center justify-between px-5 py-3.5 text-left"
-        style={{ backgroundColor: '#16162a' }}
+        style={{ backgroundColor: 'var(--surf)' }}
       >
         <span className="text-sm font-semibold text-white">{title}</span>
         {open ? <ChevronDown size={15} className="text-gray-500" /> : <ChevronRight size={15} className="text-gray-500" />}
       </button>
       {open && (
-        <div className="px-5 py-4 space-y-4" style={{ backgroundColor: '#0f0f1a' }}>
+        <div className="px-5 py-4 space-y-4" style={{ backgroundColor: 'var(--bg)' }}>
           {children}
         </div>
       )}
@@ -166,7 +166,7 @@ scrape_configs:
   ]
 
   return (
-    <div className="p-6 max-w-4xl mx-auto space-y-6">
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
 
       {/* Titre */}
       <div className="flex items-center gap-3">
@@ -174,20 +174,20 @@ scrape_configs:
           <Activity size={18} className="text-orange-400" />
         </div>
         <div>
-          <h1 className="text-xl font-bold text-white">Export Prometheus</h1>
+          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Export Prometheus</h1>
           <p className="text-sm text-gray-500 mt-0.5">
-            Endpoint <span className="font-mono text-gray-400">/metrics</span> compatible Prometheus 0.0.4 — scrapable par Prometheus ou Grafana Agent
+            Endpoint <span className="font-mono text-gray-400">/metrics</span> compatible Prometheus 0.0.4, scrapable par Prometheus ou Grafana Agent
           </p>
         </div>
       </div>
 
       {/* Endpoint URL */}
       <Section title="Endpoint">
-        <div className="flex items-center gap-2 p-3 rounded-lg" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+        <div className="flex items-center gap-2 p-3 rounded-lg" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
           <span className="text-xs font-mono text-harmony-300 flex-1 truncate">{metricsUrl}</span>
           <CopyBtn text={metricsUrl} />
           <a href={metricsUrl} target="_blank" rel="noreferrer"
-             className="p-1 rounded text-gray-500 hover:text-gray-200 hover:bg-[#1a1a2e] transition-colors">
+             className="p-1 rounded text-gray-500 hover:text-gray-200 hover:bg-[var(--hov)] transition-colors">
             <ExternalLink size={13} />
           </a>
         </div>
@@ -217,7 +217,7 @@ scrape_configs:
         <div className="space-y-2">
           {grafanaQueries.map(q => (
             <div key={q.title} className="flex items-center gap-3 rounded-lg px-3 py-2.5"
-                 style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+                 style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
               <div className="flex-1 min-w-0">
                 <p className="text-xs text-gray-400 mb-0.5">{q.title}</p>
                 <code className="text-xs font-mono text-harmony-300 truncate block">{q.query}</code>
@@ -230,10 +230,10 @@ scrape_configs:
 
       {/* Métriques disponibles */}
       <Section title="Métriques disponibles" defaultOpen={false}>
-        <div className="overflow-x-auto rounded-lg" style={{ border: '1px solid #2a2a4a' }}>
+        <div className="overflow-x-auto rounded-lg" style={{ border: '1px solid var(--line)' }}>
           <table className="w-full text-xs">
             <thead>
-              <tr style={{ backgroundColor: '#16162a', borderBottom: '1px solid #2a2a4a' }}>
+              <tr style={{ backgroundColor: 'var(--surf)', borderBottom: '1px solid var(--line)' }}>
                 <th className="text-left px-3 py-2 text-gray-500 font-medium">Nom</th>
                 <th className="text-left px-3 py-2 text-gray-500 font-medium">Type</th>
                 <th className="text-left px-3 py-2 text-gray-500 font-medium">Description</th>
@@ -244,8 +244,8 @@ scrape_configs:
               {METRICS.map((m, i) => (
                 <tr key={m.name}
                     style={{
-                      borderBottom: i < METRICS.length - 1 ? '1px solid rgba(42,42,74,0.5)' : undefined,
-                      backgroundColor: i % 2 === 0 ? 'transparent' : 'rgba(26,26,46,0.3)'
+                      borderBottom: i < METRICS.length - 1 ? '1px solid color-mix(in srgb, var(--line) 50%, transparent)' : undefined,
+                      backgroundColor: i % 2 === 0 ? 'transparent' : 'color-mix(in srgb, var(--hov) 30%, transparent)'
                     }}>
                   <td className="px-3 py-2 font-mono text-harmony-300">{m.name}</td>
                   <td className="px-3 py-2">
@@ -273,7 +273,7 @@ scrape_configs:
           <button
             onClick={fetchPreview}
             disabled={loadingPrev}
-            className="btn-primary flex items-center gap-2 px-3 py-1.5 text-sm"
+            className="btn bp"
           >
             {loadingPrev
               ? <><Loader2 size={13} className="animate-spin" /> Chargement…</>
@@ -303,7 +303,7 @@ scrape_configs:
               <CopyBtn text={preview} />
             </div>
             <pre className="text-[11px] font-mono text-gray-400 leading-relaxed overflow-auto rounded-lg px-4 py-4 max-h-[480px]"
-                 style={{ backgroundColor: '#0d0d18', border: '1px solid #2a2a4a' }}>
+                 style={{ backgroundColor: 'var(--side)', border: '1px solid var(--line)' }}>
               {preview}
             </pre>
           </div>

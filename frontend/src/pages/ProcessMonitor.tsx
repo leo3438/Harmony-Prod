@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import {
   Cpu, MemoryStick, Server, RefreshCw, Search,
   Loader2, Skull, X, AlertTriangle
-} from 'lucide-react'
+} from '../components/ui/icon'
 import { useAppStore } from '../store/appStore'
 import { useNodeChoice } from '../hooks/useNodeChoice'
 import { useFetch } from '../hooks/useFetch'
@@ -44,7 +44,7 @@ function CpuBar({ value }: { value: number }) {
   const color = pct > 80 ? 'bg-red-500' : pct > 50 ? 'bg-yellow-500' : 'bg-harmony-500'
   return (
     <div className="flex items-center gap-2">
-      <div className="w-16 h-1.5 bg-[#2a2a4a] rounded-full overflow-hidden">
+      <div className="w-16 h-1.5 bg-[var(--line)] rounded-full overflow-hidden">
         <div className={`h-full rounded-full ${color}`} style={{ width: `${pct}%` }} />
       </div>
       <span className="text-xs text-gray-300 w-10 text-right">{value.toFixed(1)}%</span>
@@ -91,7 +91,7 @@ export default function ProcessMonitor() {
   const top3 = [...processes].sort((a, b) => b.cpu - a.cpu).slice(0, 3)
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -99,11 +99,11 @@ export default function ProcessMonitor() {
             <Cpu size={18} className="text-harmony-400" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-white">Process Monitor</h1>
+            <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Process Monitor</h1>
             <p className="text-xs text-gray-400">Actualisation auto toutes les 5s · {cluster} · {node}</p>
           </div>
         </div>
-        <button onClick={reload} className="btn-primary flex items-center gap-2" disabled={loading}>
+        <button onClick={reload} className="btn bp" disabled={loading}>
           {loading ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}
           Rafraîchir
         </button>
@@ -116,7 +116,7 @@ export default function ProcessMonitor() {
             key={n}
             onClick={() => setNode(n)}
             className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 ${
-              node === n ? 'bg-harmony-500 text-white' : 'bg-[#2a2a4a] text-gray-300 hover:bg-[#3a3a5a]'
+              node === n ? 'bg-harmony-500 text-on' : 'bg-[var(--line)] text-gray-300 hover:bg-[var(--ctl)]'
             }`}
           >
             <Server size={13} />{n}
@@ -129,7 +129,7 @@ export default function ProcessMonitor() {
       {/* Top 3 CPU */}
       <div className="grid grid-cols-3 gap-4">
         {top3.map((p, i) => (
-          <div key={p.pid} className="card p-4 border border-[#2a2a4a]">
+          <div key={p.pid} className="card p-4 border border-[var(--line)]">
             <div className="flex items-center justify-between mb-1">
               <span className="text-xs text-gray-400">#{i + 1} CPU</span>
               <span className="text-xs font-bold text-harmony-400">{p.cpu.toFixed(1)}%</span>
@@ -149,7 +149,7 @@ export default function ProcessMonitor() {
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Rechercher par nom, user, commande…"
-            className="w-full bg-[#0f0f1a] border border-[#2a2a4a] rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:border-harmony-500"
+            className="field w-full pl-9 pr-3"
           />
         </div>
         <div className="flex gap-1">
@@ -158,7 +158,7 @@ export default function ProcessMonitor() {
               key={s}
               onClick={() => setSortBy(s)}
               className={`px-3 py-2 rounded-lg text-xs font-medium uppercase transition-colors ${
-                sortBy === s ? 'bg-harmony-500 text-white' : 'bg-[#2a2a4a] text-gray-300 hover:bg-[#3a3a5a]'
+                sortBy === s ? 'bg-harmony-500 text-on' : 'bg-[var(--line)] text-gray-300 hover:bg-[var(--ctl)]'
               }`}
             >
               {s === 'cpu' ? <Cpu size={13} /> : <MemoryStick size={13} />}
@@ -168,11 +168,11 @@ export default function ProcessMonitor() {
       </div>
 
       {/* Table */}
-      <div className="card border border-[#2a2a4a] overflow-hidden">
+      <div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-[#2a2a4a] text-xs text-gray-400 uppercase tracking-wide">
+              <tr className="border-b border-[var(--line)] text-xs text-gray-400 uppercase tracking-wide">
                 <th className="text-left px-4 py-3">PID</th>
                 <th className="text-left px-4 py-3">Nom</th>
                 <th className="text-left px-4 py-3">User</th>
@@ -185,7 +185,7 @@ export default function ProcessMonitor() {
             </thead>
             <tbody>
               {filtered.map(p => (
-                <tr key={p.pid} className="border-b border-[#2a2a4a]/50 hover:bg-white/[0.02] transition-colors">
+                <tr key={p.pid} className="border-b border-[var(--line)]/50 hover:bg-white/[0.02] transition-colors">
                   <td className="px-4 py-2.5 font-mono text-xs text-gray-400">{p.pid}</td>
                   <td className="px-4 py-2.5 font-medium text-white text-xs">{p.name}</td>
                   <td className="px-4 py-2.5 text-gray-300 text-xs">{p.user}</td>
@@ -215,7 +215,7 @@ export default function ProcessMonitor() {
       {/* Kill confirm modal */}
       {killTarget !== null && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50">
-          <div className="bg-[#16162a] border border-[#2a2a4a] rounded-xl p-6 w-80 shadow-2xl">
+          <div className="bg-[var(--surf)] border border-[var(--line)] rounded-xl p-6 w-80 shadow-2xl">
             <div className="flex items-center gap-3 mb-4">
               <AlertTriangle size={20} className="text-red-400" />
               <h2 className="text-base font-bold text-white">Confirmer le kill</h2>
@@ -224,10 +224,10 @@ export default function ProcessMonitor() {
               Êtes-vous sûr de vouloir tuer le processus <span className="font-mono text-white">PID {killTarget}</span> ?
             </p>
             <div className="flex gap-3 justify-end">
-              <button onClick={() => setKillTarget(null)} className="px-4 py-2 rounded-lg bg-[#2a2a4a] text-gray-300 text-sm hover:bg-[#3a3a5a] transition-colors flex items-center gap-1">
+              <button onClick={() => setKillTarget(null)} className="px-4 py-2 rounded-lg bg-[var(--line)] text-gray-300 text-sm hover:bg-[var(--ctl)] transition-colors flex items-center gap-1">
                 <X size={14} />Annuler
               </button>
-              <button onClick={() => killProcess(killTarget)} className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white text-sm transition-colors flex items-center gap-1">
+              <button onClick={() => killProcess(killTarget)} className="btn bd">
                 <Skull size={14} />Kill
               </button>
             </div>

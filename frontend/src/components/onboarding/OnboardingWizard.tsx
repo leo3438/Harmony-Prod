@@ -1,272 +1,130 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CheckCircle, ChevronRight, ChevronLeft, X, Server, Mail, BookOpen, Shield, Rocket } from 'lucide-react'
+import { useAppStore } from '../../store/appStore'
+import { Logo } from '../layout/icons'
 
-const CARD = { backgroundColor: '#16162a', border: '1px solid #2a2a4a' }
-const INPUT = { backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }
+const DONE_KEY = 'harmony-onboarding-done'
+const isMac = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform)
 
-const STEPS = [
-  { icon: Rocket,   title: 'Bienvenue sur Harmony',       sub: 'La plateforme de gestion multi-cluster Proxmox' },
-  { icon: Server,   title: 'Connecter un cluster Proxmox',   sub: 'Ajoutez votre premier hyperviseur' },
-  { icon: Mail,     title: 'Configurer les notifications',   sub: 'Recevez les alertes par email' },
-  { icon: BookOpen, title: 'Créer votre premier runbook',    sub: 'Documentez vos procédures opérationnelles' },
-  { icon: Shield,   title: 'Tour rapide des fonctionnalités',sub: "Découvrez ce qu'Harmony peut faire" },
-  { icon: CheckCircle, title: 'Vous êtes prêt !',           sub: 'Tout est configuré, bonne gestion !' },
-]
+interface Step { title: string; body: ReactNode; action?: { label: string; to: string } }
 
-const FEATURES = [
-  { icon: '🖥', label: 'VMs & LXC',        desc: 'Gérez toutes vos machines virtuelles et conteneurs' },
-  { icon: '📊', label: 'Dashboard live',   desc: 'Métriques en temps réel, CPU, RAM, réseau' },
-  { icon: '🔐', label: 'SSL & SSH Keys',   desc: 'Inventaire et alertes d\'expiration automatiques' },
-  { icon: '📋', label: 'Runbooks & DR',    desc: 'Procédures documentées et plans de reprise' },
-  { icon: '📈', label: 'SLA & Uptime',     desc: 'Suivi de disponibilité par VM sur 7/30/90 jours' },
-  { icon: '🔧', label: 'Patch Manager',    desc: 'État des mises à jour sécurité par nœud' },
-]
+const Kbd = ({ children }: { children: ReactNode }) => (
+  <span className="mono" style={{ fontSize: 13, padding: '1px 6px', border: '1px solid var(--ctl)', borderRadius: 3, background: 'var(--side)' }}>{children}</span>
+)
 
-interface Props {
-  onClose: () => void
-}
+const List = ({ items }: { items: [string, string][] }) => (
+  <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '8px 16px', fontSize: 14 }}>
+    {items.map(([k, v]) => <div key={k} style={{ display: 'contents' }}><dt style={{ fontWeight: 500 }}>{k}</dt><dd style={{ margin: 0, color: 'var(--ink2)' }}>{v}</dd></div>)}
+  </dl>
+)
 
-export function OnboardingWizard({ onClose }: Props) {
+const P = ({ children }: { children: ReactNode }) => <p style={{ margin: 0, fontSize: 15, lineHeight: 1.55, color: 'var(--ink2)' }}>{children}</p>
+
+/** Short tour shown once, at the first visit */
+export function OnboardingWizard({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate()
+  const clusters = useAppStore(s => s.clusters)
   const [step, setStep] = useState(0)
-  const [clusterForm, setClusterForm] = useState({ name: '', host: '', user: 'root@pam', password: '' })
-  const [smtpForm, setSmtpForm] = useState({ host: '', port: '587', user: '', password: '', from: '' })
-  const [runbookTitle, setRunbookTitle] = useState('Procédure de redémarrage urgence')
+  const [dir, setDir] = useState(1)
 
-  const isLast = step === STEPS.length - 1
-  const StepIcon = STEPS[step].icon
+  const steps: Step[] = [
+    {
+      title: 'Bienvenue sur Harmony',
+      body: <P>Harmony réunit vos clusters Proxmox sur une seule page : l'état des machines, les sauvegardes, les alertes et ce qu'il reste à traiter. Ce tour prend une minute.</P>,
+    },
+    {
+      title: 'Ajouter un cluster',
+      body: clusters.length > 0
+        ? <P>Harmony suit déjà {clusters.length > 1 ? `${clusters.length} clusters` : 'un cluster'}. Vous pourrez en ajouter d'autres depuis Réglages.</P>
+        : <P>Pour commencer, indiquez l'adresse d'un serveur Proxmox et un jeton d'API. Harmony teste la connexion avant d'enregistrer quoi que ce soit.</P>,
+      action: clusters.length === 0 ? { label: 'Ajouter un cluster', to: '/add-cluster' } : undefined,
+    },
+    {
+      title: 'Le menu',
+      body: <List items={[
+        ["Vue d'ensemble", 'Ce qui demande votre attention, puis l’état de chaque cluster.'],
+        ['Machines', 'Toutes les VM et conteneurs, avec des actions sur plusieurs à la fois.'],
+        ['Nœuds', 'Les serveurs physiques et leur charge.'],
+        ['Sauvegardes', 'Les sauvegardes existantes, à restaurer en un clic.'],
+        ['Alertes', 'Les seuils dépassés et leurs règles.'],
+      ]} />,
+    },
+    {
+      title: 'Tout le reste',
+      body: <>
+        <P>Harmony a bien plus de pages que le menu : pare-feu, certificats, tâches cron, plans de reprise… Deux façons de les trouver :</P>
+        <List items={[
+          [isMac ? '⌘ K' : 'Ctrl K', 'Tapez un mot, par exemple « pare-feu » ou le nom d’une machine.'],
+          ['Toutes les pages', 'Le lien sous le menu les range par thème.'],
+        ]} />
+      </>,
+    },
+    {
+      title: 'Être prévenu',
+      body: <P>Les alertes s'affichent dans Harmony. Pour les recevoir aussi par e-mail, Slack ou Discord, ajoutez un canal de notification.</P>,
+      action: { label: 'Régler les notifications', to: '/notifications' },
+    },
+  ]
 
-  const finish = () => {
-    localStorage.setItem('harmony-onboarding-done', '1')
-    onClose()
-    navigate('/')
-  }
+  const last = step === steps.length - 1
+  const close = () => { localStorage.setItem(DONE_KEY, '1'); onClose() }
+  const go = (n: number) => { setDir(n > step ? 1 : -1); setStep(n) }
+  const open = (to: string) => { close(); navigate(to) }
 
-  const renderStepContent = () => {
-    switch (step) {
-      case 0:
-        return (
-          <div className="space-y-4 text-center">
-            <div className="w-20 h-20 rounded-2xl bg-harmony-500/20 flex items-center justify-center mx-auto">
-              <Rocket size={40} className="text-harmony-400" />
-            </div>
-            <p className="text-gray-300 text-sm leading-relaxed max-w-sm mx-auto">
-              Harmony est votre tableau de bord unifié pour gérer plusieurs clusters Proxmox,
-              surveiller la santé de vos VMs et automatiser vos opérations sysadmin.
-            </p>
-            <div className="grid grid-cols-2 gap-2 text-left mt-4">
-              {[
-                '✅ Multi-cluster Proxmox',
-                '✅ Alertes SSL & patches',
-                '✅ Runbooks & Plans DR',
-                '✅ Portail client intégré',
-              ].map(f => (
-                <div key={f} className="text-xs text-gray-400 px-3 py-2 rounded-lg" style={{ backgroundColor: '#0f0f1a' }}>
-                  {f}
-                </div>
-              ))}
-            </div>
-          </div>
-        )
-
-      case 1:
-        return (
-          <div className="space-y-3">
-            <p className="text-xs text-gray-500 text-center">Vous pouvez passer cette étape et ajouter un cluster plus tard depuis Paramètres.</p>
-            {[
-              { key: 'name', label: 'Nom du cluster', placeholder: 'Production' },
-              { key: 'host', label: 'Adresse IP / Hostname', placeholder: '192.168.1.10' },
-              { key: 'user', label: 'Utilisateur API', placeholder: 'root@pam' },
-              { key: 'password', label: 'Mot de passe', placeholder: '••••••••', type: 'password' },
-            ].map(({ key, label, placeholder, type }) => (
-              <div key={key}>
-                <label className="text-xs text-gray-400 block mb-1">{label}</label>
-                <input
-                  type={type || 'text'}
-                  placeholder={placeholder}
-                  value={(clusterForm as Record<string, string>)[key]}
-                  onChange={e => setClusterForm(p => ({ ...p, [key]: e.target.value }))}
-                  className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-harmony-500"
-                  style={INPUT}
-                />
-              </div>
-            ))}
-          </div>
-        )
-
-      case 2:
-        return (
-          <div className="space-y-3">
-            <p className="text-xs text-gray-500 text-center">Recevez des alertes SSL, patches et SLA par email. Passez si vous configurez ça plus tard.</p>
-            {[
-              { key: 'host', label: 'Serveur SMTP', placeholder: 'smtp.gmail.com' },
-              { key: 'port', label: 'Port', placeholder: '587' },
-              { key: 'user', label: 'Utilisateur', placeholder: 'user@gmail.com' },
-              { key: 'password', label: 'Mot de passe / App password', placeholder: '••••••••', type: 'password' },
-              { key: 'from', label: 'Expéditeur', placeholder: 'harmony@mondomaine.com' },
-            ].map(({ key, label, placeholder, type }) => (
-              <div key={key}>
-                <label className="text-xs text-gray-400 block mb-1">{label}</label>
-                <input
-                  type={type || 'text'}
-                  placeholder={placeholder}
-                  value={(smtpForm as Record<string, string>)[key]}
-                  onChange={e => setSmtpForm(p => ({ ...p, [key]: e.target.value }))}
-                  className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-harmony-500"
-                  style={INPUT}
-                />
-              </div>
-            ))}
-          </div>
-        )
-
-      case 3:
-        return (
-          <div className="space-y-3">
-            <p className="text-xs text-gray-500 text-center">Créez votre premier runbook pour documenter une procédure. Modifiable à tout moment.</p>
-            <div>
-              <label className="text-xs text-gray-400 block mb-1">Titre du runbook</label>
-              <input
-                value={runbookTitle}
-                onChange={e => setRunbookTitle(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-harmony-500"
-                style={INPUT}
-              />
-            </div>
-            <div className="rounded-xl p-4 space-y-2" style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}>
-              <p className="text-xs text-gray-400">Modèle de contenu :</p>
-              <pre className="text-xs text-gray-500 whitespace-pre-wrap font-mono leading-relaxed">
-{`## Contexte
-Décrire quand ce runbook s'applique.
-
-## Étapes
-1. Vérifier l'état du service
-2. Analyser les logs
-3. Appliquer le correctif
-4. Valider la reprise
-
-## Contacts
-- On-call : équipe SRE`}
-              </pre>
-            </div>
-          </div>
-        )
-
-      case 4:
-        return (
-          <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
-              {FEATURES.map(f => (
-                <div key={f.label} className="rounded-xl p-3 space-y-1" style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}>
-                  <div className="flex items-center gap-2">
-                    <span className="text-lg">{f.icon}</span>
-                    <span className="text-xs font-semibold text-white">{f.label}</span>
-                  </div>
-                  <p className="text-[10px] text-gray-500 leading-relaxed">{f.desc}</p>
-                </div>
-              ))}
-            </div>
-            <p className="text-[10px] text-gray-600 text-center">Toutes les features sont accessibles depuis le menu de gauche, organisées par groupes.</p>
-          </div>
-        )
-
-      case 5:
-        return (
-          <div className="space-y-4 text-center">
-            <div className="w-20 h-20 rounded-full bg-emerald-500/20 flex items-center justify-center mx-auto">
-              <CheckCircle size={40} className="text-emerald-400" />
-            </div>
-            <p className="text-gray-300 text-sm leading-relaxed">
-              Votre espace Harmony est prêt. Vous pouvez maintenant gérer vos clusters, surveiller vos VMs et automatiser vos opérations.
-            </p>
-            <div className="space-y-2 text-left">
-              {[
-                { label: 'Utiliser ⌘K', desc: 'Recherche globale rapide' },
-                { label: 'Sidebar → Opérations', desc: 'Accéder aux 10 outils sysadmin' },
-                { label: 'Dashboard', desc: 'Vue d\'ensemble en temps réel' },
-              ].map(tip => (
-                <div key={tip.label} className="flex items-start gap-3 px-3 py-2 rounded-lg" style={{ backgroundColor: '#0f0f1a' }}>
-                  <CheckCircle size={12} className="text-emerald-400 mt-0.5 flex-shrink-0" />
-                  <div>
-                    <span className="text-xs font-medium text-white">{tip.label}</span>
-                    <span className="text-xs text-gray-500"> — {tip.desc}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )
-
-      default:
-        return null
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close()
+      if (e.key === 'ArrowRight' && !last) go(step + 1)
+      if (e.key === 'ArrowLeft' && step > 0) go(step - 1)
     }
-  }
+    document.addEventListener('keydown', key)
+    return () => document.removeEventListener('keydown', key)
+  })
 
+  const s = steps[step]
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ backgroundColor: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)' }}>
-      <div className="w-full max-w-lg rounded-2xl overflow-hidden shadow-2xl" style={CARD}>
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b" style={{ borderColor: '#2a2a4a', backgroundColor: '#0d0d18' }}>
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-harmony-500/20 flex items-center justify-center">
-              <StepIcon size={16} className="text-harmony-400" />
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-white">{STEPS[step].title}</p>
-              <p className="text-xs text-gray-500">{STEPS[step].sub}</p>
-            </div>
-          </div>
-          <button onClick={onClose} className="text-gray-600 hover:text-gray-300 transition-colors">
-            <X size={18} />
+    <div className="fade" style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, background: 'var(--scrim)' }}>
+      <div role="dialog" aria-modal="true" aria-labelledby="tour-title" className="pop"
+        style={{ width: '100%', maxWidth: 520, background: 'var(--surf)', border: '1px solid var(--line)', borderRadius: 6, boxShadow: '0 16px 48px var(--shadow)', overflow: 'hidden' }}>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '18px 22px 0' }}>
+          <Logo size={20} />
+          <span style={{ fontSize: 13, color: 'var(--mut)', flexGrow: 1 }}>Étape {step + 1} sur {steps.length}</span>
+          <button type="button" onClick={close} style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', fontSize: 13, color: 'var(--mut)', fontFamily: 'inherit' }}>
+            Fermer
           </button>
         </div>
 
-        {/* Progress bar */}
-        <div className="h-1 w-full" style={{ backgroundColor: '#2a2a4a' }}>
-          <div className="h-full bg-harmony-500 transition-all duration-300"
-            style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
-        </div>
-
-        {/* Step dots */}
-        <div className="flex justify-center gap-2 pt-4 px-6">
-          {STEPS.map((_, i) => (
-            <button key={i} onClick={() => setStep(i)}
-              className="rounded-full transition-all"
-              style={{
-                width: i === step ? 20 : 8, height: 8,
-                backgroundColor: i <= step ? '#6366f1' : '#2a2a4a'
-              }}
-            />
+        {/* Une seule barre : un segment par étape */}
+        <div aria-hidden="true" style={{ display: 'flex', gap: 4, padding: '12px 22px 0' }}>
+          {steps.map((_, i) => (
+            <button key={i} type="button" tabIndex={-1} onClick={() => go(i)}
+              style={{ flex: 1, height: 3, border: 0, padding: 0, borderRadius: 2, cursor: 'pointer', background: 'var(--line)', position: 'relative', overflow: 'hidden' }}>
+              <span style={{ position: 'absolute', inset: 0, background: 'var(--acc)', transformOrigin: 'left',
+                transform: `scaleX(${i <= step ? 1 : 0})`, transition: 'transform .3s cubic-bezier(.3,.7,.2,1)' }} />
+            </button>
           ))}
         </div>
 
-        {/* Content */}
-        <div className="px-6 py-5 min-h-[300px]">
-          {renderStepContent()}
+        <div key={step} className="tour-step" style={{ padding: '22px 22px 8px', minHeight: 230, display: 'flex', flexDirection: 'column', gap: 14,
+          animationName: dir > 0 ? 'tourNext' : 'tourBack' }}>
+          <h2 id="tour-title" style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>{s.title}</h2>
+          {s.body}
+          {s.action && (
+            <div><button type="button" className="btn" onClick={() => open(s.action!.to)}>{s.action.label}</button></div>
+          )}
         </div>
 
-        {/* Footer */}
-        <div className="flex items-center justify-between px-6 pb-5">
-          <button
-            onClick={() => step > 0 ? setStep(s => s - 1) : onClose()}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-gray-400 hover:text-gray-200 transition-colors"
-            style={INPUT}
-          >
-            {step > 0 ? <><ChevronLeft size={14} /> Retour</> : 'Passer'}
-          </button>
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-gray-600">{step + 1} / {STEPS.length}</span>
-            {isLast ? (
-              <button onClick={finish} className="flex items-center gap-2 px-4 py-1.5 rounded-lg text-sm btn-primary">
-                <Rocket size={13} /> Commencer !
-              </button>
-            ) : (
-              <button onClick={() => setStep(s => s + 1)} className="flex items-center gap-2 px-4 py-1.5 rounded-lg text-sm btn-primary">
-                {step === 1 && !clusterForm.host ? 'Passer' : 'Suivant'} <ChevronRight size={14} />
-              </button>
-            )}
-          </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '14px 22px 20px' }}>
+          {step > 0
+            ? <button type="button" className="btn" onClick={() => go(step - 1)}>Retour</button>
+            : <button type="button" className="btn" style={{ borderColor: 'transparent', background: 'none' }} onClick={close}>Passer le tour</button>}
+          <span style={{ flexGrow: 1 }} />
+          <span className="hidden md:inline" style={{ fontSize: 12, color: 'var(--faint)' }}><Kbd>←</Kbd> <Kbd>→</Kbd></span>
+          {last
+            ? <button type="button" className="btn bp" onClick={close}>Commencer</button>
+            : <button type="button" className="btn bp" onClick={() => go(step + 1)}>Suivant</button>}
         </div>
       </div>
     </div>

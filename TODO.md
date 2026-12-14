@@ -104,7 +104,7 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [ ] 5.2 🟠 Hooks Husky : lint, types et tests
 - [ ] 5.3 🟠 Intégration continue
 - [ ] 5.4 🟠 Valider sur un vrai Proxmox de test
-- [ ] 5.10 🟡 Test instable : `test_terminal.py::test_bad_credentials_message` échoue parfois au nettoyage du WebSocket (« Bad file descriptor »), vu le 14 décembre 2026
+- [ ] 5.10 🟡 Tests instables : `test_terminal.py::test_bad_credentials_message` échoue parfois au nettoyage du WebSocket (« Bad file descriptor »), et `test_console.py::test_nothing_is_sent_to_an_impostor` a levé une fois une OSError ; vus le 14 décembre 2026
 - [ ] 5.7 🟠 Liste des tests à faire à la main pour vérifier toute l'appli (demande d'Arnaud, 14 décembre 2026)
 - [ ] 5.8 🟠 Environnement de test sans matériel : docker-compose avec les services annexes (LDAP, Zammad, SSH…) et un Proxmox (une VM, pas un conteneur), pour mener la 5.4 et la 5.7
 - [ ] 5.9 🟠 Mise en ligne sur le VPS Coolify d'Arnaud, puis tests avec un Proxmox installé sur son PC Windows (plan du 14 décembre 2026)
@@ -113,10 +113,24 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 
 ## Étape 6 — Nouvelle interface (à la fin, décision du 10 décembre 2026)
 Maquette d'Arnaud : `~/Downloads/Harmony-maquette/` (ouvrir `index.html`).
-- [ ] 6.1 🟠 Base : couleurs des thèmes clair et sombre, police IBM Plex intégrée à l'appli, menu de gauche, barre du bas sur mobile
-- [ ] 6.2 🟠 Vue d'ensemble : « À traiter », clusters, activité récente
-- [ ] 6.3 🟠 Machines : filtres et actions groupées
-- [ ] 6.4 🟠 Fiche machine, avec confirmation de redémarrage qui rappelle la note
-- [ ] 6.5 🟠 Recherche ⌘K : machines, actions et toutes les pages hors du menu
-- [ ] 6.6 🟠 Passer les autres pages aux nouvelles couleurs
+- [x] 6.1 🟠 Base : couleurs des thèmes clair et sombre, police IBM Plex intégrée à l'appli, menu de gauche, barre du bas sur mobile
+- [x] 6.2 🟠 Vue d'ensemble : « À traiter », clusters, activité récente
+- [x] 6.3 🟠 Machines : filtres et actions groupées
+- [x] 6.4 🟠 Fiche machine, avec confirmation de redémarrage qui rappelle la note
+- [x] 6.5 🟠 Recherche ⌘K : machines, actions et toutes les pages hors du menu
+- [x] 6.6 🟠 Passer les autres pages aux nouvelles couleurs, mêmes marges et mêmes titres, sans tirets cadratins ni accents oubliés
 - [ ] 6.7 🟡 👤 Écrans non dessinés : nœuds, sauvegardes, alertes, réglages, connexion
+- [ ] 6.8 🟡 Relire les textes des autres pages : mots anglais restants (Backup, Logs, Peer, Endpoint…), majuscules à l'anglaise (« Historique des Backups »), icônes et cartes arrondies de l'ancien style, choix d'un nœud et onglets encore à passer au sélecteur animé (Services systemd, Tâches cron, Processus, Paquets, SDN, Ansible, Capacité, Kubernetes)
+- [x] 6.9 🟠 Retours du 14 décembre 2026 : sélecteurs animés en couleur principale, pas de cadre autour d'un contenu seul (listes vides, tableaux), suivi d'étapes de la création de machine, thème en simple icône, icônes Papicons, retrait de « Celles qui ne sont pas dans le menu », vrai profil (nom, e-mail, mot de passe), transitions d'icônes en fondu et flou, effet élastique en bout de liste, cartes à plat dans les cartes
+
+## Étape 7 — Remise à plat avant la mise en ligne (demande du 14 décembre 2026)
+
+- [ ] 7.1 🔴 Audit de sécurité complet de l'appli
+- [ ] 7.2 🟠 Retirer ce qui n'a pas de sens ou ne sert à rien (pages, code, dépendances)
+- [ ] 7.3 🟠 Ranger le dépôt : chaque fichier à sa place, conventions suivies, lisible pour quelqu'un qui reprend le projet
+- [ ] 7.4 🟠 Retirer les tests inutiles
+- [ ] 7.5 🟡 Retirer les commentaires trop longs ou qui n'apportent rien
+- [ ] 7.6 🟠 Refaire la documentation : README et documents d'architecture
+- [ ] 7.7 🟠 Revue de chaque page : rendu, ergonomie, manques, ordre des éléments
+- [ ] 7.8 🟠 Repartir d'une base de données neuve et tout tester proprement
+- [ ] 7.9 🟠 Documentation et préparation pour publier sur Coolify (VPS d'Arnaud)

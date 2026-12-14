@@ -1,7 +1,7 @@
 import {
   Users, Server, RefreshCw, Loader2,
   ShieldCheck, Lock, UserCog, UserCheck
-} from 'lucide-react'
+} from '../components/ui/icon'
 import { useNodeChoice } from '../hooks/useNodeChoice'
 import { useFetch } from '../hooks/useFetch'
 import { LoadError } from '../components/ui/LoadError'
@@ -34,7 +34,7 @@ export default function UnixUsers() {
   const service   = users.filter(isService).length
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -42,11 +42,11 @@ export default function UnixUsers() {
             <Users size={18} className="text-harmony-400" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-white">Utilisateurs Unix</h1>
+            <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Utilisateurs Unix</h1>
             <p className="text-xs text-gray-400">{cluster} · {node}</p>
           </div>
         </div>
-        <button onClick={reload} className="btn-primary flex items-center gap-2" disabled={loading}>
+        <button onClick={reload} className="btn bp" disabled={loading}>
           {loading ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}
           Actualiser
         </button>
@@ -59,7 +59,7 @@ export default function UnixUsers() {
             key={n}
             onClick={() => setNode(n)}
             className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 ${
-              node === n ? 'bg-harmony-500 text-white' : 'bg-[#2a2a4a] text-gray-300 hover:bg-[#3a3a5a]'
+              node === n ? 'bg-harmony-500 text-on' : 'bg-[var(--line)] text-gray-300 hover:bg-[var(--ctl)]'
             }`}
           >
             <Server size={13} />{n}
@@ -71,28 +71,28 @@ export default function UnixUsers() {
 
       {/* KPIs */}
       <div className="grid grid-cols-4 gap-4">
-        <div className="card p-4 border border-[#2a2a4a]">
+        <div className="card p-4 border border-[var(--line)]">
           <div className="flex items-center gap-2 mb-1">
             <UserCheck size={16} className="text-harmony-400" />
             <div className="text-2xl font-bold text-white">{total}</div>
           </div>
           <div className="text-xs text-gray-400">Total utilisateurs</div>
         </div>
-        <div className="card p-4 border border-[#2a2a4a]">
+        <div className="card p-4 border border-[var(--line)]">
           <div className="flex items-center gap-2 mb-1">
             <ShieldCheck size={16} className="text-orange-400" />
             <div className="text-2xl font-bold text-orange-400">{sudoCount}</div>
           </div>
           <div className="text-xs text-gray-400">Comptes sudo</div>
         </div>
-        <div className="card p-4 border border-[#2a2a4a]">
+        <div className="card p-4 border border-[var(--line)]">
           <div className="flex items-center gap-2 mb-1">
             <Lock size={16} className="text-red-400" />
             <div className="text-2xl font-bold text-red-400">{locked}</div>
           </div>
           <div className="text-xs text-gray-400">Comptes verrouillés</div>
         </div>
-        <div className="card p-4 border border-[#2a2a4a]">
+        <div className="card p-4 border border-[var(--line)]">
           <div className="flex items-center gap-2 mb-1">
             <UserCog size={16} className="text-gray-400" />
             <div className="text-2xl font-bold text-gray-400">{service}</div>
@@ -102,11 +102,11 @@ export default function UnixUsers() {
       </div>
 
       {/* Table */}
-      <div className="card border border-[#2a2a4a] overflow-hidden">
+      <div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-[#2a2a4a] text-xs text-gray-400 uppercase tracking-wide">
+              <tr className="border-b border-[var(--line)] text-xs text-gray-400 uppercase tracking-wide">
                 <th className="text-left px-4 py-3">Utilisateur</th>
                 <th className="text-left px-4 py-3">UID</th>
                 <th className="text-left px-4 py-3">Shell</th>
@@ -120,7 +120,7 @@ export default function UnixUsers() {
               {users.map(u => (
                 <tr
                   key={u.username}
-                  className={`border-b border-[#2a2a4a]/50 transition-colors ${
+                  className={`border-b border-[var(--line)]/50 transition-colors ${
                     u.locked ? 'bg-red-900/10 hover:bg-red-900/15' : 'hover:bg-white/[0.02]'
                   }`}
                 >

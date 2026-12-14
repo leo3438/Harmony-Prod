@@ -1,7 +1,7 @@
 import { LoadError } from '../components/ui/LoadError'
 import { errorMessage } from '../api/errors'
 import { useEffect, useState } from 'react'
-import { Code2, Copy, Download, RefreshCw, Check } from 'lucide-react'
+import { Code2, Copy, Download, RefreshCw, Check } from '../components/ui/icon'
 import { exportTerraform, getTerraformStats } from '../api/terraform'
 import { useAppStore } from '../store/appStore'
 
@@ -59,12 +59,12 @@ export default function TerraformExport() {
   }
 
   return (
-    <div className="p-6 space-y-6" style={{ backgroundColor: '#0f0f1a', minHeight: '100vh' }}>
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6" style={{ backgroundColor: 'var(--bg)', minHeight: '100vh' }}>
       {/* Header */}
       <div>
         <div className="flex items-center gap-2 mb-1">
           <Code2 size={22} className="text-purple-400" />
-          <h1 className="text-xl font-bold text-white">Export Terraform HCL</h1>
+          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Export Terraform HCL</h1>
         </div>
         <p className="text-sm text-gray-500">
           Exportez votre infrastructure Proxmox en fichiers Terraform pour IaC
@@ -74,15 +74,14 @@ export default function TerraformExport() {
       {/* Controls */}
       <div
         className="rounded-xl p-4 flex items-center gap-4 flex-wrap"
-        style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}
+        style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}
       >
         <div className="flex items-center gap-3 flex-1 min-w-48">
           <label className="text-xs text-gray-400 whitespace-nowrap">Cluster :</label>
           <select
             value={clusterId}
             onChange={e => setClusterId(e.target.value)}
-            className="flex-1 text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500"
-            style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
+            className="field flex-1"
           >
             {clusters.length === 0 && <option value="">Aucun cluster</option>}
             {clusters.map(c => (
@@ -94,7 +93,7 @@ export default function TerraformExport() {
           onClick={handleGenerate}
           disabled={loading}
           className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white transition-colors disabled:opacity-50"
-          style={{ backgroundColor: '#7c3aed' }}
+          style={{ backgroundColor: 'var(--acc)' }}
         >
           {loading ? <RefreshCw size={14} className="animate-spin" /> : <Code2 size={14} />}
           Générer
@@ -107,14 +106,14 @@ export default function TerraformExport() {
       {stats && (
         <div className="flex gap-4 flex-wrap">
           {[
-            { label: 'VMs', value: stats.vm_count, color: '#7c3aed' },
-            { label: 'LXC', value: stats.lxc_count, color: '#0ea5e9' },
-            { label: 'Nœuds', value: stats.nodes.length, color: '#22c55e' },
+            { label: 'VMs', value: stats.vm_count, color: 'var(--acc)' },
+            { label: 'LXC', value: stats.lxc_count, color: 'var(--acc)' },
+            { label: 'Nœuds', value: stats.nodes.length, color: 'var(--ok)' },
           ].map(s => (
             <div
               key={s.label}
               className="px-4 py-3 rounded-xl flex items-center gap-3"
-              style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}
+              style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}
             >
               <span className="text-2xl font-bold" style={{ color: s.color }}>{s.value}</span>
               <span className="text-sm text-gray-400">{s.label}</span>
@@ -122,7 +121,7 @@ export default function TerraformExport() {
           ))}
           <div
             className="px-4 py-3 rounded-xl flex items-center gap-2 flex-wrap"
-            style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}
+            style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}
           >
             <span className="text-xs text-gray-500">Nœuds :</span>
             {stats.nodes.map(n => (
@@ -135,12 +134,12 @@ export default function TerraformExport() {
       {/* Code editor */}
       <div
         className="rounded-xl overflow-hidden"
-        style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}
+        style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}
       >
         {/* Toolbar */}
         <div
           className="flex items-center justify-between px-4 py-3"
-          style={{ borderBottom: '1px solid #2a2a4a' }}
+          style={{ borderBottom: '1px solid var(--line)' }}
         >
           <span className="text-xs text-gray-500 font-mono">main.tf</span>
           <div className="flex gap-2">
@@ -165,15 +164,15 @@ export default function TerraformExport() {
           readOnly
           value={hcl || (loading ? 'Génération en cours...' : '← Sélectionnez un cluster et cliquez sur "Générer"')}
           rows={30}
-          className="w-full text-sm font-mono text-gray-300 p-4 resize-none focus:outline-none"
-          style={{ backgroundColor: '#0a0a15', color: '#e2e8f0', lineHeight: 1.6 }}
+          className="field-area w-full text-sm font-mono text-gray-300 p-4 resize-none focus:outline-none"
+          style={{ backgroundColor: 'var(--bg)', color: 'var(--ink)', lineHeight: 1.6 }}
         />
       </div>
 
       {/* Doc note */}
       <div
         className="rounded-xl p-4 flex items-start gap-3"
-        style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}
+        style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}
       >
         <Code2 size={16} className="text-gray-500 flex-shrink-0 mt-0.5" />
         <div className="text-sm text-gray-400 space-y-1">
@@ -188,7 +187,7 @@ export default function TerraformExport() {
               >
                 telmate/proxmox
               </a>{' '}
-              (v2.x — recommandé)
+              (v2.x, recommandé)
             </li>
             <li>
               <a

@@ -2,7 +2,7 @@ import { useClusterChoice } from '../hooks/useNodeChoice'
 import { LoadError } from '../components/ui/LoadError'
 import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
-import { Shield, RefreshCw, Loader2, ChevronRight, Server, Monitor } from 'lucide-react'
+import { Shield, RefreshCw, Loader2, ChevronRight, Server, Monitor } from '../components/ui/icon'
 import { useAppStore } from '../store/appStore'
 import { listClusterRules, listVmRules, getVmFwOptions } from '../api/firewall'
 import type { FirewallRule } from '../api/firewall'
@@ -55,7 +55,7 @@ export default function Firewall() {
   useEffect(() => { if (clusterId) load(clusterId) }, [clusterId])
 
   return (
-    <div className="p-6 space-y-6 max-w-5xl mx-auto">
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
 
       {/* Titre */}
       <div className="flex items-center justify-between flex-wrap gap-3">
@@ -64,19 +64,18 @@ export default function Firewall() {
             <Shield size={18} className="text-red-400" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-white">Firewall</h1>
+            <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Firewall</h1>
             <p className="text-sm text-gray-500">Règles de pare-feu par VM / cluster</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <select value={clusterId} onChange={e => setClusterId(e.target.value)}
-                  className="text-sm text-gray-300 rounded-lg px-3 py-1.5 focus:outline-none"
-                  style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}>
+                  className="field">
             {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
           <button onClick={() => load(clusterId)} disabled={loading}
                   className="p-1.5 rounded-lg text-gray-500 hover:text-gray-200"
-                  style={{ border: '1px solid #2a2a4a', backgroundColor: '#1a1a2e' }}>
+                  style={{ border: '1px solid var(--line)', backgroundColor: 'var(--hov)' }}>
             {loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
           </button>
         </div>
@@ -136,7 +135,7 @@ function RulesTable({ rules }: { rules: FirewallRule[] }) {
   return (
     <table className="w-full text-xs">
       <thead>
-        <tr className="text-left text-gray-600" style={{ borderBottom: '1px solid #2a2a4a' }}>
+        <tr className="text-left text-gray-600" style={{ borderBottom: '1px solid var(--line)' }}>
           <th className="pb-2 font-medium">Dir.</th>
           <th className="pb-2 font-medium">Action</th>
           <th className="pb-2 font-medium">Proto</th>
@@ -149,7 +148,7 @@ function RulesTable({ rules }: { rules: FirewallRule[] }) {
       </thead>
       <tbody>
         {rules.map(r => (
-          <tr key={r.pos} className={clsx('border-b border-[#2a2a4a]/40', !r.enable && 'opacity-40')}>
+          <tr key={r.pos} className={clsx('border-b border-[var(--line)]/40', !r.enable && 'opacity-40')}>
             <td className={clsx('py-1.5 font-mono font-bold', TYPE_COLOR[r.type] ?? 'text-gray-400')}>
               {r.type.toUpperCase()}
             </td>
@@ -162,7 +161,7 @@ function RulesTable({ rules }: { rules: FirewallRule[] }) {
             <td className="py-1.5 text-gray-400 font-mono">{r.source || '*'}</td>
             <td className="py-1.5 text-gray-400 font-mono">{r.dest   || '*'}</td>
             <td className="py-1.5 text-gray-400 font-mono">{r.dport  || '*'}</td>
-            <td className="py-1.5 text-gray-500">{r.comment || '—'}</td>
+            <td className="py-1.5 text-gray-500">{r.comment || ''}</td>
             <td className="py-1.5">
               <span className={clsx('text-[10px] px-1.5 py-0.5 rounded',
                 r.enable ? 'text-emerald-400 bg-emerald-900/20' : 'text-gray-500 bg-gray-800/40')}>
@@ -195,7 +194,7 @@ function VmFwRow({ vm, clusterId, onOpen }: { vm: Vm; clusterId: string; onOpen:
   return (
     <button
       onClick={onOpen}
-      className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left hover:bg-[#1a1a2e]/60 transition-colors group"
+      className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left hover:bg-[var(--hov)]/60 transition-colors group"
     >
       <div className={clsx(
         'w-1.5 h-1.5 rounded-full flex-shrink-0',

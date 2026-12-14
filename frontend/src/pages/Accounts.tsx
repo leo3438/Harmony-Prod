@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { KeyRound, Plus, ShieldOff, Trash2 } from 'lucide-react'
+import { KeyRound, Plus, ShieldOff, Trash2 } from '../components/ui/icon'
 import { Header } from '../components/layout/Header'
 import { LoadError } from '../components/ui/LoadError'
 import { useFetch } from '../hooks/useFetch'
@@ -16,8 +16,8 @@ const MIN_LENGTH = 12
 const ROLES = { admin: 'Admin : tous les droits', viewer: 'Lecture seule' } as const
 type Role = keyof typeof ROLES
 
-const FIELD = 'px-3 py-2 rounded-lg text-sm text-gray-200 outline-none'
-const FIELD_STYLE = { backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }
+const FIELD = 'field'
+const FIELD_STYLE = { backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }
 const ICON = 'p-1.5 rounded text-gray-400 hover:text-white hover:bg-white/5'
 
 const RoleOptions = () => <>{Object.entries(ROLES).map(([role, label]) => <option key={role} value={role}>{label}</option>)}</>
@@ -41,15 +41,15 @@ function CreateForm({ onCreate }: { onCreate: (name: string, password: string, r
       <h2 className="text-sm font-semibold text-white">Nouveau compte</h2>
       <div className="flex flex-wrap items-end gap-3">
         <label className="text-xs text-gray-400">Nom d'utilisateur
-          <input value={name} onChange={e => setName(e.target.value)} autoComplete="off" className={`block mt-1 ${FIELD}`} style={FIELD_STYLE} />
+          <input value={name} onChange={e => setName(e.target.value)} autoComplete="off" className={`block mt-1 ${FIELD}`} />
         </label>
         <label className="text-xs text-gray-400">Mot de passe ({MIN_LENGTH} caractères minimum)
-          <input type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" className={`block mt-1 ${FIELD}`} style={FIELD_STYLE} />
+          <input type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" className={`block mt-1 ${FIELD}`} />
         </label>
         <label className="text-xs text-gray-400">Rôle
-          <select value={role} onChange={e => setRole(e.target.value as Role)} className={`block mt-1 ${FIELD}`} style={FIELD_STYLE}><RoleOptions /></select>
+          <select value={role} onChange={e => setRole(e.target.value as Role)} className={`block mt-1 ${FIELD}`}><RoleOptions /></select>
         </label>
-        <button type="submit" disabled={saving || !name.trim() || password.length < MIN_LENGTH} className="btn-primary flex items-center gap-2 text-sm disabled:opacity-40">
+        <button type="submit" disabled={saving || !name.trim() || password.length < MIN_LENGTH} className="btn bp">
           <Plus size={14} /> Créer
         </button>
       </div>
@@ -62,9 +62,9 @@ function PasswordForm({ account, onSave, onCancel }: { account: HarmonyUser; onS
   return (
     <form onSubmit={e => { e.preventDefault(); onSave(password) }} className="flex flex-wrap items-end gap-3 mt-3">
       <label className="text-xs text-gray-400">Nouveau mot de passe de {account.username} ({MIN_LENGTH} caractères minimum)
-        <input type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" autoFocus className={`block mt-1 ${FIELD}`} style={FIELD_STYLE} />
+        <input type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" autoFocus className={`block mt-1 ${FIELD}`} />
       </label>
-      <button type="submit" disabled={password.length < MIN_LENGTH} className="btn-primary text-sm disabled:opacity-40">Enregistrer</button>
+      <button type="submit" disabled={password.length < MIN_LENGTH} className="btn bp">Enregistrer</button>
       <button type="button" onClick={onCancel} className="text-sm text-gray-400 hover:text-white py-2">Annuler</button>
     </form>
   )
@@ -105,7 +105,7 @@ export default function Accounts() {
   return (
     <div className="flex flex-col h-full">
       <Header title="Comptes Harmony" subtitle="Qui peut se connecter à cette application" onRefresh={reload} loading={loading} />
-      <div className="flex-1 overflow-auto p-6 space-y-4 max-w-4xl">
+      <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-4">
         <LoadError message={error} />
         <CreateForm onCreate={(name, password, role) => run('Compte créé', () => createAccount(name, password, role))} />
         {accounts?.map(a => {
@@ -123,7 +123,7 @@ export default function Accounts() {
                   : mine ? <span className="text-sm text-gray-400">{ROLES[a.role]}</span>
                   : (
                     <select
-                      aria-label={`Rôle de ${a.username}`} value={a.role} className={FIELD} style={FIELD_STYLE}
+                      aria-label={`Rôle de ${a.username}`} value={a.role} className={FIELD}
                       onChange={e => { const role = e.target.value as Role; run('Rôle changé, ses sessions sont fermées', () => setAccountRole(a.id, role)) }}
                     ><RoleOptions /></select>
                   )}

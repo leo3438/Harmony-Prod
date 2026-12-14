@@ -1,19 +1,20 @@
+import { tint } from '../theme/colors'
 import { useCallback, useEffect, useState } from 'react'
-import { AlertTriangle, CheckCircle, HelpCircle, Loader2, RotateCcw, ShieldCheck, XCircle } from 'lucide-react'
+import { AlertTriangle, CheckCircle, HelpCircle, Loader2, RotateCcw, ShieldCheck, XCircle } from '../components/ui/icon'
 import { Header } from '../components/layout/Header'
 import { useAppStore } from '../store/appStore'
 import { getVerifyResults, startVerify } from '../api/backupVerify'
 import type { VerifiedBackup, VerifyResults, VerifyStatus } from '../api/backupVerify'
 
-const CARD = { backgroundColor: '#16162a', border: '1px solid #2a2a4a' }
+const CARD = { backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }
 const POLL_MS = 5000
 
 const STATUS: Record<VerifyStatus, { label: string; color: string; icon: React.ReactNode }> = {
-  ok:         { label: 'Intègre',             color: '#10b981', icon: <CheckCircle size={16} /> },
-  corrupt:    { label: 'Corrompue',           color: '#ef4444', icon: <XCircle size={16} /> },
-  failed:     { label: 'Contrôle impossible', color: '#f59e0b', icon: <AlertTriangle size={16} /> },
-  running:    { label: 'Contrôle en cours',   color: '#818cf8', icon: <Loader2 size={16} className="animate-spin" /> },
-  unverified: { label: 'Non vérifiée',        color: '#9ca3af', icon: <HelpCircle size={16} /> },
+  ok:         { label: 'Intègre',             color: 'var(--ok)', icon: <CheckCircle size={16} /> },
+  corrupt:    { label: 'Corrompue',           color: 'var(--err)', icon: <XCircle size={16} /> },
+  failed:     { label: 'Contrôle impossible', color: 'var(--warn)', icon: <AlertTriangle size={16} /> },
+  running:    { label: 'Contrôle en cours',   color: 'var(--acc)', icon: <Loader2 size={16} className="animate-spin" /> },
+  unverified: { label: 'Non vérifiée',        color: 'var(--mut)', icon: <HelpCircle size={16} /> },
 }
 
 function fmtSize(bytes: number) {
@@ -77,22 +78,22 @@ export default function BackupVerify() {
     <div className="flex-1 overflow-auto">
       <Header title="Vérification Sauvegardes" subtitle="Intégrité des archives de sauvegarde" onRefresh={load} loading={loading} />
 
-      <div className="p-6 space-y-6">
+      <div className="px-4 md:px-6 pt-4 pb-16 space-y-6">
         <p className="text-xs text-gray-500">
           Harmony relit chaque archive en entier sur son nœud et contrôle ses sommes. Cela détecte une archive abîmée,
           mais ne remplace pas un essai de restauration.
         </p>
 
         {loadFailed && (
-          <div className="rounded-xl p-4 text-sm text-red-300" style={{ ...CARD, borderColor: '#ef4444' }}>
+          <div className="rounded-xl p-4 text-sm text-red-300" style={{ ...CARD, borderColor: 'var(--err)' }}>
             Impossible de lire les sauvegardes.
             {results && ' Les résultats affichés ne sont peut-être plus à jour.'}
           </div>
         )}
         {results && results.errors.length > 0 && (
-          <div className="rounded-xl p-4 text-sm text-yellow-300 space-y-1" style={{ ...CARD, borderColor: '#f59e0b' }}>
+          <div className="rounded-xl p-4 text-sm text-yellow-300 space-y-1" style={{ ...CARD, borderColor: 'var(--warn)' }}>
             <p>La liste est incomplète :</p>
-            {results.errors.map((e, i) => <p key={i} className="text-xs">{e.cluster} — {e.message}</p>)}
+            {results.errors.map((e, i) => <p key={i} className="text-xs">{e.cluster} : {e.message}</p>)}
           </div>
         )}
 
@@ -115,7 +116,7 @@ export default function BackupVerify() {
               <button
                 onClick={() => verify(toVerify)}
                 disabled={toVerify.length === 0}
-                className="btn-primary flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium disabled:opacity-50"
+                className="btn bp"
               >
                 <ShieldCheck size={15} />
                 Vérifier les nouvelles ({toVerify.length})
@@ -136,7 +137,7 @@ export default function BackupVerify() {
                         <span style={{ color: s.color }}>{s.icon}</span>
                         <span className="font-semibold text-white">{b.vm_name || `VM ${b.vmid ?? '?'}`}</span>
                         {b.vm_name && <span className="text-xs text-gray-500">vmid {b.vmid}</span>}
-                        <span className="px-2 py-0.5 rounded text-xs font-medium" style={{ backgroundColor: s.color + '22', color: s.color }}>
+                        <span className="px-2 py-0.5 rounded text-xs font-medium" style={{ backgroundColor: tint(s.color, '22'), color: s.color }}>
                           {s.label}
                         </span>
                       </div>
@@ -154,7 +155,7 @@ export default function BackupVerify() {
                         onClick={() => verify([b])}
                         disabled={b.status === 'running'}
                         className="px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1 disabled:opacity-50"
-                        style={{ backgroundColor: '#6366f122', color: '#818cf8', border: '1px solid #6366f1' }}
+                        style={{ backgroundColor: 'color-mix(in srgb, var(--acc) 13%, transparent)', color: 'var(--acc)', border: '1px solid var(--acc)' }}
                       >
                         <RotateCcw size={12} /> Vérifier
                       </button>

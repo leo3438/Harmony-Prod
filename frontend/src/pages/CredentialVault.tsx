@@ -1,7 +1,7 @@
 import { LoadError } from '../components/ui/LoadError'
 import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
-import { Key, Plus, Eye, EyeOff, Trash2, Edit2, Loader2, CheckCircle, XCircle, Wifi } from 'lucide-react'
+import { Key, Plus, Eye, EyeOff, Trash2, Edit2, Loader2, CheckCircle, XCircle, Wifi } from '../components/ui/icon'
 import { listCredentials, createCredential, updateCredential, deleteCredential, testCredential } from '../api/credentials'
 import type { Credential } from '../api/credentials'
 import { useAppStore } from '../store/appStore'
@@ -109,7 +109,7 @@ export default function CredentialVault() {
     }
   }
 
-  const inputCls = 'w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none bg-[#0f0f1a] border border-[#2a2a4a] focus:border-harmony-500'
+  const inputCls = 'field w-full'
 
   const typeFields = () => {
     switch (form.type) {
@@ -147,15 +147,15 @@ export default function CredentialVault() {
   }
 
   return (
-    <div className="flex flex-col h-full bg-[#0f0f1a]">
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 flex flex-col h-full bg-[var(--bg)]">
       {/* Header */}
-      <div className="flex-shrink-0 px-6 py-5 flex items-center justify-between" style={{ borderBottom: '1px solid #2a2a4a' }}>
+      <div className="flex-shrink-0 px-6 py-5 flex items-center justify-between" style={{ borderBottom: '1px solid var(--line)' }}>
         <div className="flex items-center gap-3">
           <Key size={20} className="text-harmony-400" />
-          <h1 className="text-lg font-bold text-white">Coffre-fort de credentials</h1>
-          <span className="text-xs text-gray-500 bg-[#1a1a2e] px-2 py-0.5 rounded-full">{creds.length} entrées</span>
+          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Coffre-fort de credentials</h1>
+          <span className="text-xs text-gray-500 bg-[var(--hov)] px-2 py-0.5 rounded-full">{creds.length} entrées</span>
         </div>
-        <button onClick={openCreate} className="flex items-center gap-2 btn-primary">
+        <button onClick={openCreate} className="btn bp">
           <Plus size={14} /> Ajouter
         </button>
       </div>
@@ -169,16 +169,16 @@ export default function CredentialVault() {
           </div>
         ) : creds.length === 0 ? (
           <div className="text-center py-20">
-            <Key size={40} className="text-gray-700 mx-auto mb-4" />
+            <Key size={40} className="text-gray-600 mx-auto mb-4" />
             <p className="text-gray-400 mb-2">Aucun credential enregistré</p>
-            <button onClick={openCreate} className="btn-primary mt-2 inline-flex items-center gap-2"><Plus size={14} /> Ajouter un credential</button>
+            <button onClick={openCreate} className="btn bp mt-2"><Plus size={14} /> Ajouter un credential</button>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {creds.map(c => {
               const testR = testResults[c.id]
               return (
-                <div key={c.id} className="rounded-xl p-5 space-y-3 flex flex-col" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+                <div key={c.id} className="rounded-xl p-5 space-y-3 flex flex-col" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                   {/* Header */}
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex-1 min-w-0">
@@ -213,7 +213,7 @@ export default function CredentialVault() {
                   {c.tags && (
                     <div className="flex flex-wrap gap-1">
                       {c.tags.split(',').filter(Boolean).map(tag => (
-                        <span key={tag} className="text-[10px] px-1.5 py-0.5 rounded text-harmony-300" style={{ backgroundColor: 'rgba(99,102,241,0.12)', border: '1px solid rgba(99,102,241,0.2)' }}>
+                        <span key={tag} className="text-[10px] px-1.5 py-0.5 rounded text-harmony-300" style={{ backgroundColor: 'color-mix(in srgb, var(--acc) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--acc) 20%, transparent)' }}>
                           {tag.trim()}
                         </span>
                       ))}
@@ -228,15 +228,15 @@ export default function CredentialVault() {
                       onClick={() => handleTest(c.id)}
                       disabled={testing[c.id]}
                       className="flex items-center gap-1.5 text-xs px-2 py-1.5 rounded-lg text-blue-300 hover:bg-blue-900/20 transition-colors disabled:opacity-50"
-                      style={{ border: '1px solid rgba(96,165,250,0.2)' }}
+                      style={{ border: '1px solid color-mix(in srgb, var(--acc) 20%, transparent)' }}
                     >
                       {testing[c.id] ? <Loader2 size={11} className="animate-spin" /> : <Wifi size={11} />}
                       Tester
                     </button>
-                    <button onClick={() => openEdit(c)} className="flex items-center gap-1.5 text-xs px-2 py-1.5 rounded-lg text-gray-400 hover:bg-white/5 transition-colors" style={{ border: '1px solid #2a2a4a' }}>
+                    <button onClick={() => openEdit(c)} className="flex items-center gap-1.5 text-xs px-2 py-1.5 rounded-lg text-gray-400 hover:bg-white/5 transition-colors" style={{ border: '1px solid var(--line)' }}>
                       <Edit2 size={11} /> Modifier
                     </button>
-                    <button onClick={() => handleDelete(c.id)} className="flex items-center gap-1.5 text-xs px-2 py-1.5 rounded-lg text-red-400 hover:bg-red-900/20 transition-colors ml-auto" style={{ border: '1px solid rgba(248,113,113,0.2)' }}>
+                    <button onClick={() => handleDelete(c.id)} className="flex items-center gap-1.5 text-xs px-2 py-1.5 rounded-lg text-red-400 hover:bg-red-900/20 transition-colors ml-auto" style={{ border: '1px solid color-mix(in srgb, var(--err) 20%, transparent)' }}>
                       <Trash2 size={11} /> Supprimer
                     </button>
                   </div>
@@ -250,7 +250,7 @@ export default function CredentialVault() {
       {/* Modal */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div className="w-full max-w-lg rounded-2xl p-6 space-y-4" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+          <div className="w-full max-w-lg rounded-2xl p-6 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
             <h2 className="text-base font-semibold text-white">{editId ? 'Modifier le credential' : 'Nouveau credential'}</h2>
 
             <div className="grid grid-cols-2 gap-3">
@@ -276,8 +276,8 @@ export default function CredentialVault() {
             </div>
 
             <div className="flex gap-2 justify-end pt-2">
-              <button onClick={() => setShowModal(false)} className="px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-gray-200 transition-colors" style={{ border: '1px solid #2a2a4a' }}>Annuler</button>
-              <button onClick={handleSave} disabled={saving} className="btn-primary flex items-center gap-2">
+              <button onClick={() => setShowModal(false)} className="px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-gray-200 transition-colors" style={{ border: '1px solid var(--line)' }}>Annuler</button>
+              <button onClick={handleSave} disabled={saving} className="btn bp">
                 {saving ? <Loader2 size={14} className="animate-spin" /> : null}
                 {editId ? 'Sauvegarder' : 'Créer'}
               </button>

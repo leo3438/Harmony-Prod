@@ -1,10 +1,11 @@
+import { SERIES } from '../theme/colors'
 import { useClusterChoice } from '../hooks/useNodeChoice'
 import { LoadError } from '../components/ui/LoadError'
 import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
 import { Header } from '../components/layout/Header'
 import { useAppStore } from '../store/appStore'
-import { DollarSign, Save } from 'lucide-react'
+import { DollarSign, Save } from '../components/ui/icon'
 import api from '../api/client'
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts'
 
@@ -39,7 +40,7 @@ interface ClusterSummary {
   total_monthly: number
 }
 
-const PIE_COLORS = ['#6366f1', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899']
+const PIE_COLORS = SERIES
 
 export default function CostEstimator() {
   const clusters = useAppStore(s => s.clusters)
@@ -108,17 +109,17 @@ export default function CostEstimator() {
   return (
     <div className="flex flex-col h-full">
       <Header title="Estimation des coûts" onRefresh={loadCosts} loading={loading} />
-      <div className="flex-1 overflow-auto p-6 space-y-6">
+      <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
 
         <LoadError message={configError ?? error} />
 
         {/* Config tarifs */}
-        <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+        <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-white flex items-center gap-2">
               <DollarSign size={15} className="text-yellow-400" /> Tarification
             </h2>
-            <button onClick={saveConfig} disabled={configLoading || !config} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-harmony-400 hover:bg-harmony-900/20 transition-colors" style={{ border: '1px solid rgba(99,102,241,0.3)' }}>
+            <button onClick={saveConfig} disabled={configLoading || !config} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-harmony-400 hover:bg-harmony-900/20 transition-colors" style={{ border: '1px solid color-mix(in srgb, var(--acc) 30%, transparent)' }}>
               <Save size={12} /> {configLoading ? 'Sauvegarde...' : 'Sauvegarder'}
             </button>
           </div>
@@ -138,8 +139,7 @@ export default function CostEstimator() {
                   value={config?.[f.key] ?? ''}
                   disabled={!config}
                   onChange={e => setConfig(prev => prev && { ...prev, [f.key]: parseFloat(e.target.value) || 0 })}
-                  className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
-                  style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
+                  className="field w-full"
                 />
               </div>
             ))}
@@ -150,8 +150,7 @@ export default function CostEstimator() {
           <select
             value={selectedCluster}
             onChange={e => setSelectedCluster(e.target.value)}
-            className="px-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
-            style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}
+            className="field"
           >
             {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
@@ -160,24 +159,24 @@ export default function CostEstimator() {
         {/* Graphe + totaux */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* Pie chart */}
-          <div className="rounded-xl p-5" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+          <div className="rounded-xl p-5" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
             <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Top 5 coûts mensuels</h3>
             <ResponsiveContainer width="100%" height={200}>
               <PieChart>
                 <Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={70} label={({ name, value }) => `${name} ${value.toFixed(0)}€`} labelLine={false}>
                   {pieData.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
                 </Pie>
-                <Tooltip formatter={(v: unknown) => `${Number(v).toFixed(2)} €/mois`} contentStyle={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a', borderRadius: '8px' }} />
+                <Tooltip formatter={(v: unknown) => `${Number(v).toFixed(2)} €/mois`} contentStyle={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)', borderRadius: 4 }} />
               </PieChart>
             </ResponsiveContainer>
           </div>
 
           {/* Totaux */}
-          <div className="rounded-xl p-5 space-y-3" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+          <div className="rounded-xl p-5 space-y-3" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
             <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Totaux par cluster</h3>
             {summary.map(s => (
               <div key={s.cluster_id} className="flex items-center justify-between py-2"
-                style={{ borderBottom: '1px solid rgba(42,42,74,0.4)' }}>
+                style={{ borderBottom: '1px solid color-mix(in srgb, var(--line) 40%, transparent)' }}>
                 <div>
                   <p className="text-sm text-gray-200">{s.cluster_name}</p>
                   <p className="text-xs text-gray-500">{s.vm_count} VM(s)</p>
@@ -195,10 +194,10 @@ export default function CostEstimator() {
         {/* Tableau VMs */}
         <section>
           <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Détail par VM</h2>
-          <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #2a2a4a' }}>
+          <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
             <table className="w-full text-sm">
               <thead>
-                <tr style={{ backgroundColor: '#0f0f1a', borderBottom: '1px solid #2a2a4a' }}>
+                <tr style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
                   {['VM', 'CPU', 'RAM', 'Disk', 'CPU/mois', 'RAM/mois', 'Disk/mois', 'Total'].map(h => (
                     <th key={h} className="text-left px-4 py-2 text-xs font-semibold text-gray-500">{h}</th>
                   ))}
@@ -207,7 +206,7 @@ export default function CostEstimator() {
               <tbody>
                 {vms.map(v => (
                   <tr key={v.vmid} className="hover:bg-white/5 transition-colors"
-                    style={{ borderBottom: '1px solid rgba(42,42,74,0.4)' }}>
+                    style={{ borderBottom: '1px solid color-mix(in srgb, var(--line) 40%, transparent)' }}>
                     <td className="px-4 py-2.5 text-gray-200 text-xs font-medium">{v.name}</td>
                     <td className="px-4 py-2.5 text-gray-400 text-xs">{v.cores} vCPU</td>
                     <td className="px-4 py-2.5 text-gray-400 text-xs">{(v.maxmem / 1e9).toFixed(1)} GB</td>

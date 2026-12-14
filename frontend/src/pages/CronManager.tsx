@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Server, RefreshCw, Loader2, CalendarClock, Plus, Pencil, Trash2, Check, X } from 'lucide-react'
+import { Server, RefreshCw, Loader2, CalendarClock, Plus, Pencil, Trash2, Check, X } from '../components/ui/icon'
 import { useAppStore } from '../store/appStore'
 import { useNodeOf } from '../hooks/useNodeChoice'
 import { useFetch } from '../hooks/useFetch'
@@ -19,7 +19,7 @@ interface CronEntry {
   editable?: boolean
 }
 
-const inputCls = 'bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-2 py-1.5 text-xs text-gray-200 font-mono focus:outline-none focus:border-harmony-500'
+const inputCls = 'field font-mono'
 const cronUrl = (cluster: string, c: CronEntry) =>
   `/crons/${cluster}/${encodeURIComponent(c.node)}/${encodeURIComponent(c.user)}/${c.id}`
 
@@ -41,7 +41,7 @@ function AddForm({ cluster, nodes, onDone }: { cluster: string; nodes: string[];
     } finally { setSaving(false) }
   }
   return (
-    <div className="card border border-[#2a2a4a] space-y-3">
+    <div className="card border border-[var(--line)] space-y-3">
       <h2 className="text-sm font-semibold text-white">Nouvelle tâche</h2>
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
         <label className="text-xs text-gray-400">Nœud
@@ -60,7 +60,7 @@ function AddForm({ cluster, nodes, onDone }: { cluster: string; nodes: string[];
         </label>
       </div>
       <div className="flex gap-2">
-        <button onClick={save} disabled={saving || !node || !command.trim()} className="btn-primary text-sm px-3 py-1.5 flex items-center gap-1.5 disabled:opacity-50">
+        <button onClick={save} disabled={saving || !node || !command.trim()} className="btn bp">
           {saving ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />} Ajouter
         </button>
         <button onClick={onDone} className="text-sm text-gray-400 hover:text-gray-200 px-3">Annuler</button>
@@ -99,7 +99,7 @@ export default function CronManager() {
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -107,15 +107,15 @@ export default function CronManager() {
             <CalendarClock size={18} className="text-harmony-400" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-white">Tâches planifiées (cron)</h1>
+            <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Tâches planifiées (cron)</h1>
             <p className="text-xs text-gray-400">{crons.length} tâche(s) planifiée(s) sur les nœuds</p>
           </div>
         </div>
         <div className="flex gap-2">
-          <button onClick={() => setAdding(true)} disabled={nodes.length < 2} className="btn-primary text-sm px-3 py-2 flex items-center gap-1.5">
+          <button onClick={() => setAdding(true)} disabled={nodes.length < 2} className="btn bp">
             <Plus size={14} /> Nouvelle tâche
           </button>
-          <button onClick={reload} className="px-3 py-2 rounded-lg bg-[#2a2a4a] text-gray-300 hover:bg-[#3a3a5a] transition-colors flex items-center gap-2 text-sm" disabled={loading}>
+          <button onClick={reload} className="px-3 py-2 rounded-lg bg-[var(--line)] text-gray-300 hover:bg-[var(--ctl)] transition-colors flex items-center gap-2 text-sm" disabled={loading}>
             {loading ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}
           </button>
         </div>
@@ -128,7 +128,7 @@ export default function CronManager() {
             key={n}
             onClick={() => setSelectedNode(n)}
             className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 ${
-              selectedNode === n ? 'bg-harmony-500 text-white' : 'bg-[#2a2a4a] text-gray-300 hover:bg-[#3a3a5a]'
+              selectedNode === n ? 'bg-harmony-500 text-on' : 'bg-[var(--line)] text-gray-300 hover:bg-[var(--ctl)]'
             }`}
           >
             {n !== 'all' && <Server size={13} />}
@@ -143,11 +143,11 @@ export default function CronManager() {
       <LoadError message={error} />
 
       {/* Table */}
-      <div className="card border border-[#2a2a4a] overflow-hidden">
+      <div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-[#2a2a4a] text-xs text-gray-400 uppercase tracking-wide">
+              <tr className="border-b border-[var(--line)] text-xs text-gray-400 uppercase tracking-wide">
                 <th className="text-left px-4 py-3">Horaire</th>
                 <th className="text-left px-4 py-3">Commande</th>
                 <th className="text-left px-4 py-3">Utilisateur</th>
@@ -157,7 +157,7 @@ export default function CronManager() {
             </thead>
             <tbody>
               {crons.map(cron => (
-                <tr key={cron.id} className="border-b border-[#2a2a4a]/50 transition-colors hover:bg-white/[0.02]">
+                <tr key={cron.id} className="border-b border-[var(--line)]/50 transition-colors hover:bg-white/[0.02]">
                   {editing?.id === cron.id ? (<>
                     <td className="px-4 py-2.5">
                       <input aria-label="Horaire" value={editing.schedule} onChange={e => setEditing({ ...editing, schedule: e.target.value })} className={inputCls + ' w-36'} />

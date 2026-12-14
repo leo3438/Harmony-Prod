@@ -9,7 +9,7 @@ it.each([
   ['admin', '/portal', '/'],
   ['viewer', '/', null],
   ['viewer', '/vms', null],
-  ['viewer', '/totp-setup', null],
+  ['viewer', '/account', null],
   ['viewer', '/users', '/'],
   ['viewer', '/accounts', '/'],
   ['viewer', '/terminal', '/'],

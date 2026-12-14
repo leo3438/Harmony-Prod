@@ -2,7 +2,7 @@ import { useClusterChoice } from '../hooks/useNodeChoice'
 import { LoadError } from '../components/ui/LoadError'
 import { errorMessage } from '../api/errors'
 import { useState } from 'react'
-import { FileCode, Copy, Download, Upload, Play, Check, AlertCircle, CheckCircle } from 'lucide-react'
+import { FileCode, Copy, Download, Upload, Play, Check, AlertCircle, CheckCircle } from '../components/ui/icon'
 import { exportVmsYaml, importVmsYaml, checkVmsYaml, type ImportResult, type ImportCheck } from '../api/vmYaml'
 import { isAxiosError } from 'axios'
 import { useAppStore } from '../store/appStore'
@@ -118,8 +118,7 @@ export default function VmYaml() {
     <select
       value={clusterId}
       onChange={e => setClusterId(e.target.value)}
-      className="text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500"
-      style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
+      className="field"
     >
       {clusters.length === 0 && <option value="">Aucun cluster</option>}
       {clusters.map(c => (
@@ -129,12 +128,12 @@ export default function VmYaml() {
   )
 
   return (
-    <div className="p-6 space-y-6" style={{ backgroundColor: '#0f0f1a', minHeight: '100vh' }}>
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6" style={{ backgroundColor: 'var(--bg)', minHeight: '100vh' }}>
       {/* Header */}
       <div>
         <div className="flex items-center gap-2 mb-1">
           <FileCode size={22} className="text-cyan-400" />
-          <h1 className="text-xl font-bold text-white">Import / Export YAML</h1>
+          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Import / Export YAML</h1>
         </div>
         <p className="text-sm text-gray-500">
           Définissez vos VMs en YAML pour un déploiement reproductible
@@ -142,7 +141,7 @@ export default function VmYaml() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1" style={{ borderBottom: '1px solid #2a2a4a' }}>
+      <div className="flex gap-1" style={{ borderBottom: '1px solid var(--line)' }}>
         {(['export', 'import'] as const).map(t => (
           <button
             key={t}
@@ -165,15 +164,15 @@ export default function VmYaml() {
               onClick={handleExport}
               disabled={exporting}
               className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white transition-colors disabled:opacity-50"
-              style={{ backgroundColor: '#0284c7' }}
+              style={{ backgroundColor: 'var(--acc)' }}
             >
               {exporting ? <Download size={14} className="animate-bounce" /> : <Download size={14} />}
               Exporter
             </button>
           </div>
           <LoadError message={error} />
-          <div className="rounded-xl overflow-hidden" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
-            <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: '1px solid #2a2a4a' }}>
+          <div className="rounded-xl overflow-hidden" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+            <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: '1px solid var(--line)' }}>
               <span className="text-xs text-gray-500 font-mono">fleet.yaml</span>
               <div className="flex gap-2">
                 <button
@@ -197,8 +196,8 @@ export default function VmYaml() {
               readOnly
               value={exportContent || '← Sélectionnez un cluster et cliquez sur "Exporter"'}
               rows={20}
-              className="w-full text-sm font-mono text-gray-300 p-4 resize-none focus:outline-none"
-              style={{ backgroundColor: '#0a0a15' }}
+              className="field-area w-full text-sm font-mono text-gray-300 p-4 resize-none focus:outline-none"
+              style={{ backgroundColor: 'var(--bg)' }}
             />
           </div>
         </div>
@@ -210,8 +209,8 @@ export default function VmYaml() {
           <div className="flex items-center gap-4">
             {clusterSelector}
           </div>
-          <div className="rounded-xl overflow-hidden" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
-            <div className="px-4 py-3 flex items-center gap-2" style={{ borderBottom: '1px solid #2a2a4a' }}>
+          <div className="rounded-xl overflow-hidden" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+            <div className="px-4 py-3 flex items-center gap-2" style={{ borderBottom: '1px solid var(--line)' }}>
               <Upload size={14} className="text-gray-500" />
               <span className="text-xs text-gray-500 font-mono">YAML à importer</span>
             </div>
@@ -220,7 +219,7 @@ export default function VmYaml() {
               onChange={e => setImportContent(e.target.value)}
               rows={16}
               className="w-full text-sm font-mono text-gray-300 p-4 resize-none focus:outline-none"
-              style={{ backgroundColor: '#0a0a15' }}
+              style={{ backgroundColor: 'var(--bg)' }}
               placeholder="Collez votre YAML ici..."
               spellCheck={false}
             />
@@ -231,7 +230,7 @@ export default function VmYaml() {
               onClick={handleCheck}
               disabled={checking || !importContent || !clusterId}
               className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-gray-200 transition-colors disabled:opacity-50"
-              style={{ backgroundColor: '#2a2a4a' }}
+              style={{ backgroundColor: 'var(--line)' }}
             >
               <Check size={14} className={checking ? 'animate-pulse' : ''} />
               Simuler
@@ -240,7 +239,7 @@ export default function VmYaml() {
               onClick={handleDeploy}
               disabled={importing || !checked?.ready}
               className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white transition-colors disabled:opacity-50"
-              style={{ backgroundColor: '#0284c7' }}
+              style={{ backgroundColor: 'var(--acc)' }}
             >
               <Play size={14} className={importing ? 'animate-pulse' : ''} />
               Déployer
@@ -254,7 +253,7 @@ export default function VmYaml() {
 
           {/* Simulation */}
           {checked && !importResult && (
-            <div className="rounded-xl space-y-3 p-4" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+            <div className="rounded-xl space-y-3 p-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
               <h3 className="text-sm font-medium text-gray-300">Simulation</h3>
               {checked.plan.map((vm, i) => (
                 <div key={i} className="text-sm">
@@ -272,19 +271,19 @@ export default function VmYaml() {
 
           {/* Import results */}
           {importResult && (
-            <div className="rounded-xl space-y-2 p-4" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+            <div className="rounded-xl space-y-2 p-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
               <h3 className="text-sm font-medium text-gray-300 mb-3">Résultats :</h3>
               {importResult.results.map((item, i) => item.error ? (
                 <div key={i} className="flex items-center gap-2 text-sm text-red-400">
                   <AlertCircle size={14} />
                   <span className="font-medium">{item.name}</span>
-                  <span className="text-red-600">— refusée par Proxmox : {item.error}</span>
+                  <span className="text-red-600">refusée par Proxmox : {item.error}</span>
                 </div>
               ) : (
                 <div key={i} className="flex items-center gap-2 text-sm text-green-400">
                   <CheckCircle size={14} />
                   <span className="font-medium">{item.name}</span>
-                  <span className="text-green-600">— création lancée (VMID {item.vmid}) sur {item.node} : voir les tâches Proxmox</span>
+                  <span className="text-green-600">création lancée (VMID {item.vmid}) sur {item.node} : voir les tâches Proxmox</span>
                 </div>
               ))}
             </div>

@@ -54,13 +54,13 @@ it('asks for the password to turn 2FA on', async () => {
   replies['get /auth/totp/setup'] = [200, SETUP]
   replies['post /auth/totp/confirm'] = [200, { success: true }]
   await show()
-  await click('Activer le 2FA')
+  await click('Activer')
   await fill(host.querySelector('input[inputmode=numeric]')!, '123456')
   expect(button("Confirmer l'activation").disabled).toBe(true)
   await fill(password(), 'mon-mot-de-passe')
   await click("Confirmer l'activation")
   expect(sent['post /auth/totp/confirm']).toEqual({ secret: 'ABC', code: '123456', password: 'mon-mot-de-passe' })
-  expect(host.textContent).toContain('Actif')
+  expect(host.textContent).toContain('Activée.')
   expect(password().value).toBe('')
 })
 
@@ -68,19 +68,19 @@ it('asks for the password to turn 2FA off, and stays on when it is wrong', async
   replies['get /auth/totp/setup'] = [200, { ...SETUP, has_totp: true }]
   replies['post /auth/totp/disable'] = [400, { error: 'Mot de passe incorrect' }]
   await show()
-  expect(button('Désactiver le 2FA').disabled).toBe(true)
+  expect(button('Désactiver').disabled).toBe(true)
   await fill(password(), 'faux')
-  await click('Désactiver le 2FA')
+  await click('Désactiver')
   expect(toasts()).toContain('Mot de passe incorrect')
-  expect(host.textContent).toContain('Actif')
+  expect(host.textContent).toContain('Activée.')
   replies['post /auth/totp/disable'] = [200, { success: true }]
-  await click('Désactiver le 2FA')
+  await click('Désactiver')
   expect(sent['post /auth/totp/disable']).toEqual({ password: 'faux' })
-  expect(host.textContent).toContain('2FA non activé')
+  expect(host.textContent).toContain('Désactivée.')
 })
 
 it('does not claim 2FA is off when it cannot tell', async () => {
   await show()
   expect(host.textContent).toContain('Panne')
-  expect(host.textContent).not.toContain('2FA non activé')
+  expect(host.textContent).not.toContain('Désactivée.')
 })

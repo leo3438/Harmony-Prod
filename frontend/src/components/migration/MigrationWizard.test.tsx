@@ -55,7 +55,7 @@ const fill = (label: string, value: string) => act(async () => {
 async function chooseTarget() {
   await click('Suivant')
   await fill('Cluster destination', 'dst')
-  await fill('Noeud destination', 'n3')
+  await fill('Nœud destination', 'n3')
   await fill('Stockage destination', 'pour-vm')
 }
 
@@ -80,6 +80,6 @@ it('offers the storages that fit the guest', async () => {
 it('forgets the bridge when the node changes', async () => {
   await chooseTarget()
   await fill('Pont réseau', 'vmbr1')
-  await fill('Noeud destination', 'n2')
+  await fill('Nœud destination', 'n2')
   expect(field('Pont réseau').value).toBe('')
 })

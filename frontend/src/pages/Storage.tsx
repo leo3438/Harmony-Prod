@@ -1,10 +1,11 @@
+import { Segmented } from '../components/ui/Segmented'
 import { LoadError } from '../components/ui/LoadError'
 import { errorMessage } from '../api/errors'
 import { useState, useEffect, useCallback } from 'react'
 import {
   Database, RefreshCw, ChevronDown, ChevronUp,
   HardDrive, Server, Share2, AlertCircle, FileArchive, Disc
-} from 'lucide-react'
+} from '../components/ui/icon'
 import { useAppStore } from '../store/appStore'
 import { listStorages, listStorageContent } from '../api/storage'
 import type { StoragePool, StorageItem } from '../api/storage'
@@ -58,9 +59,9 @@ const CONTENT_TAGS: Record<string, { label: string; color: string }> = {
 }
 
 function Bar({ pct }: { pct: number }) {
-  const color = pct >= 90 ? '#ef4444' : pct >= 75 ? '#f59e0b' : '#6366f1'
+  const color = pct >= 90 ? 'var(--err)' : pct >= 75 ? 'var(--warn)' : 'var(--acc)'
   return (
-    <div className="w-full h-1.5 rounded-full" style={{ backgroundColor: '#2a2a4a' }}>
+    <div className="w-full h-1.5 rounded-full" style={{ backgroundColor: 'var(--line)' }}>
       <div className="h-1.5 rounded-full transition-all duration-500"
            style={{ width: `${pct}%`, backgroundColor: color }} />
     </div>
@@ -149,7 +150,7 @@ function StorageCard({
         <button
           onClick={() => onBrowse(pool)}
           className="flex items-center justify-between w-full text-xs text-gray-400 hover:text-gray-200 pt-2 transition-colors"
-          style={{ borderTop: '1px solid #2a2a4a' }}
+          style={{ borderTop: '1px solid var(--line)' }}
         >
           <span>Parcourir le contenu</span>
           {browsing ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
@@ -173,7 +174,7 @@ function StorageCard({
               const isIso    = item.content === 'iso'
               return (
                 <div key={item.volid} className="flex items-center gap-2 py-1"
-                     style={{ borderTop: '1px solid rgba(42,42,74,0.4)' }}>
+                     style={{ borderTop: '1px solid color-mix(in srgb, var(--line) 40%, transparent)' }}>
                   <div className="flex-shrink-0 text-gray-600">
                     {isBackup ? <FileArchive size={11} /> : isIso ? <Disc size={11} /> : <HardDrive size={11} />}
                   </div>
@@ -276,17 +277,16 @@ export default function Storage() {
   )
 
   return (
-    <div className="space-y-6">
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-semibold text-white flex items-center gap-2">
-            <Database size={20} className="text-harmony-400" />
+          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>
             Stockage
           </h1>
           <p className="text-sm text-gray-500 mt-0.5">
             {activeStorages.length} pool{activeStorages.length > 1 ? 's' : ''} actif{activeStorages.length > 1 ? 's' : ''}
-            {nodes.length > 0 && <span> · {nodes.length} noeud{nodes.length > 1 ? 's' : ''}</span>}
+            {nodes.length > 0 && <span> · {nodes.length} nœud{nodes.length > 1 ? 's' : ''}</span>}
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -294,15 +294,14 @@ export default function Storage() {
             <select
               value={clusterId}
               onChange={e => setClusterId(e.target.value)}
-              className="text-sm text-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-harmony-500"
-              style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
+              className="field"
             >
               {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           )}
           <button
             onClick={load}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-200 hover:bg-[#1a1a2e]"
+            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-200 hover:bg-[var(--hov)]"
           >
             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
           </button>
@@ -341,7 +340,7 @@ export default function Storage() {
               Utilisé : {fmtBytes(totalUsed)}
             </span>
             <span className="flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-[#2a2a4a] inline-block" />
+              <span className="w-2 h-2 rounded-full bg-[var(--line)] inline-block" />
               Libre : {fmtBytes(totalAvail)}
             </span>
           </div>
@@ -350,23 +349,7 @@ export default function Storage() {
 
       {/* Filtres par type */}
       {!loading && types.length > 2 && (
-        <div className="flex gap-1.5 flex-wrap">
-          {types.map(t => (
-            <button
-              key={t}
-              onClick={() => setFilterType(t)}
-              className={clsx(
-                'px-3 py-1 rounded-lg text-xs font-medium transition-colors',
-                filterType === t
-                  ? 'bg-harmony-600 text-white'
-                  : 'text-gray-400 hover:text-gray-200'
-              )}
-              style={filterType !== t ? { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' } : {}}
-            >
-              {t === 'all' ? `Tous (${storages.length})` : t}
-            </button>
-          ))}
-        </div>
+          <Segmented label="Type" value={filterType} onChange={setFilterType} options={types.map(t => ({ value: t, label: t === 'all' ? `Tous ${storages.length}` : t }))} />
       )}
 
       {/* Grille de cards */}
@@ -374,15 +357,14 @@ export default function Storage() {
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {[...Array(5)].map((_, i) => (
             <div key={i} className="card animate-pulse space-y-3">
-              <div className="h-5 rounded w-1/3" style={{ backgroundColor: '#1a1a2e' }} />
-              <div className="h-2 rounded" style={{ backgroundColor: '#1a1a2e' }} />
-              <div className="h-2 rounded w-2/3" style={{ backgroundColor: '#1a1a2e' }} />
+              <div className="h-5 rounded w-1/3" style={{ backgroundColor: 'var(--hov)' }} />
+              <div className="h-2 rounded" style={{ backgroundColor: 'var(--hov)' }} />
+              <div className="h-2 rounded w-2/3" style={{ backgroundColor: 'var(--hov)' }} />
             </div>
           ))}
         </div>
       ) : error ? null : filtered.length === 0 ? (
-        <div className="card text-center py-12">
-          <Database size={32} className="mx-auto text-gray-600 mb-3" />
+        <div className="py-6">
           <p className="text-gray-500">Aucun stockage trouve</p>
         </div>
       ) : (

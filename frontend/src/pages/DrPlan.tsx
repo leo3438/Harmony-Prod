@@ -1,3 +1,4 @@
+import { tint } from '../theme/colors'
 import { LoadError } from '../components/ui/LoadError'
 import { errorMessage } from '../api/errors'
 import { useEffect, useState } from 'react'
@@ -5,11 +6,11 @@ import { Header } from '../components/layout/Header'
 import { listDrPlans, createDrPlan, updateDrPlan, deleteDrPlan, testDrPlan } from '../api/sysadmin'
 import type { DrPlan } from '../api/sysadmin'
 import { useAppStore } from '../store/appStore'
-import { Shield, Plus, Trash2, Edit2, Play, CheckCircle, Clock, AlertTriangle, Save } from 'lucide-react'
+import { Shield, Plus, Trash2, Edit2, Play, CheckCircle, Clock, AlertTriangle, Save } from '../components/ui/icon'
 import { ExportPdfButton } from '../components/ui/ExportPdfButton'
 
-const CARD = { backgroundColor: '#16162a', border: '1px solid #2a2a4a' }
-const INPUT = { backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }
+const CARD = { backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }
+const INPUT = { backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }
 
 const EMPTY: Partial<DrPlan> = {
   name: '', description: '', rto_minutes: 60, rpo_minutes: 30,
@@ -17,7 +18,7 @@ const EMPTY: Partial<DrPlan> = {
   responsible: '', vm_names: '', priority: 'medium'
 }
 
-const PRIORITY_COLOR: Record<string, string> = { critical: '#ef4444', high: '#f97316', medium: '#f59e0b', low: '#10b981' }
+const PRIORITY_COLOR: Record<string, string> = { critical: 'var(--err)', high: 'var(--warn)', medium: 'var(--warn)', low: 'var(--ok)' }
 
 export default function DrPlan() {
   const [plans, setPlans] = useState<DrPlan[]>([])
@@ -87,9 +88,9 @@ export default function DrPlan() {
       <Header title="Plans DR" loading={loading} onRefresh={load} />
       <div className="flex flex-col md:flex-row flex-1 overflow-hidden">
         {/* Left panel */}
-        <aside className="w-full md:w-72 flex-shrink-0 flex flex-col border-b md:border-b-0 md:border-r" style={{ backgroundColor: '#0d0d18', borderColor: '#2a2a4a' }}>
-          <div className="p-3 border-b" style={{ borderColor: '#2a2a4a' }}>
-            <button onClick={openNew} className="w-full btn-primary flex items-center justify-center gap-2 text-sm py-2">
+        <aside className="w-full md:w-72 flex-shrink-0 flex flex-col border-b md:border-b-0 md:border-r" style={{ backgroundColor: 'var(--side)', borderColor: 'var(--line)' }}>
+          <div className="p-3 border-b" style={{ borderColor: 'var(--line)' }}>
+            <button onClick={openNew} className="btn bp w-full justify-center">
               <Plus size={14} /> Nouveau plan DR
             </button>
             <ExportPdfButton endpoint="/sysadmin-report/pdf" filename="rapport_dr.pdf" label="Export PDF" className="w-full justify-center text-xs py-1.5" />
@@ -97,10 +98,10 @@ export default function DrPlan() {
           <div className="flex-1 overflow-y-auto py-2 space-y-1 px-2">
             {plans.map(p => (
               <button key={p.id} onClick={() => { setSelected(p); setEditing(false) }}
-                className={`w-full text-left rounded-lg px-3 py-2.5 transition-colors ${selected?.id === p.id ? 'bg-harmony-500/20' : 'hover:bg-[#1a1a2e]'}`}>
+                className={`w-full text-left rounded-lg px-3 py-2.5 transition-colors ${selected?.id === p.id ? 'bg-harmony-500/20' : 'hover:bg-[var(--hov)]'}`}>
                 <div className="flex items-center gap-2 mb-1">
                   <span className="text-[10px] px-1.5 py-0.5 rounded font-medium"
-                    style={{ color: PRIORITY_COLOR[p.priority] ?? '#f59e0b', backgroundColor: `${PRIORITY_COLOR[p.priority] ?? '#f59e0b'}20` }}>
+                    style={{ color: PRIORITY_COLOR[p.priority] ?? 'var(--warn)', backgroundColor: `${tint(PRIORITY_COLOR[p.priority] ?? 'var(--warn)', '20')}` }}>
                     {p.priority}
                   </span>
                   {p.test_result === 'pass' && <CheckCircle size={10} className="text-emerald-400" />}
@@ -118,12 +119,12 @@ export default function DrPlan() {
         <main className="flex-1 overflow-auto">
           <LoadError message={error} />
           {editing ? (
-            <div className="p-6 space-y-4 max-w-3xl">
+            <div className="p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-semibold text-white">{form.id ? 'Modifier' : 'Nouveau'} plan DR</h2>
                 <div className="flex gap-2">
                   <button onClick={() => setEditing(false)} className="px-3 py-1.5 rounded-lg text-sm text-gray-400 hover:text-gray-200" style={INPUT}>Annuler</button>
-                  <button onClick={save} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm btn-primary">
+                  <button onClick={save} className="btn bp">
                     <Save size={13} /> Sauvegarder
                   </button>
                 </div>
@@ -132,64 +133,64 @@ export default function DrPlan() {
                 <div className="col-span-2">
                   <label className="text-xs text-gray-400 block mb-1">Nom du plan</label>
                   <input value={form.name ?? ''} onChange={e => setForm(p => ({ ...p, name: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-harmony-500" style={INPUT} />
+                    className="field w-full" />
                 </div>
                 <div>
                   <label className="text-xs text-gray-400 block mb-1">RTO (minutes)</label>
                   <input type="number" value={form.rto_minutes ?? 60} onChange={e => setForm(p => ({ ...p, rto_minutes: Number(e.target.value) }))}
-                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-harmony-500" style={INPUT} />
+                    className="field w-full" />
                 </div>
                 <div>
                   <label className="text-xs text-gray-400 block mb-1">RPO (minutes)</label>
                   <input type="number" value={form.rpo_minutes ?? 30} onChange={e => setForm(p => ({ ...p, rpo_minutes: Number(e.target.value) }))}
-                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-harmony-500" style={INPUT} />
+                    className="field w-full" />
                 </div>
                 <div>
                   <label className="text-xs text-gray-400 block mb-1">Priorité</label>
                   <select value={form.priority ?? 'medium'} onChange={e => setForm(p => ({ ...p, priority: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none" style={INPUT}>
+                    className="field w-full">
                     {['critical', 'high', 'medium', 'low'].map(v => <option key={v} value={v}>{v}</option>)}
                   </select>
                 </div>
                 <div>
                   <label className="text-xs text-gray-400 block mb-1">Responsable</label>
                   <input value={form.responsible ?? ''} onChange={e => setForm(p => ({ ...p, responsible: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-harmony-500" style={INPUT} />
+                    className="field w-full" />
                 </div>
                 <div className="col-span-2">
                   <label className="text-xs text-gray-400 block mb-1">VMs concernées (séparées par virgule)</label>
                   <input value={form.vm_names ?? ''} onChange={e => setForm(p => ({ ...p, vm_names: e.target.value }))}
                     placeholder="nginx-prod, db-master, api-gateway"
-                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-harmony-500" style={INPUT} />
+                    className="field w-full" />
                 </div>
                 <div className="col-span-2">
                   <label className="text-xs text-gray-400 block mb-1">Description</label>
                   <input value={form.description ?? ''} onChange={e => setForm(p => ({ ...p, description: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-harmony-500" style={INPUT} />
+                    className="field w-full" />
                 </div>
                 <div className="col-span-2">
                   <label className="text-xs text-gray-400 block mb-1">Étapes de reprise</label>
                   <textarea rows={12} value={form.steps ?? ''} onChange={e => setForm(p => ({ ...p, steps: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 font-mono outline-none focus:ring-1 focus:ring-harmony-500 resize-none" style={INPUT} />
+                    className="field-area w-full font-mono resize-none" />
                 </div>
               </div>
             </div>
           ) : selected ? (
-            <div className="p-6 max-w-3xl space-y-6">
+            <div className="p-6 space-y-6">
               <div className="flex items-start justify-between">
                 <div>
                   <div className="flex items-center gap-2 mb-1">
                     <span className="text-xs px-2 py-0.5 rounded font-medium"
-                      style={{ color: PRIORITY_COLOR[selected.priority] ?? '#f59e0b', backgroundColor: `${PRIORITY_COLOR[selected.priority] ?? '#f59e0b'}20` }}>
+                      style={{ color: PRIORITY_COLOR[selected.priority] ?? 'var(--warn)', backgroundColor: `${tint(PRIORITY_COLOR[selected.priority] ?? 'var(--warn)', '20')}` }}>
                       {selected.priority}
                     </span>
                     {selected.test_result === 'pass' && (
-                      <span className="flex items-center gap-1 text-xs text-emerald-400 px-1.5 py-0.5 rounded" style={{ backgroundColor: '#10b98120' }}>
+                      <span className="flex items-center gap-1 text-xs text-emerald-400 px-1.5 py-0.5 rounded" style={{ backgroundColor: 'color-mix(in srgb, var(--ok) 13%, transparent)' }}>
                         <CheckCircle size={10} /> Sauvegardes OK
                       </span>
                     )}
                     {selected.test_result === 'fail' && (
-                      <span className="flex items-center gap-1 text-xs text-red-400 px-1.5 py-0.5 rounded" style={{ backgroundColor: '#ef444420' }}>
+                      <span className="flex items-center gap-1 text-xs text-red-400 px-1.5 py-0.5 rounded" style={{ backgroundColor: 'color-mix(in srgb, var(--err) 13%, transparent)' }}>
                         <AlertTriangle size={10} /> Contrôle échoué
                       </span>
                     )}
@@ -200,17 +201,17 @@ export default function DrPlan() {
                 <div className="flex gap-2 flex-shrink-0">
                   <button onClick={() => runTest(selected)} disabled={testing === selected.id}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-emerald-400 hover:bg-emerald-900/20 transition-colors disabled:opacity-50"
-                    style={{ border: '1px solid rgba(16,185,129,0.3)' }}>
+                    style={{ border: '1px solid color-mix(in srgb, var(--ok) 30%, transparent)' }}>
                     <Play size={11} /> {testing === selected.id ? 'Contrôle…' : 'Contrôler les sauvegardes'}
                   </button>
                   <button onClick={() => openEdit(selected)}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-harmony-400 hover:bg-harmony-900/20 transition-colors"
-                    style={{ border: '1px solid rgba(99,102,241,0.3)' }}>
+                    style={{ border: '1px solid color-mix(in srgb, var(--acc) 30%, transparent)' }}>
                     <Edit2 size={12} /> Modifier
                   </button>
                   <button onClick={() => del(selected.id)}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-red-400 hover:bg-red-900/20 transition-colors"
-                    style={{ border: '1px solid rgba(248,113,113,0.2)' }}>
+                    style={{ border: '1px solid color-mix(in srgb, var(--err) 20%, transparent)' }}>
                     <Trash2 size={12} /> Supprimer
                   </button>
                 </div>
@@ -227,7 +228,7 @@ export default function DrPlan() {
                 </div>
                 <div className="rounded-xl p-4" style={CARD}>
                   <div className="flex items-center gap-2 mb-1"><CheckCircle size={13} className="text-gray-400" /><span className="text-xs text-gray-400">Dernier contrôle</span></div>
-                  <p className="text-sm font-medium text-white">{selected.last_tested ? new Date(selected.last_tested).toLocaleString('fr-FR') : '—'}</p>
+                  <p className="text-sm font-medium text-white">{selected.last_tested ? new Date(selected.last_tested).toLocaleString('fr-FR') : ''}</p>
                 </div>
               </div>
 
@@ -250,7 +251,7 @@ export default function DrPlan() {
                   <p className="text-xs text-gray-400 mb-2">VMs concernées</p>
                   <div className="flex flex-wrap gap-2">
                     {selected.vm_names.split(',').filter(Boolean).map(v => (
-                      <span key={v} className="text-xs px-2 py-0.5 rounded text-harmony-300" style={{ backgroundColor: '#6366f120', border: '1px solid #6366f130' }}>
+                      <span key={v} className="text-xs px-2 py-0.5 rounded text-harmony-300" style={{ backgroundColor: 'color-mix(in srgb, var(--acc) 13%, transparent)', border: '1px solid color-mix(in srgb, var(--acc) 19%, transparent)' }}>
                         {v.trim()}
                       </span>
                     ))}
@@ -270,7 +271,7 @@ export default function DrPlan() {
           ) : (
             <div className="flex items-center justify-center h-full">
               <div className="text-center">
-                <Shield size={48} className="mx-auto mb-4 text-gray-700" />
+                <Shield size={48} className="mx-auto mb-4 text-gray-600" />
                 <p className="text-gray-400">Sélectionnez un plan DR ou créez-en un nouveau</p>
               </div>
             </div>

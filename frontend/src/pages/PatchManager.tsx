@@ -5,9 +5,9 @@ import type { NodePatchStatus, PatchPackage } from '../api/sysadmin'
 import { useAppStore } from '../store/appStore'
 import { errorMessage } from '../api/errors'
 import { LoadError } from '../components/ui/LoadError'
-import { Shield, RefreshCw, AlertTriangle, CheckCircle, Loader2 } from 'lucide-react'
+import { Shield, RefreshCw, AlertTriangle, CheckCircle, Loader2 } from '../components/ui/icon'
 
-const CARD = { backgroundColor: '#16162a', border: '1px solid #2a2a4a' }
+const CARD = { backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }
 
 export default function PatchManager() {
   const { clusters, selectedCluster } = useAppStore()
@@ -49,7 +49,7 @@ export default function PatchManager() {
   return (
     <div className="flex flex-col h-full">
       <Header title="Patch Manager" loading={loading} onRefresh={load} />
-      <div className="flex-1 overflow-auto p-6 space-y-6">
+      <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold text-white">Patch Manager</h1>
@@ -79,7 +79,7 @@ export default function PatchManager() {
         <div className="space-y-4">
           {nodes.map(node => (
             <div key={node.node} className="rounded-xl overflow-hidden" style={CARD}>
-              <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: '1px solid #2a2a4a' }}>
+              <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: '1px solid var(--line)' }}>
                 <div className="flex items-center gap-3">
                   <Shield size={16} className={node.error ? 'text-red-400' : node.packages.length ? 'text-yellow-400' : 'text-emerald-400'} />
                   <span className="font-semibold text-white">{node.node}</span>
@@ -87,7 +87,7 @@ export default function PatchManager() {
                 </div>
                 <button onClick={() => handleScan(node.node)} disabled={scanning === node.node}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-harmony-400 hover:bg-harmony-900/20 transition-colors disabled:opacity-50"
-                  style={{ border: '1px solid rgba(99,102,241,0.3)' }}>
+                  style={{ border: '1px solid color-mix(in srgb, var(--acc) 30%, transparent)' }}>
                   {scanning === node.node ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />}
                   Scanner
                 </button>
@@ -101,7 +101,7 @@ export default function PatchManager() {
               ) : (
                 <table className="w-full text-sm">
                   <thead>
-                    <tr style={{ backgroundColor: '#0f0f1a' }}>
+                    <tr style={{ backgroundColor: 'var(--bg)' }}>
                       {['Paquet', 'Version actuelle', 'Disponible', 'Origine'].map(h => (
                         <th key={h} className="text-left px-4 py-2 text-xs text-gray-500">{h}</th>
                       ))}
@@ -109,7 +109,7 @@ export default function PatchManager() {
                   </thead>
                   <tbody>
                     {node.packages.map((pkg: PatchPackage) => (
-                      <tr key={pkg.package} style={{ borderTop: '1px solid rgba(42,42,74,0.5)' }}
+                      <tr key={pkg.package} style={{ borderTop: '1px solid color-mix(in srgb, var(--line) 50%, transparent)' }}
                         className="hover:bg-white/5 transition-colors">
                         <td className="px-4 py-2 text-gray-200 font-mono text-xs">{pkg.package}</td>
                         <td className="px-4 py-2 text-gray-400 font-mono text-xs">{pkg.current}</td>

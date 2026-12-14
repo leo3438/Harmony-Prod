@@ -11,6 +11,7 @@ import Storage from './pages/Storage'
 import Tasks from './pages/Tasks'
 import Migration from './pages/Migration'
 import Settings from './pages/Settings'
+import AllPages from './pages/AllPages'
 import Prometheus from './pages/Prometheus'
 import Firewall from './pages/Firewall'
 import UsersPage from './pages/Users'
@@ -55,7 +56,7 @@ import NodeMaintenance from './pages/NodeMaintenance'
 import WireGuard from './pages/WireGuard'
 import ZammadSettings from './pages/ZammadSettings'
 import KnowledgeBase from './pages/KnowledgeBase'
-import TotpSetup from './pages/TotpSetup'
+import Account from './pages/Account'
 import EventTimeline from './pages/EventTimeline'
 import BackupCalendar from './pages/BackupCalendar'
 import ChangeFreeze from './pages/ChangeFreeze'
@@ -118,6 +119,7 @@ export default function App() {
           <Route path="/migration"        element={<Migration />} />
           <Route path="/cross-migration"  element={<CrossMigration />} />
           <Route path="/settings"   element={<Settings />} />
+          <Route path="/pages"      element={<AllPages />} />
           <Route path="/prometheus" element={<Prometheus />} />
           <Route path="/firewall"   element={<Firewall />} />
           <Route path="/users"      element={<UsersPage />} />
@@ -156,7 +158,7 @@ export default function App() {
           <Route path="/zammad"        element={<ZammadSettings />} />
           <Route path="/kb"            element={<KnowledgeBase />} />
           {/* Phase 6 routes */}
-          <Route path="/totp-setup"       element={<TotpSetup />} />
+          <Route path="/account"          element={<Account />} />
           <Route path="/timeline"         element={<EventTimeline />} />
           <Route path="/backup-calendar"  element={<BackupCalendar />} />
           {/* Phase 7 routes */}

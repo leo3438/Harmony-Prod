@@ -1,3 +1,4 @@
+import { Segmented } from '../components/ui/Segmented'
 import { LoadError } from '../components/ui/LoadError'
 import { errorMessage } from '../api/errors'
 import { useState, useEffect, useCallback } from 'react'
@@ -5,7 +6,7 @@ import {
   Bell, Plus, Trash2, ToggleLeft, ToggleRight,
   AlertTriangle, CheckCircle2, Loader2, X, RefreshCw,
   Cpu, MemoryStick, HardDrive, Zap
-} from 'lucide-react'
+} from '../components/ui/icon'
 import { useAppStore } from '../store/appStore'
 import {
   listRules, createRule, updateRule, deleteRule, toggleRule,
@@ -79,8 +80,8 @@ function RuleForm({ initial, clusters, onSave, onCancel }: RuleFormProps) {
     }
   }
 
-  const inputCls = "w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
-  const inputStyle = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
+  const inputCls = "field w-full"
+  const inputStyle = { backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }
 
   return (
     <div className="space-y-3">
@@ -88,24 +89,24 @@ function RuleForm({ initial, clusters, onSave, onCancel }: RuleFormProps) {
         <div className="col-span-2">
           <label className="block text-xs text-gray-400 mb-1">Nom de la règle</label>
           <input value={name} onChange={e => setName(e.target.value)}
-                 placeholder="ex: CPU critique prod" className={inputCls} style={inputStyle} />
+                 placeholder="ex: CPU critique prod" className={inputCls} />
         </div>
         <div>
           <label className="block text-xs text-gray-400 mb-1">Cluster</label>
           <select value={clusterId} onChange={e => setClusterId(e.target.value)}
-                  className={inputCls} style={inputStyle}>
+                  className={inputCls}>
             {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </div>
         <div>
-          <label className="block text-xs text-gray-400 mb-1">Noeud <span className="text-gray-600">(vide = tous)</span></label>
+          <label className="block text-xs text-gray-400 mb-1">Nœud <span className="text-gray-600">(vide = tous)</span></label>
           <input value={node} onChange={e => setNode(e.target.value)}
-                 placeholder="Nom du nœud" className={inputCls} style={inputStyle} />
+                 placeholder="Nom du nœud" className={inputCls} />
         </div>
         <div>
           <label className="block text-xs text-gray-400 mb-1">Metrique</label>
           <select value={metric} onChange={e => setMetric(e.target.value as AlertMetric)}
-                  className={inputCls} style={inputStyle}>
+                  className={inputCls}>
             <option value="cpu">CPU (%)</option>
             <option value="mem">RAM (%)</option>
             <option value="disk">Disque (%)</option>
@@ -116,12 +117,12 @@ function RuleForm({ initial, clusters, onSave, onCancel }: RuleFormProps) {
           <label className="block text-xs text-gray-400 mb-1">Seuil (%)</label>
           <input type="number" min="1" max="100" value={threshold}
                  onChange={e => setThreshold(e.target.value)}
-                 className={inputCls} style={inputStyle} />
+                 className={inputCls} />
         </div>
         <div>
           <label className="block text-xs text-gray-400 mb-1">Severite</label>
           <select value={severity} onChange={e => setSeverity(e.target.value as AlertSeverity)}
-                  className={inputCls} style={inputStyle}>
+                  className={inputCls}>
             <option value="warning">Warning</option>
             <option value="critical">Critique</option>
           </select>
@@ -129,7 +130,7 @@ function RuleForm({ initial, clusters, onSave, onCancel }: RuleFormProps) {
         <div>
           <label className="block text-xs text-gray-400 mb-1">Type webhook</label>
           <select value={webhookType} onChange={e => setWebhookType(e.target.value as WebhookType)}
-                  className={inputCls} style={inputStyle}>
+                  className={inputCls}>
             <option value="generic">Generic JSON</option>
             <option value="slack">Slack</option>
             <option value="discord">Discord</option>
@@ -138,18 +139,18 @@ function RuleForm({ initial, clusters, onSave, onCancel }: RuleFormProps) {
         <div className="col-span-2">
           <label className="block text-xs text-gray-400 mb-1">URL Webhook <span className="text-gray-600">(optionnel)</span></label>
           <input value={webhookUrl} onChange={e => setWebhookUrl(e.target.value)}
-                 placeholder="https://hooks.slack.com/..." className={inputCls} style={inputStyle} />
+                 placeholder="https://hooks.slack.com/..." className={inputCls} />
         </div>
       </div>
       <div className="flex gap-2 pt-1">
         <button onClick={handleSubmit} disabled={!name || saving}
-                className="btn-primary flex items-center gap-2 px-4 py-2 text-sm">
+                className="btn bp">
           {saving ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}
-          {initial?.id ? 'Enregistrer' : 'Creer la regle'}
+          {initial?.id ? 'Enregistrer' : 'Créer la règle'}
         </button>
         <button onClick={onCancel}
                 className="text-sm text-gray-400 hover:text-gray-200 px-4 py-2 rounded-lg transition-colors"
-                style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}>
+                style={{ backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }}>
           Annuler
         </button>
       </div>
@@ -203,10 +204,10 @@ export default function Alerts() {
     try {
       const rule = await createRule(data)
       setRules(prev => [rule, ...prev])
-      addToast(`Regle "${rule.name}" creee`, 'success')
+      addToast(`Règle "${rule.name}" créée`, 'success')
       setShowForm(false)
     } catch (e: unknown) {
-      addToast(`Echec: ${errorMessage(e)}`, 'error')
+      addToast(`Échec: ${errorMessage(e)}`, 'error')
     }
   }
 
@@ -215,10 +216,10 @@ export default function Alerts() {
     try {
       const rule = await updateRule(editRule.id, data)
       setRules(prev => prev.map(r => r.id === editRule.id ? rule : r))
-      addToast('Regle mise a jour', 'success')
+      addToast('Règle mise à jour', 'success')
       setEditRule(null)
     } catch (e: unknown) {
-      addToast(`Echec: ${errorMessage(e)}`, 'error')
+      addToast(`Échec: ${errorMessage(e)}`, 'error')
     }
   }
 
@@ -227,7 +228,7 @@ export default function Alerts() {
       const updated = await toggleRule(rule.id)
       setRules(prev => prev.map(r => r.id === rule.id ? updated : r))
     } catch (e) {
-      addToast(`Regle non modifiee : ${errorMessage(e)}`, 'error')
+      addToast(`Règle non modifiée : ${errorMessage(e)}`, 'error')
     }
   }
 
@@ -236,9 +237,9 @@ export default function Alerts() {
     try {
       await deleteRule(id)
       setRules(prev => prev.filter(r => r.id !== id))
-      addToast('Regle supprimee', 'success')
+      addToast('Règle supprimée', 'success')
     } catch (e) {
-      addToast(`Regle non supprimee : ${errorMessage(e)}`, 'error')
+      addToast(`Règle non supprimée : ${errorMessage(e)}`, 'error')
     } finally {
       setDeleteLoading(null)
     }
@@ -262,12 +263,11 @@ export default function Alerts() {
   // ── Rendu ─────────────────────────────────────────────────────────────────────
 
   return (
-    <div className="space-y-6">
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-semibold text-white flex items-center gap-2">
-            <Bell size={20} className="text-harmony-400" />
+          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>
             Alertes
           </h1>
           <p className="text-sm text-gray-500 mt-0.5">
@@ -275,12 +275,12 @@ export default function Alerts() {
               ? <span className="text-red-400">{activeEvents.length} alerte{activeEvents.length > 1 ? 's' : ''} active{activeEvents.length > 1 ? 's' : ''}</span>
               : !error && <span className="text-emerald-400">Aucune alerte active</span>
             }
-            {' '}· {rules.length} regle{rules.length > 1 ? 's' : ''}
+            {' '}· {rules.length} règle{rules.length > 1 ? 's' : ''}
           </p>
         </div>
         <button
           onClick={load}
-          className="p-1.5 rounded-lg text-gray-400 hover:text-gray-200 hover:bg-[#1a1a2e]"
+          className="p-1.5 rounded-lg text-gray-400 hover:text-gray-200 hover:bg-[var(--hov)]"
         >
           <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
         </button>
@@ -291,28 +291,16 @@ export default function Alerts() {
       {/* Alertes actives / historique */}
       <div className="card space-y-4">
         <div className="flex items-center justify-between">
-          <div className="flex gap-1 p-1 rounded-lg" style={{ backgroundColor: '#1a1a2e' }}>
-            {(['active', 'history'] as const).map(t => (
-              <button
-                key={t}
-                onClick={() => setTab(t)}
-                className={clsx(
-                  'px-3 py-1.5 rounded text-xs font-medium transition-colors',
-                  tab === t
-                    ? 'bg-harmony-600 text-white'
-                    : 'text-gray-400 hover:text-gray-200'
-                )}
-              >
-                {t === 'active' ? `Actives (${activeEvents.length})` : `Historique (${resolvedEvents.length})`}
-              </button>
-            ))}
-          </div>
+          <Segmented label="Alertes" value={tab} onChange={setTab} options={[
+            { value: 'active', label: `Actives ${activeEvents.length}` },
+            { value: 'history', label: `Historique ${resolvedEvents.length}` },
+          ]} />
         </div>
 
         {loading ? (
           <div className="animate-pulse space-y-2">
             {[...Array(3)].map((_, i) => (
-              <div key={i} className="h-14 rounded" style={{ backgroundColor: '#1a1a2e' }} />
+              <div key={i} className="h-14 rounded" style={{ backgroundColor: 'var(--hov)' }} />
             ))}
           </div>
         ) : visibleEvents.length === 0 ? (
@@ -331,10 +319,10 @@ export default function Alerts() {
                   key={ev.id}
                   className="flex items-start gap-3 px-4 py-3 rounded-lg"
                   style={{
-                    backgroundColor: '#16162a',
+                    backgroundColor: 'var(--surf)',
                     border: `1px solid ${ev.status === 'active'
-                      ? ev.severity === 'critical' ? '#7f1d1d' : '#78350f'
-                      : '#2a2a4a'}`
+                      ? ev.severity === 'critical' ? 'var(--err)' : 'var(--warn)'
+                      : 'var(--line)'}`
                   }}
                 >
                   <div className="mt-0.5 flex-shrink-0">
@@ -355,7 +343,7 @@ export default function Alerts() {
                     </div>
                     <p className="text-xs text-gray-500 mt-0.5">
                       {ev.node} · {ev.cluster_id} · {fmtDate(ev.fired_at)}
-                      {ev.resolved_at && <span className="ml-1 text-emerald-500">· resolu {fmtDate(ev.resolved_at)}</span>}
+                      {ev.resolved_at && <span className="ml-1 text-emerald-500">· résolu {fmtDate(ev.resolved_at)}</span>}
                     </p>
                   </div>
                   {ev.status === 'active' && (
@@ -378,20 +366,20 @@ export default function Alerts() {
       {/* Règles */}
       <div className="card space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-white">Regles de seuil</h2>
+          <h2 className="text-sm font-semibold text-white">Règles de seuil</h2>
           <button
             onClick={() => { setShowForm(true); setEditRule(null) }}
-            className="btn-primary flex items-center gap-1.5 px-3 py-1.5 text-xs"
+            className="btn bp"
           >
             <Plus size={13} />
-            Nouvelle regle
+            Nouvelle règle
           </button>
         </div>
 
         {/* Formulaire création */}
         {showForm && (
-          <div className="rounded-lg p-4" style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}>
-            <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Nouvelle regle</h3>
+          <div className="rounded-lg p-4" style={{ backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }}>
+            <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Nouvelle règle</h3>
             <RuleForm clusters={clusters} onSave={handleCreateRule} onCancel={() => setShowForm(false)} />
           </div>
         )}
@@ -400,12 +388,12 @@ export default function Alerts() {
         {loading ? (
           <div className="animate-pulse space-y-2">
             {[...Array(3)].map((_, i) => (
-              <div key={i} className="h-12 rounded" style={{ backgroundColor: '#1a1a2e' }} />
+              <div key={i} className="h-12 rounded" style={{ backgroundColor: 'var(--hov)' }} />
             ))}
           </div>
         ) : rules.length === 0 ? (
           <p className="text-sm text-gray-500 text-center py-6">
-            Aucune regle configuree
+            Aucune règle configurée
           </p>
         ) : (
           <div className="space-y-2">
@@ -417,8 +405,8 @@ export default function Alerts() {
                   <div
                     className="flex items-center gap-3 px-4 py-3 rounded-lg"
                     style={{
-                      backgroundColor: '#16162a',
-                      border: `1px solid ${rule.enabled ? '#2a2a4a' : '#1a1a2e'}`,
+                      backgroundColor: 'var(--surf)',
+                      border: `1px solid ${rule.enabled ? 'var(--line)' : 'var(--hov)'}`,
                       opacity: rule.enabled ? 1 : 0.5,
                     }}
                   >
@@ -470,8 +458,8 @@ export default function Alerts() {
 
                   {/* Formulaire édition inline */}
                   {isEditing && (
-                    <div className="mt-1 rounded-lg p-4" style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}>
-                      <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Modifier la regle</h3>
+                    <div className="mt-1 rounded-lg p-4" style={{ backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }}>
+                      <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Modifier la règle</h3>
                       <RuleForm
                         initial={rule}
                         clusters={clusters}

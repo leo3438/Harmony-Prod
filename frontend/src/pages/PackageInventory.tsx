@@ -2,7 +2,7 @@ import { useState } from 'react'
 import {
   Package, Server, Search, RefreshCw, Loader2,
   ArrowUpCircle, ShieldAlert
-} from 'lucide-react'
+} from '../components/ui/icon'
 import { useNodeChoice } from '../hooks/useNodeChoice'
 import { useFetch } from '../hooks/useFetch'
 import { LoadError } from '../components/ui/LoadError'
@@ -39,7 +39,7 @@ export default function PackageInventory() {
   const securityUpgrades = packages.filter(p => p.security && p.upgrade !== null).length
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -47,11 +47,11 @@ export default function PackageInventory() {
             <Package size={18} className="text-harmony-400" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-white">Inventaire Packages</h1>
+            <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Inventaire Packages</h1>
             <p className="text-xs text-gray-400">{cluster} · {node}</p>
           </div>
         </div>
-        <button onClick={reload} className="btn-primary flex items-center gap-2" disabled={loading}>
+        <button onClick={reload} className="btn bp" disabled={loading}>
           {loading ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}
           Actualiser
         </button>
@@ -64,7 +64,7 @@ export default function PackageInventory() {
             key={n}
             onClick={() => setNode(n)}
             className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 ${
-              node === n ? 'bg-harmony-500 text-white' : 'bg-[#2a2a4a] text-gray-300 hover:bg-[#3a3a5a]'
+              node === n ? 'bg-harmony-500 text-on' : 'bg-[var(--line)] text-gray-300 hover:bg-[var(--ctl)]'
             }`}
           >
             <Server size={13} />{n}
@@ -76,18 +76,18 @@ export default function PackageInventory() {
 
       {/* KPIs */}
       <div className="grid grid-cols-3 gap-4">
-        <div className="card p-4 border border-[#2a2a4a]">
+        <div className="card p-4 border border-[var(--line)]">
           <div className="text-2xl font-bold text-white">{packages.length}</div>
           <div className="text-xs text-gray-400 mt-1">Packages installés</div>
         </div>
-        <div className="card p-4 border border-[#2a2a4a]">
+        <div className="card p-4 border border-[var(--line)]">
           <div className="flex items-center gap-2">
             <ArrowUpCircle size={18} className="text-orange-400" />
             <div className="text-2xl font-bold text-orange-400">{totalUpgrades}</div>
           </div>
           <div className="text-xs text-gray-400 mt-1">Upgrades disponibles</div>
         </div>
-        <div className="card p-4 border border-[#2a2a4a]">
+        <div className="card p-4 border border-[var(--line)]">
           <div className="flex items-center gap-2">
             <ShieldAlert size={18} className="text-red-400" />
             <div className="text-2xl font-bold text-red-400">{securityUpgrades}</div>
@@ -105,26 +105,26 @@ export default function PackageInventory() {
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Rechercher un package ou une section…"
-            className="w-full bg-[#0f0f1a] border border-[#2a2a4a] rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:border-harmony-500"
+            className="field w-full pl-9 pr-3"
           />
         </div>
         <label className="flex items-center gap-2 cursor-pointer select-none">
           <div
             onClick={() => setShowUpgradesOnly(v => !v)}
-            className={`w-10 h-5 rounded-full transition-colors relative ${showUpgradesOnly ? 'bg-harmony-500' : 'bg-[#2a2a4a]'}`}
+            className={`w-10 h-5 rounded-full transition-colors relative ${showUpgradesOnly ? 'bg-harmony-500' : 'bg-[var(--line)]'}`}
           >
-            <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${showUpgradesOnly ? 'left-5' : 'left-0.5'}`} />
+            <span className={`absolute top-0.5 w-4 h-4 bg-paper rounded-full shadow transition-all ${showUpgradesOnly ? 'left-5' : 'left-0.5'}`} />
           </div>
           <span className="text-sm text-gray-300 whitespace-nowrap">Upgrades seulement</span>
         </label>
       </div>
 
       {/* Table */}
-      <div className="card border border-[#2a2a4a] overflow-hidden">
+      <div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-[#2a2a4a] text-xs text-gray-400 uppercase tracking-wide">
+              <tr className="border-b border-[var(--line)] text-xs text-gray-400 uppercase tracking-wide">
                 <th className="text-left px-4 py-3">Nom</th>
                 <th className="text-left px-4 py-3">Version</th>
                 <th className="text-left px-4 py-3">Arch</th>
@@ -134,7 +134,7 @@ export default function PackageInventory() {
             </thead>
             <tbody>
               {filtered.map(pkg => (
-                <tr key={pkg.name} className="border-b border-[#2a2a4a]/50 hover:bg-white/[0.02] transition-colors">
+                <tr key={pkg.name} className="border-b border-[var(--line)]/50 hover:bg-white/[0.02] transition-colors">
                   <td className="px-4 py-2.5 font-medium text-white text-xs font-mono">{pkg.name}</td>
                   <td className="px-4 py-2.5 text-gray-300 text-xs font-mono">{pkg.version}</td>
                   <td className="px-4 py-2.5 text-gray-400 text-xs">{pkg.arch}</td>
@@ -153,7 +153,7 @@ export default function PackageInventory() {
                         <span className="text-xs text-gray-400 font-mono">{pkg.upgrade}</span>
                       </div>
                     ) : (
-                      <span className="text-xs text-gray-600">—</span>
+                      <span className="text-xs text-gray-600"></span>
                     )}
                   </td>
                 </tr>

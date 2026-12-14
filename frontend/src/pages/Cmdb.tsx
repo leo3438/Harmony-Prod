@@ -1,13 +1,14 @@
+import { tint } from '../theme/colors'
 import { LoadError } from '../components/ui/LoadError'
 import { errorMessage } from '../api/errors'
 import { useEffect, useState } from 'react'
 import { Header } from '../components/layout/Header'
 import { useAppStore } from '../store/appStore'
 import api from '../api/client'
-import { Plus, Trash2, Edit2, Save, X, Search, Server } from 'lucide-react'
+import { Plus, Trash2, Edit2, Save, X, Search, Server } from '../components/ui/icon'
 
-const CARD = { backgroundColor: '#16162a', border: '1px solid #2a2a4a' }
-const INPUT = { backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }
+const CARD = { backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }
+const INPUT = { backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }
 
 interface CmdbEntry {
   id: string
@@ -37,19 +38,19 @@ const EMPTY: Partial<CmdbEntry> = {
 }
 
 const CRIT_COLOR: Record<string, { bg: string; text: string }> = {
-  critical: { bg: '#ef444422', text: '#ef4444' },
-  high:     { bg: '#f97316' + '22', text: '#f97316' },
-  medium:   { bg: '#eab30822', text: '#eab308' },
-  low:      { bg: '#10b98122', text: '#10b981' },
+  critical: { bg: 'color-mix(in srgb, var(--err) 13%, transparent)', text: 'var(--err)' },
+  high:     { bg: tint('var(--warn)', '22'), text: 'var(--warn)' },
+  medium:   { bg: 'color-mix(in srgb, var(--warn) 13%, transparent)', text: 'var(--warn)' },
+  low:      { bg: 'color-mix(in srgb, var(--ok) 13%, transparent)', text: 'var(--ok)' },
 }
 const ENV_COLOR: Record<string, { bg: string; text: string }> = {
-  production: { bg: '#ef444422', text: '#ef4444' },
-  staging:    { bg: '#f97316' + '22', text: '#f97316' },
-  dev:        { bg: '#10b98122', text: '#10b981' },
+  production: { bg: 'color-mix(in srgb, var(--err) 13%, transparent)', text: 'var(--err)' },
+  staging:    { bg: tint('var(--warn)', '22'), text: 'var(--warn)' },
+  dev:        { bg: 'color-mix(in srgb, var(--ok) 13%, transparent)', text: 'var(--ok)' },
 }
 
 function Badge({ val, map }: { val: string; map: Record<string, { bg: string; text: string }> }) {
-  const c = map[val] ?? { bg: '#6366f122', text: '#818cf8' }
+  const c = map[val] ?? { bg: 'color-mix(in srgb, var(--acc) 13%, transparent)', text: 'var(--acc)' }
   return (
     <span className="px-2 py-0.5 rounded text-xs font-medium" style={{ backgroundColor: c.bg, color: c.text }}>
       {val}
@@ -61,7 +62,7 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div>
       <p className="text-xs text-gray-500 mb-0.5">{label}</p>
-      <p className="text-sm text-gray-200">{value || <span className="text-gray-600 italic">—</span>}</p>
+      <p className="text-sm text-gray-200">{value || <span className="text-gray-600 italic"></span>}</p>
     </div>
   )
 }
@@ -128,24 +129,23 @@ export default function Cmdb() {
 
   return (
     <div className="flex-1 overflow-auto">
-      <Header title="CMDB" subtitle="Configuration Management Database — inventaire des actifs" />
+      <Header title="CMDB" subtitle="Inventaire des machines" />
 
       {error && <div className="px-6 pt-6"><LoadError message={error} /></div>}
-      <div className="p-6 flex gap-4 h-[calc(100vh-120px)]">
+      <div className="px-4 md:px-6 pt-4 pb-16 flex gap-4 h-[calc(100vh-120px)]">
         {/* Left panel */}
         <div style={CARD} className="w-72 flex-shrink-0 rounded-xl flex flex-col overflow-hidden">
-          <div className="p-3 flex gap-2" style={{ borderBottom: '1px solid #2a2a4a' }}>
+          <div className="p-3 flex gap-2" style={{ borderBottom: '1px solid var(--line)' }}>
             <div className="flex-1 relative">
               <Search size={14} className="absolute left-2.5 top-2.5 text-gray-500" />
               <input
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 placeholder="Rechercher…"
-                className="w-full pl-8 pr-3 py-1.5 rounded-lg text-sm text-white placeholder-gray-600 outline-none"
-                style={INPUT}
+                className="field w-full pl-8 pr-3"
               />
             </div>
-            <button onClick={openNew} className="btn-primary p-1.5 rounded-lg" title="Nouvelle fiche">
+            <button onClick={openNew} className="btn bp" title="Nouvelle fiche">
               <Plus size={16} />
             </button>
           </div>
@@ -156,7 +156,7 @@ export default function Cmdb() {
                 onClick={() => { setSelected(e); setEditing(false) }}
                 className="w-full text-left px-3 py-2.5 flex items-start gap-2 transition-colors"
                 style={selected?.id === e.id
-                  ? { backgroundColor: '#6366f115', borderLeft: '3px solid #6366f1' }
+                  ? { backgroundColor: 'color-mix(in srgb, var(--acc) 8%, transparent)', borderLeft: '3px solid var(--acc)' }
                   : { borderLeft: '3px solid transparent' }
                 }
               >
@@ -196,10 +196,10 @@ export default function Cmdb() {
                   </div>
                 </div>
                 <div className="flex gap-2">
-                  <button onClick={() => openEdit(selected)} className="px-3 py-1.5 rounded-lg text-sm flex items-center gap-1" style={{ backgroundColor: '#6366f122', color: '#818cf8', border: '1px solid #6366f1' }}>
+                  <button onClick={() => openEdit(selected)} className="px-3 py-1.5 rounded-lg text-sm flex items-center gap-1" style={{ backgroundColor: 'color-mix(in srgb, var(--acc) 13%, transparent)', color: 'var(--acc)', border: '1px solid var(--acc)' }}>
                     <Edit2 size={13} /> Modifier
                   </button>
-                  <button onClick={() => remove(selected)} className="px-3 py-1.5 rounded-lg text-sm flex items-center gap-1" style={{ backgroundColor: '#ef444422', color: '#ef4444', border: '1px solid #ef4444' }}>
+                  <button onClick={() => remove(selected)} className="px-3 py-1.5 rounded-lg text-sm flex items-center gap-1" style={{ backgroundColor: 'color-mix(in srgb, var(--err) 13%, transparent)', color: 'var(--err)', border: '1px solid var(--err)' }}>
                     <Trash2 size={13} /> Supprimer
                   </button>
                 </div>
@@ -231,7 +231,7 @@ export default function Cmdb() {
               ].map(section => (
                 <div key={section.title} className="mb-5">
                   <p className="text-xs font-semibold uppercase tracking-widest text-gray-500 mb-2">{section.title}</p>
-                  <div style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }} className="rounded-lg p-4 grid grid-cols-2 gap-3">
+                  <div style={{ backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }} className="rounded-lg p-4 grid grid-cols-2 gap-3">
                     {section.fields.map(f => (
                       <Field key={f.label} label={f.label} value={f.value?.toString()} />
                     ))}
@@ -247,12 +247,12 @@ export default function Cmdb() {
           {editing && (
             <div className="flex-1 overflow-y-auto p-5">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-lg font-bold text-white">{form.id ? `Modifier — ${form.vm_name}` : 'Nouvelle fiche CMDB'}</h2>
+                <h2 className="text-lg font-bold text-white">{form.id ? `Fiche de ${form.vm_name}` : 'Nouvelle fiche CMDB'}</h2>
                 <div className="flex gap-2">
-                  <button onClick={() => { setEditing(false); if (!form.id) setSelected(null) }} className="px-3 py-1.5 rounded-lg text-sm flex items-center gap-1 text-gray-400" style={{ border: '1px solid #2a2a4a' }}>
+                  <button onClick={() => { setEditing(false); if (!form.id) setSelected(null) }} className="px-3 py-1.5 rounded-lg text-sm flex items-center gap-1 text-gray-400" style={{ border: '1px solid var(--line)' }}>
                     <X size={13} /> Annuler
                   </button>
-                  <button onClick={save} className="btn-primary px-3 py-1.5 rounded-lg text-sm flex items-center gap-1">
+                  <button onClick={save} className="btn bp">
                     <Save size={13} /> Enregistrer
                   </button>
                 </div>
@@ -279,32 +279,31 @@ export default function Cmdb() {
                       type={type}
                       value={(form[k] ?? '') as string | number}
                       onChange={e => setF(k, type === 'number' ? Number(e.target.value) : e.target.value)}
-                      className="w-full px-3 py-1.5 rounded-lg text-sm text-white outline-none"
-                      style={INPUT}
+                      className="field w-full"
                     />
                   </div>
                 ))}
 
                 <div>
                   <label className="text-xs text-gray-400 block mb-1">Environnement</label>
-                  <select value={form.env} onChange={e => setF('env', e.target.value)} className="w-full px-3 py-1.5 rounded-lg text-sm text-white outline-none" style={INPUT}>
+                  <select value={form.env} onChange={e => setF('env', e.target.value)} className="field w-full">
                     {['production', 'staging', 'dev'].map(v => <option key={v} value={v}>{v}</option>)}
                   </select>
                 </div>
                 <div>
                   <label className="text-xs text-gray-400 block mb-1">Criticité</label>
-                  <select value={form.criticality} onChange={e => setF('criticality', e.target.value)} className="w-full px-3 py-1.5 rounded-lg text-sm text-white outline-none" style={INPUT}>
+                  <select value={form.criticality} onChange={e => setF('criticality', e.target.value)} className="field w-full">
                     {['critical', 'high', 'medium', 'low'].map(v => <option key={v} value={v}>{v}</option>)}
                   </select>
                 </div>
 
                 <div className="col-span-2">
                   <label className="text-xs text-gray-400 block mb-1">Description</label>
-                  <textarea rows={2} value={form.description} onChange={e => setF('description', e.target.value)} className="w-full px-3 py-1.5 rounded-lg text-sm text-white outline-none resize-none" style={INPUT} />
+                  <textarea rows={2} value={form.description} onChange={e => setF('description', e.target.value)} className="field-area w-full resize-none" />
                 </div>
                 <div className="col-span-2">
                   <label className="text-xs text-gray-400 block mb-1">Notes</label>
-                  <textarea rows={3} value={form.notes} onChange={e => setF('notes', e.target.value)} className="w-full px-3 py-1.5 rounded-lg text-sm text-white outline-none resize-none" style={INPUT} />
+                  <textarea rows={3} value={form.notes} onChange={e => setF('notes', e.target.value)} className="field-area w-full resize-none" />
                 </div>
               </div>
             </div>

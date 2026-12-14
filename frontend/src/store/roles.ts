@@ -17,3 +17,6 @@ export function redirectFor(user: HarmonyUser | null, path: string): string | nu
 }
 
 export const canOpen = (user: HarmonyUser | null, path: string) => redirectFor(user, path) === null
+
+/** Can start, stop or change things (read-only accounts cannot; null: authentication disabled) */
+export const canChange = (user: HarmonyUser | null) => !user || user.role === 'admin'

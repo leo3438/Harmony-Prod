@@ -49,6 +49,10 @@ export const updateCluster = (id: string, payload: AddClusterPayload): Promise<v
 export const deleteCluster = (id: string): Promise<void> =>
   api.delete(`/clusters/${id}`).then(() => undefined)
 
+/** Tests the connection now; the cluster is reconnected when it answers */
+export const pingCluster = (clusterId: string) =>
+  api.post<{ ok: boolean; msg: string }>(`/clusters/${clusterId}/ping`).then(r => r.data)
+
 export const getClusterNodes = (clusterId: string) =>
   api.get<{ data: PveNode[] }>(`/clusters/${clusterId}/nodes`).then(r => r.data.data ?? [])
 

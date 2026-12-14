@@ -2,7 +2,7 @@ import { useClusterChoice, useNodeOf } from '../hooks/useNodeChoice'
 import { useFetch } from '../hooks/useFetch'
 import { LoadError } from '../components/ui/LoadError'
 import { useState } from 'react'
-import { TrendingUp, TrendingDown, Minus, AlertTriangle } from 'lucide-react'
+import { TrendingUp, TrendingDown, Minus, AlertTriangle } from '../components/ui/icon'
 import {
   LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
 } from 'recharts'
@@ -59,11 +59,11 @@ function ResourceCard({ label, resource, color, timeframe }: ResourceCardProps) 
 
       <ResponsiveContainer width="100%" height={120}>
         <LineChart data={chartData} margin={{ top: 4, right: 8, bottom: 0, left: -20 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#2a2a4a" />
-          <XAxis dataKey="day" tick={{ fontSize: 10, fill: '#6b7280' }} />
-          <YAxis tick={{ fontSize: 10, fill: '#6b7280' }} domain={[0, 100]} />
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" />
+          <XAxis dataKey="day" tick={{ fontSize: 10, fill: 'var(--mut)' }} />
+          <YAxis tick={{ fontSize: 10, fill: 'var(--mut)' }} domain={[0, 100]} />
           <Tooltip
-            contentStyle={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a', borderRadius: '8px', fontSize: 12 }}
+            contentStyle={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)', borderRadius: 4, fontSize: 12 }}
             formatter={(v: number) => [`${v}%`, label]}
           />
           <Line
@@ -78,7 +78,7 @@ function ResourceCard({ label, resource, color, timeframe }: ResourceCardProps) 
 
       <div className="flex items-center justify-between">
         <span className="text-xs text-gray-500">Actuellement</span>
-        <span className="text-sm font-mono text-gray-200">{data.length ? `${data[data.length - 1].toFixed(1)}%` : '—'}</span>
+        <span className="text-sm font-mono text-gray-200">{data.length ? `${data[data.length - 1].toFixed(1)}%` : ''}</span>
       </div>
       <div className="flex items-center justify-between">
         <span className="flex items-center gap-1.5 text-xs text-gray-500">
@@ -86,14 +86,14 @@ function ResourceCard({ label, resource, color, timeframe }: ResourceCardProps) 
           Prévision 7j
         </span>
         <span className={`text-sm font-mono font-semibold ${warn ? 'text-yellow-400' : 'text-gray-200'}`}>
-          {data.length ? `${trend.forecast_7d.toFixed(1)}%` : '—'}
+          {data.length ? `${trend.forecast_7d.toFixed(1)}%` : ''}
         </span>
       </div>
 
       {warn && (
         <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-yellow-900/20 border border-yellow-800/50 text-xs text-yellow-400">
           <AlertTriangle size={13} />
-          Prévision dépasse 85% — planifier une extension
+          La prévision dépasse 85 % : il faudra plus de capacité.
         </div>
       )}
     </div>
@@ -111,37 +111,37 @@ export default function Capacity() {
     node ? `/clusters/${clusterId}/capacity?node=${encodeURIComponent(node)}&timeframe=${timeframe}` : null)
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 flex flex-col h-full">
       {/* Header */}
-      <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
+      <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: '1px solid var(--line)' }}>
         <div className="flex items-center gap-3">
           <TrendingUp size={20} className="text-harmony-400" />
-          <h1 className="text-lg font-semibold text-white">Capacity Planning</h1>
+          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Capacity Planning</h1>
         </div>
         <div className="flex gap-3">
           <select
             value={clusterId}
             onChange={e => setClusterId(e.target.value)}
-            className="bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-harmony-500"
+            className="field"
           >
             {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
           <select
             value={node}
             onChange={e => setNode(e.target.value)}
-            className="bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-harmony-500"
+            className="field"
           >
             {nodes.map(n => <option key={n} value={n}>{n}</option>)}
           </select>
-          <div className="flex rounded-lg overflow-hidden border border-[#2a2a4a]">
+          <div className="flex rounded-lg overflow-hidden border border-[var(--line)]">
             {(['week', 'month'] as const).map(t => (
               <button
                 key={t}
                 onClick={() => setTimeframe(t)}
                 className={`px-3 py-1.5 text-sm transition-colors ${
                   timeframe === t
-                    ? 'bg-harmony-500 text-white'
-                    : 'bg-[#1a1a2e] text-gray-400 hover:text-gray-200'
+                    ? 'bg-harmony-500 text-on'
+                    : 'bg-[var(--hov)] text-gray-400 hover:text-gray-200'
                 }`}
               >
                 {t === 'week' ? '7 jours' : '30 jours'}
@@ -156,14 +156,14 @@ export default function Capacity() {
         {loading ? (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {[1,2,3].map(i => (
-              <div key={i} className="card h-52 animate-pulse" style={{ backgroundColor: '#1a1a2e' }} />
+              <div key={i} className="card h-52 animate-pulse" style={{ backgroundColor: 'var(--hov)' }} />
             ))}
           </div>
         ) : cap && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <ResourceCard label="CPU %"    resource={cap.cpu}  color="#6366f1" timeframe={timeframe} />
-            <ResourceCard label="RAM %"    resource={cap.mem}  color="#3b82f6" timeframe={timeframe} />
-            <ResourceCard label="Disque %" resource={cap.disk} color="#10b981" timeframe={timeframe} />
+            <ResourceCard label="CPU %"    resource={cap.cpu}  color="var(--acc)" timeframe={timeframe} />
+            <ResourceCard label="RAM %"    resource={cap.mem}  color="var(--acc)" timeframe={timeframe} />
+            <ResourceCard label="Disque %" resource={cap.disk} color="var(--ok)" timeframe={timeframe} />
           </div>
         )}
       </div>

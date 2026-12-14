@@ -2,9 +2,9 @@ import { Header } from '../components/layout/Header'
 import { useNodeChoice } from '../hooks/useNodeChoice'
 import { useFetch } from '../hooks/useFetch'
 import { LoadError } from '../components/ui/LoadError'
-import { ScanLine, Wifi, AlertTriangle, Globe } from 'lucide-react'
+import { ScanLine, Wifi, AlertTriangle, Globe } from '../components/ui/icon'
 
-const CARD = { backgroundColor: '#16162a', border: '1px solid #2a2a4a' }
+const CARD = { backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }
 
 interface PortEntry {
   port: number
@@ -34,7 +34,7 @@ export default function PortScanner() {
     <div className="flex-1 overflow-auto">
       <Header title="Port Scanner" />
 
-      <div className="p-6 space-y-6">
+      <div className="px-4 md:px-6 pt-4 pb-16 space-y-6">
         {/* Node selector + scan button */}
         <div style={CARD} className="rounded-xl p-4 flex flex-wrap items-center gap-3">
           <span className="text-sm text-gray-400 mr-2">Nœud :</span>
@@ -45,8 +45,8 @@ export default function PortScanner() {
               className="px-3 py-1 rounded-full text-sm font-medium transition-colors"
               style={
                 node === n
-                  ? { backgroundColor: '#6366f1', color: '#fff' }
-                  : { backgroundColor: '#1e1e3a', color: '#94a3b8', border: '1px solid #2a2a4a' }
+                  ? { backgroundColor: 'var(--acc)', color: '#fff' }
+                  : { backgroundColor: 'var(--side)', color: 'var(--mut)', border: '1px solid var(--line)' }
               }
             >
               {n}
@@ -56,7 +56,7 @@ export default function PortScanner() {
             <button
               onClick={reload}
               disabled={loading || !node}
-              className="btn-primary flex items-center gap-2 px-4 py-1.5 rounded-lg text-sm font-medium"
+              className="btn bp"
             >
               <ScanLine size={15} />
               {loading ? 'Scan en cours…' : 'Scanner'}
@@ -82,7 +82,7 @@ export default function PortScanner() {
               <p className="text-xs text-gray-400">Ouverts sur tout le réseau</p>
             </div>
           </div>
-          <div style={{ ...CARD, border: suspectPorts > 0 ? '1px solid #ef4444' : '1px solid #2a2a4a' }} className="rounded-xl p-4 flex items-center gap-3">
+          <div style={{ ...CARD, border: suspectPorts > 0 ? '1px solid var(--err)' : '1px solid var(--line)' }} className="rounded-xl p-4 flex items-center gap-3">
             <AlertTriangle size={22} className={suspectPorts > 0 ? 'text-red-400' : 'text-gray-500'} />
             <div>
               <p className={`text-2xl font-bold ${suspectPorts > 0 ? 'text-red-400' : 'text-white'}`}>{suspectPorts}</p>
@@ -96,7 +96,7 @@ export default function PortScanner() {
           <div style={CARD} className="rounded-xl overflow-hidden">
             <table className="w-full text-sm">
               <thead>
-                <tr style={{ backgroundColor: '#0f0f1a', borderBottom: '1px solid #2a2a4a' }}>
+                <tr style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
                   {['Port', 'Protocole', 'État', 'Service', 'Processus', 'Adresse', 'Statut'].map(h => (
                     <th key={h} className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">{h}</th>
                   ))}
@@ -107,34 +107,34 @@ export default function PortScanner() {
                   <tr
                     key={i}
                     style={p.suspicious
-                      ? { backgroundColor: 'rgba(239,68,68,0.08)', borderBottom: '1px solid rgba(239,68,68,0.2)' }
-                      : { borderBottom: '1px solid #1e1e3a' }
+                      ? { backgroundColor: 'color-mix(in srgb, var(--err) 8%, transparent)', borderBottom: '1px solid color-mix(in srgb, var(--err) 20%, transparent)' }
+                      : { borderBottom: '1px solid var(--side)' }
                     }
                   >
                     <td className="px-4 py-3 font-mono text-white font-semibold">{p.port}</td>
                     <td className="px-4 py-3 text-gray-300 uppercase">{p.proto}</td>
                     <td className="px-4 py-3">
-                      <span className="px-2 py-0.5 rounded text-xs font-medium" style={{ backgroundColor: '#10b98122', color: '#10b981' }}>
+                      <span className="px-2 py-0.5 rounded text-xs font-medium" style={{ backgroundColor: 'color-mix(in srgb, var(--ok) 13%, transparent)', color: 'var(--ok)' }}>
                         {p.state}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-gray-300">{p.service}</td>
-                    <td className="px-4 py-3 text-gray-400 font-mono text-xs">{p.process || '—'}{p.pid !== null && ` (${p.pid})`}</td>
+                    <td className="px-4 py-3 text-gray-400 font-mono text-xs">{p.process || ''}{p.pid !== null && ` (${p.pid})`}</td>
                     <td className="px-4 py-3 font-mono text-xs text-gray-300">{p.address}</td>
                     <td className="px-4 py-3">
                       {p.suspicious ? (
-                        <span className="px-2 py-0.5 rounded text-xs font-bold" style={{ backgroundColor: '#ef444422', color: '#ef4444', border: '1px solid #ef4444' }}>
+                        <span className="px-2 py-0.5 rounded text-xs font-bold" style={{ backgroundColor: 'color-mix(in srgb, var(--err) 13%, transparent)', color: 'var(--err)', border: '1px solid var(--err)' }}>
                           SUSPECT
                         </span>
                       ) : (
-                        <span className="text-gray-500 text-xs">—</span>
+                        <span className="text-gray-500 text-xs"></span>
                       )}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            <div className="px-4 py-2 text-xs text-gray-500" style={{ borderTop: '1px solid #2a2a4a' }}>
+            <div className="px-4 py-2 text-xs text-gray-500" style={{ borderTop: '1px solid var(--line)' }}>
               Scanné le {new Date(result.scanned_at).toLocaleString('fr-FR')}
             </div>
           </div>

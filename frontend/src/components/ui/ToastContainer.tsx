@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { CheckCircle, XCircle, Info, AlertTriangle, X } from 'lucide-react'
+import { CheckCircle, XCircle, Info, AlertTriangle, X } from './icon'
 import { useAppStore } from '../../store/appStore'
 import type { Toast, ToastType } from '../../store/appStore'
 import clsx from 'clsx'
@@ -45,7 +45,7 @@ function ToastItem({ toast }: { toast: Toast }) {
         'animate-[slideIn_0.2s_ease-out]',
         style.bar
       )}
-      style={{ backgroundColor: '#1e1e38', border: '1px solid #2a2a4a' }}
+      style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}
     >
       {style.icon}
       <span className={clsx('flex-1', style.text)}>{toast.message}</span>

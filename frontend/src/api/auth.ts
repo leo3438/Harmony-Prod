@@ -7,6 +7,10 @@ export interface HarmonyUser {
   client_id?: string
   created_at: string
   has_totp: boolean
+  email?: string
+  display_name?: string
+  /** Account managed by SSO or LDAP: its name and password come from there. Only in /auth/me */
+  external?: boolean
   /** Logs in through SSO or LDAP: no password here. Only in the list of accounts */
   sso?: boolean
   ldap?: boolean
@@ -25,6 +29,11 @@ export const logout = (): Promise<void> =>
 
 export const getMe = (): Promise<HarmonyUser> =>
   api.get<{ user: HarmonyUser }>('/auth/me').then(r => r.data.user)
+
+export interface Profile { username: string; display_name: string; email: string }
+
+export const updateMe = (profile: Profile): Promise<HarmonyUser> =>
+  api.patch<{ user: HarmonyUser }>('/auth/me', profile).then(r => r.data.user)
 
 export const createAccount = (username: string, password: string, role: 'admin' | 'viewer'): Promise<HarmonyUser> =>
   api.post<HarmonyUser>('/auth/users', { username, password, role }).then(r => r.data)

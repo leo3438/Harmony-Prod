@@ -11,13 +11,13 @@ import { TopoNodeComponent } from './CustomNodes'
 const nodeTypes: NodeTypes = { topo: TopoNodeComponent }
 
 const MINIMAP_COLOR: Record<string, string> = {
-  cluster:  '#6366f1',
-  node:     '#3b82f6',
-  bridge:   '#06b6d4',
-  bond:     '#14b8a6',
-  sdn_vnet: '#8b5cf6',
-  vm:       '#10b981',
-  ct:       '#a855f7',
+  cluster:  'var(--acc)',
+  node:     'var(--acc)',
+  bridge:   'var(--acc)',
+  bond:     'var(--acc)',
+  sdn_vnet: 'var(--acc)',
+  vm:       'var(--ok)',
+  ct:       'var(--acc)',
 }
 
 function buildLayout(topoNodes: TopoNode[]): Map<string, { x: number; y: number }> {
@@ -64,7 +64,7 @@ export function TopologyGraph({ data }: Props) {
       id: `e-${i}`,
       source: l.source,
       target: l.target,
-      style: { stroke: '#2a2a4a', strokeWidth: 1 },
+      style: { stroke: 'var(--line)', strokeWidth: 1 },
       animated: l.kind === 'attached',
     })), [data.links])
 
@@ -72,7 +72,7 @@ export function TopologyGraph({ data }: Props) {
   const [edges, , onEdgesChange] = useEdgesState(initialEdges)
 
   return (
-    <div className="w-full h-full rounded-xl overflow-hidden" style={{ border: '1px solid #2a2a4a' }}>
+    <div className="w-full h-full rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -85,11 +85,11 @@ export function TopologyGraph({ data }: Props) {
         attributionPosition="bottom-right"
         colorMode="dark"
       >
-        <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="#1a1a2e" />
-        <Controls className="!border-[#2a2a4a]" style={{ backgroundColor: '#16162a' }} />
+        <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="var(--hov)" />
+        <Controls className="!border-[var(--line)]" style={{ backgroundColor: 'var(--surf)' }} />
         <MiniMap
-          nodeColor={n => MINIMAP_COLOR[(n.data as { kind: string }).kind] ?? '#6b7280'}
-          style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}
+          nodeColor={n => MINIMAP_COLOR[(n.data as { kind: string }).kind] ?? 'var(--mut)'}
+          style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}
           maskColor="rgba(0,0,0,0.6)"
         />
       </ReactFlow>

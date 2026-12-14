@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import {
   X, Camera, RotateCcw, Trash2, Plus, Loader2,
   ChevronRight, MemoryStick, Clock, AlertTriangle
-} from 'lucide-react'
+} from '../ui/icon'
 import { useAppStore } from '../../store/appStore'
 import {
   listSnapshots, createSnapshot, rollbackSnapshot, deleteSnapshot
@@ -112,7 +112,7 @@ export function SnapshotDrawer({ vm, onClose }: Props) {
   // ── Rendu ────────────────────────────────────────────────────────────────────
 
   const fmtDate = (ts?: number) =>
-    ts ? format(fromUnixTime(ts), 'dd MMM yyyy HH:mm', { locale: fr }) : '—'
+    ts ? format(fromUnixTime(ts), 'dd MMM yyyy HH:mm', { locale: fr }) : ''
 
   return createPortal(
     <>
@@ -128,12 +128,12 @@ export function SnapshotDrawer({ vm, onClose }: Props) {
         className="fixed right-0 top-0 h-full z-50 flex flex-col"
         style={{
           width: '420px',
-          backgroundColor: '#0f0f1a',
-          borderLeft: '1px solid #2a2a4a',
+          backgroundColor: 'var(--bg)',
+          borderLeft: '1px solid var(--line)',
         }}
       >
         {/* Header */}
-        <div className="flex items-start justify-between px-5 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
+        <div className="flex items-start justify-between px-5 py-4" style={{ borderBottom: '1px solid var(--line)' }}>
           <div>
             <div className="flex items-center gap-2">
               <Camera size={16} className="text-harmony-400" />
@@ -188,7 +188,7 @@ export function SnapshotDrawer({ vm, onClose }: Props) {
                     <div
                       key={snap.name}
                       className="rounded-lg px-4 py-3 space-y-2"
-                      style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}
+                      style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
@@ -240,7 +240,7 @@ export function SnapshotDrawer({ vm, onClose }: Props) {
                       {/* Confirmation suppression */}
                       {isConfirming && (
                         <div className="rounded-lg px-3 py-2 flex items-center gap-3"
-                             style={{ backgroundColor: 'rgba(127,29,29,0.3)', border: '1px solid #991b1b' }}>
+                             style={{ backgroundColor: 'color-mix(in srgb, var(--err) 30%, transparent)', border: '1px solid var(--err)' }}>
                           <AlertTriangle size={13} className="text-red-400 flex-shrink-0" />
                           <span className="text-xs text-red-300 flex-1">Supprimer définitivement ?</span>
                           <button
@@ -265,7 +265,7 @@ export function SnapshotDrawer({ vm, onClose }: Props) {
           </section>
 
           {/* Séparateur */}
-          <div style={{ borderTop: '1px solid #2a2a4a' }} />
+          <div style={{ borderTop: '1px solid var(--line)' }} />
 
           {/* Formulaire création */}
           <section>
@@ -282,8 +282,8 @@ export function SnapshotDrawer({ vm, onClose }: Props) {
                   value={name}
                   onChange={e => { setName(e.target.value); setNameError('') }}
                   placeholder="ex: snap-avant-mise-a-jour"
-                  className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
-                  style={{ backgroundColor: '#1a1a2e', border: `1px solid ${nameError ? '#991b1b' : '#2a2a4a'}` }}
+                  className="field w-full"
+                  style={{ backgroundColor: 'var(--hov)', border: `1px solid ${nameError ? 'var(--err)' : 'var(--line)'}` }}
                 />
                 {nameError && (
                   <p className="text-xs text-red-400 mt-1">{nameError}</p>
@@ -296,8 +296,7 @@ export function SnapshotDrawer({ vm, onClose }: Props) {
                   value={desc}
                   onChange={e => setDesc(e.target.value)}
                   placeholder="ex: Avant migration vers cluster dev"
-                  className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
-                  style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
+                  className="field w-full"
                 />
               </div>
 
@@ -320,7 +319,7 @@ export function SnapshotDrawer({ vm, onClose }: Props) {
               <button
                 onClick={handleCreate}
                 disabled={!name || creating}
-                className="btn-primary w-full flex items-center justify-center gap-2 mt-1"
+                className="btn bp w-full justify-center mt-1"
               >
                 {creating
                   ? <><Loader2 size={14} className="animate-spin" /> Création en cours…</>

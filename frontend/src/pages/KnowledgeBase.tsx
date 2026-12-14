@@ -6,7 +6,7 @@ import {
   BookOpen, Search, MessageSquare, FileText, Settings2,
   Sparkles, RefreshCw, Loader2, Trash2, ThumbsUp, Eye,
   ChevronDown, ChevronUp, Plus, X, AlertCircle, CheckCircle2,
-} from 'lucide-react'
+} from '../components/ui/icon'
 import clsx from 'clsx'
 import {
   getKbConfig, saveKbConfig, syncKb, searchKb, chatKb,
@@ -15,13 +15,13 @@ import {
 import type { KbConfig, KbSearchResult, KbArticle, KbStats, ChatMessage } from '../api/knowledgeBase'
 
 // ── Styles constants ──────────────────────────────────────────────────────────
-const CARD = { backgroundColor: '#16162a', border: '1px solid #2a2a4a' }
-const BG   = '#0f0f1a'
+const CARD = { backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }
+const BG   = 'var(--bg)'
 
 // ── Score bar component ───────────────────────────────────────────────────────
 function ScoreBar({ score }: { score: number }) {
   const pct = Math.round(score * 100)
-  const color = pct >= 70 ? '#34d399' : pct >= 40 ? '#f59e0b' : '#818cf8'
+  const color = pct >= 70 ? 'var(--ok)' : pct >= 40 ? 'var(--warn)' : 'var(--acc)'
   return (
     <div className="flex items-center gap-2 flex-shrink-0">
       <div className="w-16 h-1.5 rounded-full bg-gray-800 overflow-hidden">
@@ -236,16 +236,16 @@ export default function KnowledgeBase() {
   ] as const
 
   return (
-    <div className="flex flex-col h-full" style={{ backgroundColor: BG }}>
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 flex flex-col h-full" style={{ backgroundColor: BG }}>
       {/* ── Header ── */}
-      <div className="flex-shrink-0 px-6 pt-5 pb-0" style={{ borderBottom: '1px solid #2a2a4a' }}>
+      <div className="flex-shrink-0 px-6 pt-5 pb-0" style={{ borderBottom: '1px solid var(--line)' }}>
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
             <BookOpen size={20} className="text-violet-400" />
-            <h1 className="text-xl font-bold text-white">Base de connaissances</h1>
+            <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Base de connaissances</h1>
             {stats && (
               <span className="text-xs px-2 py-0.5 rounded-full text-violet-300"
-                style={{ backgroundColor: 'rgba(124,58,237,0.15)', border: '1px solid rgba(124,58,237,0.3)' }}>
+                style={{ backgroundColor: 'color-mix(in srgb, var(--acc) 15%, transparent)', border: '1px solid color-mix(in srgb, var(--acc) 30%, transparent)' }}>
                 {stats.tickets_indexed} tickets indexés
               </span>
             )}
@@ -254,7 +254,7 @@ export default function KnowledgeBase() {
             onClick={handleSync}
             disabled={syncing}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-violet-400 hover:bg-violet-900/20 transition-colors disabled:opacity-50"
-            style={{ border: '1px solid rgba(124,58,237,0.3)' }}
+            style={{ border: '1px solid color-mix(in srgb, var(--acc) 30%, transparent)' }}
           >
             {syncing ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
             Synchroniser
@@ -286,7 +286,7 @@ export default function KnowledgeBase() {
 
         {/* ─────────────────── SEARCH TAB ─────────────────── */}
         {activeTab === 'search' && (
-          <div className="max-w-3xl mx-auto space-y-4">
+          <div className="space-y-4">
             {/* Search bar */}
             <div className="flex gap-2">
               <input
@@ -295,13 +295,12 @@ export default function KnowledgeBase() {
                 value={query}
                 onChange={e => setQuery(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && handleSearch()}
-                className="flex-1 px-4 py-2.5 rounded-lg text-sm text-gray-200 placeholder-gray-600 outline-none"
-                style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}
+                className="field flex-1"
               />
               <button
                 onClick={() => handleSearch()}
                 disabled={searching || !query.trim()}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium bg-violet-600 hover:bg-violet-500 text-white transition-colors disabled:opacity-50"
+                className="btn bp"
               >
                 {searching ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />}
                 Chercher
@@ -315,7 +314,7 @@ export default function KnowledgeBase() {
                   key={s}
                   onClick={() => handleSearch(s)}
                   className="text-xs px-3 py-1 rounded-full text-gray-400 hover:text-violet-300 transition-colors"
-                  style={{ border: '1px solid rgba(42,42,74,0.8)' }}
+                  style={{ border: '1px solid color-mix(in srgb, var(--line) 80%, transparent)' }}
                 >
                   {s}
                 </button>
@@ -325,7 +324,7 @@ export default function KnowledgeBase() {
             {/* LLM answer */}
             {searchAnswer && (
               <div className="rounded-xl p-4 space-y-2"
-                style={{ background: 'linear-gradient(135deg, rgba(124,58,237,0.1), rgba(99,102,241,0.1))', border: '1px solid rgba(124,58,237,0.3)' }}>
+                style={{ background: 'linear-gradient(135deg, color-mix(in srgb, var(--acc) 10%, transparent), color-mix(in srgb, var(--acc) 10%, transparent))', border: '1px solid color-mix(in srgb, var(--acc) 30%, transparent)' }}>
                 <div className="flex items-center gap-2">
                   <Sparkles size={14} className="text-violet-400" />
                   <span className="text-xs font-semibold text-violet-300 uppercase tracking-wide">Réponse synthétisée</span>
@@ -356,7 +355,7 @@ export default function KnowledgeBase() {
                       </span>
                       <div className="flex items-center gap-2 flex-shrink-0">
                         <span className="text-[10px] px-1.5 py-0.5 rounded-full text-violet-300"
-                          style={{ backgroundColor: 'rgba(124,58,237,0.15)' }}>
+                          style={{ backgroundColor: 'color-mix(in srgb, var(--acc) 15%, transparent)' }}>
                           {r.source}
                         </span>
                         <ScoreBar score={r.score} />
@@ -370,7 +369,7 @@ export default function KnowledgeBase() {
 
             {!searching && query && searchResults.length === 0 && (
               <div className="rounded-xl p-10 text-center" style={CARD}>
-                <Search size={32} className="text-gray-700 mx-auto mb-3" />
+                <Search size={32} className="text-gray-600 mx-auto mb-3" />
                 <p className="text-sm text-gray-400">Aucun résultat trouvé pour <strong>"{query}"</strong></p>
                 <p className="text-xs text-gray-600 mt-1">Essayez de synchroniser la KB ou modifiez votre requête.</p>
               </div>
@@ -380,11 +379,11 @@ export default function KnowledgeBase() {
 
         {/* ─────────────────── CHAT TAB ─────────────────── */}
         {activeTab === 'chat' && (
-          <div className="max-w-3xl mx-auto flex flex-col h-full" style={{ minHeight: '500px' }}>
+          <div className="flex flex-col h-full" style={{ minHeight: '500px' }}>
             {/* Config banner if no LLM */}
             {stats?.llm_provider === 'none' && (
               <div className="flex items-start gap-2 rounded-lg p-3 mb-4 text-xs text-amber-300"
-                style={{ backgroundColor: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.2)' }}>
+                style={{ backgroundColor: 'color-mix(in srgb, var(--warn) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--warn) 20%, transparent)' }}>
                 <AlertCircle size={13} className="mt-0.5 flex-shrink-0" />
                 Configurez un LLM pour des réponses générées automatiquement. En attendant, les tickets similaires sont affichés.
               </div>
@@ -394,7 +393,7 @@ export default function KnowledgeBase() {
             <div className="flex-1 overflow-auto space-y-4 mb-4 pr-1" style={{ minHeight: '300px' }}>
               {chatHistory.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-16 gap-3 text-center">
-                  <MessageSquare size={36} className="text-gray-700" />
+                  <MessageSquare size={36} className="text-gray-600" />
                   <p className="text-sm text-gray-400 max-w-xs">
                     Je peux répondre à vos questions sur l'infrastructure à partir des tickets résolus.
                   </p>
@@ -413,7 +412,7 @@ export default function KnowledgeBase() {
                           : 'text-gray-200'
                       )}
                       style={msg.role === 'user'
-                        ? { backgroundColor: 'rgba(99,102,241,0.3)', border: '1px solid rgba(99,102,241,0.4)' }
+                        ? { backgroundColor: 'color-mix(in srgb, var(--acc) 30%, transparent)', border: '1px solid color-mix(in srgb, var(--acc) 40%, transparent)' }
                         : CARD
                       }
                     >
@@ -424,7 +423,7 @@ export default function KnowledgeBase() {
                           <p className="text-[10px] text-gray-500 uppercase tracking-wide mb-1">Sources</p>
                           {chatSources.slice(0, 3).map(s => (
                             <div key={s.id} className="text-[11px] text-violet-400 truncate">
-                              {String(s.metadata?.title ?? s.id)} — {Math.round(s.score * 100)}%
+                              {String(s.metadata?.title ?? s.id)}, {Math.round(s.score * 100)}%
                             </div>
                           ))}
                         </div>
@@ -452,13 +451,12 @@ export default function KnowledgeBase() {
                   value={chatInput}
                   onChange={e => setChatInput(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && !e.shiftKey && handleChat()}
-                  className="flex-1 px-4 py-2.5 rounded-lg text-sm text-gray-200 placeholder-gray-600 outline-none"
-                  style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}
+                  className="field flex-1"
                 />
                 <button
                   onClick={handleChat}
                   disabled={chatLoading || !chatInput.trim()}
-                  className="px-4 py-2.5 rounded-lg text-sm font-medium bg-violet-600 hover:bg-violet-500 text-white transition-colors disabled:opacity-50"
+                  className="btn bp"
                 >
                   Envoyer
                 </button>
@@ -477,7 +475,7 @@ export default function KnowledgeBase() {
 
         {/* ─────────────────── ARTICLES TAB ─────────────────── */}
         {activeTab === 'articles' && (
-          <div className="max-w-4xl mx-auto space-y-4">
+          <div className="space-y-4">
             {/* Generate from ticket */}
             <div className="flex items-center gap-2">
               <input
@@ -485,14 +483,13 @@ export default function KnowledgeBase() {
                 placeholder="ID ticket Zammad (ex: 42)"
                 value={generateTicketId}
                 onChange={e => setGenerateTicketId(e.target.value)}
-                className="flex-1 max-w-xs px-3 py-2 rounded-lg text-sm text-gray-200 placeholder-gray-600 outline-none"
-                style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}
+                className="field flex-1 max-w-xs"
               />
               <button
                 onClick={handleGenerate}
                 disabled={generating || !generateTicketId.trim()}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm text-violet-400 hover:bg-violet-900/20 transition-colors disabled:opacity-50"
-                style={{ border: '1px solid rgba(124,58,237,0.3)' }}
+                style={{ border: '1px solid color-mix(in srgb, var(--acc) 30%, transparent)' }}
               >
                 {generating ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}
                 Générer depuis ticket
@@ -505,7 +502,7 @@ export default function KnowledgeBase() {
               </div>
             ) : articles.length === 0 ? (
               <div className="rounded-xl p-10 text-center" style={CARD}>
-                <FileText size={32} className="text-gray-700 mx-auto mb-3" />
+                <FileText size={32} className="text-gray-600 mx-auto mb-3" />
                 <p className="text-sm text-gray-400">Aucun article KB</p>
                 <p className="text-xs text-gray-600 mt-1">Générez des articles depuis des tickets Zammad ou synchronisez.</p>
               </div>
@@ -523,7 +520,7 @@ export default function KnowledgeBase() {
                             <div className="flex flex-wrap gap-1">
                               {article.tags.split(',').filter(Boolean).map(tag => (
                                 <span key={tag} className="text-[10px] px-1.5 py-0.5 rounded-full text-violet-300"
-                                  style={{ backgroundColor: 'rgba(124,58,237,0.12)' }}>
+                                  style={{ backgroundColor: 'color-mix(in srgb, var(--acc) 12%, transparent)' }}>
                                   {tag.trim()}
                                 </span>
                               ))}
@@ -540,7 +537,7 @@ export default function KnowledgeBase() {
                           <span className="flex items-center gap-1 text-xs text-gray-600">
                             <Eye size={12} /> {article.views}
                           </span>
-                          <button
+                          <button aria-label="Supprimer"
                             onClick={() => handleDelete(article.id)}
                             className="p-1 text-gray-600 hover:text-red-400 transition-colors"
                           >
@@ -605,10 +602,9 @@ export default function KnowledgeBase() {
                 <select
                   value={config.llm_provider}
                   onChange={e => setConfig(p => ({ ...p, llm_provider: e.target.value as KbConfig['llm_provider'] }))}
-                  className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
-                  style={{ backgroundColor: BG, border: '1px solid #2a2a4a' }}
+                  className="field w-full"
                 >
-                  <option value="none">Aucun — afficher les tickets uniquement</option>
+                  <option value="none">Aucun, afficher les tickets uniquement</option>
                   <option value="claude">Claude API (Anthropic)</option>
                   <option value="ollama">Ollama (local)</option>
                 </select>
@@ -618,7 +614,7 @@ export default function KnowledgeBase() {
               {config.llm_provider === 'claude' && (
                 <div>
                   <label className="text-xs text-gray-400 block mb-1.5">
-                    Clé API Anthropic —{' '}
+                    Clé API Anthropic :{' '}
                     <a href="https://console.anthropic.com" target="_blank" rel="noopener noreferrer"
                       className="text-violet-400 hover:underline">console.anthropic.com</a>
                   </label>
@@ -627,8 +623,7 @@ export default function KnowledgeBase() {
                     placeholder="sk-ant-…"
                     value={config.claude_api_key}
                     onChange={e => setConfig(p => ({ ...p, claude_api_key: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
-                    style={{ backgroundColor: BG, border: '1px solid #2a2a4a' }}
+                    className="field w-full"
                   />
                 </div>
               )}
@@ -642,8 +637,7 @@ export default function KnowledgeBase() {
                       type="text"
                       value={config.ollama_url}
                       onChange={e => setConfig(p => ({ ...p, ollama_url: e.target.value }))}
-                      className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
-                      style={{ backgroundColor: BG, border: '1px solid #2a2a4a' }}
+                      className="field w-full"
                     />
                   </div>
                   <div>
@@ -652,8 +646,7 @@ export default function KnowledgeBase() {
                       type="text"
                       value={config.ollama_model}
                       onChange={e => setConfig(p => ({ ...p, ollama_model: e.target.value }))}
-                      className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
-                      style={{ backgroundColor: BG, border: '1px solid #2a2a4a' }}
+                      className="field w-full"
                     />
                   </div>
                 </>
@@ -681,9 +674,9 @@ export default function KnowledgeBase() {
                 )}
                   style={{
                     backgroundColor: testResult.success
-                      ? 'rgba(52,211,153,0.08)'
-                      : 'rgba(248,113,113,0.08)',
-                    border: `1px solid ${testResult.success ? 'rgba(52,211,153,0.2)' : 'rgba(248,113,113,0.2)'}`,
+                      ? 'color-mix(in srgb, var(--ok) 8%, transparent)'
+                      : 'color-mix(in srgb, var(--err) 8%, transparent)',
+                    border: `1px solid ${testResult.success ? 'color-mix(in srgb, var(--ok) 20%, transparent)' : 'color-mix(in srgb, var(--err) 20%, transparent)'}`,
                   }}
                 >
                   {testResult.success ? <CheckCircle2 size={13} /> : <X size={13} />}
@@ -711,7 +704,7 @@ export default function KnowledgeBase() {
                 onClick={handleSync}
                 disabled={syncing}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm text-violet-400 hover:bg-violet-900/20 transition-colors disabled:opacity-50"
-                style={{ border: '1px solid rgba(124,58,237,0.3)' }}
+                style={{ border: '1px solid color-mix(in srgb, var(--acc) 30%, transparent)' }}
               >
                 {syncing ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
                 Synchroniser maintenant
@@ -723,7 +716,7 @@ export default function KnowledgeBase() {
             <button
               onClick={handleSaveConfig}
               disabled={configSaving || !configLoaded}
-              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium bg-violet-600 hover:bg-violet-500 text-white transition-colors disabled:opacity-50"
+              className="btn bp w-full justify-center"
             >
               {configSaving ? <Loader2 size={14} className="animate-spin" /> : null}
               {configSaved ? 'Configuration sauvegardée !' : 'Sauvegarder'}

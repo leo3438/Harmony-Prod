@@ -21,7 +21,7 @@ const INVENTED = /nginx|postgres|k8s-|pve-?0\d|dev-ubuntu|backup-agent|Docker Sw
 // Pages whose text is documentation: the names there are examples
 const DOCS = ['ApiDocs', 'TechDocs', 'Prometheus']
 // Read nothing before the user asks, or only static content
-const SILENT = ['AddCluster', 'ApiDocs', 'Assistant', 'ConsoleTab', 'HypervisorOverview', 'Login', 'MultiTerminal',
+const SILENT = ['Account', 'AddCluster', 'AllPages', 'ApiDocs', 'Assistant', 'ConsoleTab', 'HypervisorOverview', 'Login', 'MultiTerminal',
   'NodeMaintenance', 'Prometheus', 'TechDocs', 'Terminal', 'TerraformExport', 'VmYaml']
 
 const pages = Object.entries(import.meta.glob<{ default: React.ComponentType }>('./*.tsx'))

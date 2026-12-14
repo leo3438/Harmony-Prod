@@ -1,3 +1,4 @@
+import { tint } from '../theme/colors'
 import { useState } from 'react'
 import { Header } from '../components/layout/Header'
 import { backendOrigin } from '../utils/backend'
@@ -5,10 +6,10 @@ import {
   BookOpen, Server, Database, Shield, Cpu, Globe2, Package,
   ChevronRight, Code2, Layers, Wrench, BarChart2, Users,
   Copy, CheckCircle, FileText, Zap, Terminal, Activity
-} from 'lucide-react'
+} from '../components/ui/icon'
 
-const CARD  = { backgroundColor: '#16162a', border: '1px solid #2a2a4a' }
-const INPUT = { backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }
+const CARD  = { backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }
+const INPUT = { backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }
 
 /* ─── Sections ─────────────────────────────────────────────────────────────── */
 const SECTIONS = [
@@ -43,8 +44,8 @@ function CodeBlock({ code, lang = '' }: { code: string; lang?: string }) {
     setTimeout(() => setCopied(false), 1500)
   }
   return (
-    <div className="relative rounded-xl overflow-hidden mb-4" style={{ backgroundColor: '#0a0a14', border: '1px solid #2a2a4a' }}>
-      <div className="flex items-center justify-between px-4 py-2 border-b" style={{ borderColor: '#2a2a4a', backgroundColor: '#0d0d18' }}>
+    <div className="relative rounded-xl overflow-hidden mb-4" style={{ backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }}>
+      <div className="flex items-center justify-between px-4 py-2 border-b" style={{ borderColor: 'var(--line)', backgroundColor: 'var(--side)' }}>
         <span className="text-[10px] text-gray-600 font-mono uppercase tracking-wider">{lang || 'code'}</span>
         <button onClick={copy} className="text-gray-600 hover:text-gray-300 transition-colors">
           {copied ? <CheckCircle size={13} className="text-emerald-400" /> : <Copy size={13} />}
@@ -60,13 +61,13 @@ function Table({ headers, rows }: { headers: string[]; rows: string[][] }) {
     <div className="rounded-xl overflow-hidden mb-4" style={CARD}>
       <table className="w-full text-sm">
         <thead>
-          <tr style={{ backgroundColor: '#0f0f1a', borderBottom: '1px solid #2a2a4a' }}>
+          <tr style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
             {headers.map(h => <th key={h} className="text-left px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">{h}</th>)}
           </tr>
         </thead>
         <tbody>
           {rows.map((row, i) => (
-            <tr key={i} style={{ borderBottom: '1px solid rgba(42,42,74,0.5)' }} className="hover:bg-white/5 transition-colors">
+            <tr key={i} style={{ borderBottom: '1px solid color-mix(in srgb, var(--line) 50%, transparent)' }} className="hover:bg-white/5 transition-colors">
               {row.map((cell, j) => (
                 <td key={j} className="px-4 py-2.5 text-xs text-gray-300">
                   {cell.startsWith('`') ? <code className="text-harmony-300 bg-harmony-500/10 px-1.5 py-0.5 rounded font-mono">{cell.slice(1,-1)}</code> : cell}
@@ -80,10 +81,10 @@ function Table({ headers, rows }: { headers: string[]; rows: string[][] }) {
   )
 }
 
-function Badge({ children, color = '#6366f1' }: { children: React.ReactNode; color?: string }) {
+function Badge({ children, color = 'var(--acc)' }: { children: React.ReactNode; color?: string }) {
   return (
     <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full mr-1 mb-1"
-      style={{ color, backgroundColor: `${color}20`, border: `1px solid ${color}30` }}>
+      style={{ color, backgroundColor: `${tint(color, '20')}`, border: `1px solid ${tint(color, '30')}` }}>
       {children}
     </span>
   )
@@ -221,12 +222,12 @@ pip install -r requirements.txt
 python -m flask --app harmony.app run --port 5000`} />
       <H3>Organisation des blueprints (93 fichiers)</H3>
       {[
-        { cat: 'Infrastructure Proxmox', color: '#6366f1', items: ['clusters', 'nodes', 'metrics', 'actions', 'migration', 'crossmigration', 'live_migration', 'snapshots', 'backups', 'tasks', 'rrd'] },
-        { cat: 'Stockage & Backup', color: '#f59e0b', items: ['storage', 'ceph', 'zfs', 'backup_history', 'backup_policies', 'backup_calendar', 'backup_verify', 'restore_wizard'] },
-        { cat: 'Réseau & Sécurité', color: '#ef4444', items: ['firewall', 'networks', 'sdn_manager', 'wireguard', 'port_scanner', 'ipam', 'credentials', 'ssl_certs', 'ssh_key_inventory'] },
-        { cat: 'Sysadmin Features', color: '#10b981', items: ['sla', 'patch_manager', 'config_drift', 'hw_health', 'runbooks_api', 'dr_plans', 'log_aggregation', 'systemd_services', 'process_monitor', 'package_inventory', 'unix_users', 'cron_manager', 'cmdb', 'change_log'] },
-        { cat: 'Monitoring', color: '#0891b2', items: ['alerts', 'health_score', 'node_health', 'notifications', 'event_webhooks', 'timeline', 'capacity', 'logstream', 'ws_metrics'] },
-        { cat: 'Business / Multi-tenant', color: '#8b5cf6', items: ['clients', 'portal', 'client_reports', 'reports', 'costs', 'audit'] },
+        { cat: 'Infrastructure Proxmox', color: 'var(--acc)', items: ['clusters', 'nodes', 'metrics', 'actions', 'migration', 'crossmigration', 'live_migration', 'snapshots', 'backups', 'tasks', 'rrd'] },
+        { cat: 'Stockage & Backup', color: 'var(--warn)', items: ['storage', 'ceph', 'zfs', 'backup_history', 'backup_policies', 'backup_calendar', 'backup_verify', 'restore_wizard'] },
+        { cat: 'Réseau & Sécurité', color: 'var(--err)', items: ['firewall', 'networks', 'sdn_manager', 'wireguard', 'port_scanner', 'ipam', 'credentials', 'ssl_certs', 'ssh_key_inventory'] },
+        { cat: 'Sysadmin Features', color: 'var(--ok)', items: ['sla', 'patch_manager', 'config_drift', 'hw_health', 'runbooks_api', 'dr_plans', 'log_aggregation', 'systemd_services', 'process_monitor', 'package_inventory', 'unix_users', 'cron_manager', 'cmdb', 'change_log'] },
+        { cat: 'Monitoring', color: 'var(--acc)', items: ['alerts', 'health_score', 'node_health', 'notifications', 'event_webhooks', 'timeline', 'capacity', 'logstream', 'ws_metrics'] },
+        { cat: 'Business / Multi-tenant', color: 'var(--acc)', items: ['clients', 'portal', 'client_reports', 'reports', 'costs', 'audit'] },
       ].map(({ cat, color, items }) => (
         <div key={cat} className="mb-4">
           <p className="text-xs font-semibold mb-2" style={{ color }}>{cat}</p>
@@ -267,26 +268,26 @@ npm run build    # Production → dist/`} />
       <Table
         headers={['Hook', 'Description']}
         rows={[
-          ['`useSysadminAlerts`', 'Charge SSL/patches/SLA, cache 1 min, alimente badges sidebar'],
           ['`useAutoNotifications`', 'Surveille en arrière-plan, toasts automatiques toutes les 5 min'],
           ['`useClusters`', 'Charge et rafraîchit la liste des clusters Proxmox'],
-          ['`useLiveMetrics`', 'WebSocket métriques CPU/RAM/réseau temps réel'],
+          ['`useAlertCount`', 'Nombre d\'alertes en cours, pour le badge du menu (toutes les 30 s)'],
+          ['`useTheme`', 'Thème clair ou sombre, celui du système par défaut'],
           ['`usePlugins`', 'État activé/désactivé des plugins marketplace'],
         ]}
       />
-      <H3>86 pages — répartition</H3>
+      <H3>86 pages, répartition</H3>
       <div className="grid grid-cols-2 gap-3">
         {[
-          { label: 'Infrastructure', count: 8,  color: '#6366f1' },
-          { label: 'Stockage & Backup', count: 6, color: '#f59e0b' },
-          { label: 'Réseau & Sécurité', count: 10, color: '#ef4444' },
-          { label: 'Sysadmin Features', count: 20, color: '#10b981' },
-          { label: 'Opérations', count: 12, color: '#0891b2' },
-          { label: 'Monitoring', count: 8, color: '#f97316' },
-          { label: 'Business', count: 6, color: '#8b5cf6' },
-          { label: 'Paramètres & Auth', count: 16, color: '#6b7280' },
+          { label: 'Infrastructure', count: 8,  color: 'var(--acc)' },
+          { label: 'Stockage & Backup', count: 6, color: 'var(--warn)' },
+          { label: 'Réseau & Sécurité', count: 10, color: 'var(--err)' },
+          { label: 'Sysadmin Features', count: 20, color: 'var(--ok)' },
+          { label: 'Opérations', count: 12, color: 'var(--acc)' },
+          { label: 'Monitoring', count: 8, color: 'var(--warn)' },
+          { label: 'Business', count: 6, color: 'var(--acc)' },
+          { label: 'Paramètres & Auth', count: 16, color: 'var(--mut)' },
         ].map(({ label, count, color }) => (
-          <div key={label} className="rounded-lg p-3 flex items-center justify-between" style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}>
+          <div key={label} className="rounded-lg p-3 flex items-center justify-between" style={{ backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }}>
             <span className="text-xs text-gray-400">{label}</span>
             <span className="text-sm font-bold" style={{ color }}>{count}</span>
           </div>
@@ -300,7 +301,7 @@ function SectionDatabase() {
   return (
     <div>
       <H2><Database size={18} className="text-harmony-400" /> Base de données</H2>
-      <P>SQLite — fichier <code className="text-harmony-300 bg-harmony-500/10 px-1 rounded font-mono text-xs">backend/harmony.db</code> créé automatiquement au premier lancement. 27 tables.</P>
+      <P>SQLite, fichier <code className="text-harmony-300 bg-harmony-500/10 px-1 rounded font-mono text-xs">backend/harmony.db</code> créé automatiquement au premier lancement. 27 tables.</P>
       <H3>Tables principales</H3>
       <Table
         headers={['Table', 'Contenu']}
@@ -346,7 +347,7 @@ Authorization: Bearer <token>`} />
       <Table
         headers={['Rôle', 'Droits']}
         rows={[
-          ['`admin`', 'Accès complet — gestion clusters, users, settings'],
+          ['`admin`', 'Accès complet, gestion clusters, users, settings'],
           ['`viewer`', 'Lecture seule, hors secrets et administration'],
           ['`client`', 'Son portail uniquement'],
         ]}
@@ -359,11 +360,11 @@ Authorization: Bearer <token>`} />
         { label: 'Clés API', tech: 'SHA-256 hash stocké en base', icon: '🔑' },
         { label: 'Sessions', tech: 'JWT Bearer token (FLASK_SECRET_KEY)', icon: '🎫' },
       ].map(({ label, tech, icon }) => (
-        <div key={label} className="flex items-start gap-3 mb-2 px-3 py-2 rounded-lg" style={{ backgroundColor: '#0f0f1a' }}>
+        <div key={label} className="flex items-start gap-3 mb-2 px-3 py-2 rounded-lg" style={{ backgroundColor: 'var(--bg)' }}>
           <span className="text-base">{icon}</span>
           <div>
             <span className="text-xs font-semibold text-white">{label}</span>
-            <span className="text-xs text-gray-500"> — {tech}</span>
+            <span className="text-xs text-gray-500"> : {tech}</span>
           </div>
         </div>
       ))}
@@ -373,17 +374,17 @@ Authorization: Bearer <token>`} />
 
 function SectionFeatures() {
   const groups = [
-    { icon: Server,    color: '#6366f1', label: 'Infrastructure', items: ['Multi-cluster Proxmox (N clusters)', 'VMs & LXC start/stop/clone/migrate', 'Console VNC + Terminal SSH WebSocket', 'Migration à chaud / inter-cluster', 'Topologie réseau interactive (React Flow)', 'Rolling update, Heatmap, Hyper-V/AWS'] },
-    { icon: Database,  color: '#f59e0b', label: 'Stockage & Backup', items: ['Ceph, ZFS, stockages Proxmox', 'Politiques de backup + calendrier', 'Restore Wizard guidé (4 étapes)', 'Vérification intégrité (checksum + test restore)', 'Snapshots VM avec labels'] },
-    { icon: Shield,    color: '#ef4444', label: 'Réseau & Sécurité', items: ['Firewall Proxmox + iptables/nftables VM', 'Port Scanner + détection suspects', 'WireGuard VPN, SDN/VLAN, IPAM', 'SSL certs avec alertes expiration', 'Clés SSH inventaire centralisé', 'Coffre-fort AES-256, 2FA TOTP, SSO OIDC'] },
-    { icon: Wrench,    color: '#10b981', label: 'Sysadmin Features', items: ['SLA & Uptime (7/30/90j)', 'Patch Manager apt/kernel', 'Config Drift + comparateur snapshots', 'HW Health (temps + SMART disques)', 'Runbooks markdown + Plans DR', 'Services systemd, Processus live, Packages', 'Utilisateurs Unix, Crons, CMDB, Change Log'] },
-    { icon: BarChart2, color: '#0891b2', label: 'Monitoring', items: ['Métriques live WebSocket (CPU/RAM/net)', 'Score de santé 0-100 par cluster/VM', 'Badges d\'alerte sidebar temps réel', 'Notifications push auto (toutes les 5 min)', 'Prometheus, Timeline, Webhooks sortants', 'Prévisions de capacité'] },
-    { icon: Users,     color: '#8b5cf6', label: 'Business / Multi-tenant', items: ['CRUD clients + portail accès limité', 'Rapports PDF planifiés par email', 'Estimateur de coûts', 'Zammad ticketing, Base de connaissances', 'Journal d\'audit complet', 'Assistant IA (Claude API)'] },
-    { icon: Activity,  color: '#f97316', label: 'UX & Productivité', items: ['Recherche globale ⌘K (6 sources)', 'Wizard d\'onboarding première connexion', 'Documentation API interactive', 'Export PDF sysadmin + CSV VMs', 'Notes par VM avec historique', 'Marketplace plugins (activation/désactivation)'] },
+    { icon: Server,    color: 'var(--acc)', label: 'Infrastructure', items: ['Multi-cluster Proxmox (N clusters)', 'VMs & LXC start/stop/clone/migrate', 'Console VNC + Terminal SSH WebSocket', 'Migration à chaud / inter-cluster', 'Topologie réseau interactive (React Flow)', 'Rolling update, Heatmap, Hyper-V/AWS'] },
+    { icon: Database,  color: 'var(--warn)', label: 'Stockage & Backup', items: ['Ceph, ZFS, stockages Proxmox', 'Politiques de backup + calendrier', 'Restore Wizard guidé (4 étapes)', 'Vérification intégrité (checksum + test restore)', 'Snapshots VM avec labels'] },
+    { icon: Shield,    color: 'var(--err)', label: 'Réseau & Sécurité', items: ['Firewall Proxmox + iptables/nftables VM', 'Port Scanner + détection suspects', 'WireGuard VPN, SDN/VLAN, IPAM', 'SSL certs avec alertes expiration', 'Clés SSH inventaire centralisé', 'Coffre-fort AES-256, 2FA TOTP, SSO OIDC'] },
+    { icon: Wrench,    color: 'var(--ok)', label: 'Sysadmin Features', items: ['SLA & Uptime (7/30/90j)', 'Patch Manager apt/kernel', 'Config Drift + comparateur snapshots', 'HW Health (temps + SMART disques)', 'Runbooks markdown + Plans DR', 'Services systemd, Processus live, Packages', 'Utilisateurs Unix, Crons, CMDB, Change Log'] },
+    { icon: BarChart2, color: 'var(--acc)', label: 'Monitoring', items: ['Métriques live WebSocket (CPU/RAM/net)', 'Score de santé 0-100 par cluster/VM', 'Badges d\'alerte sidebar temps réel', 'Notifications push auto (toutes les 5 min)', 'Prometheus, Timeline, Webhooks sortants', 'Prévisions de capacité'] },
+    { icon: Users,     color: 'var(--acc)', label: 'Business / Multi-tenant', items: ['CRUD clients + portail accès limité', 'Rapports PDF planifiés par email', 'Estimateur de coûts', 'Zammad ticketing, Base de connaissances', 'Journal d\'audit complet', 'Assistant IA (Claude API)'] },
+    { icon: Activity,  color: 'var(--warn)', label: 'UX & Productivité', items: ['Recherche globale ⌘K (6 sources)', 'Wizard d\'onboarding première connexion', 'Documentation API interactive', 'Export PDF sysadmin + CSV VMs', 'Notes par VM avec historique', 'Marketplace plugins (activation/désactivation)'] },
   ]
   return (
     <div>
-      <H2><Package size={18} className="text-harmony-400" /> Fonctionnalités — 50+ features</H2>
+      <H2><Package size={18} className="text-harmony-400" /> Fonctionnalités</H2>
       <div className="space-y-4">
         {groups.map(({ icon: Icon, color, label, items }) => (
           <div key={label} className="rounded-xl p-4" style={CARD}>
@@ -441,7 +442,7 @@ GET  /api/sysadmin-report/pdf        # → application/pdf`} />
       <CodeBlock lang="websocket" code={`${backendOrigin().replace(/^http/, 'ws')}/ws/metrics                                        # Métriques live
 ${backendOrigin().replace(/^http/, 'ws')}/api/terminal/ssh                                  # Terminal SSH
 ${backendOrigin().replace(/^http/, 'ws')}/api/clusters/<cluster>/vms/<type>/<vmid>/vncws    # Console VNC`} />
-      <div className="rounded-xl p-4" style={{ backgroundColor: '#6366f110', border: '1px solid #6366f130' }}>
+      <div className="rounded-xl p-4" style={{ backgroundColor: 'color-mix(in srgb, var(--acc) 6%, transparent)', border: '1px solid color-mix(in srgb, var(--acc) 19%, transparent)' }}>
         <p className="text-xs text-harmony-300">💡 Documentation complète avec exemples interactifs disponible sur <strong>/api-docs</strong></p>
       </div>
     </div>
@@ -453,11 +454,11 @@ function SectionDeploy() {
     <div>
       <H2><Wrench size={18} className="text-harmony-400" /> Déploiement</H2>
       <H3>Développement</H3>
-      <CodeBlock lang="bash" code={`# Terminal 1 — Backend
+      <CodeBlock lang="bash" code={`# Terminal 1, Backend
 cd backend && pip install -r requirements.txt
 python -m flask --app harmony.app run --port 5000 --debug
 
-# Terminal 2 — Frontend
+# Terminal 2, Frontend
 cd frontend && npm install && npm run dev
 # → http://localhost:3000`} />
       <H3>Variables d'environnement backend</H3>
@@ -524,13 +525,13 @@ export default function TechDocs() {
       <div className="flex flex-1 overflow-hidden">
         {/* Sidebar navigation */}
         <aside className="w-52 flex-shrink-0 flex flex-col border-r py-4 px-2 space-y-0.5"
-          style={{ backgroundColor: '#0d0d18', borderColor: '#2a2a4a' }}>
+          style={{ backgroundColor: 'var(--side)', borderColor: 'var(--line)' }}>
           <div className="px-2 mb-3">
             <div className="flex items-center gap-2 mb-1">
               <FileText size={14} className="text-harmony-400" />
               <span className="text-xs font-semibold text-white">Harmony</span>
             </div>
-            <p className="text-[10px] text-gray-600">v1.0.0 — Documentation technique</p>
+            <p className="text-[10px] text-gray-600">v1.0.0, Documentation technique</p>
           </div>
           {SECTIONS.map(({ id, label, icon: Icon }) => (
             <button key={id} onClick={() => setActive(id)}
@@ -542,7 +543,7 @@ export default function TechDocs() {
               {active === id && <ChevronRight size={11} className="text-harmony-400" />}
             </button>
           ))}
-          <div className="mt-auto pt-4 px-2 border-t" style={{ borderColor: '#2a2a4a' }}>
+          <div className="mt-auto pt-4 px-2 border-t" style={{ borderColor: 'var(--line)' }}>
             <a href="/api-docs" className="flex items-center gap-2 text-xs text-harmony-400 hover:text-harmony-300 transition-colors">
               <Terminal size={12} /> API interactive →
             </a>

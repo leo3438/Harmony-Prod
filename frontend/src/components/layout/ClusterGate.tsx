@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Loader2 } from 'lucide-react'
+import { Loader2 } from '../ui/icon'
 import { getClusters } from '../../api/clusters'
 import { useAppStore } from '../../store/appStore'
 
@@ -33,8 +33,8 @@ export function ClusterGate({ children }: { children: React.ReactNode }) {
       <p className="text-white font-semibold">Impossible de charger les clusters</p>
       <p className="text-sm text-gray-400">Le serveur Harmony ne répond pas, ou un cluster met trop de temps à répondre.</p>
       <div className="flex gap-3">
-        <button onClick={load} className="btn-primary px-4 py-2 rounded-lg text-sm">Réessayer</button>
-        <button onClick={() => setState('ready')} className="px-4 py-2 rounded-lg text-sm text-gray-300" style={{ border: '1px solid #2a2a4a' }}>
+        <button onClick={load} className="btn bp">Réessayer</button>
+        <button onClick={() => setState('ready')} className="px-4 py-2 rounded-lg text-sm text-gray-300" style={{ border: '1px solid var(--line)' }}>
           Continuer sans les clusters
         </button>
       </div>

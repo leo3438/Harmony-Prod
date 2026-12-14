@@ -3,7 +3,7 @@ import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Header } from '../components/layout/Header'
-import { Search, Database, Server } from 'lucide-react'
+import { Search, Database, Server } from '../components/ui/icon'
 import { getInventory } from '../api/discovery'
 import type { DiscoveryResult } from '../api/discovery'
 import clsx from 'clsx'
@@ -47,7 +47,7 @@ export default function ServiceInventory() {
   return (
     <div className="flex flex-col h-full">
       <Header title="Inventaire des services" onRefresh={loadInventory} loading={loading} />
-      <div className="flex-1 overflow-auto p-6 space-y-6">
+      <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
         <LoadError message={error} />
 
         {/* Filtre */}
@@ -58,8 +58,7 @@ export default function ServiceInventory() {
               value={filter}
               onChange={e => setFilter(e.target.value)}
               placeholder="Filtrer par service, port ou IP..."
-              className="w-full pl-9 pr-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
-              style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}
+              className="field w-full pl-9 pr-3"
             />
           </div>
           <p className="text-xs text-gray-500">{filtered.length} VM(s)</p>
@@ -67,18 +66,18 @@ export default function ServiceInventory() {
 
         {/* Tableau */}
         {error ? null : filtered.length === 0 ? (
-          <div className="rounded-xl p-8 text-center" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
-            <Database size={32} className="text-gray-700 mx-auto mb-3" />
+          <div className="rounded-xl p-8 text-center" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+            <Database size={32} className="text-gray-600 mx-auto mb-3" />
             <p className="text-sm text-gray-400">Aucune découverte disponible.</p>
             <p className="text-xs text-gray-500 mt-1">
               Lancez un scan depuis l'onglet "Services" d'une VM pour populer cet inventaire.
             </p>
           </div>
         ) : (
-          <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #2a2a4a' }}>
+          <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
             <table className="w-full text-sm">
               <thead>
-                <tr style={{ backgroundColor: '#0f0f1a', borderBottom: '1px solid #2a2a4a' }}>
+                <tr style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
                   {['VM', 'Cluster', 'IP', 'OS', 'Services actifs', 'Ports ouverts', 'Dernier scan'].map(h => (
                     <th key={h} className="text-left px-4 py-2 text-xs font-semibold text-gray-500">{h}</th>
                   ))}
@@ -89,7 +88,7 @@ export default function ServiceInventory() {
                   <tr
                     key={d.id}
                     className="hover:bg-white/5 transition-colors cursor-pointer"
-                    style={{ borderBottom: '1px solid rgba(42,42,74,0.4)' }}
+                    style={{ borderBottom: '1px solid color-mix(in srgb, var(--line) 40%, transparent)' }}
                     onClick={() => navigate(`/vms/${d.cluster_id}/qemu/${d.vmid}?tab=services`)}
                   >
                     <td className="px-4 py-2.5">

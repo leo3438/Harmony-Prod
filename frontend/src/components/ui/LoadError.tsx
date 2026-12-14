@@ -1,4 +1,4 @@
-import { AlertTriangle } from 'lucide-react'
+import { AlertTriangle } from './icon'
 
 export function LoadError({ message }: { message: string | null }) {
   if (!message) return null

@@ -1,10 +1,11 @@
+import { tint } from '../theme/colors'
 import { LoadError } from '../components/ui/LoadError'
 import { errorMessage } from '../api/errors'
 import { useState, useEffect, useCallback, type ReactNode } from 'react'
 import {
   Clock, Play, AlertTriangle, Wrench, Terminal, ArrowRight,
   HardDrive, Camera, Loader2, ChevronDown, RefreshCw
-} from 'lucide-react'
+} from '../components/ui/icon'
 import { getTimeline } from '../api/timeline'
 import type { TimelineEvent } from '../api/timeline'
 import { formatDistanceToNow, parseISO, isToday, isYesterday, differenceInDays } from '../utils/dateHelpers'
@@ -13,13 +14,13 @@ type Filter = 'all' | 'alert' | 'vm_action' | 'maintenance' | 'migration'
 type Period = '24h' | '7d' | '30d'
 
 const EVENT_CONFIG: Record<string, { icon: ReactNode; color: string; label: string }> = {
-  vm_action:   { icon: <Play size={12} />,           color: '#10b981', label: 'Action VM'   },
-  alert:       { icon: <AlertTriangle size={12} />,  color: '#f59e0b', label: 'Alerte'       },
-  maintenance: { icon: <Wrench size={12} />,         color: '#6366f1', label: 'Maintenance'  },
-  postinstall: { icon: <Terminal size={12} />,       color: '#8b5cf6', label: 'Post-install' },
-  migration:   { icon: <ArrowRight size={12} />,     color: '#3b82f6', label: 'Migration'    },
-  backup:      { icon: <HardDrive size={12} />,      color: '#06b6d4', label: 'Backup'       },
-  snapshot:    { icon: <Camera size={12} />,         color: '#ec4899', label: 'Snapshot'     },
+  vm_action:   { icon: <Play size={12} />,           color: 'var(--ok)', label: 'Action VM'   },
+  alert:       { icon: <AlertTriangle size={12} />,  color: 'var(--warn)', label: 'Alerte'       },
+  maintenance: { icon: <Wrench size={12} />,         color: 'var(--acc)', label: 'Maintenance'  },
+  postinstall: { icon: <Terminal size={12} />,       color: 'var(--acc)', label: 'Post-install' },
+  migration:   { icon: <ArrowRight size={12} />,     color: 'var(--acc)', label: 'Migration'    },
+  backup:      { icon: <HardDrive size={12} />,      color: 'var(--acc)', label: 'Backup'       },
+  snapshot:    { icon: <Camera size={12} />,         color: 'var(--acc)', label: 'Snapshot'     },
 }
 
 const SEVERITY_COLORS: Record<string, string> = {
@@ -83,12 +84,12 @@ export default function EventTimeline() {
   const groups   = groupByDate(visible)
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 flex flex-col h-full">
       {/* Header */}
-      <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
+      <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: '1px solid var(--line)' }}>
         <div className="flex items-center gap-3">
           <Clock size={20} className="text-harmony-400" />
-          <h1 className="text-lg font-semibold text-white">Timeline des événements</h1>
+          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Timeline des événements</h1>
         </div>
         <button
           onClick={load}
@@ -101,7 +102,7 @@ export default function EventTimeline() {
       </div>
 
       {/* Filtres */}
-      <div className="flex flex-wrap gap-2 px-6 py-3" style={{ borderBottom: '1px solid #2a2a4a' }}>
+      <div className="flex flex-wrap gap-2 px-6 py-3" style={{ borderBottom: '1px solid var(--line)' }}>
         {/* Type filter */}
         <div className="flex gap-1">
           {(['all', 'alert', 'vm_action', 'maintenance', 'migration'] as Filter[]).map(f => (
@@ -157,14 +158,14 @@ export default function EventTimeline() {
         )}
 
         {!loading && groups.length > 0 && (
-          <div className="max-w-3xl space-y-6">
+          <div className="space-y-6">
             {groups.map(group => (
               <div key={group.label}>
                 {/* Séparateur de date */}
                 <div className="flex items-center gap-3 mb-3">
-                  <div className="flex-1 h-px" style={{ backgroundColor: '#2a2a4a' }} />
+                  <div className="flex-1 h-px" style={{ backgroundColor: 'var(--line)' }} />
                   <span className="text-xs font-medium text-gray-500 px-2">{group.label}</span>
-                  <div className="flex-1 h-px" style={{ backgroundColor: '#2a2a4a' }} />
+                  <div className="flex-1 h-px" style={{ backgroundColor: 'var(--line)' }} />
                 </div>
 
                 {/* Événements du groupe */}
@@ -172,7 +173,7 @@ export default function EventTimeline() {
                   {/* Ligne verticale */}
                   <div
                     className="absolute left-4 top-0 bottom-0 w-px"
-                    style={{ backgroundColor: '#2a2a4a' }}
+                    style={{ backgroundColor: 'var(--line)' }}
                   />
 
                   <div className="space-y-3">
@@ -188,7 +189,7 @@ export default function EventTimeline() {
                           {/* Icône */}
                           <div
                             className="relative z-10 w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 mt-1"
-                            style={{ backgroundColor: `${cfg.color}20`, border: `1.5px solid ${cfg.color}`, color: cfg.color }}
+                            style={{ backgroundColor: `${tint(cfg.color, '20')}`, border: `1.5px solid ${cfg.color}`, color: cfg.color }}
                           >
                             {cfg.icon}
                           </div>
@@ -196,7 +197,7 @@ export default function EventTimeline() {
                           {/* Contenu */}
                           <div
                             className="flex-1 rounded-lg px-4 py-3 space-y-1"
-                            style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}
+                            style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}
                           >
                             <div className="flex items-start justify-between gap-2">
                               <p className="text-sm font-medium text-white">{evt.title}</p>
@@ -206,7 +207,7 @@ export default function EventTimeline() {
                                 </span>
                                 <span
                                   className="text-[10px] px-1.5 py-0.5 rounded"
-                                  style={{ backgroundColor: `${cfg.color}15`, color: cfg.color }}
+                                  style={{ backgroundColor: `${tint(cfg.color, '15')}`, color: cfg.color }}
                                 >
                                   {cfg.label}
                                 </span>

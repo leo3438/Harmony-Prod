@@ -74,7 +74,7 @@ it('invents no backup', async () => {
 it('says when the list is incomplete', async () => {
   act(() => root.unmount())
   await open([], [{ cluster: 'Prod', message: 'Cluster non connecté' }])
-  expect(host.textContent).toContain('Prod — Cluster non connecté')
+  expect(host.textContent).toContain('Prod : Cluster non connecté')
 })
 
 it('offers no check on an archive it cannot check', async () => {

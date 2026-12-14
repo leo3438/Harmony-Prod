@@ -2,7 +2,7 @@ import { useClusterChoice, useNodeOf } from '../hooks/useNodeChoice'
 import { LoadError } from '../components/ui/LoadError'
 import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
-import { Database } from 'lucide-react'
+import { Database } from '../components/ui/icon'
 import { useAppStore } from '../store/appStore'
 import { getCephStatus, listCephPools, listCephOsds } from '../api/ceph'
 import type { CephStatus, CephPool, CephOsd } from '../api/ceph'
@@ -20,7 +20,7 @@ function HealthBadge({ status }: { status: string }) {
   return <span className={`text-xs font-mono px-2 py-0.5 rounded-md ${c.cls}`}>{c.label}</span>
 }
 
-function UsageBar({ used, total, color = '#6366f1' }: { used: number; total: number; color?: string }) {
+function UsageBar({ used, total, color = 'var(--acc)' }: { used: number; total: number; color?: string }) {
   const pct = total > 0 ? Math.min(100, (used / total) * 100) : 0
   return (
     <div className="flex items-center gap-2">
@@ -67,26 +67,26 @@ export default function Ceph() {
   const osdsDown    = status ? status.osdmap.num_osds - status.osdmap.num_up_osds : 0
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 flex flex-col h-full">
       {/* Header */}
-      <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
+      <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: '1px solid var(--line)' }}>
         <div className="flex items-center gap-3">
           <Database size={20} className="text-harmony-400" />
-          <h1 className="text-lg font-semibold text-white">Ceph Manager</h1>
+          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Ceph Manager</h1>
           {!loading && status && <HealthBadge status={status.health.status} />}
         </div>
         <div className="flex gap-3">
           <select
             value={clusterId}
             onChange={e => setClusterId(e.target.value)}
-            className="bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-harmony-500"
+            className="field"
           >
             {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
           <select
             value={node}
             onChange={e => setNode(e.target.value)}
-            className="bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-harmony-500"
+            className="field"
           >
             {nodes.map(n => <option key={n} value={n}>{n}</option>)}
           </select>
@@ -123,7 +123,7 @@ export default function Ceph() {
             <UsageBar
               used={status.pgmap.bytes_used}
               total={status.pgmap.bytes_total}
-              color={status.pgmap.bytes_used / status.pgmap.bytes_total > 0.8 ? '#f87171' : '#6366f1'}
+              color={status.pgmap.bytes_used / status.pgmap.bytes_total > 0.8 ? 'var(--err)' : 'var(--acc)'}
             />
             <p className="text-xs text-gray-600">{fmtBytes(status.pgmap.bytes_avail)} disponibles</p>
           </div>
@@ -132,10 +132,10 @@ export default function Ceph() {
         {/* Pools */}
         <section>
           <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Pools</h2>
-          <div className="card overflow-x-auto">
+          <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-gray-500" style={{ borderBottom: '1px solid #2a2a4a' }}>
+                <tr className="text-left text-gray-500" style={{ borderBottom: '1px solid var(--line)' }}>
                   <th className="pb-2 font-medium">Nom</th>
                   <th className="pb-2 font-medium">Réplication</th>
                   <th className="pb-2 font-medium">PGs</th>
@@ -145,13 +145,13 @@ export default function Ceph() {
               </thead>
               <tbody>
                 {pools.map(p => (
-                  <tr key={p.pool} className="hover:bg-[#1a1a2e]/60 transition-colors"
-                      style={{ borderBottom: '1px solid rgba(42,42,74,0.4)' }}>
+                  <tr key={p.pool} className="hover:bg-[var(--hov)]/60 transition-colors"
+                      style={{ borderBottom: '1px solid color-mix(in srgb, var(--line) 40%, transparent)' }}>
                     <td className="py-2 font-mono text-harmony-400">{p.pool}</td>
                     <td className="py-2 text-gray-300">{p.size}x</td>
                     <td className="py-2 text-gray-300">{p.pg_num}</td>
                     <td className="py-2 w-40">
-                      <UsageBar used={p.used_pct} total={100} color="#6366f1" />
+                      <UsageBar used={p.used_pct} total={100} color="var(--acc)" />
                     </td>
                     <td className="py-2 text-gray-400 text-right">{fmtBytes(p.used)}</td>
                   </tr>
@@ -164,10 +164,10 @@ export default function Ceph() {
         {/* OSDs */}
         <section>
           <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">OSDs</h2>
-          <div className="card overflow-x-auto">
+          <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-gray-500" style={{ borderBottom: '1px solid #2a2a4a' }}>
+                <tr className="text-left text-gray-500" style={{ borderBottom: '1px solid var(--line)' }}>
                   <th className="pb-2 font-medium">ID</th>
                   <th className="pb-2 font-medium">Hôte</th>
                   <th className="pb-2 font-medium">Statut</th>
@@ -177,8 +177,8 @@ export default function Ceph() {
               </thead>
               <tbody>
                 {osds.map(o => (
-                  <tr key={o.id} className="hover:bg-[#1a1a2e]/60 transition-colors"
-                      style={{ borderBottom: '1px solid rgba(42,42,74,0.4)' }}>
+                  <tr key={o.id} className="hover:bg-[var(--hov)]/60 transition-colors"
+                      style={{ borderBottom: '1px solid color-mix(in srgb, var(--line) 40%, transparent)' }}>
                     <td className="py-2 font-mono text-gray-400">{o.name}</td>
                     <td className="py-2 text-gray-300">{o.host}</td>
                     <td className="py-2">
@@ -190,7 +190,7 @@ export default function Ceph() {
                     </td>
                     <td className="py-2 text-gray-400 font-mono">{o.weight.toFixed(2)}</td>
                     <td className="py-2 w-32">
-                      <UsageBar used={o.used_pct} total={100} color={o.used_pct > 80 ? '#f87171' : '#6366f1'} />
+                      <UsageBar used={o.used_pct} total={100} color={o.used_pct > 80 ? 'var(--err)' : 'var(--acc)'} />
                     </td>
                   </tr>
                 ))}

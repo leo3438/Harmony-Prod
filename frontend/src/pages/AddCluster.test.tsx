@@ -72,7 +72,7 @@ it('adds a Proxmox cluster with an API token, and shows it', async () => {
   await click("Ajouter l'hyperviseur")
   expect(sent[0][0]).toBe('post /clusters')
   expect(sent[0][1]).toMatchObject({ name: 'Prod', type: 'proxmox', host: 'pve', port: 8006, token_id: 'root@pam!harmony', token_secret: 'abc', verify_ssl: false })
-  expect(host.textContent).toContain('Paramètres')
+  expect(host.textContent).toContain('Réglages')
   expect(useAppStore.getState().clusters).toEqual([CLUSTER])
 })
 
@@ -129,7 +129,7 @@ it('edits a cluster, keeping the secret that was not retyped', async () => {
   expect(sent[1][0]).toBe('put /clusters/c1')
   expect(sent[1][1]).toMatchObject({ name: 'Prod 2', token_id: 'root@pam!harmony', verify_ssl: true })
   expect(sent[1][1]!.token_secret).toBeFalsy()
-  expect(host.textContent).toContain('Paramètres')
+  expect(host.textContent).toContain('Réglages')
 })
 
 it('sends the Docker client certificate, and warns about unencrypted choices', async () => {

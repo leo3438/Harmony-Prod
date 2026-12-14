@@ -3,7 +3,7 @@ import { useFetch } from '../hooks/useFetch'
 import { LoadError } from '../components/ui/LoadError'
 import { Header } from '../components/layout/Header'
 import { useAppStore } from '../store/appStore'
-import { Cpu, MemoryStick, HardDrive, Network, Activity, Server } from 'lucide-react'
+import { Cpu, MemoryStick, HardDrive, Network, Activity, Server } from '../components/ui/icon'
 import clsx from 'clsx'
 
 interface NodeStatus {
@@ -54,7 +54,7 @@ function fmtBytes(b: number): string {
   return `${b} B`
 }
 
-function ProgressBar({ value, max, color = '#6366f1' }: { value: number; max: number; color?: string }) {
+function ProgressBar({ value, max, color = 'var(--acc)' }: { value: number; max: number; color?: string }) {
   const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0
   return (
     <div className="h-2 rounded-full bg-gray-800 overflow-hidden">
@@ -78,16 +78,15 @@ export default function NodeHealth() {
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="Santé des noeuds" onRefresh={reload} loading={loading} />
-      <div className="flex-1 overflow-auto p-6 space-y-6">
+      <Header title="Santé des nœuds" onRefresh={reload} loading={loading} />
+      <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
 
         {/* Selectors */}
         <div className="flex gap-3 flex-wrap">
           <select
             value={selectedCluster}
             onChange={e => setSelectedCluster(e.target.value)}
-            className="px-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
-            style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}
+            className="field"
           >
             {clusters.map(c => (
               <option key={c.id} value={c.id}>{c.name}</option>
@@ -96,8 +95,7 @@ export default function NodeHealth() {
           <select
             value={selectedNode}
             onChange={e => setSelectedNode(e.target.value)}
-            className="px-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
-            style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}
+            className="field"
           >
             {nodes.map(n => (
               <option key={n} value={n}>{n}</option>
@@ -111,7 +109,7 @@ export default function NodeHealth() {
           <>
             {/* CPU & RAM */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+              <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                 <div className="flex items-center gap-2">
                   <Cpu size={16} className="text-harmony-400" />
                   <h2 className="text-sm font-semibold text-white">CPU</h2>
@@ -121,29 +119,29 @@ export default function NodeHealth() {
                     <span className="text-gray-400">Utilisation</span>
                     <span className="text-white font-mono">{cpuPct.toFixed(1)}%</span>
                   </div>
-                  <ProgressBar value={cpuPct} max={100} color="#818cf8" />
+                  <ProgressBar value={cpuPct} max={100} color="var(--acc)" />
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div className="rounded-lg px-3 py-2" style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}>
+                  <div className="rounded-lg px-3 py-2" style={{ backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }}>
                     <p className="text-gray-500 mb-0.5">Modèle</p>
-                    <p className="text-gray-300 truncate">{data.status.cpuinfo?.model ?? '—'}</p>
+                    <p className="text-gray-300 truncate">{data.status.cpuinfo?.model ?? ''}</p>
                   </div>
-                  <div className="rounded-lg px-3 py-2" style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}>
+                  <div className="rounded-lg px-3 py-2" style={{ backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }}>
                     <p className="text-gray-500 mb-0.5">CPUs / Cores</p>
-                    <p className="text-gray-300">{data.status.cpuinfo?.cpus ?? '—'} / {data.status.cpuinfo?.cores ?? '—'}</p>
+                    <p className="text-gray-300">{data.status.cpuinfo?.cpus ?? ''} / {data.status.cpuinfo?.cores ?? ''}</p>
                   </div>
-                  <div className="rounded-lg px-3 py-2" style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}>
+                  <div className="rounded-lg px-3 py-2" style={{ backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }}>
                     <p className="text-gray-500 mb-0.5">Load avg</p>
                     <p className="text-gray-300 font-mono">{(data.status.loadavg ?? [0,0,0]).map(v => Number(v).toFixed(2)).join(' ')}</p>
                   </div>
-                  <div className="rounded-lg px-3 py-2" style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}>
+                  <div className="rounded-lg px-3 py-2" style={{ backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }}>
                     <p className="text-gray-500 mb-0.5">Kernel</p>
-                    <p className="text-gray-300 truncate">{data.status.kversion || '—'}</p>
+                    <p className="text-gray-300 truncate">{data.status.kversion || ''}</p>
                   </div>
                 </div>
               </div>
 
-              <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+              <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                 <div className="flex items-center gap-2">
                   <MemoryStick size={16} className="text-blue-400" />
                   <h2 className="text-sm font-semibold text-white">RAM</h2>
@@ -155,22 +153,22 @@ export default function NodeHealth() {
                       {fmtBytes(data.status.memory?.used ?? 0)} / {fmtBytes(data.status.memory?.total ?? 0)}
                     </span>
                   </div>
-                  <ProgressBar value={memPct} max={100} color="#3b82f6" />
+                  <ProgressBar value={memPct} max={100} color="var(--acc)" />
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div className="rounded-lg px-3 py-2" style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}>
+                  <div className="rounded-lg px-3 py-2" style={{ backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }}>
                     <p className="text-gray-500 mb-0.5">Totale</p>
                     <p className="text-gray-300">{fmtBytes(data.status.memory?.total ?? 0)}</p>
                   </div>
-                  <div className="rounded-lg px-3 py-2" style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}>
+                  <div className="rounded-lg px-3 py-2" style={{ backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }}>
                     <p className="text-gray-500 mb-0.5">Libre</p>
                     <p className="text-gray-300">{fmtBytes(data.status.memory?.free ?? 0)}</p>
                   </div>
-                  <div className="rounded-lg px-3 py-2" style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}>
+                  <div className="rounded-lg px-3 py-2" style={{ backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }}>
                     <p className="text-gray-500 mb-0.5">Uptime</p>
                     <p className="text-gray-300">{fmtUptime(data.status.uptime ?? 0)}</p>
                   </div>
-                  <div className="rounded-lg px-3 py-2" style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}>
+                  <div className="rounded-lg px-3 py-2" style={{ backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }}>
                     <p className="text-gray-500 mb-0.5">Utilisation</p>
                     <p className="text-gray-300">{memPct.toFixed(1)}%</p>
                   </div>
@@ -190,7 +188,7 @@ export default function NodeHealth() {
                   const diskPct = used !== null && disk.size > 0 ? (used / disk.size) * 100 : 0
                   return (
                     <div key={disk.devpath} className="rounded-xl p-4 space-y-3"
-                      style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+                      style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                       <div className="flex items-center justify-between">
                         <span className="text-sm font-mono text-white">{disk.devpath}</span>
                         <span className={clsx(
@@ -205,7 +203,7 @@ export default function NodeHealth() {
                           <span className="text-gray-400">{used === null ? disk.used || 'Taille' : 'Espace utilisé'}</span>
                           <span className="text-gray-200">{used === null ? '' : `${fmtBytes(used)} / `}{fmtBytes(disk.size)}</span>
                         </div>
-                        {used !== null && <ProgressBar value={diskPct} max={100} color="#f472b6" />}
+                        {used !== null && <ProgressBar value={diskPct} max={100} color="var(--acc)" />}
                       </div>
                       <div className="flex gap-4 text-xs text-gray-500">
                         <span>{disk.model}</span>
@@ -223,10 +221,10 @@ export default function NodeHealth() {
                 <Network size={15} className="text-cyan-400" />
                 <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Interfaces réseau</h2>
               </div>
-              <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #2a2a4a' }}>
+              <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
                 <table className="w-full text-sm">
                   <thead>
-                    <tr style={{ backgroundColor: '#0f0f1a', borderBottom: '1px solid #2a2a4a' }}>
+                    <tr style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
                       {['Interface', 'Type', 'Adresse IP', 'Masque', 'Passerelle', 'État'].map(h => (
                         <th key={h} className="text-left px-4 py-2 text-xs font-semibold text-gray-500">{h}</th>
                       ))}
@@ -235,12 +233,12 @@ export default function NodeHealth() {
                   <tbody>
                     {data.network.map(iface => (
                       <tr key={iface.iface} className="hover:bg-white/5 transition-colors"
-                        style={{ borderBottom: '1px solid rgba(42,42,74,0.4)' }}>
+                        style={{ borderBottom: '1px solid color-mix(in srgb, var(--line) 40%, transparent)' }}>
                         <td className="px-4 py-2.5 font-mono text-harmony-300">{iface.iface}</td>
                         <td className="px-4 py-2.5 text-gray-400">{iface.type}</td>
-                        <td className="px-4 py-2.5 font-mono text-gray-200">{iface.address || '—'}</td>
-                        <td className="px-4 py-2.5 font-mono text-gray-400">{iface.netmask || '—'}</td>
-                        <td className="px-4 py-2.5 font-mono text-gray-400">{iface.gateway || '—'}</td>
+                        <td className="px-4 py-2.5 font-mono text-gray-200">{iface.address || ''}</td>
+                        <td className="px-4 py-2.5 font-mono text-gray-400">{iface.netmask || ''}</td>
+                        <td className="px-4 py-2.5 font-mono text-gray-400">{iface.gateway || ''}</td>
                         <td className="px-4 py-2.5">
                           <span className={clsx(
                             'text-xs px-1.5 py-0.5 rounded-full',

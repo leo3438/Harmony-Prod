@@ -2,7 +2,7 @@ import { LoadError } from '../../components/ui/LoadError'
 import { errorMessage } from '../../api/errors'
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
-import { X, Eye, EyeOff, RefreshCw, Save, Cloud } from 'lucide-react'
+import { X, Eye, EyeOff, RefreshCw, Save, Cloud } from '../ui/icon'
 import type { Vm } from '../../api/types'
 import { getCloudInit, updateCloudInit, regenerateCloudInit } from '../../api/cloudinit'
 import type { CloudInitConfig } from '../../api/cloudinit'
@@ -61,7 +61,7 @@ export function CloudInitDrawer({ vm, onClose }: Props) {
     }
   }
 
-  const inputCls = "w-full bg-[#16162a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-harmony-500"
+  const inputCls = "field w-full"
   const labelCls = "block text-xs text-gray-500 mb-1"
   const sectionCls = "space-y-3"
 
@@ -69,13 +69,13 @@ export function CloudInitDrawer({ vm, onClose }: Props) {
     <div className="fixed inset-0 z-50 flex justify-end" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}
          onClick={e => { if (e.target === e.currentTarget) onClose() }}>
       <div className="w-full max-w-md flex flex-col h-full overflow-hidden"
-           style={{ backgroundColor: '#0d0d18', borderLeft: '1px solid #2a2a4a' }}>
+           style={{ backgroundColor: 'var(--side)', borderLeft: '1px solid var(--line)' }}>
         {/* Header */}
-        <div className="flex items-center gap-3 px-5 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
+        <div className="flex items-center gap-3 px-5 py-4" style={{ borderBottom: '1px solid var(--line)' }}>
           <Cloud size={18} className="text-harmony-400" />
           <div className="flex-1">
             <h2 className="text-sm font-semibold text-white">Cloud-init</h2>
-            <p className="text-xs text-gray-500">{vm.name} — {vm.node}</p>
+            <p className="text-xs text-gray-500">{vm.name}, {vm.node}</p>
           </div>
           <button onClick={onClose} className="text-gray-500 hover:text-gray-200 transition-colors">
             <X size={18} />
@@ -86,7 +86,7 @@ export function CloudInitDrawer({ vm, onClose }: Props) {
         <div className="flex-1 overflow-y-auto p-5 space-y-6">
           {loading ? (
             <div className="animate-pulse space-y-4">
-              {[1,2,3,4].map(i => <div key={i} className="h-8 rounded" style={{ backgroundColor: '#1a1a2e' }} />)}
+              {[1,2,3,4].map(i => <div key={i} className="h-8 rounded" style={{ backgroundColor: 'var(--hov)' }} />)}
             </div>
           ) : error ? <LoadError message={error} /> : (
             <>
@@ -173,11 +173,11 @@ export function CloudInitDrawer({ vm, onClose }: Props) {
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-4 flex gap-3" style={{ borderTop: '1px solid #2a2a4a' }}>
+        <div className="px-5 py-4 flex gap-3" style={{ borderTop: '1px solid var(--line)' }}>
           <button
             onClick={handleRegenerate}
             disabled={saving || loading || !!error}
-            className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-gray-300 border border-[#2a2a4a] hover:border-harmony-500 hover:text-white transition-colors disabled:opacity-50"
+            className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-gray-300 border border-[var(--line)] hover:border-harmony-500 hover:text-white transition-colors disabled:opacity-50"
           >
             <RefreshCw size={14} className={saving ? 'animate-spin' : ''} />
             Régénérer CD
@@ -185,7 +185,7 @@ export function CloudInitDrawer({ vm, onClose }: Props) {
           <button
             onClick={handleSave}
             disabled={saving || loading || !!error}
-            className="flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white bg-harmony-500 hover:bg-harmony-600 transition-colors disabled:opacity-50"
+            className="btn bp flex-1 justify-center"
           >
             <Save size={14} />
             Sauvegarder

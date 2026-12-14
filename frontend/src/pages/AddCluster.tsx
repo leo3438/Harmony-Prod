@@ -1,3 +1,4 @@
+import { tint } from '../theme/colors'
 import { errorMessage } from '../api/errors'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -7,9 +8,9 @@ import { addCluster, getClusters, getClusterSettings, updateCluster } from '../a
 import { LoadError } from '../components/ui/LoadError'
 import { HypervisorBadge } from '../components/ui/HypervisorBadge'
 import { useAppStore } from '../store/appStore'
-import { Server, Cloud, Container, Box, Cpu, MonitorPlay, Globe } from 'lucide-react'
+import { Server, Cloud, Container, Box, Cpu, MonitorPlay, Globe } from '../components/ui/icon'
 
-const INPUT_STYLE = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
+const INPUT_STYLE = { backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }
 
 const HYPERVISOR_OPTIONS: Array<{ type: HypervisorType; label: string; icon: React.ReactNode; desc: string }> = [
   { type: 'proxmox', label: 'Proxmox VE',      icon: <Server size={18} />,      desc: 'API PVE port 8006' },
@@ -22,13 +23,13 @@ const HYPERVISOR_OPTIONS: Array<{ type: HypervisorType; label: string; icon: Rea
 ]
 
 const HYPERVISOR_COLORS: Record<HypervisorType, string> = {
-  proxmox: '#e4a11b',
-  vmware:  '#61AFE0',
-  libvirt: '#22c55e',
-  xcpng:   '#a855f7',
-  hyperv:  '#3b82f6',
-  docker:  '#0ea5e9',
-  aws:     '#f97316',
+  proxmox: 'var(--warn)',
+  vmware:  'var(--acc)',
+  libvirt: 'var(--ok)',
+  xcpng:   'var(--acc)',
+  hyperv:  'var(--acc)',
+  docker:  'var(--acc)',
+  aws:     'var(--warn)',
 }
 
 interface FormState {
@@ -100,8 +101,7 @@ function TextInput({
       value={value}
       onChange={e => onChange(e.target.value)}
       placeholder={placeholder}
-      className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
-      style={INPUT_STYLE}
+      className="field w-full"
     />
   )
 }
@@ -116,7 +116,7 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: 
         onClick={() => onChange(!checked)}
         className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${checked ? 'bg-harmony-500' : 'bg-gray-700'}`}
       >
-        <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${checked ? 'translate-x-4' : 'translate-x-1'}`} />
+        <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-paper transition-transform ${checked ? 'translate-x-4' : 'translate-x-1'}`} />
       </button>
       <span className="text-sm text-gray-300">{label}</span>
     </label>
@@ -217,16 +217,16 @@ function ClusterForm({ id }: { id?: string }) {
   const color = HYPERVISOR_COLORS[form.type]
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 flex flex-col h-full">
       {/* Header */}
-      <div className="flex items-center gap-3 px-6 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
+      <div className="flex items-center gap-3 px-6 py-4" style={{ borderBottom: '1px solid var(--line)' }}>
         <Globe size={18} style={{ color }} />
-        <h1 className="text-lg font-semibold text-white">{id ? 'Modifier un hyperviseur' : 'Ajouter un hyperviseur'}</h1>
+        <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>{id ? 'Modifier un hyperviseur' : 'Ajouter un hyperviseur'}</h1>
       </div>
 
       <div className="flex-1 overflow-auto p-6">
         <LoadError message={loadError} />
-        {ready && <form onSubmit={handleSubmit} className="max-w-2xl space-y-6">
+        {ready && <form onSubmit={handleSubmit} className="space-y-6">
 
           {/* Sélecteur de type */}
           {!id && <section className="card space-y-4">
@@ -242,11 +242,11 @@ function ClusterForm({ id }: { id?: string }) {
                     onClick={() => handleTypeChange(opt.type)}
                     className="flex flex-col items-start gap-1.5 rounded-lg px-3 py-2.5 text-left transition-all"
                     style={{
-                      backgroundColor: isSelected ? `${c}1a` : '#1a1a2e',
-                      border: `1px solid ${isSelected ? c : '#2a2a4a'}`,
+                      backgroundColor: isSelected ? `${tint(c, '1a')}` : 'var(--hov)',
+                      border: `1px solid ${isSelected ? c : 'var(--line)'}`,
                     }}
                   >
-                    <span style={{ color: isSelected ? c : '#6b7280' }}>{opt.icon}</span>
+                    <span style={{ color: isSelected ? c : 'var(--mut)' }}>{opt.icon}</span>
                     <span className="text-xs font-semibold text-white">{opt.label}</span>
                     <span className="text-[10px] text-gray-500">{opt.desc}</span>
                   </button>
@@ -302,7 +302,7 @@ function ClusterForm({ id }: { id?: string }) {
                     {([['token', "Jeton d'API (conseillé)"], ['password', 'Mot de passe']] as const).map(([auth, label]) => (
                       <button
                         key={auth} type="button" role="radio" aria-checked={form.auth === auth} onClick={() => set('auth', auth)}
-                        className={`px-3 py-1.5 rounded-lg text-sm ${form.auth === auth ? 'bg-harmony-500 text-white' : 'text-gray-400'}`}
+                        className={`px-3 py-1.5 rounded-lg text-sm ${form.auth === auth ? 'bg-harmony-500 text-on' : 'text-gray-400'}`}
                         style={form.auth === auth ? undefined : INPUT_STYLE}
                       >{label}</button>
                     ))}
@@ -353,8 +353,7 @@ function ClusterForm({ id }: { id?: string }) {
                       onChange={e => set('ssh_key', e.target.value)}
                       placeholder={secretHint('ssh_key', '-----BEGIN OPENSSH PRIVATE KEY-----...')}
                       rows={4}
-                      className="w-full text-gray-200 text-xs font-mono rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500 resize-none"
-                      style={INPUT_STYLE}
+                      className="field-area w-full font-mono resize-none"
                     />
                   </Field>
                 </div>
@@ -371,8 +370,7 @@ function ClusterForm({ id }: { id?: string }) {
                       onChange={e => set(key, e.target.value)}
                       placeholder={hint}
                       rows={3}
-                      className="w-full text-gray-200 text-xs font-mono rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500 resize-none"
-                      style={INPUT_STYLE}
+                      className="field-area w-full font-mono resize-none"
                     />
                   </Field>
                 </div>
@@ -401,7 +399,7 @@ function ClusterForm({ id }: { id?: string }) {
 
           {/* Erreur */}
           {error && (
-            <div className="rounded-lg px-4 py-2 text-sm text-red-400" style={{ backgroundColor: '#2a0a0a', border: '1px solid #f8717144' }}>
+            <div className="rounded-lg px-4 py-2 text-sm text-red-400" style={{ backgroundColor: 'var(--errT)', border: '1px solid color-mix(in srgb, var(--err) 27%, transparent)' }}>
               {error}
             </div>
           )}
@@ -411,7 +409,7 @@ function ClusterForm({ id }: { id?: string }) {
             <button
               type="submit"
               disabled={loading}
-              className="btn-primary flex items-center gap-2 disabled:opacity-50"
+              className="btn bp"
             >
               {loading ? 'Connexion en cours…' : id ? 'Enregistrer' : 'Ajouter l\'hyperviseur'}
             </button>

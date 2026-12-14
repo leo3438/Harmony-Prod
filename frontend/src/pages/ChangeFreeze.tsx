@@ -2,7 +2,7 @@ import { useAppStore } from '../store/appStore'
 import { LoadError } from '../components/ui/LoadError'
 import { errorMessage } from '../api/errors'
 import { useEffect, useState } from 'react'
-import { Ban, Plus, Trash2, AlertTriangle, Lock, Clock } from 'lucide-react'
+import { Ban, Plus, Trash2, AlertTriangle, Lock, Clock } from '../components/ui/icon'
 import { listFreezes, createFreeze, deleteFreeze, getActiveFreeze, type ChangeFreeze as ChangeFreezeItem } from '../api/changeFreeze'
 
 function freezeStatus(freeze: ChangeFreezeItem): 'past' | 'active' | 'future' {
@@ -93,13 +93,13 @@ export default function ChangeFreezeePage() {
   }
 
   return (
-    <div className="p-6 space-y-6" style={{ backgroundColor: '#0f0f1a', minHeight: '100vh' }}>
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6" style={{ backgroundColor: 'var(--bg)', minHeight: '100vh' }}>
       {/* Header */}
       <div className="flex items-start justify-between">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <Ban size={22} className="text-red-400" />
-            <h1 className="text-xl font-bold text-white">Gels des changements (Change Freeze)</h1>
+            <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Gels des changements (Change Freeze)</h1>
           </div>
           <p className="text-sm text-gray-500">
             Définissez des périodes pendant lesquelles les actions sur l'infra sont restreintes
@@ -108,7 +108,7 @@ export default function ChangeFreezeePage() {
         <button
           onClick={() => setShowModal(true)}
           className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white transition-colors"
-          style={{ backgroundColor: '#7c3aed' }}
+          style={{ backgroundColor: 'var(--acc)' }}
         >
           <Plus size={15} /> Nouveau gel
         </button>
@@ -121,8 +121,8 @@ export default function ChangeFreezeePage() {
         <div
           className="rounded-xl p-4 flex items-start gap-3"
           style={{
-            backgroundColor: activeFreeze.severity === 'hard' ? 'rgba(220,38,38,0.12)' : 'rgba(234,179,8,0.12)',
-            border: `1px solid ${activeFreeze.severity === 'hard' ? 'rgba(220,38,38,0.4)' : 'rgba(234,179,8,0.4)'}`,
+            backgroundColor: activeFreeze.severity === 'hard' ? 'color-mix(in srgb, var(--err) 12%, transparent)' : 'color-mix(in srgb, var(--warn) 12%, transparent)',
+            border: `1px solid ${activeFreeze.severity === 'hard' ? 'color-mix(in srgb, var(--err) 40%, transparent)' : 'color-mix(in srgb, var(--warn) 40%, transparent)'}`,
           }}
         >
           <AlertTriangle
@@ -135,7 +135,7 @@ export default function ChangeFreezeePage() {
               <span className={activeFreeze.severity === 'hard' ? 'text-red-300' : 'text-yellow-300'}>
                 "{activeFreeze.title}"
               </span>
-              <span className="text-gray-400 text-sm">— jusqu'au {formatDt(activeFreeze.end_dt)}</span>
+              <span className="text-gray-400 text-sm">jusqu'au {formatDt(activeFreeze.end_dt)}</span>
             </div>
             <div className="flex items-center gap-2 mt-1">
               <span className="text-xs text-gray-400">Type :</span>
@@ -154,11 +154,11 @@ export default function ChangeFreezeePage() {
       )}
 
       {/* Table */}
-      <div className="rounded-xl overflow-hidden" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+      <div className="rounded-xl overflow-hidden" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr style={{ borderBottom: '1px solid #2a2a4a' }}>
+              <tr style={{ borderBottom: '1px solid var(--line)' }}>
                 {['Titre', 'Début', 'Fin', 'Durée', 'Sévérité', 'Statut', 'Actions'].map(h => (
                   <th key={h} className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     {h}
@@ -166,7 +166,7 @@ export default function ChangeFreezeePage() {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y" style={{ borderColor: '#1e1e38' }}>
+            <tbody className="divide-y" style={{ borderColor: 'var(--line2)' }}>
               {loading ? (
                 <tr>
                   <td colSpan={7} className="px-4 py-8 text-center text-gray-500">Chargement...</td>
@@ -219,7 +219,7 @@ export default function ChangeFreezeePage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
           <div
             className="w-full max-w-lg rounded-2xl p-6 space-y-5"
-            style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}
+            style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}
           >
             <div className="flex items-center gap-2">
               <Ban size={18} className="text-red-400" />
@@ -234,8 +234,7 @@ export default function ChangeFreezeePage() {
                   value={form.title}
                   onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
                   placeholder="ex: Maintenance mensuelle"
-                  className="w-full text-gray-200 text-sm rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-purple-500"
-                  style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
+                  className="field w-full"
                 />
               </div>
               <div className="grid grid-cols-2 gap-4">
@@ -245,8 +244,7 @@ export default function ChangeFreezeePage() {
                     type="datetime-local"
                     value={form.start_dt}
                     onChange={e => setForm(f => ({ ...f, start_dt: e.target.value }))}
-                    className="w-full text-gray-200 text-sm rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-purple-500"
-                    style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a', colorScheme: 'dark' }}
+                    className="field w-full"
                   />
                 </div>
                 <div>
@@ -255,8 +253,7 @@ export default function ChangeFreezeePage() {
                     type="datetime-local"
                     value={form.end_dt}
                     onChange={e => setForm(f => ({ ...f, end_dt: e.target.value }))}
-                    className="w-full text-gray-200 text-sm rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-purple-500"
-                    style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a', colorScheme: 'dark' }}
+                    className="field w-full"
                   />
                 </div>
               </div>
@@ -267,8 +264,7 @@ export default function ChangeFreezeePage() {
                   onChange={e => setForm(f => ({ ...f, reason: e.target.value }))}
                   rows={3}
                   placeholder="Raison du gel..."
-                  className="w-full text-gray-200 text-sm rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-purple-500 resize-none"
-                  style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
+                  className="field-area w-full resize-none"
                 />
               </div>
               <div>
@@ -276,11 +272,10 @@ export default function ChangeFreezeePage() {
                 <select
                   value={form.severity}
                   onChange={e => setForm(f => ({ ...f, severity: e.target.value as 'soft' | 'hard' }))}
-                  className="w-full text-gray-200 text-sm rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-purple-500"
-                  style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
+                  className="field w-full"
                 >
-                  <option value="soft">SOFT — avertissement seulement</option>
-                  <option value="hard">HARD — blocage des actions VM</option>
+                  <option value="soft">Souple : avertit seulement</option>
+                  <option value="hard">Strict : bloque les actions sur les machines</option>
                 </select>
               </div>
             </div>
@@ -289,7 +284,7 @@ export default function ChangeFreezeePage() {
               <button
                 onClick={() => setShowModal(false)}
                 className="flex-1 py-2.5 rounded-lg text-sm text-gray-400 hover:text-gray-200 transition-colors"
-                style={{ border: '1px solid #2a2a4a' }}
+                style={{ border: '1px solid var(--line)' }}
               >
                 Annuler
               </button>
@@ -297,7 +292,7 @@ export default function ChangeFreezeePage() {
                 onClick={handleCreate}
                 disabled={saving || !form.title || !form.start_dt || !form.end_dt}
                 className="flex-1 py-2.5 rounded-lg text-sm font-medium text-white transition-colors disabled:opacity-50"
-                style={{ backgroundColor: '#7c3aed' }}
+                style={{ backgroundColor: 'var(--acc)' }}
               >
                 {saving ? 'Création...' : 'Créer'}
               </button>

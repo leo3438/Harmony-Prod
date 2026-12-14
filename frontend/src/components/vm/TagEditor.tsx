@@ -2,7 +2,7 @@ import { LoadError } from '../../components/ui/LoadError'
 import { errorMessage } from '../../api/errors'
 import { useState, useEffect, KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { Tag, X, Plus, Loader2, Check } from 'lucide-react'
+import { Tag, X, Plus, Loader2, Check } from '../ui/icon'
 import { getVmTags, setVmTags } from '../../api/tags'
 import type { Vm } from '../../api/types'
 import { useAppStore } from '../../store/appStore'
@@ -99,14 +99,14 @@ export function TagEditor({ vm, onClose, onSaved }: Props) {
     <div className="fixed inset-0 z-50 flex">
       <div className="flex-1 bg-black/60 backdrop-blur-sm" onClick={onClose} />
       <div className="w-80 flex flex-col h-full overflow-hidden"
-           style={{ backgroundColor: '#0d0d18', borderLeft: '1px solid #2a2a4a' }}>
+           style={{ backgroundColor: 'var(--side)', borderLeft: '1px solid var(--line)' }}>
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4"
-             style={{ borderBottom: '1px solid #2a2a4a' }}>
+             style={{ borderBottom: '1px solid var(--line)' }}>
           <div className="flex items-center gap-2">
             <Tag size={16} className="text-harmony-400" />
             <span className="font-semibold text-white text-sm">Tags</span>
-            <span className="text-gray-500 text-xs">— {vm.name} #{vm.vmid}</span>
+            <span className="text-gray-500 text-xs">{vm.name} #{vm.vmid}</span>
           </div>
           <button onClick={onClose} className="text-gray-500 hover:text-gray-300">
             <X size={16} />
@@ -124,7 +124,7 @@ export function TagEditor({ vm, onClose, onSaved }: Props) {
               {/* Tag chips */}
               <div
                 className="min-h-16 flex flex-wrap gap-2 p-3 rounded-lg cursor-text"
-                style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
+                style={{ backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }}
                 onClick={() => document.getElementById('tag-input')?.focus()}
               >
                 {tags.map(tag => (
@@ -140,7 +140,7 @@ export function TagEditor({ vm, onClose, onSaved }: Props) {
                   </span>
                 ))}
                 {tags.length === 0 && !input && (
-                  <span className="text-gray-600 text-xs self-center">Aucun tag — tapez pour en ajouter</span>
+                  <span className="text-gray-600 text-xs self-center">Aucun tag. Tapez-en un pour l'ajouter.</span>
                 )}
               </div>
 
@@ -152,14 +152,13 @@ export function TagEditor({ vm, onClose, onSaved }: Props) {
                   onChange={e => setInput(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder="Nouveau tag…"
-                  className="flex-1 text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
-                  style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
+                  className="field flex-1"
                 />
                 <button
                   onClick={() => addTag(input)}
                   disabled={!input.trim()}
                   className="px-3 py-2 rounded-lg text-harmony-400 hover:text-white transition-colors"
-                  style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
+                  style={{ backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }}
                 >
                   <Plus size={14} />
                 </button>
@@ -191,18 +190,18 @@ export function TagEditor({ vm, onClose, onSaved }: Props) {
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-4 flex gap-2" style={{ borderTop: '1px solid #2a2a4a' }}>
+        <div className="px-5 py-4 flex gap-2" style={{ borderTop: '1px solid var(--line)' }}>
           <button
             onClick={handleSave}
             disabled={saving || !dirty}
-            className="btn-primary flex-1 flex items-center justify-center gap-2 py-2 text-sm"
+            className="btn bp flex-1 justify-center"
           >
             {saving ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}
             Sauvegarder
           </button>
           <button onClick={onClose}
                   className="px-4 py-2 text-sm text-gray-400 hover:text-gray-200 rounded-lg transition-colors"
-                  style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}>
+                  style={{ backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }}>
             Fermer
           </button>
         </div>

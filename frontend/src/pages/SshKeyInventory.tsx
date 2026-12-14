@@ -5,10 +5,10 @@ import { Header } from '../components/layout/Header'
 import { listSshKeys, createSshKey, deleteSshKey } from '../api/sysadmin'
 import type { SshKey } from '../api/sysadmin'
 import { useAppStore } from '../store/appStore'
-import { Key, Plus, Trash2, Copy, Search } from 'lucide-react'
+import { Key, Plus, Trash2, Copy, Search } from '../components/ui/icon'
 
-const CARD = { backgroundColor: '#16162a', border: '1px solid #2a2a4a' }
-const INPUT = { backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }
+const CARD = { backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }
+const INPUT = { backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }
 const EMPTY: Partial<SshKey> = { name: '', public_key: '', username: 'root', vm_name: '', notes: '' }
 
 export default function SshKeyInventory() {
@@ -57,14 +57,14 @@ export default function SshKeyInventory() {
   return (
     <div className="flex flex-col h-full">
       <Header title="Clés SSH" loading={loading} onRefresh={load} />
-      <div className="flex-1 overflow-auto p-6 space-y-6">
+      <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
         <LoadError message={error} />
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold text-white">Inventaire Clés SSH</h1>
             <p className="text-sm text-gray-400 mt-0.5">{keys.length} clé{keys.length > 1 ? 's' : ''} enregistrée{keys.length > 1 ? 's' : ''}</p>
           </div>
-          <button onClick={() => { setForm(EMPTY); setModal(true) }} className="btn-primary flex items-center gap-2">
+          <button onClick={() => { setForm(EMPTY); setModal(true) }} className="btn bp">
             <Plus size={15} /> Ajouter
           </button>
         </div>
@@ -72,14 +72,13 @@ export default function SshKeyInventory() {
         <div className="relative">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher…"
-            className="pl-9 pr-3 py-2 text-sm text-gray-200 rounded-lg outline-none focus:ring-1 focus:ring-harmony-500 w-64"
-            style={INPUT} />
+            className="field pl-9 pr-3 w-64" />
         </div>
 
         <div className="rounded-xl overflow-hidden" style={CARD}>
           <table className="w-full text-sm">
             <thead>
-              <tr style={{ borderBottom: '1px solid #2a2a4a', backgroundColor: '#0f0f1a' }}>
+              <tr style={{ borderBottom: '1px solid var(--line)', backgroundColor: 'var(--bg)' }}>
                 {['Nom', 'Utilisateur', 'VM', 'Fingerprint', 'Notes', ''].map(h => (
                   <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">{h}</th>
                 ))}
@@ -87,7 +86,7 @@ export default function SshKeyInventory() {
             </thead>
             <tbody>
               {filtered.map(key => (
-                <tr key={key.id} style={{ borderBottom: '1px solid rgba(42,42,74,0.5)' }}
+                <tr key={key.id} style={{ borderBottom: '1px solid color-mix(in srgb, var(--line) 50%, transparent)' }}
                   className="hover:bg-white/5 transition-colors group">
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2">
@@ -96,10 +95,10 @@ export default function SshKeyInventory() {
                     </div>
                   </td>
                   <td className="px-4 py-3 text-gray-400 font-mono text-xs">{key.username}</td>
-                  <td className="px-4 py-3 text-gray-400 text-xs">{key.vm_name || '—'}</td>
+                  <td className="px-4 py-3 text-gray-400 text-xs">{key.vm_name || ''}</td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-1">
-                      <span className="text-xs font-mono text-gray-500 truncate max-w-[160px]">{key.fingerprint || '—'}</span>
+                      <span className="text-xs font-mono text-gray-500 truncate max-w-[160px]">{key.fingerprint || ''}</span>
                       {key.fingerprint && (
                         <button onClick={() => copy(key.fingerprint)} className="opacity-0 group-hover:opacity-100 text-gray-600 hover:text-gray-300">
                           <Copy size={11} />
@@ -107,13 +106,13 @@ export default function SshKeyInventory() {
                       )}
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-gray-500 text-xs">{key.notes || '—'}</td>
+                  <td className="px-4 py-3 text-gray-500 text-xs">{key.notes || ''}</td>
                   <td className="px-4 py-3">
                     <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                       <button onClick={() => copy(key.public_key)} className="text-gray-500 hover:text-harmony-400">
                         <Copy size={13} />
                       </button>
-                      <button onClick={() => del(key.id)} className="text-gray-500 hover:text-red-400">
+                      <button aria-label="Supprimer" onClick={() => del(key.id)} className="text-gray-500 hover:text-red-400">
                         <Trash2 size={13} />
                       </button>
                     </div>
@@ -124,7 +123,7 @@ export default function SshKeyInventory() {
           </table>
           {filtered.length === 0 && !error && (
             <div className="text-center py-12 text-gray-500">
-              <Key size={32} className="mx-auto mb-3 text-gray-700" />
+              <Key size={32} className="mx-auto mb-3 text-gray-600" />
               <p>Aucune clé SSH enregistrée</p>
             </div>
           )}
@@ -146,8 +145,7 @@ export default function SshKeyInventory() {
                 <input placeholder={placeholder}
                   value={(form as Record<string, string>)[key] ?? ''}
                   onChange={e => setForm(prev => ({ ...prev, [key]: e.target.value }))}
-                  className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-harmony-500"
-                  style={INPUT} />
+                  className="field w-full" />
               </div>
             ))}
             <div>
@@ -155,11 +153,10 @@ export default function SshKeyInventory() {
               <textarea rows={4} placeholder="ssh-ed25519 AAAA..."
                 value={form.public_key ?? ''}
                 onChange={e => setForm(prev => ({ ...prev, public_key: e.target.value }))}
-                className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 font-mono outline-none focus:ring-1 focus:ring-harmony-500 resize-none"
-                style={INPUT} />
+                className="field-area w-full font-mono resize-none" />
             </div>
             <div className="flex gap-3 pt-2">
-              <button onClick={save} className="flex-1 btn-primary">Ajouter</button>
+              <button onClick={save} className="btn bp flex-1">Ajouter</button>
               <button onClick={() => setModal(false)}
                 className="flex-1 px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-gray-200" style={INPUT}>Annuler</button>
             </div>

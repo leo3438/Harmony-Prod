@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { RefreshCw, Server } from 'lucide-react'
+import { RefreshCw, Server } from '../components/ui/icon'
 import { useAppStore } from '../store/appStore'
 import { fetchNodes, fetchNodeDetail } from '../api/nodes'
 import type { NodeDetail } from '../api/nodes'
@@ -64,13 +64,12 @@ export default function Nodes() {
   const offlineCount = nodes.filter(n => n.status !== 'online').length
 
   return (
-    <div className="space-y-6">
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-semibold text-white flex items-center gap-2">
-            <Server size={20} className="text-harmony-400" />
-            Noeuds
+          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>
+            Nœuds
           </h1>
           <p className="text-sm text-gray-500 mt-0.5">
             {onlineCount} en ligne
@@ -85,8 +84,7 @@ export default function Nodes() {
             <select
               value={clusterId}
               onChange={e => setClusterId(e.target.value)}
-              className="text-sm text-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-harmony-500"
-              style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
+              className="field"
             >
               {clusters.map(c => (
                 <option key={c.id} value={c.id}>{c.name}</option>
@@ -96,7 +94,7 @@ export default function Nodes() {
           <button
             onClick={handleRefresh}
             className="flex items-center gap-1.5 text-xs text-gray-400 hover:text-gray-200 px-3 py-1.5 rounded-lg transition-colors"
-            style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
+            style={{ backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }}
           >
             <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
             <span className="hidden sm:inline">
@@ -119,17 +117,16 @@ export default function Nodes() {
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
           {[...Array(3)].map((_, i) => (
             <div key={i} className="card animate-pulse space-y-3">
-              <div className="h-5 rounded w-1/3" style={{ backgroundColor: '#1a1a2e' }} />
-              <div className="h-3 rounded" style={{ backgroundColor: '#1a1a2e' }} />
-              <div className="h-3 rounded w-2/3" style={{ backgroundColor: '#1a1a2e' }} />
-              <div className="h-3 rounded" style={{ backgroundColor: '#1a1a2e' }} />
+              <div className="h-5 rounded w-1/3" style={{ backgroundColor: 'var(--hov)' }} />
+              <div className="h-3 rounded" style={{ backgroundColor: 'var(--hov)' }} />
+              <div className="h-3 rounded w-2/3" style={{ backgroundColor: 'var(--hov)' }} />
+              <div className="h-3 rounded" style={{ backgroundColor: 'var(--hov)' }} />
             </div>
           ))}
         </div>
       ) : nodes.length === 0 ? (
-        <div className="card text-center py-12">
-          <Server size={32} className="mx-auto text-gray-600 mb-3" />
-          <p className="text-gray-500">Aucun noeud trouve pour ce cluster</p>
+        <div className="py-6">
+          <p className="text-gray-500">Aucun nœud trouvé pour ce cluster</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">

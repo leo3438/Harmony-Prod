@@ -2,7 +2,7 @@ import { useClusterChoice } from '../hooks/useNodeChoice'
 import { LoadError } from '../components/ui/LoadError'
 import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
-import { Layers, Plus, Trash2, RefreshCw } from 'lucide-react'
+import { Layers, Plus, Trash2, RefreshCw } from '../components/ui/icon'
 import { useAppStore } from '../store/appStore'
 import { getSdnZones, getSdnVnets, createVnet, deleteVnet } from '../api/sdn'
 
@@ -57,14 +57,14 @@ export default function SdnManager() {
     }
   }
 
-  const selectCls = "bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-harmony-500"
-  const inputCls = "w-full bg-[#16162a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-harmony-500"
+  const selectCls = "field"
+  const inputCls = "field w-full"
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-white">SDN Manager</h1>
+          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>SDN Manager</h1>
           <p className="text-sm text-gray-400 mt-1">Gestion des zones et VNets SDN Proxmox</p>
         </div>
         <div className="flex gap-3">
@@ -80,20 +80,20 @@ export default function SdnManager() {
       <LoadError message={error} />
 
       {/* Tabs */}
-      <div className="flex gap-1 p-1 rounded-lg w-fit" style={{ backgroundColor: '#0d0d18' }}>
+      <div className="flex gap-1 p-1 rounded-lg w-fit" style={{ backgroundColor: 'var(--side)' }}>
         {(['zones', 'vnets'] as const).map(t => (
           <button key={t} onClick={() => setTab(t)}
-            className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${tab === t ? 'bg-harmony-500 text-white' : 'text-gray-400 hover:text-gray-200'}`}>
+            className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${tab === t ? 'bg-harmony-500 text-on' : 'text-gray-400 hover:text-gray-200'}`}>
             {t === 'zones' ? 'Zones' : 'VNets'}
           </button>
         ))}
       </div>
 
       {tab === 'zones' && (
-        <div className="card overflow-hidden">
+        <div>
           <table className="w-full text-sm">
             <thead>
-              <tr style={{ borderBottom: '1px solid #2a2a4a' }}>
+              <tr style={{ borderBottom: '1px solid var(--line)' }}>
                 <th className="text-left px-4 py-3 text-gray-400 font-medium">Zone</th>
                 <th className="text-left px-4 py-3 text-gray-400 font-medium">Type</th>
                 <th className="text-left px-4 py-3 text-gray-400 font-medium">Nœuds</th>
@@ -103,14 +103,14 @@ export default function SdnManager() {
             </thead>
             <tbody>
               {zones.map((z: any) => (
-                <tr key={z.zone} style={{ borderBottom: '1px solid #1a1a2e' }} className="hover:bg-white/5">
+                <tr key={z.zone} style={{ borderBottom: '1px solid var(--hov)' }} className="hover:bg-white/5">
                   <td className="px-4 py-3 text-gray-200 font-mono">{z.zone}</td>
                   <td className="px-4 py-3">
                     <span className="text-xs px-2 py-0.5 rounded-full bg-indigo-900/40 text-indigo-400">{z.type}</span>
                   </td>
-                  <td className="px-4 py-3 text-gray-400 text-xs">{z.nodes || '—'}</td>
-                  <td className="px-4 py-3 text-gray-400 text-xs">{z.dhcp || '—'}</td>
-                  <td className="px-4 py-3 text-gray-400 text-xs">{z.dns || '—'}</td>
+                  <td className="px-4 py-3 text-gray-400 text-xs">{z.nodes || ''}</td>
+                  <td className="px-4 py-3 text-gray-400 text-xs">{z.dhcp || ''}</td>
+                  <td className="px-4 py-3 text-gray-400 text-xs">{z.dns || ''}</td>
                 </tr>
               ))}
             </tbody>
@@ -122,7 +122,7 @@ export default function SdnManager() {
         <div className="space-y-4">
           <div className="flex justify-end">
             <button onClick={() => setShowCreate(v => !v)}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white bg-harmony-500 hover:bg-harmony-600 transition-colors">
+              className="btn bp">
               <Plus size={14} />
               Nouveau VNet
             </button>
@@ -151,19 +151,19 @@ export default function SdnManager() {
                 </div>
               </div>
               <div className="flex gap-3">
-                <button onClick={() => setShowCreate(false)} className="px-4 py-2 rounded-lg text-sm text-gray-400 border border-[#2a2a4a] hover:text-gray-200 transition-colors">Annuler</button>
+                <button onClick={() => setShowCreate(false)} className="px-4 py-2 rounded-lg text-sm text-gray-400 border border-[var(--line)] hover:text-gray-200 transition-colors">Annuler</button>
                 <button onClick={handleCreate} disabled={!form.vnet || !form.zone}
-                  className="px-4 py-2 rounded-lg text-sm font-medium text-white bg-harmony-500 hover:bg-harmony-600 transition-colors disabled:opacity-50">
+                  className="btn bp">
                   Créer
                 </button>
               </div>
             </div>
           )}
 
-          <div className="card overflow-hidden">
+          <div>
             <table className="w-full text-sm">
               <thead>
-                <tr style={{ borderBottom: '1px solid #2a2a4a' }}>
+                <tr style={{ borderBottom: '1px solid var(--line)' }}>
                   <th className="text-left px-4 py-3 text-gray-400 font-medium">VNet</th>
                   <th className="text-left px-4 py-3 text-gray-400 font-medium">Zone</th>
                   <th className="text-left px-4 py-3 text-gray-400 font-medium">VLAN Tag</th>
@@ -173,13 +173,13 @@ export default function SdnManager() {
               </thead>
               <tbody>
                 {vnets.map((v: any) => (
-                  <tr key={v.vnet} style={{ borderBottom: '1px solid #1a1a2e' }} className="hover:bg-white/5">
+                  <tr key={v.vnet} style={{ borderBottom: '1px solid var(--hov)' }} className="hover:bg-white/5">
                     <td className="px-4 py-3 text-gray-200 font-mono">{v.vnet}</td>
                     <td className="px-4 py-3 text-gray-400">{v.zone}</td>
-                    <td className="px-4 py-3 text-gray-400">{v.tag ?? '—'}</td>
-                    <td className="px-4 py-3 text-gray-500 text-xs">{v.alias || '—'}</td>
+                    <td className="px-4 py-3 text-gray-400">{v.tag ?? ''}</td>
+                    <td className="px-4 py-3 text-gray-500 text-xs">{v.alias || ''}</td>
                     <td className="px-4 py-3">
-                      <button onClick={() => handleDelete(v.vnet)}
+                      <button aria-label="Supprimer" onClick={() => handleDelete(v.vnet)}
                         className="p-1.5 rounded text-gray-600 hover:text-red-400 transition-colors">
                         <Trash2 size={14} />
                       </button>

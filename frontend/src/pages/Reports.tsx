@@ -5,13 +5,13 @@ import { useFetch } from '../hooks/useFetch'
 import { LoadError } from '../components/ui/LoadError'
 import { errorMessage } from '../api/errors'
 import { useState } from 'react'
-import { BarChart2, Download, RefreshCw } from 'lucide-react'
+import { BarChart2, Download, RefreshCw } from '../components/ui/icon'
 import { useAppStore } from '../store/appStore'
 
 type Row = Record<string, string | number>
 
 function cell(col: string, value: string | number | undefined) {
-  if (value === undefined || value === '') return '—'
+  if (value === undefined || value === '') return ''
   if (col === 'cpu') return fmtCpu(Number(value))
   if (col === 'uptime') return fmtUptime(Number(value))
   if (/mem|disk/.test(col)) return fmtBytes(Number(value))
@@ -43,7 +43,7 @@ export default function Reports() {
     }
   }
 
-  const selectCls = "bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-harmony-500"
+  const selectCls = "field"
 
   const columns = reportType === 'vms'
     ? ['vmid', 'name', 'type', 'status', 'node', 'cpu', 'mem', 'maxmem', 'uptime']
@@ -52,20 +52,20 @@ export default function Reports() {
       : ['cluster_name', 'vmid', 'name', 'node', 'cpu', 'mem', 'uptime']
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-white">Rapports</h1>
+          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Rapports</h1>
           <p className="text-sm text-gray-400 mt-1">Export et aperçu des données de votre infrastructure</p>
         </div>
         <div className="flex gap-3">
           <button onClick={handleDownloadCsv}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 transition-colors">
+            className="btn bp">
             <Download size={14} />
             Télécharger CSV
           </button>
           <button onClick={reload}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white bg-harmony-500 hover:bg-harmony-600 transition-colors">
+            className="btn bp">
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
             Actualiser
           </button>
@@ -90,13 +90,13 @@ export default function Reports() {
       <div>
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-            Aperçu — {data.length} entrées
+            Aperçu, {data.length} entrées
           </h2>
         </div>
-        <div className="card overflow-hidden overflow-x-auto">
+        <div className="overflow-x-auto">
           <table className="w-full text-sm whitespace-nowrap">
             <thead>
-              <tr style={{ borderBottom: '1px solid #2a2a4a' }}>
+              <tr style={{ borderBottom: '1px solid var(--line)' }}>
                 {columns.map(col => (
                   <th key={col} className="text-left px-4 py-3 text-gray-400 font-medium capitalize">{col}</th>
                 ))}
@@ -106,7 +106,7 @@ export default function Reports() {
               {loading ? (
                 <tr><td colSpan={columns.length} className="px-4 py-8 text-center text-gray-500">Chargement…</td></tr>
               ) : data.map((row, i) => (
-                <tr key={i} style={{ borderBottom: '1px solid #1a1a2e' }} className="hover:bg-white/5">
+                <tr key={i} style={{ borderBottom: '1px solid var(--hov)' }} className="hover:bg-white/5">
                   {columns.map(col => (
                     <td key={col} className="px-4 py-3 text-gray-200 text-sm">
                       {col === 'status' ? (

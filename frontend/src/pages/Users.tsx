@@ -6,7 +6,7 @@ import {
   Users, RefreshCw, Loader2, Plus, Trash2, Key, Eye, EyeOff,
   CheckCircle2, XCircle, Copy, CheckCheck, ChevronDown, ChevronRight,
   Shield, Lock
-} from 'lucide-react'
+} from '../components/ui/icon'
 import { useAppStore } from '../store/appStore'
 import {
   listUsers, createUser, deleteUser, changePassword,
@@ -160,11 +160,11 @@ export default function UsersPage() {
     }
   }
 
-  const inputCls   = 'w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500'
-  const inputStyle = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
+  const inputCls = 'field w-full'
+  const inputStyle = { backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }
 
   return (
-    <div className="p-6 space-y-6 max-w-5xl mx-auto">
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
 
       {/* Titre */}
       <div className="flex items-center justify-between flex-wrap gap-3">
@@ -173,23 +173,22 @@ export default function UsersPage() {
             <Users size={18} className="text-indigo-400" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-white">Utilisateurs</h1>
+            <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Utilisateurs</h1>
             <p className="text-sm text-gray-500">Utilisateurs, tokens API et permissions</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <select value={clusterId} onChange={e => setClusterId(e.target.value)}
-                  className="text-sm text-gray-300 rounded-lg px-3 py-1.5 focus:outline-none"
-                  style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}>
+                  className="field">
             {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
           <button onClick={() => load(clusterId)} disabled={loading}
                   className="p-1.5 rounded-lg text-gray-500 hover:text-gray-200"
-                  style={{ border: '1px solid #2a2a4a', backgroundColor: '#1a1a2e' }}>
+                  style={{ border: '1px solid var(--line)', backgroundColor: 'var(--hov)' }}>
             {loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
           </button>
           <button onClick={() => setShowCreate(c => !c)}
-                  className="btn-primary flex items-center gap-1.5 px-3 py-1.5 text-sm">
+                  className="btn bp">
             <Plus size={13} /> Créer
           </button>
         </div>
@@ -207,13 +206,13 @@ export default function UsersPage() {
               <input value={newUser.userid}
                      onChange={e => setNewUser(u => ({ ...u, userid: e.target.value }))}
                      placeholder="johndoe"
-                     className={inputCls} style={inputStyle} />
+                     className={inputCls} />
             </div>
             <div>
               <label className="text-xs text-gray-500 mb-1 block">Realm</label>
               <select value={newUser.realm}
                       onChange={e => setNewUser(u => ({ ...u, realm: e.target.value }))}
-                      className={inputCls} style={inputStyle}>
+                      className={inputCls}>
                 <option value="pve">pve (local)</option>
                 <option value="pam">pam (Linux PAM)</option>
               </select>
@@ -223,7 +222,7 @@ export default function UsersPage() {
               <input type={showPwd ? 'text' : 'password'}
                      value={newUser.password}
                      onChange={e => setNewUser(u => ({ ...u, password: e.target.value }))}
-                     className={inputCls} style={inputStyle} />
+                     className={inputCls} />
               <button onClick={() => setShowPwd(p => !p)}
                       className="absolute right-2 top-7 text-gray-500 hover:text-gray-300">
                 {showPwd ? <EyeOff size={14} /> : <Eye size={14} />}
@@ -233,7 +232,7 @@ export default function UsersPage() {
               <label className="text-xs text-gray-500 mb-1 block">Commentaire</label>
               <input value={newUser.comment}
                      onChange={e => setNewUser(u => ({ ...u, comment: e.target.value }))}
-                     className={inputCls} style={inputStyle} />
+                     className={inputCls} />
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -246,11 +245,11 @@ export default function UsersPage() {
             <div className="ml-auto flex gap-2">
               <button onClick={() => setShowCreate(false)}
                       className="px-3 py-1.5 text-sm text-gray-400 hover:text-gray-200 rounded-lg"
-                      style={{ border: '1px solid #2a2a4a' }}>
+                      style={{ border: '1px solid var(--line)' }}>
                 Annuler
               </button>
               <button onClick={handleCreate} disabled={creating}
-                      className="btn-primary flex items-center gap-2 px-4 py-1.5 text-sm">
+                      className="btn bp">
                 {creating ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}
                 Créer
               </button>
@@ -290,7 +289,7 @@ export default function UsersPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
              style={{ backgroundColor: 'rgba(0,0,0,0.6)' }} onClick={() => setPwdTarget(null)}>
           <div className="rounded-2xl p-6 space-y-4 w-full max-w-sm"
-               style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
+               style={{ backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }}
                onClick={e => e.stopPropagation()}>
             <div className="flex items-center gap-2">
               <Lock size={16} className="text-harmony-400" />
@@ -301,7 +300,7 @@ export default function UsersPage() {
               <input type={showPwd ? 'text' : 'password'}
                      value={newPwd} onChange={e => setNewPwd(e.target.value)}
                      placeholder="Nouveau mot de passe (min 5 car.)"
-                     className={inputCls} style={inputStyle} />
+                     className={inputCls} />
               <button onClick={() => setShowPwd(p => !p)}
                       className="absolute right-2 top-2 text-gray-500">
                 {showPwd ? <EyeOff size={14} /> : <Eye size={14} />}
@@ -310,9 +309,9 @@ export default function UsersPage() {
             <div className="flex gap-2">
               <button onClick={() => setPwdTarget(null)}
                       className="flex-1 py-2 text-sm text-gray-400 rounded-lg"
-                      style={{ border: '1px solid #2a2a4a' }}>Annuler</button>
+                      style={{ border: '1px solid var(--line)' }}>Annuler</button>
               <button onClick={handleChangePwd} disabled={savingPwd || newPwd.length < 5}
-                      className="flex-1 btn-primary py-2 text-sm flex items-center justify-center gap-2">
+                      className="btn bp flex-1 justify-center">
                 {savingPwd ? <Loader2 size={13} className="animate-spin" /> : <Lock size={13} />}
                 Modifier
               </button>
@@ -326,7 +325,7 @@ export default function UsersPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
              style={{ backgroundColor: 'rgba(0,0,0,0.6)' }} onClick={() => { setTokenTarget(null); setTokenResult(null) }}>
           <div className="rounded-2xl p-6 space-y-4 w-full max-w-md"
-               style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
+               style={{ backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }}
                onClick={e => e.stopPropagation()}>
             <div className="flex items-center gap-2">
               <Key size={16} className="text-harmony-400" />
@@ -337,34 +336,34 @@ export default function UsersPage() {
             {tokenResult ? (
               <div className="space-y-3">
                 <div className="flex items-center gap-2 p-3 rounded-lg"
-                     style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+                     style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                   <code className="text-xs font-mono text-emerald-400 flex-1 break-all">{tokenResult.full}</code>
                   <CopyBtn text={tokenResult.full} />
                 </div>
                 <p className="text-xs text-yellow-400">
-                  ⚠ Copiez ce token maintenant — il ne sera plus affiché.
+                  Copiez ce jeton maintenant : il ne sera plus affiché.
                 </p>
                 <button onClick={() => { setTokenTarget(null); setTokenResult(null) }}
-                        className="btn-primary w-full py-2 text-sm">Fermer</button>
+                        className="btn bp w-full">Fermer</button>
               </div>
             ) : (
               <>
                 <div>
                   <label className="text-xs text-gray-500 mb-1 block">Token ID</label>
                   <input value={tokenId} onChange={e => setTokenId(e.target.value)}
-                         placeholder="monitoring" className={inputCls} style={inputStyle} />
+                         placeholder="monitoring" className={inputCls} />
                 </div>
                 <div>
                   <label className="text-xs text-gray-500 mb-1 block">Commentaire</label>
                   <input value={tokenComment} onChange={e => setTokenComment(e.target.value)}
-                         placeholder="Grafana, scripts…" className={inputCls} style={inputStyle} />
+                         placeholder="Grafana, scripts…" className={inputCls} />
                 </div>
                 <div className="flex gap-2">
                   <button onClick={() => setTokenTarget(null)}
                           className="flex-1 py-2 text-sm text-gray-400 rounded-lg"
-                          style={{ border: '1px solid #2a2a4a' }}>Annuler</button>
+                          style={{ border: '1px solid var(--line)' }}>Annuler</button>
                   <button onClick={handleCreateToken} disabled={creatingTok || !tokenId}
-                          className="flex-1 btn-primary py-2 text-sm flex items-center justify-center gap-2">
+                          className="btn bp flex-1 justify-center">
                     {creatingTok ? <Loader2 size={13} className="animate-spin" /> : <Key size={13} />}
                     Créer
                   </button>
@@ -381,7 +380,7 @@ export default function UsersPage() {
                 className="w-full flex items-center justify-between">
           <h2 className="text-sm font-semibold text-white flex items-center gap-2">
             <Shield size={14} className="text-gray-500" />
-            Permissions (ACL) — {acl.length} entrée(s)
+            Permissions (ACL), {acl.length} entrée(s)
           </h2>
           {aclOpen ? <ChevronDown size={14} className="text-gray-500" /> : <ChevronRight size={14} className="text-gray-500" />}
         </button>
@@ -389,7 +388,7 @@ export default function UsersPage() {
           <div className="mt-4 overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="text-left text-gray-600" style={{ borderBottom: '1px solid #2a2a4a' }}>
+                <tr className="text-left text-gray-600" style={{ borderBottom: '1px solid var(--line)' }}>
                   <th className="pb-2 font-medium">Chemin</th>
                   <th className="pb-2 font-medium">Entité</th>
                   <th className="pb-2 font-medium">Rôle</th>
@@ -398,7 +397,7 @@ export default function UsersPage() {
               </thead>
               <tbody>
                 {acl.map((a, i) => (
-                  <tr key={i} style={{ borderBottom: '1px solid rgba(42,42,74,0.4)' }}>
+                  <tr key={i} style={{ borderBottom: '1px solid color-mix(in srgb, var(--line) 40%, transparent)' }}>
                     <td className="py-1.5 font-mono text-gray-400">{a.path}</td>
                     <td className="py-1.5 text-gray-300">{a.ugid}</td>
                     <td className="py-1.5">
@@ -425,7 +424,7 @@ export default function UsersPage() {
           {roles.map(r => (
             <span key={r.roleid}
                   className="px-2.5 py-1 rounded-lg text-xs font-mono bg-harmony-900/20 text-harmony-300"
-                  style={{ border: '1px solid rgba(99,102,241,0.2)' }}>
+                  style={{ border: '1px solid color-mix(in srgb, var(--acc) 20%, transparent)' }}>
               {r.roleid}
             </span>
           ))}
@@ -448,9 +447,9 @@ function UserRow({ user, onDelete, onChangePwd, onAddToken, onDeleteToken }: {
   const isRoot = user.userid === 'root@pam'
 
   return (
-    <div className="rounded-lg overflow-hidden" style={{ border: '1px solid #2a2a4a' }}>
+    <div className="rounded-lg overflow-hidden" style={{ border: '1px solid var(--line)' }}>
       <div className="flex items-center gap-3 px-4 py-3"
-           style={{ backgroundColor: '#16162a' }}>
+           style={{ backgroundColor: 'var(--surf)' }}>
 
         <div className={clsx(
           'w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 text-xs font-bold',
@@ -509,11 +508,11 @@ function UserRow({ user, onDelete, onChangePwd, onAddToken, onDeleteToken }: {
 
       {/* Tokens */}
       {open && (user.tokens?.length ?? 0) > 0 && (
-        <div className="px-4 py-3 space-y-2" style={{ backgroundColor: '#0f0f1a', borderTop: '1px solid #2a2a4a' }}>
+        <div className="px-4 py-3 space-y-2" style={{ backgroundColor: 'var(--bg)', borderTop: '1px solid var(--line)' }}>
           <p className="text-xs text-gray-600 uppercase tracking-wider font-semibold mb-2">Tokens API</p>
           {user.tokens!.map(t => (
             <div key={t.tokenid} className="flex items-center gap-3 px-3 py-2 rounded-lg"
-                 style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+                 style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
               <Key size={12} className="text-harmony-400 flex-shrink-0" />
               <code className="text-xs font-mono text-gray-300 flex-1">
                 {user.userid}!{t.tokenid}

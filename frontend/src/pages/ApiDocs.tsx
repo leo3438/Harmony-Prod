@@ -1,15 +1,16 @@
+import { tint } from '../theme/colors'
 import { Link } from 'react-router-dom'
 import { useState } from 'react'
 import { Header } from '../components/layout/Header'
-import { Copy, CheckCircle, ChevronDown, ChevronRight, Lock, Globe, Zap } from 'lucide-react'
+import { Copy, CheckCircle, ChevronDown, ChevronRight, Lock, Globe, Zap } from '../components/ui/icon'
 import { useAppStore } from '../store/appStore'
 import { backendOrigin } from '../utils/backend'
 
-const CARD = { backgroundColor: '#16162a', border: '1px solid #2a2a4a' }
-const INPUT = { backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }
+const CARD = { backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }
+const INPUT = { backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }
 
 const METHOD_COLOR: Record<string, string> = {
-  GET: '#10b981', POST: '#6366f1', PUT: '#f59e0b', DELETE: '#ef4444', PATCH: '#f97316'
+  GET: 'var(--ok)', POST: 'var(--acc)', PUT: 'var(--warn)', DELETE: 'var(--err)', PATCH: 'var(--warn)'
 }
 
 interface Endpoint {
@@ -79,7 +80,7 @@ const TAGS = [...new Set(ENDPOINTS.map(e => e.tag))]
 function EndpointRow({ ep }: { ep: Endpoint }) {
   const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState(false)
-  const color = METHOD_COLOR[ep.method] ?? '#6b7280'
+  const color = METHOD_COLOR[ep.method] ?? 'var(--mut)'
 
   const copy = (text: string) => {
     navigator.clipboard.writeText(text)
@@ -88,11 +89,11 @@ function EndpointRow({ ep }: { ep: Endpoint }) {
   }
 
   return (
-    <div className="border-b last:border-0" style={{ borderColor: '#2a2a4a' }}>
+    <div className="border-b last:border-0" style={{ borderColor: 'var(--line)' }}>
       <button onClick={() => setOpen(o => !o)}
         className="w-full flex items-center gap-3 px-4 py-3 hover:bg-white/5 transition-colors text-left">
         <span className="text-[10px] font-bold px-2 py-0.5 rounded font-mono flex-shrink-0 w-14 text-center"
-          style={{ color, backgroundColor: `${color}20` }}>{ep.method}</span>
+          style={{ color, backgroundColor: `${tint(color, '20')}` }}>{ep.method}</span>
         <span className="text-sm font-mono text-gray-300 flex-1">{ep.path}</span>
         <span className="text-xs text-gray-500 hidden sm:block flex-1">{ep.desc}</span>
         {open ? <ChevronDown size={14} className="text-gray-600" /> : <ChevronRight size={14} className="text-gray-600" />}
@@ -106,7 +107,7 @@ function EndpointRow({ ep }: { ep: Endpoint }) {
               <table className="w-full">
                 <tbody>
                   {ep.params.map(p => (
-                    <tr key={p.name} style={{ borderBottom: '1px solid rgba(42,42,74,0.5)' }}>
+                    <tr key={p.name} style={{ borderBottom: '1px solid color-mix(in srgb, var(--line) 50%, transparent)' }}>
                       <td className="py-1.5 pr-3 font-mono text-harmony-300">{p.name}</td>
                       <td className="py-1.5 pr-3 text-gray-500">{p.type}</td>
                       <td className="py-1.5 pr-3 text-gray-400">{p.desc}</td>
@@ -121,7 +122,7 @@ function EndpointRow({ ep }: { ep: Endpoint }) {
             <div>
               <p className="text-gray-500 uppercase tracking-wider text-[10px] mb-1">Body (JSON)</p>
               <div className="relative">
-                <pre className="rounded-lg p-3 text-xs text-emerald-300 font-mono overflow-x-auto" style={{ backgroundColor: '#0a0a14' }}>
+                <pre className="rounded-lg p-3 text-xs text-emerald-300 font-mono overflow-x-auto" style={{ backgroundColor: 'var(--bg)' }}>
                   {ep.body}
                 </pre>
                 <button onClick={() => copy(ep.body!)} className="absolute top-2 right-2 text-gray-600 hover:text-gray-300">
@@ -133,7 +134,7 @@ function EndpointRow({ ep }: { ep: Endpoint }) {
           {ep.response && (
             <div>
               <p className="text-gray-500 uppercase tracking-wider text-[10px] mb-1">Réponse exemple</p>
-              <pre className="rounded-lg p-3 text-xs text-blue-300 font-mono overflow-x-auto" style={{ backgroundColor: '#0a0a14' }}>
+              <pre className="rounded-lg p-3 text-xs text-blue-300 font-mono overflow-x-auto" style={{ backgroundColor: 'var(--bg)' }}>
                 {ep.response}
               </pre>
             </div>
@@ -141,7 +142,7 @@ function EndpointRow({ ep }: { ep: Endpoint }) {
           <div className="flex items-center gap-2">
             <button onClick={() => copy(`curl -H "Authorization: Bearer YOUR_TOKEN" ${backendOrigin()}${ep.path}`)}
               className="flex items-center gap-1.5 px-2 py-1 rounded text-[10px] text-gray-400 hover:text-gray-200 transition-colors"
-              style={{ border: '1px solid #2a2a4a' }}>
+              style={{ border: '1px solid var(--line)' }}>
               <Copy size={10} /> Copier curl
             </button>
           </div>
@@ -168,7 +169,7 @@ export default function ApiDocs() {
   return (
     <div className="flex flex-col h-full">
       <Header title="API Docs" loading={false} onRefresh={() => {}} />
-      <div className="flex-1 overflow-auto p-6 space-y-6">
+      <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
         <div>
           <h1 className="text-2xl font-bold text-white">Documentation API</h1>
           <p className="text-sm text-gray-400 mt-0.5">
@@ -186,7 +187,7 @@ export default function ApiDocs() {
             Toutes les requêtes doivent inclure le header <code className="text-harmony-300">Authorization: Bearer &lt;token&gt;</code>.
             Créez une clé sur la page <Link to="/api-keys" className="text-harmony-300 underline">Clés API</Link>.
           </p>
-          <div className="rounded-lg p-3 text-xs font-mono text-gray-400" style={{ backgroundColor: '#0a0a14' }}>
+          <div className="rounded-lg p-3 text-xs font-mono text-gray-400" style={{ backgroundColor: 'var(--bg)' }}>
             <span className="text-gray-600">$ </span>
             <span className="text-emerald-300">curl</span>
             <span> -H </span>
@@ -213,7 +214,7 @@ export default function ApiDocs() {
 
           {/* Endpoint list */}
           <div className="flex-1 rounded-xl overflow-hidden" style={CARD}>
-            <div className="px-4 py-3 border-b" style={{ borderColor: '#2a2a4a', backgroundColor: '#0f0f1a' }}>
+            <div className="px-4 py-3 border-b" style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)' }}>
               <h2 className="text-sm font-semibold text-white">{activeTag}</h2>
               <p className="text-xs text-gray-500">{filtered.length} endpoint{filtered.length > 1 ? 's' : ''}</p>
             </div>

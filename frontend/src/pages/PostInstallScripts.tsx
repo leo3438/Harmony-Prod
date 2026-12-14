@@ -3,7 +3,7 @@ import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
 import { Header } from '../components/layout/Header'
 import { useAppStore } from '../store/appStore'
-import { Terminal, Plus, Trash2, Loader2, X as XIcon } from 'lucide-react'
+import { Terminal, Plus, Trash2, Loader2, X as XIcon } from '../components/ui/icon'
 import {
   listScripts, createScript, deleteScript,
 } from '../api/postinstall'
@@ -69,7 +69,7 @@ export default function PostInstallScripts() {
   return (
     <div className="flex flex-col h-full">
       <Header title="Scripts post-install" onRefresh={() => { loadScripts() }} loading={loading} />
-      <div className="flex-1 overflow-auto p-6 space-y-6">
+      <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
         <LoadError message={error} />
 
         {/* Header action */}
@@ -80,7 +80,7 @@ export default function PostInstallScripts() {
           <button
             onClick={() => setShowModal(true)}
             className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-harmony-400 hover:bg-harmony-900/20 transition-colors"
-            style={{ border: '1px solid rgba(99,102,241,0.4)' }}
+            style={{ border: '1px solid color-mix(in srgb, var(--acc) 40%, transparent)' }}
           >
             <Plus size={14} /> Nouveau script
           </button>
@@ -92,15 +92,15 @@ export default function PostInstallScripts() {
             Scripts ({scripts.length})
           </h2>
           {error ? null : scripts.length === 0 ? (
-            <div className="rounded-xl p-8 text-center" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
-              <Terminal size={32} className="text-gray-700 mx-auto mb-3" />
+            <div className="rounded-xl p-8 text-center" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+              <Terminal size={32} className="text-gray-600 mx-auto mb-3" />
               <p className="text-sm text-gray-400">Aucun script. Créez-en un pour commencer.</p>
             </div>
           ) : (
             <div className="space-y-2">
               {scripts.map(s => (
                 <div key={s.id} className="flex items-center gap-4 rounded-xl px-4 py-3"
-                  style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+                  style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                   <Terminal size={15} className="text-harmony-400 flex-shrink-0" />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
@@ -117,7 +117,7 @@ export default function PostInstallScripts() {
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <button
+                    <button aria-label="Supprimer"
                       onClick={() => handleDelete(s.id)}
                       className="text-red-500 hover:text-red-400 transition-colors"
                     >
@@ -143,9 +143,9 @@ export default function PostInstallScripts() {
           style={{ backgroundColor: 'rgba(0,0,0,0.7)' }}
           onClick={() => setShowModal(false)}>
           <div className="w-full max-w-2xl rounded-xl"
-            style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}
+            style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}
             onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
+            <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: '1px solid var(--line)' }}>
               <div className="flex items-center gap-2">
                 <Terminal size={16} className="text-harmony-400" />
                 <span className="font-semibold text-white text-sm">Nouveau script</span>
@@ -162,8 +162,7 @@ export default function PostInstallScripts() {
                     value={newScript.name}
                     onChange={e => setNewScript(p => ({ ...p, name: e.target.value }))}
                     placeholder="Mon script"
-                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
-                    style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
+                    className="field w-full"
                   />
                 </div>
                 <div>
@@ -171,8 +170,7 @@ export default function PostInstallScripts() {
                   <select
                     value={newScript.type}
                     onChange={e => setNewScript(p => ({ ...p, type: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
-                    style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
+                    className="field w-full"
                   >
                     <option value="shell">Shell</option>
                     <option value="python">Python</option>
@@ -185,22 +183,21 @@ export default function PostInstallScripts() {
                   value={newScript.content}
                   onChange={e => setNewScript(p => ({ ...p, content: e.target.value }))}
                   rows={12}
-                  className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 font-mono outline-none resize-none"
-                  style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
+                  className="field-area w-full font-mono resize-none"
                 />
               </div>
               <div className="flex gap-2 justify-end">
                 <button
                   onClick={() => setShowModal(false)}
                   className="px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-gray-200 transition-colors"
-                  style={{ border: '1px solid #2a2a4a' }}
+                  style={{ border: '1px solid var(--line)' }}
                 >
                   Annuler
                 </button>
                 <button
                   onClick={handleCreate}
                   disabled={saving}
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-harmony-600 hover:bg-harmony-500 text-white transition-colors disabled:opacity-50"
+                  className="btn bp"
                 >
                   {saving ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
                   Créer

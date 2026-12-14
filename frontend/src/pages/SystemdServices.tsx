@@ -2,7 +2,7 @@ import { useState } from 'react'
 import {
   Activity, Play, Square, RotateCw, Server, CheckCircle2,
   XCircle, AlertCircle, Loader2, RefreshCw
-} from 'lucide-react'
+} from '../components/ui/icon'
 import { useAppStore } from '../store/appStore'
 import { useNodeChoice } from '../hooks/useNodeChoice'
 import { useFetch } from '../hooks/useFetch'
@@ -59,7 +59,7 @@ export default function SystemdServices() {
   const failed   = services.filter(s => s.status === 'failed').length
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -67,11 +67,11 @@ export default function SystemdServices() {
             <Activity size={18} className="text-harmony-400" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-white">Services systemd</h1>
+            <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Services systemd</h1>
             <p className="text-xs text-gray-400">{cluster} · {node}</p>
           </div>
         </div>
-        <button onClick={reload} className="btn-primary flex items-center gap-2" disabled={loading}>
+        <button onClick={reload} className="btn bp" disabled={loading}>
           {loading ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}
           Actualiser
         </button>
@@ -85,8 +85,8 @@ export default function SystemdServices() {
             onClick={() => setNode(n)}
             className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 ${
               node === n
-                ? 'bg-harmony-500 text-white'
-                : 'bg-[#2a2a4a] text-gray-300 hover:bg-[#3a3a5a]'
+                ? 'bg-harmony-500 text-on'
+                : 'bg-[var(--line)] text-gray-300 hover:bg-[var(--ctl)]'
             }`}
           >
             <Server size={13} />{n}
@@ -98,15 +98,15 @@ export default function SystemdServices() {
 
       {/* KPIs */}
       <div className="grid grid-cols-3 gap-4">
-        <div className="card p-4 border border-[#2a2a4a]">
+        <div className="card p-4 border border-[var(--line)]">
           <div className="text-2xl font-bold text-green-400">{active}</div>
           <div className="text-xs text-gray-400 mt-1">Services actifs</div>
         </div>
-        <div className="card p-4 border border-[#2a2a4a]">
+        <div className="card p-4 border border-[var(--line)]">
           <div className="text-2xl font-bold text-gray-400">{inactive}</div>
           <div className="text-xs text-gray-400 mt-1">Inactifs</div>
         </div>
-        <div className="card p-4 border border-[#2a2a4a]">
+        <div className="card p-4 border border-[var(--line)]">
           <div className="text-2xl font-bold text-red-400">{failed}</div>
           <div className="text-xs text-gray-400 mt-1">En échec</div>
         </div>
@@ -119,7 +119,7 @@ export default function SystemdServices() {
             key={f}
             onClick={() => setFilter(f)}
             className={`px-3 py-1 rounded text-xs font-medium capitalize transition-colors ${
-              filter === f ? 'bg-harmony-500 text-white' : 'bg-[#2a2a4a] text-gray-300 hover:bg-[#3a3a5a]'
+              filter === f ? 'bg-harmony-500 text-on' : 'bg-[var(--line)] text-gray-300 hover:bg-[var(--ctl)]'
             }`}
           >
             {f === 'all' ? 'Tous' : f}
@@ -128,11 +128,11 @@ export default function SystemdServices() {
       </div>
 
       {/* Table */}
-      <div className="card border border-[#2a2a4a] overflow-hidden">
+      <div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-[#2a2a4a] text-xs text-gray-400 uppercase tracking-wide">
+              <tr className="border-b border-[var(--line)] text-xs text-gray-400 uppercase tracking-wide">
                 <th className="text-left px-4 py-3">Nom</th>
                 <th className="text-left px-4 py-3">Statut</th>
                 <th className="text-right px-4 py-3">Actions</th>
@@ -140,7 +140,7 @@ export default function SystemdServices() {
             </thead>
             <tbody>
               {filtered.map(svc => (
-                <tr key={svc.name} className="border-b border-[#2a2a4a]/50 hover:bg-white/[0.02] transition-colors">
+                <tr key={svc.name} className="border-b border-[var(--line)]/50 hover:bg-white/[0.02] transition-colors">
                   <td className="px-4 py-3 font-mono text-xs text-white">{svc.name}</td>
                   <td className="px-4 py-3"><StatusBadge status={svc.status} /></td>
                   <td className="px-4 py-3">
@@ -160,7 +160,7 @@ export default function SystemdServices() {
                                 ? 'bg-red-900/40 hover:bg-red-800/60 text-red-300'
                                 : action === 'start'
                                 ? 'bg-green-900/40 hover:bg-green-800/60 text-green-300'
-                                : 'bg-[#2a2a4a] hover:bg-[#3a3a5a] text-gray-300'
+                                : 'bg-[var(--line)] hover:bg-[var(--ctl)] text-gray-300'
                             }`}
                           >
                             {isLoading

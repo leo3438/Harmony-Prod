@@ -1,11 +1,11 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { Bot, Send, Trash2, Zap } from 'lucide-react'
+import { Bot, Send, Trash2, Zap } from '../components/ui/icon'
 import { chatAssistant, getAssistantContext } from '../api/assistant'
 import type { ChatMessage, AssistantContext } from '../api/assistant'
 import { errorMessage } from '../api/errors'
 
-const CARD = { backgroundColor: '#16162a', border: '1px solid #2a2a4a' }
-const INPUT_STYLE = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
+const CARD = { backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }
+const INPUT_STYLE = { backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }
 
 const QUICK_PROMPTS = [
   'État du cluster',
@@ -78,14 +78,14 @@ export default function Assistant() {
   }
 
   return (
-    <div className="flex flex-col h-full" style={{ backgroundColor: '#0f0f1a' }}>
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
       {/* Header */}
-      <div className="flex items-center gap-3 px-6 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
+      <div className="flex items-center gap-3 px-6 py-4" style={{ borderBottom: '1px solid var(--line)' }}>
         <Bot size={20} className="text-harmony-400" />
-        <h1 className="text-lg font-semibold text-white">Assistant IA</h1>
+        <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Assistant IA</h1>
         <span
           className="ml-2 px-2 py-0.5 rounded-full text-xs font-medium"
-          style={{ backgroundColor: '#1a1a2e', color: '#818cf8', border: '1px solid #2a2a4a' }}
+          style={{ backgroundColor: 'var(--hov)', color: 'var(--acc)', border: '1px solid var(--line)' }}
         >
           <Zap size={10} className="inline mr-1" />
           {providerLabel()}
@@ -105,7 +105,7 @@ export default function Assistant() {
         {/* Left panel — Quick prompts */}
         <div
           className="hidden md:flex flex-col w-1/3 p-4 gap-3 overflow-y-auto"
-          style={{ borderRight: '1px solid #2a2a4a' }}
+          style={{ borderRight: '1px solid var(--line)' }}
         >
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">
             Raccourcis
@@ -124,7 +124,7 @@ export default function Assistant() {
             ))}
           </div>
           {ctx && (
-            <div className="mt-auto pt-4" style={{ borderTop: '1px solid #2a2a4a' }}>
+            <div className="mt-auto pt-4" style={{ borderTop: '1px solid var(--line)' }}>
               <p className="text-xs text-gray-500 mb-2">Contexte infra</p>
               <div className="space-y-1 text-xs text-gray-400">
                 <div className="flex justify-between">
@@ -162,11 +162,11 @@ export default function Assistant() {
                   className="max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap"
                   style={
                     msg.role === 'user'
-                      ? { backgroundColor: '#3730a3', color: '#e0e7ff' }
+                      ? { backgroundColor: 'var(--accT)', color: 'var(--ink)' }
                       : CARD
                   }
                 >
-                  <span style={{ color: msg.role === 'user' ? '#e0e7ff' : '#d1d5db' }}>
+                  <span style={{ color: msg.role === 'user' ? 'var(--ink)' : 'var(--ink2)' }}>
                     {msg.content}
                   </span>
                 </div>
@@ -193,7 +193,7 @@ export default function Assistant() {
           </div>
 
           {/* Input bar */}
-          <div className="p-4" style={{ borderTop: '1px solid #2a2a4a' }}>
+          <div className="p-4" style={{ borderTop: '1px solid var(--line)' }}>
             <div
               className="flex items-end gap-2 rounded-xl px-3 py-2"
               style={INPUT_STYLE}
@@ -205,7 +205,7 @@ export default function Assistant() {
                 onKeyDown={handleKeyDown}
                 placeholder="Posez une question sur votre infrastructure… (Entrée pour envoyer)"
                 rows={1}
-                className="flex-1 bg-transparent text-sm text-gray-200 focus:outline-none resize-none placeholder-gray-600 py-1"
+                className="field-area flex-1 resize-none"
                 style={{ maxHeight: '120px' }}
                 onInput={e => {
                   const el = e.currentTarget

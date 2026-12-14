@@ -9,11 +9,11 @@ export default function MultiTerminal() {
   return (
     <div className="flex flex-col h-full">
       <Header title="Terminal multi-fenêtres" />
-      <div className="flex items-center gap-2 px-4 pt-4 text-xs text-gray-400">
+      <div className="px-4 md:px-6 pt-4 pb-2 flex items-center gap-2 text-xs text-gray-400">
         Fenêtres
         {LAYOUTS.map(n => (
           <button key={n} onClick={() => setCount(n)} className="px-3 py-1.5 rounded-lg text-gray-200"
-            style={{ backgroundColor: n === count ? '#4f46e5' : '#1a1a2e', border: '1px solid #2a2a4a' }}>
+            style={{ backgroundColor: n === count ? 'var(--acc)' : 'var(--hov)', border: '1px solid var(--line)' }}>
             {n}
           </button>
         ))}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ChevronDown, ChevronRight, Loader2, RefreshCw } from 'lucide-react'
+import { ChevronDown, ChevronRight, Loader2, RefreshCw } from '../ui/icon'
 import clsx from 'clsx'
 import { jobHistory, getJob } from '../../api/postinstall'
 import type { PostInstallJob } from '../../api/postinstall'
@@ -15,7 +15,7 @@ const STATUS: Record<string, [string, string]> = {
   unknown: ['inconnu', 'text-yellow-300 bg-yellow-900/30'],
 }
 
-const when = (iso?: string) => iso ? new Date(iso.endsWith('Z') || iso.includes('+') ? iso : iso + 'Z').toLocaleString('fr-FR') : '—'
+const when = (iso?: string) => iso ? new Date(iso.endsWith('Z') || iso.includes('+') ? iso : iso + 'Z').toLocaleString('fr-FR') : ''
 
 /** Latest post-install runs on every VM; a row opens on its output */
 export function JobHistory() {
@@ -64,11 +64,11 @@ export function JobHistory() {
       <LoadError message={error} />
       {jobs?.length === 0 && <p className="text-sm text-gray-500">Aucun script lancé pour l'instant.</p>}
       {jobs && jobs.length > 0 && (
-        <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #2a2a4a' }}>
+        <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
           {jobs.map(j => {
             const [label, color] = STATUS[j.status] ?? [j.status, 'text-gray-400 bg-gray-800/60']
             return (
-              <div key={j.id} style={{ borderBottom: '1px solid #2a2a4a' }}>
+              <div key={j.id} style={{ borderBottom: '1px solid var(--line)' }}>
                 <button onClick={() => toggle(j.id)} className="w-full flex items-center gap-3 px-4 py-2 text-left text-xs hover:bg-white/5">
                   {open === j.id ? <ChevronDown size={12} className="text-gray-500" /> : <ChevronRight size={12} className="text-gray-500" />}
                   <span className="text-gray-400 w-36 flex-shrink-0">{when(j.started_at)}</span>
@@ -78,7 +78,7 @@ export function JobHistory() {
                   <span className={clsx('px-1.5 py-0.5 rounded-full text-[10px]', color)}>{label}</span>
                 </button>
                 {open === j.id && (
-                  <div className="px-4 py-3 space-y-2" style={{ backgroundColor: '#0f0f1a' }}>
+                  <div className="px-4 py-3 space-y-2" style={{ backgroundColor: 'var(--bg)' }}>
                     <LoadError message={detailError} />
                     {!detail && !detailError && <Loader2 size={14} className="animate-spin text-gray-500" />}
                     {detail?.error && <pre className="text-xs text-red-300 whitespace-pre-wrap break-all">{detail.error}</pre>}

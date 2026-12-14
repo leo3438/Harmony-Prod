@@ -1,8 +1,9 @@
+import { tint } from '../theme/colors'
 import { useAppStore } from '../store/appStore'
 import { LoadError } from '../components/ui/LoadError'
 import { errorMessage } from '../api/errors'
 import { useEffect, useState } from 'react'
-import { Key, Save, TestTube, ExternalLink, Check, AlertCircle, Eye, EyeOff, Copy } from 'lucide-react'
+import { Key, Save, TestTube, ExternalLink, Check, AlertCircle, Eye, EyeOff, Copy } from '../components/ui/icon'
 import { getOidcConfig, saveOidcConfig, testOidcConnection, type OidcConfig } from '../api/oidcSettings'
 import { oidcRedirectUri } from '../utils/backend'
 
@@ -10,7 +11,7 @@ const PROVIDERS = [
   { id: 'google',    label: 'Google',    color: '#4285F4', emoji: '🔵', discoveryUrl: 'https://accounts.google.com/.well-known/openid-configuration' },
   { id: 'keycloak',  label: 'Keycloak',  color: '#d75e21', emoji: '🔑', discoveryUrl: '' },
   { id: 'authentik', label: 'Authentik', color: '#fd4b2d', emoji: '✳️', discoveryUrl: '' },
-  { id: 'custom',    label: 'Custom',    color: '#7c3aed', emoji: '⚙️', discoveryUrl: '' },
+  { id: 'custom',    label: 'Custom',    color: 'var(--acc)', emoji: '⚙️', discoveryUrl: '' },
 ]
 
 export default function OidcSettings() {
@@ -81,7 +82,7 @@ export default function OidcSettings() {
 
   if (loading) {
     return (
-      <div className="p-6 flex items-center justify-center text-gray-500" style={{ minHeight: '100vh', backgroundColor: '#0f0f1a' }}>
+      <div className="p-6 flex items-center justify-center text-gray-500" style={{ minHeight: '100vh', backgroundColor: 'var(--bg)' }}>
         Chargement...
       </div>
     )
@@ -91,12 +92,12 @@ export default function OidcSettings() {
   if (error) return <div className="p-6"><LoadError message={error} /></div>
 
   return (
-    <div className="p-6 space-y-6 max-w-2xl" style={{ backgroundColor: '#0f0f1a', minHeight: '100vh' }}>
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6" style={{ backgroundColor: 'var(--bg)', minHeight: '100vh' }}>
       {/* Header */}
       <div>
         <div className="flex items-center gap-2 mb-1">
           <Key size={22} className="text-purple-400" />
-          <h1 className="text-xl font-bold text-white">SSO / OpenID Connect</h1>
+          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>SSO / OpenID Connect</h1>
         </div>
         <p className="text-sm text-gray-500">
           Configurez l'authentification SSO via OpenID Connect
@@ -106,7 +107,7 @@ export default function OidcSettings() {
       {/* Enable toggle */}
       <div
         className="rounded-xl p-4 flex items-center justify-between"
-        style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}
+        style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}
       >
         <div>
           <p className="text-sm font-medium text-gray-200">Activer SSO / OIDC</p>
@@ -116,12 +117,12 @@ export default function OidcSettings() {
           onClick={() => setCfg(c => ({ ...c, enabled: c.enabled ? 0 : 1 }))}
           className={`relative w-12 h-6 rounded-full transition-colors ${cfg.enabled ? 'bg-purple-600' : 'bg-gray-700'}`}
         >
-          <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white transition-transform shadow ${cfg.enabled ? 'translate-x-6' : 'translate-x-0.5'}`} />
+          <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-paper transition-transform shadow ${cfg.enabled ? 'translate-x-6' : 'translate-x-0.5'}`} />
         </button>
       </div>
 
       {/* Provider selection */}
-      <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+      <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
         <h2 className="text-sm font-semibold text-gray-300">Provider</h2>
         <div className="grid grid-cols-4 gap-2">
           {PROVIDERS.map(p => (
@@ -134,9 +135,9 @@ export default function OidcSettings() {
                   : 'text-gray-400 hover:text-gray-200 hover:bg-white/5'
               }`}
               style={{
-                backgroundColor: cfg.provider_name === p.id ? `${p.color}20` : undefined,
-                border: cfg.provider_name === p.id ? `1px solid ${p.color}60` : '1px solid transparent',
-                ...(cfg.provider_name === p.id ? { boxShadow: `0 0 0 2px ${p.color}40` } : {}),
+                backgroundColor: cfg.provider_name === p.id ? `${tint(p.color, '20')}` : undefined,
+                border: cfg.provider_name === p.id ? `1px solid ${tint(p.color, '60')}` : '1px solid transparent',
+                ...(cfg.provider_name === p.id ? { boxShadow: `0 0 0 2px ${tint(p.color, '40')}` } : {}),
               }}
             >
               <span className="text-xl">{p.emoji}</span>
@@ -147,7 +148,7 @@ export default function OidcSettings() {
       </div>
 
       {/* Configuration */}
-      <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+      <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
         <h2 className="text-sm font-semibold text-gray-300">Configuration</h2>
 
         <div>
@@ -157,8 +158,7 @@ export default function OidcSettings() {
             value={cfg.client_id}
             onChange={e => setCfg(c => ({ ...c, client_id: e.target.value }))}
             placeholder="your-client-id"
-            className="w-full text-gray-200 text-sm rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-purple-500"
-            style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
+            className="field w-full"
           />
         </div>
 
@@ -170,8 +170,7 @@ export default function OidcSettings() {
               value={cfg.client_secret}
               onChange={e => setCfg(c => ({ ...c, client_secret: e.target.value }))}
               placeholder="••••••••••••"
-              className="w-full text-gray-200 text-sm rounded-lg px-3 py-2.5 pr-10 focus:outline-none focus:ring-2 focus:ring-purple-500"
-              style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
+              className="field w-full pr-10"
             />
             <button
               type="button"
@@ -190,8 +189,7 @@ export default function OidcSettings() {
             value={cfg.discovery_url}
             onChange={e => setCfg(c => ({ ...c, discovery_url: e.target.value }))}
             placeholder="https://accounts.google.com/.well-known/openid-configuration"
-            className="w-full text-gray-200 text-sm rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-purple-500"
-            style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
+            className="field w-full"
           />
           {cfg.provider_name === 'keycloak' && (
             <p className="text-xs text-gray-500 mt-1">Exemple : https://keycloak.example.com/realms/myrealm/.well-known/openid-configuration</p>
@@ -205,8 +203,7 @@ export default function OidcSettings() {
               type="text"
               readOnly
               value={cfg.redirect_uri}
-              className="w-full text-gray-400 text-sm rounded-lg px-3 py-2.5 pr-10 cursor-default"
-              style={{ backgroundColor: '#0a0a15', border: '1px solid #2a2a4a' }}
+              className="field w-full pr-10 cursor-default"
             />
             <button
               type="button"
@@ -227,8 +224,7 @@ export default function OidcSettings() {
             value={cfg.allowed_emails}
             onChange={e => setCfg(c => ({ ...c, allowed_emails: e.target.value }))}
             placeholder={'prenom@exemple.fr\n@exemple.fr'}
-            className="w-full text-gray-200 text-sm rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-purple-500"
-            style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
+            className="field-area w-full"
           />
           <p className="text-xs text-gray-500 mt-1">
             Une par ligne ; « @exemple.fr » autorise tout le domaine. Les comptes sont créés en lecture seule.
@@ -242,8 +238,7 @@ export default function OidcSettings() {
             value={cfg.button_label}
             onChange={e => setCfg(c => ({ ...c, button_label: e.target.value }))}
             placeholder="Se connecter avec SSO"
-            className="w-full text-gray-200 text-sm rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-purple-500"
-            style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
+            className="field w-full"
           />
         </div>
       </div>
@@ -253,14 +248,14 @@ export default function OidcSettings() {
         <div
           className={`rounded-xl p-4 flex items-start gap-2 text-sm ${testResult.success ? 'text-green-400' : 'text-red-400'}`}
           style={{
-            backgroundColor: testResult.success ? 'rgba(34,197,94,0.08)' : 'rgba(239,68,68,0.08)',
-            border: `1px solid ${testResult.success ? 'rgba(34,197,94,0.3)' : 'rgba(239,68,68,0.3)'}`,
+            backgroundColor: testResult.success ? 'color-mix(in srgb, var(--ok) 8%, transparent)' : 'color-mix(in srgb, var(--err) 8%, transparent)',
+            border: `1px solid ${testResult.success ? 'color-mix(in srgb, var(--ok) 30%, transparent)' : 'color-mix(in srgb, var(--err) 30%, transparent)'}`,
           }}
         >
           {testResult.success ? <Check size={16} className="flex-shrink-0 mt-0.5" /> : <AlertCircle size={16} className="flex-shrink-0 mt-0.5" />}
           <div>
             {testResult.success
-              ? <><span className="font-medium">Connexion réussie</span> — Issuer : {testResult.issuer}</>
+              ? <><span className="font-medium">Connexion réussie.</span> Émetteur : {testResult.issuer}</>
               : <><span className="font-medium">Erreur :</span> {testResult.error}</>
             }
           </div>
@@ -268,7 +263,7 @@ export default function OidcSettings() {
       )}
 
       {/* Preview */}
-      <div className="rounded-xl p-5 space-y-3" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+      <div className="rounded-xl p-5 space-y-3" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
         <h2 className="text-sm font-semibold text-gray-300">Aperçu bouton SSO</h2>
         <div className="flex items-center gap-2 max-w-xs">
           <div className="flex-1 h-px bg-gray-800" />
@@ -277,7 +272,7 @@ export default function OidcSettings() {
         </div>
         <button
           className="w-full max-w-xs flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium transition-colors"
-          style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a', color: '#e2e8f0' }}
+          style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)', color: 'var(--ink)' }}
           disabled
         >
           <span>{activeProvider.emoji}</span>
@@ -292,7 +287,7 @@ export default function OidcSettings() {
           onClick={handleTest}
           disabled={testing || !cfg.discovery_url}
           className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-50"
-          style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a', color: '#e2e8f0' }}
+          style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)', color: 'var(--ink)' }}
         >
           {testing ? <TestTube size={14} className="animate-pulse" /> : <TestTube size={14} />}
           Tester la connexion
@@ -301,7 +296,7 @@ export default function OidcSettings() {
           onClick={handleSave}
           disabled={saving}
           className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white transition-colors disabled:opacity-50"
-          style={{ backgroundColor: '#7c3aed' }}
+          style={{ backgroundColor: 'var(--acc)' }}
         >
           {saveOk ? <Check size={14} className="text-green-300" /> : <Save size={14} />}
           {saveOk ? 'Sauvegardé !' : saving ? 'Sauvegarde...' : 'Sauvegarder'}

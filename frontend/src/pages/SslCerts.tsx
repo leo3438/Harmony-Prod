@@ -1,3 +1,4 @@
+import { tint } from '../theme/colors'
 import { LoadError } from '../components/ui/LoadError'
 import { errorMessage } from '../api/errors'
 import { useEffect, useState } from 'react'
@@ -5,11 +6,11 @@ import { Header } from '../components/layout/Header'
 import { listSslCerts, createSslCert, updateSslCert, deleteSslCert } from '../api/sysadmin'
 import type { SslCert } from '../api/sysadmin'
 import { useAppStore } from '../store/appStore'
-import { Shield, Plus, Trash2, AlertTriangle, CheckCircle, Clock, Edit2 } from 'lucide-react'
+import { Shield, Plus, Trash2, AlertTriangle, CheckCircle, Clock, Edit2 } from '../components/ui/icon'
 import { ExportPdfButton } from '../components/ui/ExportPdfButton'
 
-const CARD = { backgroundColor: '#16162a', border: '1px solid #2a2a4a' }
-const INPUT = { backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }
+const CARD = { backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }
+const INPUT = { backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }
 
 function daysUntil(dateStr: string) {
   return Math.ceil((new Date(dateStr).getTime() - Date.now()) / 86400000)
@@ -17,11 +18,11 @@ function daysUntil(dateStr: string) {
 
 function ExpiryBadge({ date }: { date: string }) {
   const days = daysUntil(date)
-  const color = days < 0 ? '#ef4444' : days < 14 ? '#ef4444' : days < 30 ? '#f97316' : days < 60 ? '#f59e0b' : '#10b981'
+  const color = days < 0 ? 'var(--err)' : days < 14 ? 'var(--err)' : days < 30 ? 'var(--warn)' : days < 60 ? 'var(--warn)' : 'var(--ok)'
   const label = days < 0 ? 'Expiré' : `J-${days}`
   return (
     <span className="text-xs font-bold px-2 py-0.5 rounded font-mono"
-      style={{ color, backgroundColor: `${color}20`, border: `1px solid ${color}40` }}>
+      style={{ color, backgroundColor: `${tint(color, '20')}`, border: `1px solid ${tint(color, '40')}` }}>
       {label}
     </span>
   )
@@ -69,7 +70,7 @@ export default function SslCerts() {
   return (
     <div className="flex flex-col h-full">
       <Header title="Certificats SSL" loading={loading} onRefresh={load} />
-      <div className="flex-1 overflow-auto p-6 space-y-6">
+      <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
         <LoadError message={error} />
         <div className="flex items-center justify-between">
           <div>
@@ -79,7 +80,7 @@ export default function SslCerts() {
           <div className="flex items-center gap-2">
             <ExportPdfButton endpoint="/sysadmin-report/pdf" filename="rapport_ssl.pdf" label="PDF" />
             <button onClick={() => { setEditing(EMPTY); setModal(true) }}
-              className="btn-primary flex items-center gap-2">
+              className="btn bp">
               <Plus size={15} /> Ajouter
             </button>
           </div>
@@ -124,12 +125,12 @@ export default function SslCerts() {
               <div className="flex gap-2 pt-1">
                 <button onClick={() => { setEditing(cert); setModal(true) }}
                   className="flex items-center gap-1 px-2 py-1 rounded text-xs text-harmony-400 hover:bg-harmony-900/20 transition-colors"
-                  style={{ border: '1px solid rgba(99,102,241,0.3)' }}>
+                  style={{ border: '1px solid color-mix(in srgb, var(--acc) 30%, transparent)' }}>
                   <Edit2 size={11} /> Modifier
                 </button>
                 <button onClick={() => del(cert.id)}
                   className="flex items-center gap-1 px-2 py-1 rounded text-xs text-red-400 hover:bg-red-900/20 transition-colors"
-                  style={{ border: '1px solid rgba(248,113,113,0.2)' }}>
+                  style={{ border: '1px solid color-mix(in srgb, var(--err) 20%, transparent)' }}>
                   <Trash2 size={11} /> Supprimer
                 </button>
               </div>
@@ -139,10 +140,10 @@ export default function SslCerts() {
 
         {certs.length === 0 && !loading && !error && (
           <div className="rounded-xl p-12 text-center" style={CARD}>
-            <Shield size={40} className="mx-auto mb-3 text-gray-700" />
+            <Shield size={40} className="mx-auto mb-3 text-gray-600" />
             <p className="text-gray-400">Aucun certificat suivi</p>
             <button onClick={() => { setEditing(EMPTY); setModal(true) }}
-              className="mt-4 btn-primary flex items-center gap-2 mx-auto">
+              className="btn bp mt-4 mx-auto">
               <Plus size={15} /> Ajouter un certificat
             </button>
           </div>
@@ -166,8 +167,7 @@ export default function SslCerts() {
                 <input type={type || 'text'} placeholder={placeholder}
                   value={(editing as Record<string, string>)[key] ?? ''}
                   onChange={e => setEditing(prev => ({ ...prev, [key]: e.target.value }))}
-                  className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none focus:ring-1 focus:ring-harmony-500"
-                  style={INPUT} />
+                  className="field w-full" />
               </div>
             ))}
             <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
@@ -176,7 +176,7 @@ export default function SslCerts() {
               Renouvellement automatique
             </label>
             <div className="flex gap-3 pt-2">
-              <button onClick={save} className="flex-1 btn-primary">Sauvegarder</button>
+              <button onClick={save} className="btn bp flex-1">Sauvegarder</button>
               <button onClick={() => setModal(false)}
                 className="flex-1 px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-gray-200 transition-colors"
                 style={INPUT}>Annuler</button>

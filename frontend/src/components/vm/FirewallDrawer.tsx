@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import {
   X, Shield, Loader2, Plus, Trash2, ChevronDown, ChevronUp,
   ShieldCheck, ShieldOff, AlertTriangle
-} from 'lucide-react'
+} from '../ui/icon'
 import { useAppStore } from '../../store/appStore'
 import {
   listVmRules, createVmRule, deleteVmRule,
@@ -131,9 +131,9 @@ export function FirewallDrawer({ vm, onClose }: Props) {
     }
   }
 
-  const sel = 'w-full text-gray-200 text-sm rounded-lg px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-harmony-500'
-  const inp = 'w-full text-gray-200 text-sm rounded-lg px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-harmony-500'
-  const sty = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
+  const sel = 'field w-full'
+  const inp = 'field w-full'
+  const sty = { backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }
 
   return createPortal(
     <>
@@ -141,11 +141,11 @@ export function FirewallDrawer({ vm, onClose }: Props) {
            style={{ backgroundColor: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(2px)' }}
            onClick={onClose} />
       <div className="fixed right-0 top-0 h-full z-50 flex flex-col"
-           style={{ width: '520px', backgroundColor: '#0f0f1a', borderLeft: '1px solid #2a2a4a' }}>
+           style={{ width: '520px', backgroundColor: 'var(--bg)', borderLeft: '1px solid var(--line)' }}>
 
         {/* Header */}
         <div className="flex items-start justify-between px-5 py-4"
-             style={{ borderBottom: '1px solid #2a2a4a' }}>
+             style={{ borderBottom: '1px solid var(--line)' }}>
           <div>
             <div className="flex items-center gap-2">
               <Shield size={16} className="text-harmony-400" />
@@ -170,7 +170,7 @@ export function FirewallDrawer({ vm, onClose }: Props) {
             <>
               {/* Toggle firewall */}
               <div className="flex items-center justify-between p-3.5 rounded-xl"
-                   style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+                   style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                 <div className="flex items-center gap-2.5">
                   {options.enable
                     ? <ShieldCheck size={16} className="text-emerald-400" />
@@ -207,10 +207,10 @@ export function FirewallDrawer({ vm, onClose }: Props) {
               {/* Avertissement si firewall désactivé */}
               {!options.enable && (
                 <div className="flex items-center gap-2 px-3 py-2.5 rounded-lg text-xs"
-                     style={{ backgroundColor: '#2a1a0a', border: '1px solid #78350f' }}>
+                     style={{ backgroundColor: 'var(--warnT)', border: '1px solid var(--warn)' }}>
                   <AlertTriangle size={12} className="text-yellow-500 flex-shrink-0" />
                   <p className="text-yellow-600">
-                    Le firewall est désactivé — les règles existent mais ne sont pas appliquées.
+                    Le pare-feu est désactivé : les règles existent mais ne sont pas appliquées.
                   </p>
                 </div>
               )}
@@ -232,13 +232,13 @@ export function FirewallDrawer({ vm, onClose }: Props) {
               {/* Formulaire ajout */}
               {showAdd && (
                 <div className="rounded-xl p-4 space-y-3"
-                     style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+                     style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
                       <p className="text-xs text-gray-500 mb-1">Direction</p>
                       <select value={newRule.type}
                               onChange={e => setNewRule(r => ({ ...r, type: e.target.value as 'in'|'out' }))}
-                              className={sel} style={sty}>
+                              className={sel}>
                         <option value="in">Entrante (in)</option>
                         <option value="out">Sortante (out)</option>
                       </select>
@@ -247,7 +247,7 @@ export function FirewallDrawer({ vm, onClose }: Props) {
                       <p className="text-xs text-gray-500 mb-1">Action</p>
                       <select value={newRule.action}
                               onChange={e => setNewRule(r => ({ ...r, action: e.target.value as 'ACCEPT'|'DROP'|'REJECT' }))}
-                              className={sel} style={sty}>
+                              className={sel}>
                         <option value="ACCEPT">ACCEPT</option>
                         <option value="DROP">DROP</option>
                         <option value="REJECT">REJECT</option>
@@ -257,7 +257,7 @@ export function FirewallDrawer({ vm, onClose }: Props) {
                       <p className="text-xs text-gray-500 mb-1">Protocole</p>
                       <select value={newRule.proto}
                               onChange={e => setNewRule(r => ({ ...r, proto: e.target.value }))}
-                              className={sel} style={sty}>
+                              className={sel}>
                         <option value="">Tous</option>
                         <option value="tcp">TCP</option>
                         <option value="udp">UDP</option>
@@ -294,7 +294,7 @@ export function FirewallDrawer({ vm, onClose }: Props) {
                            className={inp} style={sty} />
                   </div>
                   <button onClick={handleCreate}
-                          className="btn-primary w-full flex items-center justify-center gap-2 py-2 text-sm">
+                          className="btn bp w-full justify-center">
                     <Plus size={13} /> Créer la règle
                   </button>
                 </div>
@@ -311,7 +311,7 @@ export function FirewallDrawer({ vm, onClose }: Props) {
                            'flex items-center gap-3 px-3 py-2.5 rounded-lg',
                            !r.enable && 'opacity-40'
                          )}
-                         style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+                         style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
 
                       <span className={clsx('text-xs font-mono font-bold', TYPE_COLOR[r.type] ?? 'text-gray-400')}>
                         {r.type.toUpperCase()}
@@ -326,7 +326,7 @@ export function FirewallDrawer({ vm, onClose }: Props) {
                         {r.source && <span>src:{r.source} </span>}
                         {r.dest   && <span>→{r.dest} </span>}
                         {r.dport  && <span>:{r.dport}</span>}
-                        {r.comment && <span className="text-gray-600 ml-1">— {r.comment}</span>}
+                        {r.comment && <span className="text-gray-600 ml-1">{r.comment}</span>}
                         {!r.proto && !r.source && !r.dest && !r.dport && (
                           <span className="text-gray-600">Tout le trafic</span>
                         )}

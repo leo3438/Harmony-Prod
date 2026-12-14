@@ -1,3 +1,4 @@
+import { tint } from '../theme/colors'
 import { LoadError } from '../components/ui/LoadError'
 import { errorMessage } from '../api/errors'
 import { useEffect, useState } from 'react'
@@ -8,10 +9,10 @@ import {
   Plus, Trash2, X, Save,
   Rocket, Shield, Settings, Wrench, Network, AlertTriangle, HardDrive,
   Calendar
-} from 'lucide-react'
+} from '../components/ui/icon'
 
-const CARD = { backgroundColor: '#16162a', border: '1px solid #2a2a4a' }
-const INPUT = { backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }
+const CARD = { backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }
+const INPUT = { backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }
 
 interface Change {
   id: string
@@ -31,10 +32,10 @@ const CATEGORIES = ['config', 'deploy', 'security', 'maintenance', 'network', 'i
 const SEVERITIES  = ['low', 'medium', 'high', 'critical']
 
 const SEV_COLOR: Record<string, { bg: string; text: string }> = {
-  critical: { bg: '#ef444422', text: '#ef4444' },
-  high:     { bg: '#f9731622', text: '#f97316' },
-  medium:   { bg: '#eab30822', text: '#eab308' },
-  low:      { bg: '#10b98122', text: '#10b981' },
+  critical: { bg: 'color-mix(in srgb, var(--err) 13%, transparent)', text: 'var(--err)' },
+  high:     { bg: 'color-mix(in srgb, var(--warn) 13%, transparent)', text: 'var(--warn)' },
+  medium:   { bg: 'color-mix(in srgb, var(--warn) 13%, transparent)', text: 'var(--warn)' },
+  low:      { bg: 'color-mix(in srgb, var(--ok) 13%, transparent)', text: 'var(--ok)' },
 }
 
 const CAT_ICON: Record<string, React.ReactNode> = {
@@ -48,8 +49,8 @@ const CAT_ICON: Record<string, React.ReactNode> = {
 }
 
 const CAT_COLOR: Record<string, string> = {
-  deploy: '#6366f1', security: '#ef4444', config: '#0891b2',
-  maintenance: '#f59e0b', network: '#10b981', incident: '#dc2626', backup: '#8b5cf6',
+  deploy: 'var(--acc)', security: 'var(--err)', config: 'var(--acc)',
+  maintenance: 'var(--warn)', network: 'var(--ok)', incident: 'var(--err)', backup: 'var(--acc)',
 }
 
 const EMPTY_FORM: Partial<Change> = {
@@ -124,7 +125,7 @@ export default function ChangeLog() {
     <div className="flex-1 overflow-auto">
       <Header title="Change Log" subtitle="Journal des changements d'infrastructure" />
 
-      <div className="p-6 space-y-6">
+      <div className="px-4 md:px-6 pt-4 pb-16 space-y-6">
         <LoadError message={error} />
         {/* Top bar */}
         <div className="flex flex-wrap gap-3 items-center justify-between">
@@ -135,8 +136,8 @@ export default function ChangeLog() {
                 <button key={c} onClick={() => setFilterCategory(c)}
                   className="px-2.5 py-1 rounded-full text-xs font-medium transition-colors capitalize"
                   style={filterCategory === c
-                    ? { backgroundColor: CAT_COLOR[c] ?? '#6366f1', color: '#fff' }
-                    : { backgroundColor: '#1e1e3a', color: '#94a3b8', border: '1px solid #2a2a4a' }
+                    ? { backgroundColor: CAT_COLOR[c] ?? 'var(--acc)', color: '#fff' }
+                    : { backgroundColor: 'var(--side)', color: 'var(--mut)', border: '1px solid var(--line)' }
                   }
                 >
                   {c === 'all' ? 'Toutes catégories' : c}
@@ -144,7 +145,7 @@ export default function ChangeLog() {
               ))}
             </div>
           </div>
-          <button onClick={() => { setForm({ ...EMPTY_FORM, cluster_id: selectedCluster ?? '' }); setModal(true) }} className="btn-primary flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium">
+          <button onClick={() => { setForm({ ...EMPTY_FORM, cluster_id: selectedCluster ?? '' }); setModal(true) }} className="btn bp">
             <Plus size={15} /> Enregistrer un changement
           </button>
         </div>
@@ -157,8 +158,8 @@ export default function ChangeLog() {
               <button key={s} onClick={() => setFilterSeverity(s)}
                 className="px-2.5 py-1 rounded-full text-xs font-medium capitalize"
                 style={filterSeverity === s
-                  ? (sc ? { backgroundColor: sc.bg, color: sc.text, border: `1px solid ${sc.text}` } : { backgroundColor: '#6366f1', color: '#fff' })
-                  : { backgroundColor: '#1e1e3a', color: '#94a3b8', border: '1px solid #2a2a4a' }
+                  ? (sc ? { backgroundColor: sc.bg, color: sc.text, border: `1px solid ${sc.text}` } : { backgroundColor: 'var(--acc)', color: '#fff' })
+                  : { backgroundColor: 'var(--side)', color: 'var(--mut)', border: '1px solid var(--line)' }
                 }
               >
                 {s === 'all' ? 'Toutes sévérités' : s}
@@ -170,9 +171,9 @@ export default function ChangeLog() {
         {/* KPIs */}
         <div className="grid grid-cols-3 gap-4">
           {[
-            { label: "Aujourd'hui", count: countToday, color: '#6366f1', icon: <Calendar size={20} /> },
-            { label: 'Cette semaine', count: countWeek, color: '#0891b2', icon: <Calendar size={20} /> },
-            { label: 'Critiques (total)', count: countCritical, color: '#ef4444', icon: <AlertTriangle size={20} /> },
+            { label: "Aujourd'hui", count: countToday, color: 'var(--acc)', icon: <Calendar size={20} /> },
+            { label: 'Cette semaine', count: countWeek, color: 'var(--acc)', icon: <Calendar size={20} /> },
+            { label: 'Critiques (total)', count: countCritical, color: 'var(--err)', icon: <AlertTriangle size={20} /> },
           ].map(k => (
             <div key={k.label} style={CARD} className="rounded-xl p-4 flex items-center gap-3">
               <span style={{ color: k.color }}>{k.icon}</span>
@@ -187,15 +188,15 @@ export default function ChangeLog() {
         {/* Timeline */}
         <div className="relative pl-8">
           {/* Vertical line */}
-          <div className="absolute left-3 top-0 bottom-0 w-px" style={{ backgroundColor: '#2a2a4a' }} />
+          <div className="absolute left-3 top-0 bottom-0 w-px" style={{ backgroundColor: 'var(--line)' }} />
 
           <div className="space-y-4">
             {filtered.length === 0 && (
               <p className="text-sm text-gray-600 text-center py-8">Aucun changement trouvé</p>
             )}
             {filtered.map(c => {
-              const sc = SEV_COLOR[c.severity] ?? { bg: '#6366f122', text: '#6366f1' }
-              const catColor = CAT_COLOR[c.category] ?? '#6366f1'
+              const sc = SEV_COLOR[c.severity] ?? { bg: 'color-mix(in srgb, var(--acc) 13%, transparent)', text: 'var(--acc)' }
+              const catColor = CAT_COLOR[c.category] ?? 'var(--acc)'
               return (
                 <div key={c.id} className="relative">
                   {/* Dot */}
@@ -210,9 +211,9 @@ export default function ChangeLog() {
                         <span style={{ color: catColor }}>{CAT_ICON[c.category]}</span>
                         <span className="font-semibold text-white">{c.title}</span>
                         <span className="px-2 py-0.5 rounded text-xs font-medium" style={{ backgroundColor: sc.bg, color: sc.text }}>{c.severity}</span>
-                        <span className="px-2 py-0.5 rounded text-xs capitalize" style={{ backgroundColor: catColor + '22', color: catColor }}>{c.category}</span>
+                        <span className="px-2 py-0.5 rounded text-xs capitalize" style={{ backgroundColor: tint(catColor, '22'), color: catColor }}>{c.category}</span>
                         {c.ticket && (
-                          <span className="px-2 py-0.5 rounded text-xs font-mono" style={{ backgroundColor: '#1e1e3a', color: '#818cf8', border: '1px solid #2a2a4a' }}>{c.ticket}</span>
+                          <span className="px-2 py-0.5 rounded text-xs font-mono" style={{ backgroundColor: 'var(--side)', color: 'var(--acc)', border: '1px solid var(--line)' }}>{c.ticket}</span>
                         )}
                       </div>
                       <button title={`Supprimer ${c.title}`} onClick={() => remove(c.id, c.title)} className="p-1.5 rounded transition-colors hover:bg-red-500/10 text-gray-600 hover:text-red-400">
@@ -248,36 +249,36 @@ export default function ChangeLog() {
             <div className="space-y-3">
               <div>
                 <label className="text-xs text-gray-400 block mb-1">Titre *</label>
-                <input value={form.title} onChange={e => setF('title', e.target.value)} className="w-full px-3 py-2 rounded-lg text-sm text-white outline-none" style={INPUT} />
+                <input value={form.title} onChange={e => setF('title', e.target.value)} className="field w-full" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs text-gray-400 block mb-1">Catégorie</label>
-                  <select value={form.category} onChange={e => setF('category', e.target.value)} className="w-full px-3 py-2 rounded-lg text-sm text-white outline-none" style={INPUT}>
+                  <select value={form.category} onChange={e => setF('category', e.target.value)} className="field w-full">
                     {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                   </select>
                 </div>
                 <div>
                   <label className="text-xs text-gray-400 block mb-1">Sévérité</label>
-                  <select value={form.severity} onChange={e => setF('severity', e.target.value)} className="w-full px-3 py-2 rounded-lg text-sm text-white outline-none" style={INPUT}>
+                  <select value={form.severity} onChange={e => setF('severity', e.target.value)} className="field w-full">
                     {SEVERITIES.map(s => <option key={s} value={s}>{s}</option>)}
                   </select>
                 </div>
                 <div>
                   <label className="text-xs text-gray-400 block mb-1">VM / Hôte</label>
-                  <input value={form.vm_name} onChange={e => setF('vm_name', e.target.value)} className="w-full px-3 py-2 rounded-lg text-sm text-white outline-none" style={INPUT} />
+                  <input value={form.vm_name} onChange={e => setF('vm_name', e.target.value)} className="field w-full" />
                 </div>
                 <div>
                   <label className="text-xs text-gray-400 block mb-1">Ticket (optionnel)</label>
-                  <input value={form.ticket} onChange={e => setF('ticket', e.target.value)} placeholder="OPS-xxx" className="w-full px-3 py-2 rounded-lg text-sm text-white outline-none" style={INPUT} />
+                  <input value={form.ticket} onChange={e => setF('ticket', e.target.value)} placeholder="OPS-xxx" className="field w-full" />
                 </div>
                 <div>
                   <label className="text-xs text-gray-400 block mb-1">Auteur</label>
-                  <input placeholder="Vous" value={form.author} onChange={e => setF('author', e.target.value)} className="w-full px-3 py-2 rounded-lg text-sm text-white outline-none" style={INPUT} />
+                  <input placeholder="Vous" value={form.author} onChange={e => setF('author', e.target.value)} className="field w-full" />
                 </div>
                 <div>
                   <label className="text-xs text-gray-400 block mb-1">Cluster</label>
-                  <select value={form.cluster_id} onChange={e => setF('cluster_id', e.target.value)} className="w-full px-3 py-2 rounded-lg text-sm text-white outline-none" style={INPUT}>
+                  <select value={form.cluster_id} onChange={e => setF('cluster_id', e.target.value)} className="field w-full">
                     <option value="">Tous</option>
                     {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </select>
@@ -285,13 +286,13 @@ export default function ChangeLog() {
               </div>
               <div>
                 <label className="text-xs text-gray-400 block mb-1">Description</label>
-                <textarea rows={3} value={form.description} onChange={e => setF('description', e.target.value)} className="w-full px-3 py-2 rounded-lg text-sm text-white outline-none resize-none" style={INPUT} />
+                <textarea rows={3} value={form.description} onChange={e => setF('description', e.target.value)} className="field-area w-full resize-none" />
               </div>
             </div>
 
             <div className="flex justify-end gap-2 mt-5">
-              <button onClick={() => setModal(false)} className="px-4 py-2 rounded-lg text-sm text-gray-400" style={{ border: '1px solid #2a2a4a' }}>Annuler</button>
-              <button onClick={createChange} className="btn-primary flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium">
+              <button onClick={() => setModal(false)} className="px-4 py-2 rounded-lg text-sm text-gray-400" style={{ border: '1px solid var(--line)' }}>Annuler</button>
+              <button onClick={createChange} className="btn bp">
                 <Save size={14} /> Enregistrer
               </button>
             </div>

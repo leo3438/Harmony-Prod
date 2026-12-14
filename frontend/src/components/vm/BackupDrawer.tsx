@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   X, HardDrive, RotateCcw, Trash2, Plus, Loader2,
   Clock, AlertTriangle, Archive, Database
-} from 'lucide-react'
+} from '../ui/icon'
 import { useAppStore } from '../../store/appStore'
 import {
   listBackups, listBackupStorages, createBackup, deleteBackup
@@ -93,7 +93,7 @@ export function BackupDrawer({ vm, onClose }: Props) {
       setNotes('')
       reload()
     } catch (e: unknown) {
-      addToast(`Echec backup: ${errorMessage(e)}`, 'error')
+      addToast(`Échec backup: ${errorMessage(e)}`, 'error')
     } finally {
       setCreating(false)
     }
@@ -113,7 +113,7 @@ export function BackupDrawer({ vm, onClose }: Props) {
       addToast(`Backup supprime`, 'success')
       setBackups(b => b.filter(x => x.volid !== volid))
     } catch (e: unknown) {
-      addToast(`Echec suppression: ${errorMessage(e)}`, 'error')
+      addToast(`Échec suppression: ${errorMessage(e)}`, 'error')
     } finally {
       setActionLoading(null)
     }
@@ -136,10 +136,10 @@ export function BackupDrawer({ vm, onClose }: Props) {
       {/* Drawer */}
       <div
         className="fixed right-0 top-0 h-full z-50 flex flex-col"
-        style={{ width: '460px', backgroundColor: '#0f0f1a', borderLeft: '1px solid #2a2a4a' }}
+        style={{ width: '460px', backgroundColor: 'var(--bg)', borderLeft: '1px solid var(--line)' }}
       >
         {/* Header */}
-        <div className="flex items-start justify-between px-5 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
+        <div className="flex items-start justify-between px-5 py-4" style={{ borderBottom: '1px solid var(--line)' }}>
           <div>
             <div className="flex items-center gap-2">
               <HardDrive size={16} className="text-harmony-400" />
@@ -196,7 +196,7 @@ export function BackupDrawer({ vm, onClose }: Props) {
                     <div
                       key={bk.volid}
                       className="rounded-lg px-4 py-3 space-y-2"
-                      style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}
+                      style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
@@ -252,7 +252,7 @@ export function BackupDrawer({ vm, onClose }: Props) {
                       {/* Confirmation suppression */}
                       {isDeleting && (
                         <div className="rounded-lg px-3 py-2 flex items-center gap-3"
-                             style={{ backgroundColor: 'rgba(127,29,29,0.3)', border: '1px solid #991b1b' }}>
+                             style={{ backgroundColor: 'color-mix(in srgb, var(--err) 30%, transparent)', border: '1px solid var(--err)' }}>
                           <AlertTriangle size={13} className="text-red-400 flex-shrink-0" />
                           <span className="text-xs text-red-300 flex-1">Supprimer definitivement ?</span>
                           <button
@@ -277,7 +277,7 @@ export function BackupDrawer({ vm, onClose }: Props) {
           </section>
 
           {/* Separateur */}
-          <div style={{ borderTop: '1px solid #2a2a4a' }} />
+          <div style={{ borderTop: '1px solid var(--line)' }} />
 
           {/* Formulaire creation */}
           <section>
@@ -295,13 +295,12 @@ export function BackupDrawer({ vm, onClose }: Props) {
                   <select
                     value={storage}
                     onChange={e => setStorage(e.target.value)}
-                    className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
-                    style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
+                    className="field w-full"
                   >
                     {storages.map(s => (
                       <option key={s.storage} value={s.storage}>
                         {s.storage}
-                        {s.avail != null ? ` — ${fmtSize(s.avail)} libres` : ''}
+                        {s.avail != null ? `, ${fmtSize(s.avail)} libres` : ''}
                       </option>
                     ))}
                   </select>
@@ -315,8 +314,7 @@ export function BackupDrawer({ vm, onClose }: Props) {
                   <select
                     value={compress}
                     onChange={e => setCompress(e.target.value as typeof compress)}
-                    className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
-                    style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
+                    className="field w-full"
                   >
                     <option value="zstd">zstd (rapide)</option>
                     <option value="gzip">gzip</option>
@@ -329,8 +327,7 @@ export function BackupDrawer({ vm, onClose }: Props) {
                   <select
                     value={mode}
                     onChange={e => setMode(e.target.value as typeof mode)}
-                    className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
-                    style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
+                    className="field w-full"
                   >
                     <option value="snapshot">snapshot</option>
                     {vm.type === 'qemu' && <option value="suspend">suspend</option>}
@@ -345,9 +342,8 @@ export function BackupDrawer({ vm, onClose }: Props) {
                 <input
                   value={notes}
                   onChange={e => setNotes(e.target.value)}
-                  placeholder="ex: Avant mise a jour kernel"
-                  className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
-                  style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
+                  placeholder="ex: Avant mise à jour kernel"
+                  className="field w-full"
                 />
               </div>
 
@@ -361,7 +357,7 @@ export function BackupDrawer({ vm, onClose }: Props) {
               <button
                 onClick={handleCreate}
                 disabled={!storage || creating}
-                className="btn-primary w-full flex items-center justify-center gap-2 mt-1"
+                className="btn bp w-full justify-center mt-1"
               >
                 {creating
                   ? <><Loader2 size={14} className="animate-spin" /> Backup en cours...</>

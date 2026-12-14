@@ -37,9 +37,36 @@ afterEach(() => {
   api.defaults.adapter = originalAdapter
 })
 
+const type = async (text: string) => {
+  const input = document.querySelector('input')!
+  const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+  await act(async () => { set.call(input, text); input.dispatchEvent(new Event('input', { bubbles: true })) })
+}
+const lines = () => [...document.querySelectorAll('[role=dialog] button[data-idx]')].map(b => b.textContent)
+
 it('names the clusters the search could not read', async () => {
   await act(async () => root.render(<MemoryRouter><CommandPalette /></MemoryRouter>))
-  const text = document.body.textContent
-  expect(text).toContain('Recherche incomplète, non lu : Test : injoignable')
-  expect(text).toContain('web')
+  expect(document.body.textContent).toContain('Recherche incomplète, non lu : Test : injoignable')
+  await type('web')
+  expect(document.body.textContent).toContain('web')
+})
+
+it('finds pages outside the menu, without accents', async () => {
+  await act(async () => root.render(<MemoryRouter><CommandPalette /></MemoryRouter>))
+  await type('coffre')
+  expect(lines()).toContain('Coffre des identifiantsPage')
+  await type('noeuds')
+  expect(lines()[0]).toBe('NœudsPage')
+})
+
+it('finds a machine by its number and says what it is', async () => {
+  await act(async () => root.render(<MemoryRouter><CommandPalette /></MemoryRouter>))
+  await type('7')
+  expect(lines()).toContain('webMachine 7, Prod')
+})
+
+it('says when nothing matches', async () => {
+  await act(async () => root.render(<MemoryRouter><CommandPalette /></MemoryRouter>))
+  await type('zzzz')
+  expect(document.body.textContent).toContain('Rien ne correspond à « zzzz »')
 })

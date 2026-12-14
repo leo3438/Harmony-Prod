@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 import {
   X, Copy, Loader2, CheckCircle2, AlertTriangle,
   Server, HardDrive, Tag, Hash, Info
-} from 'lucide-react'
+} from '../ui/icon'
 import { useAppStore } from '../../store/appStore'
 import { getNextVmid, cloneVm } from '../../api/clone'
 import { fetchNodes } from '../../api/nodes'
@@ -101,8 +101,8 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
 
   // ── Styles ────────────────────────────────────────────────────────────────
 
-  const inputCls = 'w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500'
-  const inputStyle = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
+  const inputCls = 'field w-full'
+  const inputStyle = { backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }
 
   return createPortal(
     <>
@@ -113,11 +113,11 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
 
       {/* Drawer */}
       <div className="fixed right-0 top-0 h-full z-50 flex flex-col"
-           style={{ width: '440px', backgroundColor: '#0f0f1a', borderLeft: '1px solid #2a2a4a' }}>
+           style={{ width: '440px', backgroundColor: 'var(--bg)', borderLeft: '1px solid var(--line)' }}>
 
         {/* Header */}
         <div className="flex items-start justify-between px-5 py-4"
-             style={{ borderBottom: '1px solid #2a2a4a' }}>
+             style={{ borderBottom: '1px solid var(--line)' }}>
           <div>
             <div className="flex items-center gap-2">
               <Copy size={16} className="text-harmony-400" />
@@ -154,7 +154,7 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
                   Suivez la progression dans <span className="text-harmony-400">Logs &amp; Taches</span>.
                 </p>
               </div>
-              <button onClick={onClose} className="btn-primary px-6 py-2">
+              <button onClick={onClose} className="btn bp">
                 Fermer
               </button>
             </div>
@@ -167,7 +167,7 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
             <>
               {/* Infos source */}
               <div className="rounded-lg px-4 py-3 space-y-1"
-                   style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+                   style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                 <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Source</p>
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div>
@@ -179,7 +179,7 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
                     <span className="text-gray-300 ml-1 font-mono">#{vm.vmid}</span>
                   </div>
                   <div>
-                    <span className="text-gray-500">Noeud :</span>
+                    <span className="text-gray-500">Nœud :</span>
                     <span className="text-gray-300 ml-1 font-mono">{vm.node}</span>
                   </div>
                   <div>
@@ -206,7 +206,7 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
                     type="number" min="100" max="999999999"
                     value={newid}
                     onChange={e => setNewid(parseInt(e.target.value) || 0)}
-                    className={inputCls} style={inputStyle}
+                    className={inputCls}
                   />
                 </div>
 
@@ -220,7 +220,7 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
                     onChange={e => { setName(e.target.value); setNameErr('') }}
                     placeholder="ex: clone-webserver"
                     className={inputCls}
-                    style={{ ...inputStyle, borderColor: nameErr ? '#991b1b' : '#2a2a4a' }}
+                    style={{ ...inputStyle, borderColor: nameErr ? 'var(--err)' : 'var(--line)' }}
                   />
                   {nameErr && <p className="text-xs text-red-400 mt-1">{nameErr}</p>}
                 </div>
@@ -228,10 +228,10 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
                 {/* Nœud cible */}
                 <div>
                   <label className="flex items-center gap-1.5 text-xs text-gray-400 mb-1">
-                    <Server size={11} /> Noeud cible
+                    <Server size={11} /> Nœud cible
                   </label>
                   <select value={target} onChange={e => setTarget(e.target.value)}
-                          className={inputCls} style={inputStyle}>
+                          className={inputCls}>
                     {nodes.map(n => (
                       <option key={n} value={n}>
                         {n}{n === vm.node ? ' (actuel)' : ''}
@@ -241,7 +241,7 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
                   {target !== vm.node && (
                     <p className="text-[11px] text-yellow-400 mt-1 flex items-center gap-1">
                       <AlertTriangle size={10} />
-                      Clone inter-noeuds : peut etre plus long
+                      Clone inter-nœuds : peut être plus long
                     </p>
                   )}
                 </div>
@@ -252,7 +252,7 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
                     <HardDrive size={11} /> Storage cible
                   </label>
                   <select value={storage} onChange={e => setStorage(e.target.value)}
-                          className={inputCls} style={inputStyle}>
+                          className={inputCls}>
                     <option value="">Meme storage que la source</option>
                     {storages.map(s => <option key={s} value={s}>{s}</option>)}
                   </select>
@@ -277,8 +277,8 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
                               : 'text-gray-400 hover:text-gray-200'
                           )}
                           style={{
-                            backgroundColor: full === opt.value ? '#312e81' : '#1a1a2e',
-                            border: `1px solid ${full === opt.value ? '#6366f1' : '#2a2a4a'}`,
+                            backgroundColor: full === opt.value ? 'var(--accT)' : 'var(--hov)',
+                            border: `1px solid ${full === opt.value ? 'var(--acc)' : 'var(--line)'}`,
                           }}
                         >
                           <p className="font-medium">{opt.label}</p>
@@ -296,8 +296,8 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
                       Snapshot source <span className="text-gray-600">(optionnel)</span>
                     </label>
                     <select value={snapname} onChange={e => setSnapname(e.target.value)}
-                            className={inputCls} style={inputStyle}>
-                      <option value="">Etat actuel de la VM</option>
+                            className={inputCls}>
+                      <option value="">État actuel de la VM</option>
                       {snapshots.map(s => (
                         <option key={s.name} value={s.name}>{s.name}</option>
                       ))}
@@ -312,18 +312,18 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
                     value={desc}
                     onChange={e => setDesc(e.target.value)}
                     placeholder="ex: Clone pour tests"
-                    className={inputCls} style={inputStyle}
+                    className={inputCls}
                   />
                 </div>
 
                 {/* Info durée */}
                 <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg text-xs"
-                     style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+                     style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                   <Info size={12} className="text-harmony-400 flex-shrink-0 mt-0.5" />
                   <p className="text-gray-400">
                     {full
-                      ? 'Le clone complet copie integralement le disque — peut prendre plusieurs minutes.'
-                      : 'Le clone lie cree rapidement une VM partageant le disque de base.'}
+                      ? 'Le clone complet copie tout le disque : cela peut prendre plusieurs minutes.'
+                      : 'Le clone lié crée rapidement une VM partageant le disque de base.'}
                   </p>
                 </div>
 
@@ -331,7 +331,7 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
                 <button
                   onClick={handleClone}
                   disabled={cloning || !newid || !name}
-                  className="btn-primary w-full flex items-center justify-center gap-2 py-2.5"
+                  className="btn bp w-full justify-center"
                 >
                   {cloning ? (
                     <><Loader2 size={14} className="animate-spin" /> Clonage en cours…</>

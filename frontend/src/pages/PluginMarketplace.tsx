@@ -1,12 +1,13 @@
+import { tint } from '../theme/colors'
 import { LoadError } from '../components/ui/LoadError'
 import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
-import type { LucideIcon } from 'lucide-react'
+import type { IconType as LucideIcon } from '../components/ui/icon'
 import {
   Ticket, Shield, Radio, Terminal, Users, FileText,
   Layers, Cpu, Network, MapPin, RefreshCw, Settings,
   AlertTriangle, Eye, EyeOff, X, CheckCircle
-} from 'lucide-react'
+} from '../components/ui/icon'
 import { useAppStore } from '../store/appStore'
 import {
   listPlugins, enablePlugin, disablePlugin,
@@ -59,7 +60,7 @@ function ToggleSwitch({ checked, disabled, onChange, title }: { checked: boolean
         disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
       } ${checked ? 'bg-harmony-500' : 'bg-gray-700'}`}
     >
-      <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-4.5' : 'translate-x-1'}`} style={{ transform: checked ? 'translateX(18px)' : 'translateX(2px)' }} />
+      <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-paper shadow transition-transform ${checked ? 'translate-x-4.5' : 'translate-x-1'}`} style={{ transform: checked ? 'translateX(18px)' : 'translateX(2px)' }} />
     </button>
   )
 }
@@ -128,7 +129,7 @@ function SettingsModal({ plugin, onClose, onSaved }: SettingsModalProps) {
               value={String(val ?? '')}
               onChange={e => setValues(v => ({ ...v, [field.key]: e.target.value }))}
               placeholder={field.placeholder || ''}
-              className="w-full bg-[#0d0d18] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-white pr-10 focus:outline-none focus:border-harmony-500"
+              className="field w-full pr-10"
             />
             <button
               type="button"
@@ -149,7 +150,7 @@ function SettingsModal({ plugin, onClose, onSaved }: SettingsModalProps) {
             type="number"
             value={Number(val ?? 0)}
             onChange={e => setValues(v => ({ ...v, [field.key]: Number(e.target.value) }))}
-            className="w-full bg-[#0d0d18] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-harmony-500"
+            className="field w-full"
           />
         </div>
       )
@@ -163,7 +164,7 @@ function SettingsModal({ plugin, onClose, onSaved }: SettingsModalProps) {
           value={String(val ?? '')}
           onChange={e => setValues(v => ({ ...v, [field.key]: e.target.value }))}
           placeholder={field.placeholder || ''}
-          className="w-full bg-[#0d0d18] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-harmony-500"
+          className="field w-full"
         />
       </div>
     )
@@ -191,10 +192,10 @@ function SettingsModal({ plugin, onClose, onSaved }: SettingsModalProps) {
         )}
 
         <div className="flex justify-end gap-2 pt-2">
-          <button onClick={onClose} className="px-4 py-2 rounded-lg text-sm text-gray-400 border border-[#2a2a4a] hover:bg-white/5 transition-colors">
+          <button onClick={onClose} className="px-4 py-2 rounded-lg text-sm text-gray-400 border border-[var(--line)] hover:bg-white/5 transition-colors">
             Annuler
           </button>
-          <button onClick={handleSave} disabled={saving || !loaded} className="px-4 py-2 rounded-lg text-sm font-medium text-white bg-harmony-500 hover:bg-harmony-600 transition-colors disabled:opacity-50">
+          <button onClick={handleSave} disabled={saving || !loaded} className="btn bp">
             {saving ? 'Sauvegarde…' : 'Sauvegarder'}
           </button>
         </div>
@@ -249,11 +250,11 @@ export default function PluginMarketplace() {
   const enabledCount = plugins.filter(p => p.enabled).length
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-white">Plugin Marketplace</h1>
+          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Plugin Marketplace</h1>
           <p className="text-sm text-gray-400 mt-1">
             {plugins.length} plugins installés · {enabledCount} actifs
           </p>
@@ -276,7 +277,7 @@ export default function PluginMarketplace() {
           className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors ${
             activeCategory === 'all'
               ? 'bg-harmony-500/20 text-harmony-300 border-harmony-500/50'
-              : 'bg-transparent text-gray-400 border-[#2a2a4a] hover:border-gray-500'
+              : 'bg-transparent text-gray-400 border-[var(--line)] hover:border-gray-500'
           }`}
         >
           Tous
@@ -288,7 +289,7 @@ export default function PluginMarketplace() {
             className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors ${
               activeCategory === cat
                 ? 'bg-harmony-500/20 text-harmony-300 border-harmony-500/50'
-                : 'bg-transparent text-gray-400 border-[#2a2a4a] hover:border-gray-500'
+                : 'bg-transparent text-gray-400 border-[var(--line)] hover:border-gray-500'
             }`}
           >
             {CATEGORY_LABELS[cat] || cat}
@@ -316,7 +317,7 @@ export default function PluginMarketplace() {
                 <div className="flex items-start gap-3">
                   <div
                     className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"
-                    style={{ backgroundColor: `${plugin.color}20`, border: `1px solid ${plugin.color}40` }}
+                    style={{ backgroundColor: `${tint(plugin.color, '20')}`, border: `1px solid ${tint(plugin.color, '40')}` }}
                   >
                     <Icon size={20} style={{ color: plugin.color }} />
                   </div>
@@ -365,7 +366,7 @@ export default function PluginMarketplace() {
                   {plugin.settings_schema.length > 0 && (
                     <button
                       onClick={() => setSettingsModal(plugin)}
-                      className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-gray-300 border border-[#2a2a4a] hover:bg-white/5 transition-colors"
+                      className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-gray-300 border border-[var(--line)] hover:bg-white/5 transition-colors"
                     >
                       <Settings size={12} />
                       Configurer

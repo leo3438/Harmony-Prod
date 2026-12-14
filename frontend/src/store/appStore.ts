@@ -13,14 +13,12 @@ interface AppState {
   clusters: Cluster[]
   selectedCluster: string | null
   vms: Record<string, Vm[]>
-  sidebarOpen: boolean
   toasts: Toast[]
   commandPaletteOpen: boolean
 
   setClusters: (clusters: Cluster[]) => void
   setSelectedCluster: (id: string | null) => void
   setVms: (clusterId: string, vms: Vm[]) => void
-  toggleSidebar: () => void
   addToast: (message: string, type?: ToastType) => void
   removeToast: (id: string) => void
   setCommandPaletteOpen: (open: boolean) => void
@@ -31,7 +29,6 @@ export const useAppStore = create<AppState>((set) => ({
   clusters: [],
   selectedCluster: null,
   vms: {},
-  sidebarOpen: true,
   toasts: [],
   commandPaletteOpen: false,
 
@@ -39,7 +36,6 @@ export const useAppStore = create<AppState>((set) => ({
   setSelectedCluster: (id) => set({ selectedCluster: id }),
   setVms: (clusterId, vms) =>
     set((s) => ({ vms: { ...s.vms, [clusterId]: vms } })),
-  toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
 
   addToast: (message, type = 'info') =>
     set((s) => ({

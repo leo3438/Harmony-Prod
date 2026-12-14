@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
-import { X, Settings2, Loader2, Save, Cpu, MemoryStick, HardDrive, Tag, Info, Power } from 'lucide-react'
+import { X, Settings2, Loader2, Save, Cpu, MemoryStick, HardDrive, Tag, Info, Power } from '../ui/icon'
 import { useAppStore } from '../../store/appStore'
 import { fetchVmConfig, updateVmConfig } from '../../api/vmconfig'
 import type { Vm } from '../../api/types'
@@ -65,7 +65,7 @@ export function ConfigDrawer({ vm, onClose, onSaved }: Props) {
         updates.swap     = swap
       }
       await updateVmConfig(vm.cluster_id, vm.type, vm.vmid, updates as unknown as Parameters<typeof updateVmConfig>[3])
-      addToast(`${vm.name} — configuration mise à jour`, 'success')
+      addToast(`Configuration de ${vm.name} enregistrée`, 'success')
       onSaved?.()
       onClose()
     } catch (e: unknown) {
@@ -76,8 +76,8 @@ export function ConfigDrawer({ vm, onClose, onSaved }: Props) {
     }
   }
 
-  const inputCls   = 'w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500'
-  const inputStyle = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
+  const inputCls = 'field w-full'
+  const inputStyle = { backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }
   const label      = (icon: React.ReactNode, text: string) => (
     <label className="flex items-center gap-1.5 text-xs text-gray-400 mb-1">
       {icon}{text}
@@ -90,11 +90,11 @@ export function ConfigDrawer({ vm, onClose, onSaved }: Props) {
            style={{ backgroundColor: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(2px)' }}
            onClick={onClose} />
       <div className="fixed right-0 top-0 h-full z-50 flex flex-col"
-           style={{ width: '420px', backgroundColor: '#0f0f1a', borderLeft: '1px solid #2a2a4a' }}>
+           style={{ width: '420px', backgroundColor: 'var(--bg)', borderLeft: '1px solid var(--line)' }}>
 
         {/* Header */}
         <div className="flex items-start justify-between px-5 py-4"
-             style={{ borderBottom: '1px solid #2a2a4a' }}>
+             style={{ borderBottom: '1px solid var(--line)' }}>
           <div>
             <div className="flex items-center gap-2">
               <Settings2 size={16} className="text-harmony-400" />
@@ -123,7 +123,7 @@ export function ConfigDrawer({ vm, onClose, onSaved }: Props) {
             <>
               {/* Avertissement hot-plug */}
               <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg text-xs"
-                   style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+                   style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                 <Info size={12} className="text-yellow-400 flex-shrink-0 mt-0.5" />
                 <p className="text-gray-400">
                   Certains changements (CPU, RAM) nécessitent un <span className="text-yellow-400">redémarrage</span> si le hot-plug n'est pas activé.
@@ -134,7 +134,7 @@ export function ConfigDrawer({ vm, onClose, onSaved }: Props) {
               <div>
                 {label(<Tag size={11} />, isQemu ? 'Nom de la VM' : 'Hostname')}
                 <input value={name} onChange={e => setName(e.target.value)}
-                       className={inputCls} style={inputStyle} />
+                       className={inputCls} />
               </div>
 
               {/* CPU */}
@@ -142,7 +142,7 @@ export function ConfigDrawer({ vm, onClose, onSaved }: Props) {
                 {label(<Cpu size={11} />, 'Nombre de vCPU')}
                 <input type="number" min={1} max={128} value={cores}
                        onChange={e => setCores(parseInt(e.target.value) || 1)}
-                       className={inputCls} style={inputStyle} />
+                       className={inputCls} />
               </div>
 
               {/* RAM */}
@@ -150,7 +150,7 @@ export function ConfigDrawer({ vm, onClose, onSaved }: Props) {
                 {label(<MemoryStick size={11} />, 'Mémoire (MB)')}
                 <input type="number" min={64} step={128} value={memory}
                        onChange={e => setMemory(parseInt(e.target.value) || 512)}
-                       className={inputCls} style={inputStyle} />
+                       className={inputCls} />
                 <p className="text-xs text-gray-600 mt-0.5">
                   {memory >= 1024 ? `${(memory/1024).toFixed(1)} GB` : `${memory} MB`}
                 </p>
@@ -159,10 +159,10 @@ export function ConfigDrawer({ vm, onClose, onSaved }: Props) {
               {/* Balloon (QEMU) */}
               {isQemu && (
                 <div>
-                  {label(<MemoryStick size={11} />, 'Balloon min (MB) — 0 = désactivé')}
+                  {label(<MemoryStick size={11} />, 'Mémoire minimale (Mo), 0 pour désactiver')}
                   <input type="number" min={0} step={128} value={balloon}
                          onChange={e => setBalloon(parseInt(e.target.value) || 0)}
-                         className={inputCls} style={inputStyle} />
+                         className={inputCls} />
                 </div>
               )}
 
@@ -172,7 +172,7 @@ export function ConfigDrawer({ vm, onClose, onSaved }: Props) {
                   {label(<HardDrive size={11} />, 'Swap (MB)')}
                   <input type="number" min={0} step={128} value={swap}
                          onChange={e => setSwap(parseInt(e.target.value) || 0)}
-                         className={inputCls} style={inputStyle} />
+                         className={inputCls} />
                 </div>
               )}
 
@@ -187,7 +187,7 @@ export function ConfigDrawer({ vm, onClose, onSaved }: Props) {
                     )}
                   >
                     <span className={clsx(
-                      'absolute top-0.5 w-4 h-4 rounded-full bg-white transition-transform',
+                      'absolute top-0.5 w-4 h-4 rounded-full bg-paper transition-transform',
                       onboot ? 'translate-x-4' : 'translate-x-0.5'
                     )} />
                   </div>
@@ -206,8 +206,7 @@ export function ConfigDrawer({ vm, onClose, onSaved }: Props) {
                   onChange={e => setDesc(e.target.value)}
                   rows={3}
                   placeholder="Notes sur cette VM…"
-                  className={clsx(inputCls, 'resize-none')}
-                  style={inputStyle}
+                  className="field-area w-full resize-none"
                 />
               </div>
 
@@ -215,7 +214,7 @@ export function ConfigDrawer({ vm, onClose, onSaved }: Props) {
               <button
                 onClick={handleSave}
                 disabled={saving}
-                className="btn-primary w-full flex items-center justify-center gap-2 py-2.5"
+                className="btn bp w-full justify-center"
               >
                 {saving
                   ? <><Loader2 size={14} className="animate-spin" /> Sauvegarde…</>

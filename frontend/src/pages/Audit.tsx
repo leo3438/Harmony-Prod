@@ -1,7 +1,8 @@
+import { Segmented } from '../components/ui/Segmented'
 import { LoadError } from '../components/ui/LoadError'
 import { errorMessage } from '../api/errors'
 import { useState, useEffect, useCallback } from 'react'
-import { ScrollText, Trash2, RefreshCw, Loader2, Search, ChevronDown, ChevronUp } from 'lucide-react'
+import { ScrollText, Trash2, RefreshCw, Loader2, Search, ChevronDown, ChevronUp } from '../components/ui/icon'
 import { listAuditLog, clearAuditLog } from '../api/audit'
 import type { AuditEntry } from '../api/audit'
 import { useAppStore } from '../store/appStore'
@@ -95,12 +96,11 @@ export default function Audit() {
   const methods = ['ALL', ...Array.from(new Set(entries.map(e => e.method)))]
 
   return (
-    <div className="space-y-6">
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-semibold text-white flex items-center gap-2">
-            <ScrollText size={20} className="text-harmony-400" />
+          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>
             Journal d'audit
           </h1>
           <p className="text-sm text-gray-500 mt-0.5">
@@ -110,12 +110,12 @@ export default function Audit() {
         </div>
         <div className="flex items-center gap-2">
           <button onClick={load}
-                  className="p-1.5 rounded-lg text-gray-400 hover:text-gray-200 hover:bg-[#1a1a2e]">
+                  className="p-1.5 rounded-lg text-gray-400 hover:text-gray-200 hover:bg-[var(--hov)]">
             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
           </button>
           <button onClick={handleClear} disabled={clearing || entries.length === 0}
                   className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-red-400 hover:text-red-300 rounded-lg transition-colors"
-                  style={{ backgroundColor: '#1a1a2e', border: '1px solid #3f1010' }}>
+                  style={{ backgroundColor: 'var(--hov)', border: '1px solid color-mix(in srgb, var(--err) 30%, transparent)' }}>
             {clearing ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
             Vider
           </button>
@@ -131,28 +131,11 @@ export default function Audit() {
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Filtrer par utilisateur, chemin, IP, contenu…"
-            className="w-full text-sm text-gray-200 rounded-lg pl-8 pr-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
-            style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
+            className="field w-full pl-8 pr-3"
           />
         </div>
         {/* Method filter */}
-        <div className="flex gap-1">
-          {methods.map(m => (
-            <button
-              key={m}
-              onClick={() => setMethodFilter(m)}
-              className={clsx(
-                'text-xs px-2.5 py-1.5 rounded font-mono transition-colors',
-                methodFilter === m
-                  ? 'bg-harmony-600 text-white'
-                  : 'text-gray-400 hover:text-gray-200'
-              )}
-              style={methodFilter !== m ? { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' } : {}}
-            >
-              {m}
-            </button>
-          ))}
-        </div>
+          <Segmented label="Méthode" value={methodFilter} onChange={setMethodFilter} options={methods.map(m => ({ value: m, label: m === 'ALL' ? 'Toutes' : m }))} />
       </div>
 
       <LoadError message={error} />
@@ -162,7 +145,7 @@ export default function Audit() {
         {loading ? (
           <div className="p-6 animate-pulse space-y-2">
             {[...Array(6)].map((_, i) => (
-              <div key={i} className="h-10 rounded" style={{ backgroundColor: '#1a1a2e' }} />
+              <div key={i} className="h-10 rounded" style={{ backgroundColor: 'var(--hov)' }} />
             ))}
           </div>
         ) : filtered.length === 0 ? (
@@ -172,7 +155,7 @@ export default function Audit() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-gray-500 text-xs"
-                    style={{ borderBottom: '1px solid #2a2a4a', backgroundColor: '#12121f' }}>
+                    style={{ borderBottom: '1px solid var(--line)', backgroundColor: 'var(--side)' }}>
                   <th className="px-4 py-2 font-medium">Date</th>
                   <th className="px-4 py-2 font-medium">Utilisateur</th>
                   <th className="px-4 py-2 font-medium">Méthode</th>
@@ -190,14 +173,14 @@ export default function Audit() {
                     <>
                       <tr
                         key={e.id}
-                        className="cursor-pointer hover:bg-[#1a1a2e]/60 transition-colors"
-                        style={{ borderBottom: '1px solid rgba(42,42,74,0.4)' }}
+                        className="cursor-pointer hover:bg-[var(--hov)]/60 transition-colors"
+                        style={{ borderBottom: '1px solid color-mix(in srgb, var(--line) 40%, transparent)' }}
                         onClick={() => setExpanded(isExpanded ? null : e.id)}
                       >
                         <td className="px-4 py-2 text-gray-400 text-xs font-mono whitespace-nowrap">
                           {fmtDate(e.ts)}
                         </td>
-                        <td className="px-4 py-2 text-gray-300 text-xs">{e.username || '—'}</td>
+                        <td className="px-4 py-2 text-gray-300 text-xs">{e.username || ''}</td>
                         <td className="px-4 py-2">
                           <MethodBadge method={e.method} />
                         </td>
@@ -208,7 +191,7 @@ export default function Audit() {
                           <StatusBadge status={e.status} />
                         </td>
                         <td className="px-4 py-2 text-gray-400 text-xs font-mono">
-                          {['SSH', 'VNC'].includes(e.method) ? '—' : `${e.duration_ms}ms`}
+                          {['SSH', 'VNC'].includes(e.method) ? '' : `${e.duration_ms}ms`}
                         </td>
                         <td className="px-4 py-2 text-gray-400 text-xs font-mono">{e.ip}</td>
                         <td className="px-4 py-2 text-gray-600">
@@ -216,7 +199,7 @@ export default function Audit() {
                         </td>
                       </tr>
                       {isExpanded && (
-                        <tr key={`${e.id}-detail`} style={{ backgroundColor: '#12121f', borderBottom: '1px solid #2a2a4a' }}>
+                        <tr key={`${e.id}-detail`} style={{ backgroundColor: 'var(--side)', borderBottom: '1px solid var(--line)' }}>
                           <td colSpan={8} className="px-6 py-3 text-xs text-gray-400 space-y-1">
                             <div><span className="text-gray-500">User-Agent : </span>{e.user_agent}</div>
                             {e.body_summary && (

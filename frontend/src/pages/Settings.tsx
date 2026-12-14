@@ -3,14 +3,14 @@ import { deleteCluster } from '../api/clusters'
 import { LoadError } from '../components/ui/LoadError'
 import { useAppStore } from '../store/appStore'
 import { useState, useEffect } from 'react'
-import { Plus, Pencil, Trash2, RefreshCw, ShieldCheck, KeyRound, ExternalLink, Mail, Eye, EyeOff } from 'lucide-react'
+import { Plus, Pencil, Trash2, RefreshCw, ShieldCheck, KeyRound, ExternalLink, Mail, Eye, EyeOff } from '../components/ui/icon'
 import { getSmtpConfig, saveSmtpConfig, testSmtp } from '../api/clientReports'
 import { useNavigate } from 'react-router-dom'
 import { HypervisorBadge } from '../components/ui/HypervisorBadge'
 import { TrustedServers } from '../components/settings/TrustedServers'
 import { AUTH_ENABLED } from '../store/authStore'
 
-const INPUT_STYLE = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
+const INPUT_STYLE = { backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }
 
 
 function TwoFASection() {
@@ -20,9 +20,9 @@ function TwoFASection() {
     return (
       <section className="card space-y-3">
         <h2 className="font-semibold text-white flex items-center gap-2">
-          <KeyRound size={16} style={{ color: '#818cf8' }} /> Authentification 2 facteurs
+          <KeyRound size={16} style={{ color: 'var(--acc)' }} /> Authentification 2 facteurs
         </h2>
-        <div className="rounded-lg px-4 py-3 text-sm text-yellow-400" style={{ backgroundColor: '#1a1500', border: '1px solid #78350f' }}>
+        <div className="rounded-lg px-4 py-3 text-sm text-yellow-400" style={{ backgroundColor: 'var(--warnT)', border: '1px solid var(--warn)' }}>
           L'authentification est désactivée (<code className="font-mono text-xs">VITE_AUTH_ENABLED</code> est à <code className="font-mono text-xs">false</code>).
           Le 2FA n'est disponible que lorsque l'authentification est activée.
         </div>
@@ -33,12 +33,12 @@ function TwoFASection() {
   return (
     <section className="card space-y-4">
       <h2 className="font-semibold text-white flex items-center gap-2">
-        <KeyRound size={16} style={{ color: '#818cf8' }} /> Sécurité — Authentification 2 facteurs
+        <KeyRound size={16} style={{ color: 'var(--acc)' }} /> Double authentification
       </h2>
 
       <div className="flex items-center justify-between">
         <p className="text-xs text-gray-500">Renforcez la sécurité avec une application TOTP (Aegis, Google Authenticator…)</p>
-        <button onClick={() => navigate('/totp-setup')} className="btn-primary flex items-center gap-2 text-sm">
+        <button onClick={() => navigate('/account')} className="btn bp">
           <ShieldCheck size={14} /> Gérer la 2FA
         </button>
       </div>
@@ -105,23 +105,23 @@ function SmtpSection() {
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="text-xs text-gray-400 mb-1 block">Serveur SMTP</label>
-          <input className="w-full rounded px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500 border border-gray-600 bg-gray-700"
+          <input className="field w-full"
             value={host} onChange={e => setHost(e.target.value)} placeholder="smtp.gmail.com" />
         </div>
         <div>
           <label className="text-xs text-gray-400 mb-1 block">Port</label>
-          <input className="w-full rounded px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500 border border-gray-600 bg-gray-700"
+          <input className="field w-full"
             type="number" value={port} onChange={e => setPort(Number(e.target.value))} placeholder="587" />
         </div>
         <div>
           <label className="text-xs text-gray-400 mb-1 block">Identifiant</label>
-          <input className="w-full rounded px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500 border border-gray-600 bg-gray-700"
+          <input className="field w-full"
             value={username} onChange={e => setUsername(e.target.value)} placeholder="user@exemple.fr" />
         </div>
         <div>
           <label className="text-xs text-gray-400 mb-1 block">Mot de passe</label>
           <div className="relative">
-            <input className="w-full rounded px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500 border border-gray-600 bg-gray-700 pr-9"
+            <input className="field w-full pr-9"
               type={showPw ? 'text' : 'password'} value={password}
               onChange={e => setPassword(e.target.value)} placeholder="Laisser vide pour conserver" />
             <button type="button" onClick={() => setShowPw(p => !p)}
@@ -132,7 +132,7 @@ function SmtpSection() {
         </div>
         <div className="col-span-2">
           <label className="text-xs text-gray-400 mb-1 block">Adresse expéditeur</label>
-          <input className="w-full rounded px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500 border border-gray-600 bg-gray-700"
+          <input className="field w-full"
             value={fromAddr} onChange={e => setFromAddr(e.target.value)} placeholder="harmony@mondomaine.fr" />
         </div>
       </div>
@@ -144,7 +144,7 @@ function SmtpSection() {
 
       <div className="flex items-center gap-2">
         <button onClick={handleSave} disabled={saving || !!loadError}
-          className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded text-sm font-medium transition-colors disabled:opacity-50">
+          className="btn bp">
           {saving ? 'Sauvegarde…' : 'Sauvegarder'}
         </button>
       </div>
@@ -152,7 +152,7 @@ function SmtpSection() {
       <div className="border-t border-gray-700 pt-4">
         <p className="text-xs text-gray-400 mb-2 font-medium">Tester la configuration</p>
         <div className="flex gap-2">
-          <input className="flex-1 rounded px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500 border border-gray-600 bg-gray-700"
+          <input className="field flex-1"
             value={testEmail} onChange={e => setTestEmail(e.target.value)} placeholder="destinataire@test.fr" type="email" />
           <button onClick={handleTest} disabled={testing || !testEmail}
             className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded text-sm transition-colors disabled:opacity-50">
@@ -186,18 +186,16 @@ export default function Settings() {
   }
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex items-center gap-3 px-6 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
-        <h1 className="text-lg font-semibold text-white">Paramètres</h1>
-      </div>
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 flex flex-col h-full">
+      <h1 className="text-[22px] md:text-[26px] font-semibold" style={{ margin: 0, color: 'var(--ink)' }}>Réglages</h1>
 
-      <div className="flex-1 overflow-auto p-6 space-y-6 max-w-2xl">
+      <div className="flex-1 pt-6 grid gap-6 items-start xl:grid-cols-2">
         {/* Clusters / Hyperviseurs */}
         <section className="card space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="font-semibold text-white">Hyperviseurs</h2>
             <button
-              className="btn-primary flex items-center gap-2 text-sm py-1.5"
+              className="btn bp"
               onClick={() => navigate('/add-cluster')}
             >
               <Plus size={14} /> Ajouter un hyperviseur
@@ -245,8 +243,7 @@ export default function Settings() {
               <p className="text-xs text-gray-500">Fréquence d'interrogation de l'API Proxmox</p>
             </div>
             <select
-              className="text-gray-200 text-sm rounded-lg px-3 py-1.5 focus:outline-none"
-              style={INPUT_STYLE}
+              className="field"
             >
               <option>15 secondes</option>
               <option>30 secondes</option>
@@ -259,8 +256,7 @@ export default function Settings() {
               <p className="text-xs text-gray-500">Durée de conservation en mémoire</p>
             </div>
             <select
-              className="text-gray-200 text-sm rounded-lg px-3 py-1.5 focus:outline-none"
-              style={INPUT_STYLE}
+              className="field"
             >
               <option>2 heures</option>
               <option>6 heures</option>
@@ -273,7 +269,7 @@ export default function Settings() {
         <section className="card space-y-2">
           <h2 className="font-semibold text-white">À propos</h2>
           <p className="text-sm text-gray-400">
-            <strong className="text-white">Harmony</strong> v0.1.0 — Licence{' '}
+            <strong className="text-white">Harmony</strong> v0.1.0, Licence{' '}
             <span className="text-harmony-400">MIT</span>
           </p>
           <p className="text-xs text-gray-500">

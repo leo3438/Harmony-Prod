@@ -63,7 +63,7 @@ it.each(Object.entries(PAGES))('%s invents nothing without any cluster', async (
 it('tells when the VM list cannot be loaded', async () => {
   server(() => undefined)
   await show(<VirtualMachines />)
-  expect(useAppStore.getState().toasts.map(t => t.message)).toContain('Impossible de charger les VM')
+  expect(host.textContent).toContain('Non lu : Mon cluster : down')
 })
 
 it('shows the real VMs', async () => {

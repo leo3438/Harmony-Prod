@@ -4,7 +4,7 @@ import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
 import { Header } from '../components/layout/Header'
 import { useAppStore } from '../store/appStore'
-import { Plus, Trash2, Server, Box, CheckCircle, XCircle } from 'lucide-react'
+import { Plus, Trash2, Server, Box, CheckCircle, XCircle } from '../components/ui/icon'
 import api from '../api/client'
 import clsx from 'clsx'
 
@@ -121,29 +121,28 @@ export default function Kubernetes() {
   return (
     <div className="flex flex-col h-full">
       <Header title="Kubernetes" onRefresh={() => { loadClusters(); loadDetails() }} loading={loading} />
-      <div className="flex-1 overflow-auto p-6 space-y-6">
+      <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
         <LoadError message={error} />
 
         <div className="flex gap-3 flex-wrap items-center">
           <select
             value={selectedCluster}
             onChange={e => setSelectedCluster(e.target.value)}
-            className="px-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
-            style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}
+            className="field"
           >
             {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
           <button
             onClick={() => setShowForm(true)}
             className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-harmony-400 hover:bg-harmony-900/20 transition-colors"
-            style={{ border: '1px solid rgba(99,102,241,0.3)' }}
+            style={{ border: '1px solid color-mix(in srgb, var(--acc) 30%, transparent)' }}
           >
             <Plus size={14} /> Déclarer un cluster K8s
           </button>
         </div>
 
         {showForm && (
-          <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+          <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
             <h3 className="text-sm font-semibold text-white">Nouveau cluster Kubernetes</h3>
             {[
               { key: 'name',    label: 'Nom',         placeholder: 'prod-k8s' },
@@ -156,14 +155,13 @@ export default function Kubernetes() {
                   placeholder={f.placeholder}
                   value={formData[f.key as keyof typeof formData]}
                   onChange={e => setFormData(prev => ({ ...prev, [f.key]: e.target.value }))}
-                  className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
-                  style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
+                  className="field w-full"
                 />
               </div>
             ))}
             <div className="flex gap-3">
-              <button onClick={handleCreate} className="btn-primary">Ajouter</button>
-              <button onClick={() => setShowForm(false)} className="px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-gray-200 transition-colors" style={{ border: '1px solid #2a2a4a' }}>Annuler</button>
+              <button onClick={handleCreate} className="btn bp">Ajouter</button>
+              <button onClick={() => setShowForm(false)} className="px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-gray-200 transition-colors" style={{ border: '1px solid var(--line)' }}>Annuler</button>
             </div>
           </div>
         )}
@@ -175,12 +173,12 @@ export default function Kubernetes() {
               'flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer transition-colors',
               selectedK8s === k.id ? 'bg-harmony-500/20 text-harmony-400' : 'text-gray-400 hover:bg-white/5'
             )}
-              style={{ border: `1px solid ${selectedK8s === k.id ? 'rgba(99,102,241,0.5)' : '#2a2a4a'}` }}
+              style={{ border: `1px solid ${selectedK8s === k.id ? 'color-mix(in srgb, var(--acc) 50%, transparent)' : 'var(--line)'}` }}
               onClick={() => setSelectedK8s(k.id)}
             >
               <Server size={14} />
               <span className="text-sm font-medium">{k.name}</span>
-              <button
+              <button aria-label="Supprimer"
                 onClick={e => { e.stopPropagation(); handleDelete(k.id) }}
                 className="text-red-500 hover:text-red-400 transition-colors ml-1"
               >
@@ -197,23 +195,23 @@ export default function Kubernetes() {
         {selectedK8s && (
           <>
             {/* View toggle */}
-            <div className="flex rounded-lg overflow-hidden" style={{ border: '1px solid #2a2a4a', width: 'fit-content' }}>
+            <div className="flex rounded-lg overflow-hidden" style={{ border: '1px solid var(--line)', width: 'fit-content' }}>
               {(['nodes', 'pods'] as const).map(v => (
                 <button key={v} onClick={() => setActiveView(v)}
                   className={clsx('px-4 py-2 text-sm transition-colors', activeView === v ? 'bg-harmony-500/30 text-harmony-300' : 'text-gray-500 hover:text-gray-300')}
-                  style={{ backgroundColor: activeView === v ? undefined : '#0f0f1a' }}
+                  style={{ backgroundColor: activeView === v ? undefined : 'var(--bg)' }}
                 >
-                  {v === 'nodes' ? 'Noeuds' : 'Pods'}
+                  {v === 'nodes' ? 'Nœuds' : 'Pods'}
                 </button>
               ))}
             </div>
 
             {/* Nodes */}
             {activeView === 'nodes' && (
-              <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #2a2a4a' }}>
+              <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
                 <table className="w-full text-sm">
                   <thead>
-                    <tr style={{ backgroundColor: '#0f0f1a', borderBottom: '1px solid #2a2a4a' }}>
+                    <tr style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
                       {['Nom', 'Rôle', 'Statut', 'Version', 'OS'].map(h => (
                         <th key={h} className="text-left px-4 py-2 text-xs font-semibold text-gray-500">{h}</th>
                       ))}
@@ -222,7 +220,7 @@ export default function Kubernetes() {
                   <tbody>
                     {nodes.map(n => (
                       <tr key={n.name} className="hover:bg-white/5 transition-colors"
-                        style={{ borderBottom: '1px solid rgba(42,42,74,0.4)' }}>
+                        style={{ borderBottom: '1px solid color-mix(in srgb, var(--line) 40%, transparent)' }}>
                         <td className="px-4 py-3 font-mono text-gray-200">{n.name}</td>
                         <td className="px-4 py-3">
                           <span className={clsx('text-xs px-2 py-0.5 rounded-full', n.role === 'control-plane' ? 'bg-harmony-900/50 text-harmony-400' : 'bg-gray-900/50 text-gray-400')}>
@@ -251,11 +249,11 @@ export default function Kubernetes() {
                 {namespaces.map(ns => (
                   <div key={ns}>
                     <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">{ns}</h3>
-                    <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #2a2a4a' }}>
+                    <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
                       <table className="w-full text-sm">
                         <thead>
-                          <tr style={{ backgroundColor: '#0f0f1a', borderBottom: '1px solid #2a2a4a' }}>
-                            {['Nom', 'Statut', 'Noeud', 'Image'].map(h => (
+                          <tr style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
+                            {['Nom', 'Statut', 'Nœud', 'Image'].map(h => (
                               <th key={h} className="text-left px-4 py-2 text-xs font-semibold text-gray-500">{h}</th>
                             ))}
                           </tr>
@@ -263,7 +261,7 @@ export default function Kubernetes() {
                         <tbody>
                           {pods.filter(p => p.namespace === ns).map(p => (
                             <tr key={p.name} className="hover:bg-white/5 transition-colors"
-                              style={{ borderBottom: '1px solid rgba(42,42,74,0.4)' }}>
+                              style={{ borderBottom: '1px solid color-mix(in srgb, var(--line) 40%, transparent)' }}>
                               <td className="px-4 py-2.5 font-mono text-gray-200 text-xs">{p.name}</td>
                               <td className="px-4 py-2.5">
                                 <span className={clsx('text-xs px-2 py-0.5 rounded-full', POD_STATUS_COLOR[p.status] ?? 'text-gray-400 bg-gray-900/30')}>

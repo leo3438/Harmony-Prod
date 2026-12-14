@@ -1,10 +1,11 @@
+import { Segmented } from '../components/ui/Segmented'
 import { LoadError } from '../components/ui/LoadError'
 import { errorMessage } from '../api/errors'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import {
   ScrollText, RefreshCw, ChevronRight, Circle,
   CheckCircle2, XCircle, Loader2, Terminal
-} from 'lucide-react'
+} from '../components/ui/icon'
 import { useAppStore } from '../store/appStore'
 import { listTasks, getTaskStatus, getTaskLog, TASK_TYPE_LABELS } from '../api/tasks'
 import { fetchNodes } from '../api/nodes'
@@ -148,7 +149,7 @@ function LogViewer({
   return (
     <div className="card flex flex-col" style={{ height: '520px' }}>
       {/* Header */}
-      <div className="flex items-center justify-between pb-3" style={{ borderBottom: '1px solid #2a2a4a' }}>
+      <div className="flex items-center justify-between pb-3" style={{ borderBottom: '1px solid var(--line)' }}>
         <div className="flex items-center gap-2 min-w-0">
           <StatusIcon kind={finalKind} />
           <div className="min-w-0">
@@ -171,7 +172,7 @@ function LogViewer({
             auto-scroll
           </label>
           <button onClick={onClose} className="text-gray-500 hover:text-gray-300 text-xs px-2 py-1 rounded"
-                  style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}>
+                  style={{ backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }}>
             Fermer
           </button>
         </div>
@@ -179,7 +180,7 @@ function LogViewer({
 
       {/* Corps — log */}
       <div className="flex-1 overflow-y-auto mt-3 font-mono text-xs leading-relaxed"
-           style={{ backgroundColor: '#0a0a14', borderRadius: '6px', padding: '12px' }}>
+           style={{ backgroundColor: 'var(--bg)', borderRadius: 4, padding: '12px' }}>
         {loading ? (
           <div className="flex items-center gap-2 text-gray-500">
             <Loader2 size={13} className="animate-spin" />
@@ -190,7 +191,7 @@ function LogViewer({
         ) : (
           lines.map(line => (
             <div key={line.n} className={clsx('whitespace-pre-wrap break-all', logLineColor(line.t))}>
-              <span className="text-gray-700 select-none mr-3 text-[10px]">
+              <span className="text-gray-600 select-none mr-3 text-[10px]">
                 {String(line.n).padStart(4, ' ')}
               </span>
               {line.t}
@@ -284,12 +285,11 @@ export default function Tasks() {
   const runningCount = tasks.filter(t => taskStatusKind(t) === 'running').length
 
   return (
-    <div className="space-y-5">
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-5">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-semibold text-white flex items-center gap-2">
-            <ScrollText size={20} className="text-harmony-400" />
+          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>
             Logs &amp; Tâches
           </h1>
           <p className="text-sm text-gray-500 mt-0.5">
@@ -301,18 +301,16 @@ export default function Tasks() {
         <div className="flex items-center gap-2">
           {clusters.length > 1 && (
             <select value={clusterId} onChange={e => setClusterId(e.target.value)}
-                    className="text-sm text-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-harmony-500"
-                    style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}>
+                    className="field">
               {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           )}
           <select value={node} onChange={e => setNode(e.target.value)}
-                  className="text-sm text-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-harmony-500"
-                  style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}>
+                  className="field">
             {allNodes.map(n => <option key={n} value={n}>{n}</option>)}
           </select>
           <button onClick={load}
-                  className="p-1.5 rounded-lg text-gray-400 hover:text-gray-200 hover:bg-[#1a1a2e]">
+                  className="p-1.5 rounded-lg text-gray-400 hover:text-gray-200 hover:bg-[var(--hov)]">
             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
           </button>
         </div>
@@ -332,22 +330,13 @@ export default function Tasks() {
       {/* Filtres */}
       <div className="flex items-center gap-3 flex-wrap">
         {/* Filtre statut */}
-        <div className="flex gap-1 p-1 rounded-lg" style={{ backgroundColor: '#1a1a2e' }}>
-          {(['all', 'running', 'ok', 'error'] as const).map(s => (
-            <button key={s} onClick={() => setFilterStatus(s)}
-                    className={clsx(
-                      'px-2.5 py-1 rounded text-xs font-medium transition-colors',
-                      filterStatus === s ? 'bg-harmony-600 text-white' : 'text-gray-400 hover:text-gray-200'
-                    )}>
-              {s === 'all' ? 'Tous' : s === 'running' ? 'En cours' : s === 'ok' ? 'OK' : 'Erreur'}
-            </button>
-          ))}
-        </div>
+          <Segmented label="État" value={filterStatus} onChange={setFilterStatus} options={[
+          { value: 'all', label: 'Toutes' }, { value: 'running', label: 'En cours' }, { value: 'ok', label: 'Réussies' }, { value: 'error', label: 'Échouées' },
+        ]} />
 
         {/* Filtre type */}
         <select value={filterType} onChange={e => setFilterType(e.target.value)}
-                className="text-xs text-gray-300 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-harmony-500"
-                style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}>
+                className="field">
           <option value="all">Tous les types</option>
           {types.filter(t => t !== 'all').map(t => (
             <option key={t} value={t}>{taskLabel(t) ?? t}</option>
@@ -360,7 +349,7 @@ export default function Tasks() {
         {loading ? (
           <div className="animate-pulse space-y-2">
             {[...Array(6)].map((_, i) => (
-              <div key={i} className="h-12 rounded" style={{ backgroundColor: '#1a1a2e' }} />
+              <div key={i} className="h-12 rounded" style={{ backgroundColor: 'var(--hov)' }} />
             ))}
           </div>
         ) : error ? null : filtered.length === 0 ? (
@@ -381,7 +370,7 @@ export default function Tasks() {
                     'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors text-left',
                     isActive
                       ? 'bg-harmony-600/20 border border-harmony-500/30'
-                      : 'hover:bg-[#1a1a2e]'
+                      : 'hover:bg-[var(--hov)]'
                   )}
                 >
                   <StatusIcon kind={kind} size={13} />

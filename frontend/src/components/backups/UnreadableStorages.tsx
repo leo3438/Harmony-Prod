@@ -1,4 +1,4 @@
-import { AlertTriangle } from 'lucide-react'
+import { AlertTriangle } from '../ui/icon'
 
 /** Storages that could not be read: their backups are missing from the list */
 export function UnreadableStorages({ errors }: { errors: string[] }) {

@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { KeyRound } from 'lucide-react'
 import { changeMyPassword } from '../../api/auth'
 import { errorMessage } from '../../api/errors'
 import { useAuthStore } from '../../store/authStore'
@@ -42,22 +41,21 @@ export function ChangePassword() {
   }
 
   return (
-    <form onSubmit={submit} className="card space-y-4">
-      <h2 className="text-sm font-semibold text-white flex items-center gap-2"><KeyRound size={16} /> Changer le mot de passe</h2>
+    <form onSubmit={submit} className="flex flex-col" style={{ gap: 12, maxWidth: 420 }} aria-labelledby="pw-title">
+      <h2 id="pw-title" style={{ fontSize: 17, fontWeight: 600 }}>Mot de passe</h2>
       {FIELDS.map(({ key, label, autoComplete }) => (
-        <label key={key} className="block text-xs text-gray-400">{label}
+        <label key={key} className="block text-sm" style={{ color: 'var(--ink2)' }}>{label}
           <input
             type="password" autoComplete={autoComplete} value={form[key]}
             onChange={e => { setForm(f => ({ ...f, [key]: e.target.value })); setChanged(false) }}
-            className="block w-full mt-1 px-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
-            style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
+            className="field block w-full mt-1.5"
           />
         </label>
       ))}
       {mismatch && <p className="text-xs text-red-300">Les deux mots de passe sont différents.</p>}
       {error && <p className="text-sm text-red-300" role="alert">{error}</p>}
       {changed && <p className="text-sm text-emerald-400" role="status">Mot de passe changé. Vos autres sessions ont été fermées.</p>}
-      <button type="submit" disabled={!ready} className="btn-primary disabled:opacity-40">{saving ? 'Changement…' : 'Changer le mot de passe'}</button>
+      <div><button type="submit" disabled={!ready} className="btn bp">{saving ? 'Changement…' : 'Changer le mot de passe'}</button></div>
     </form>
   )
 }

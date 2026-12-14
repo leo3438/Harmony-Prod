@@ -1,4 +1,4 @@
-import { CheckCircle, XCircle, Loader2, Clock } from 'lucide-react'
+import { CheckCircle, XCircle, Loader2, Clock } from '../ui/icon'
 import type { MigrationJob } from '../../api/types'
 import clsx from 'clsx'
 
@@ -40,7 +40,7 @@ export function MigrationProgress({ job, form }: Props) {
       </div>
 
       {/* Route */}
-      <div className="rounded-lg px-4 py-3 flex items-center gap-3 text-sm" style={{ backgroundColor: '#1a1a2e' }}>
+      <div className="rounded-lg px-4 py-3 flex items-center gap-3 text-sm" style={{ backgroundColor: 'var(--hov)' }}>
         <span className="text-harmony-400 font-medium">{form.src_cluster}</span>
         <span className="text-gray-600">→</span>
         <span className="text-blue-400 font-medium">{form.dst_cluster}</span>
@@ -53,7 +53,7 @@ export function MigrationProgress({ job, form }: Props) {
           <span>{job.message}</span>
           <span>{job.progress}%</span>
         </div>
-        <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: '#1a1a2e' }}>
+        <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--hov)' }}>
           <div
             className={clsx(
               'h-full rounded-full transition-all duration-500',

@@ -1,7 +1,8 @@
+import { SERIES } from '../theme/colors'
 import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Users, Plus, Trash2, Edit2, Mail, Phone, Building2, Server, X, Check, KeyRound, Eye, EyeOff, FileText, Play, Download, Clock, ToggleLeft, ToggleRight } from 'lucide-react'
+import { Users, Plus, Trash2, Edit2, Mail, Phone, Building2, Server, X, Check, KeyRound, Eye, EyeOff, FileText, Play, Download, Clock, ToggleLeft, ToggleRight } from '../components/ui/icon'
 import { Header } from '../components/layout/Header'
 import { useAppStore } from '../store/appStore'
 import {
@@ -17,10 +18,7 @@ import {
   type ReportConfig, type ReportHistory,
 } from '../api/clientReports'
 
-const PRESET_COLORS = [
-  '#6366f1', '#3b82f6', '#10b981', '#f59e0b',
-  '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6',
-]
+const PRESET_COLORS = SERIES
 
 interface VmOption {
   cluster_id: string
@@ -299,12 +297,12 @@ export default function Clients() {
     <div className="flex flex-col h-full">
       <Header title="Clients" subtitle="Gestion multi-tenant des ressources" />
 
-      <div className="flex flex-1 gap-4 p-4 overflow-hidden">
+      <div className="px-4 md:px-6 pt-4 pb-16 flex flex-1 gap-4 overflow-hidden">
         {/* Liste clients */}
         <div className="w-80 flex flex-col gap-3 flex-shrink-0">
           <button
-            onClick={() => { setEditingClient({ color: '#6366f1' }); setShowForm(true) }}
-            className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-medium transition-colors"
+            onClick={() => { setEditingClient({ color: 'var(--acc)' }); setShowForm(true) }}
+            className="btn bp"
           >
             <Plus size={16} /> Nouveau client
           </button>
@@ -368,7 +366,7 @@ export default function Clients() {
                   </div>
                 </div>
                 <div className="flex gap-2">
-                  <button
+                  <button aria-label="Modifier"
                     onClick={() => { setEditingClient(selectedClient); setShowForm(true) }}
                     className="p-2 rounded-lg bg-gray-700 hover:bg-gray-600 text-gray-300 transition-colors"
                   >
@@ -378,7 +376,7 @@ export default function Clients() {
                     <div className="flex gap-1">
                       <button
                         onClick={() => handleDelete(selectedClient.id)}
-                        className="p-2 rounded-lg bg-red-600 hover:bg-red-500 text-white transition-colors"
+                        className="btn bd"
                       >
                         <Check size={16} />
                       </button>
@@ -390,7 +388,7 @@ export default function Clients() {
                       </button>
                     </div>
                   ) : (
-                    <button
+                    <button aria-label="Supprimer"
                       onClick={() => setDeleteConfirm(selectedClient.id)}
                       className="p-2 rounded-lg bg-gray-700 hover:bg-red-900 text-gray-300 hover:text-red-400 transition-colors"
                     >
@@ -437,7 +435,7 @@ export default function Clients() {
                 </h3>
                 <button
                   onClick={openAssign}
-                  className="flex items-center gap-1 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded text-xs font-medium transition-colors"
+                  className="btn bp"
                 >
                   <Plus size={12} /> Assigner
                 </button>
@@ -507,7 +505,7 @@ export default function Clients() {
               {existingCred && !showCredentials ? (
                 <div className="flex items-center gap-2 text-sm">
                   <span className="w-2 h-2 rounded-full bg-green-400" />
-                  <span className="text-gray-300">Accès actif —</span>
+                  <span className="text-gray-300">Accès actif :</span>
                   <span className="text-white font-mono">{existingCred}</span>
                 </div>
               ) : (
@@ -519,7 +517,7 @@ export default function Clients() {
                     <div>
                       <label className="text-xs text-gray-400 mb-1 block">Identifiant</label>
                       <input
-                        className="w-full bg-gray-700 border border-gray-600 rounded px-2 py-1.5 text-white text-sm focus:outline-none focus:border-indigo-500"
+                        className="field w-full"
                         value={credUsername}
                         onChange={e => setCredUsername(e.target.value)}
                         placeholder="login-client"
@@ -529,7 +527,7 @@ export default function Clients() {
                       <label className="text-xs text-gray-400 mb-1 block">Mot de passe</label>
                       <div className="relative">
                         <input
-                          className="w-full bg-gray-700 border border-gray-600 rounded px-2 py-1.5 text-white text-sm focus:outline-none focus:border-indigo-500 pr-8"
+                          className="field w-full pr-8"
                           type={showCredPw ? 'text' : 'password'}
                           value={credPassword}
                           onChange={e => setCredPassword(e.target.value)}
@@ -556,7 +554,7 @@ export default function Clients() {
                     )}
                     <button
                       onClick={handleSaveCredentials}
-                      className="text-xs px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded transition-colors"
+                      className="btn bp"
                     >
                       {existingCred ? 'Mettre à jour' : 'Créer l\'accès'}
                     </button>
@@ -574,7 +572,7 @@ export default function Clients() {
                 </h3>
                 <button
                   onClick={() => { setEditingReport({ frequency: 'monthly', include_vms: true, include_costs: true, enabled: true }); setShowReportForm(true) }}
-                  className="flex items-center gap-1 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded text-xs font-medium transition-colors"
+                  className="btn bp"
                 >
                   <Plus size={12} /> Nouveau
                 </button>
@@ -601,13 +599,13 @@ export default function Clients() {
                         >
                           {runningReport === r.id ? <Clock size={13} className="animate-spin" /> : <Play size={13} />}
                         </button>
-                        <button
+                        <button aria-label="Modifier"
                           onClick={() => { setEditingReport(r); setShowReportForm(true) }}
                           className="p-1.5 rounded bg-gray-700 hover:bg-gray-600 text-gray-400 hover:text-white transition-colors"
                         >
                           <Edit2 size={13} />
                         </button>
-                        <button
+                        <button aria-label="Supprimer"
                           onClick={() => handleDeleteReport(r.id)}
                           className="p-1.5 rounded bg-gray-700 hover:bg-red-900/50 text-gray-400 hover:text-red-400 transition-colors"
                         >
@@ -671,7 +669,7 @@ export default function Clients() {
               <div>
                 <label className="text-xs text-gray-400 mb-1 block">Nom *</label>
                 <input
-                  className="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500"
+                  className="field w-full"
                   value={editingClient.name ?? ''}
                   onChange={e => setEditingClient(p => ({ ...p!, name: e.target.value }))}
                   placeholder="Nom du client"
@@ -681,7 +679,7 @@ export default function Clients() {
               <div>
                 <label className="text-xs text-gray-400 mb-1 block">Entreprise</label>
                 <input
-                  className="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500"
+                  className="field w-full"
                   value={editingClient.company ?? ''}
                   onChange={e => setEditingClient(p => ({ ...p!, company: e.target.value }))}
                   placeholder="Nom de l'entreprise"
@@ -691,7 +689,7 @@ export default function Clients() {
                 <div>
                   <label className="text-xs text-gray-400 mb-1 block">Email</label>
                   <input
-                    className="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500"
+                    className="field w-full"
                     value={editingClient.email ?? ''}
                     onChange={e => setEditingClient(p => ({ ...p!, email: e.target.value }))}
                     placeholder="contact@exemple.fr"
@@ -701,7 +699,7 @@ export default function Clients() {
                 <div>
                   <label className="text-xs text-gray-400 mb-1 block">Téléphone</label>
                   <input
-                    className="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500"
+                    className="field w-full"
                     value={editingClient.phone ?? ''}
                     onChange={e => setEditingClient(p => ({ ...p!, phone: e.target.value }))}
                     placeholder="+33 6 00 00 00 00"
@@ -711,7 +709,7 @@ export default function Clients() {
               <div>
                 <label className="text-xs text-gray-400 mb-1 block">Adresse</label>
                 <input
-                  className="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500"
+                  className="field w-full"
                   value={editingClient.address ?? ''}
                   onChange={e => setEditingClient(p => ({ ...p!, address: e.target.value }))}
                   placeholder="Adresse"
@@ -720,7 +718,7 @@ export default function Clients() {
               <div>
                 <label className="text-xs text-gray-400 mb-1 block">Notes</label>
                 <textarea
-                  className="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500 resize-none"
+                  className="field-area w-full resize-none"
                   value={editingClient.notes ?? ''}
                   onChange={e => setEditingClient(p => ({ ...p!, notes: e.target.value }))}
                   placeholder="Notes internes…"
@@ -752,7 +750,7 @@ export default function Clients() {
               </button>
               <button
                 onClick={handleSave}
-                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-medium transition-colors"
+                className="btn bp"
               >
                 Enregistrer
               </button>
@@ -777,7 +775,7 @@ export default function Clients() {
               <div>
                 <label className="text-xs text-gray-400 mb-1 block">Nom *</label>
                 <input
-                  className="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500"
+                  className="field w-full"
                   value={editingReport.name ?? ''}
                   onChange={e => setEditingReport(p => ({ ...p!, name: e.target.value }))}
                   placeholder="Rapport mensuel"
@@ -787,7 +785,7 @@ export default function Clients() {
               <div>
                 <label className="text-xs text-gray-400 mb-1 block">Fréquence</label>
                 <select
-                  className="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500"
+                  className="field w-full"
                   value={editingReport.frequency ?? 'monthly'}
                   onChange={e => setEditingReport(p => ({ ...p!, frequency: e.target.value as ReportConfig['frequency'] }))}
                 >
@@ -824,7 +822,7 @@ export default function Clients() {
                 </label>
                 {editingReport.send_email && (
                   <input
-                    className="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500"
+                    className="field w-full"
                     value={editingReport.email ?? ''}
                     onChange={e => setEditingReport(p => ({ ...p!, email: e.target.value }))}
                     placeholder="client@exemple.fr"
@@ -842,7 +840,7 @@ export default function Clients() {
               </button>
               <button
                 onClick={handleSaveReport}
-                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-medium transition-colors"
+                className="btn bp"
               >
                 Enregistrer
               </button>
@@ -857,7 +855,7 @@ export default function Clients() {
           <div className="bg-gray-800 rounded-xl border border-gray-700 w-full max-w-lg">
             <div className="flex items-center justify-between p-4 border-b border-gray-700">
               <h2 className="font-semibold text-white">
-                Assigner des VMs — {selectedClient.name}
+                Assigner des VMs, {selectedClient.name}
               </h2>
               <button onClick={() => { setShowAssign(false); setAssignSearch('') }}>
                 <X size={20} className="text-gray-400 hover:text-white" />
@@ -865,7 +863,7 @@ export default function Clients() {
             </div>
             <div className="p-4">
               <input
-                className="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white text-sm mb-3 focus:outline-none focus:border-indigo-500"
+                className="field w-full mb-3"
                 placeholder="Rechercher par nom, VMID, cluster…"
                 value={assignSearch}
                 onChange={e => setAssignSearch(e.target.value)}

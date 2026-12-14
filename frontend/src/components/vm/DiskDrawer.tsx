@@ -2,7 +2,7 @@ import { LoadError } from '../../components/ui/LoadError'
 import { errorMessage } from '../../api/errors'
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
-import { HardDrive, X, Loader2, Expand } from 'lucide-react'
+import { HardDrive, X, Loader2, Expand } from '../ui/icon'
 import { listDisks, resizeDisk } from '../../api/disks'
 import type { VmDisk } from '../../api/disks'
 import type { Vm } from '../../api/types'
@@ -51,8 +51,8 @@ export function DiskDrawer({ vm, onClose }: Props) {
     }
   }
 
-  const inputCls = "text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500 w-28"
-  const inputStyle = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
+  const inputCls = "field w-28"
+  const inputStyle = { backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }
 
   const content = (
     <div className="fixed inset-0 z-50 flex">
@@ -61,15 +61,15 @@ export function DiskDrawer({ vm, onClose }: Props) {
       {/* Panel */}
       <div
         className="w-96 flex flex-col h-full overflow-hidden"
-        style={{ backgroundColor: '#0d0d18', borderLeft: '1px solid #2a2a4a' }}
+        style={{ backgroundColor: 'var(--side)', borderLeft: '1px solid var(--line)' }}
       >
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4"
-             style={{ borderBottom: '1px solid #2a2a4a' }}>
+             style={{ borderBottom: '1px solid var(--line)' }}>
           <div className="flex items-center gap-2">
             <HardDrive size={16} className="text-harmony-400" />
             <span className="font-semibold text-white text-sm">Disques</span>
-            <span className="text-gray-500 text-xs">— {vm.name} #{vm.vmid}</span>
+            <span className="text-gray-500 text-xs">{vm.name} #{vm.vmid}</span>
           </div>
           <button onClick={onClose} className="text-gray-500 hover:text-gray-300">
             <X size={16} />
@@ -88,7 +88,7 @@ export function DiskDrawer({ vm, onClose }: Props) {
             disks.map(disk => (
               <div key={disk.key}
                    className="rounded-lg p-4 space-y-3"
-                   style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+                   style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                 {/* Infos */}
                 <div className="flex items-start justify-between">
                   <div>
@@ -117,14 +117,13 @@ export function DiskDrawer({ vm, onClose }: Props) {
                       onChange={e => setNewSize(prev => ({ ...prev, [disk.key]: e.target.value }))}
                       placeholder={`> ${disk.size_gb} Go`}
                       className={inputCls + ' w-full'}
-                      style={inputStyle}
                     />
                   </div>
                   <button
                     onClick={() => handleResize(disk)}
                     disabled={resizing === disk.key || !newSize[disk.key]}
                     className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors"
-                    style={{ backgroundColor: '#6d28d9', color: 'white' }}
+                    style={{ backgroundColor: 'var(--acc)', color: 'white' }}
                     title="Agrandir le disque"
                   >
                     {resizing === disk.key

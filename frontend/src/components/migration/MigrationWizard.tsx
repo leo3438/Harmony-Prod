@@ -1,7 +1,7 @@
 import { LoadError } from '../../components/ui/LoadError'
 import { errorMessage } from '../../api/errors'
 import { useState, useEffect } from 'react'
-import { CheckCircle, XCircle, Loader2, ChevronRight, ChevronLeft } from 'lucide-react'
+import { CheckCircle, XCircle, Loader2, ChevronRight, ChevronLeft } from '../ui/icon'
 import type { Vm, PreflightResult, MigrationJob, StorageInfo } from '../../api/types'
 import { preflight, startMigration, getJobStatus, getTargetOptions } from '../../api/migration'
 import { useAppStore } from '../../store/appStore'
@@ -204,14 +204,14 @@ function StepBar({ current }: { current: Step }) {
             className={clsx(
               'text-xs font-medium px-2 py-1 rounded flex-1 text-center',
               i < idx  ? 'bg-harmony-900/60 text-harmony-400' :
-              i === idx ? 'bg-harmony-500 text-white' :
+              i === idx ? 'bg-harmony-500 text-on' :
                           'text-gray-500'
             )}
-            style={i > idx ? { backgroundColor: '#1a1a2e' } : undefined}
+            style={i > idx ? { backgroundColor: 'var(--hov)' } : undefined}
           >
             {STEP_LABELS[s]}
           </div>
-          {i < STEPS.length - 1 && <ChevronRight size={14} className="text-gray-700 flex-shrink-0" />}
+          {i < STEPS.length - 1 && <ChevronRight size={14} className="text-gray-600 flex-shrink-0" />}
         </div>
       ))}
     </div>
@@ -234,8 +234,7 @@ function Select({ value, onChange, children, placeholder }: {
     <select
       value={value}
       onChange={e => onChange(e.target.value)}
-      className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
-      style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
+      className="field w-full"
     >
       {placeholder && <option value="">{placeholder}</option>}
       {children}
@@ -257,13 +256,12 @@ function StepSource({ form, set, clusters, onNext }: {
           {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
         </Select>
       </Field>
-      <Field label="Noeud source">
+      <Field label="Nœud source">
         <input
           value={form.src_node}
           onChange={e => set({ src_node: e.target.value })}
           placeholder="Nom du nœud"
-          className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
-            style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
+          className="field w-full"
         />
       </Field>
       <div className="grid grid-cols-2 gap-4">
@@ -279,13 +277,12 @@ function StepSource({ form, set, clusters, onNext }: {
             value={form.vmid ?? ''}
             onChange={e => set({ vmid: e.target.value ? parseInt(e.target.value) : null })}
             placeholder="ex: 100"
-            className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
-            style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
+            className="field w-full"
           />
         </Field>
       </div>
       <div className="flex justify-end">
-        <button onClick={onNext} disabled={!canNext} className="btn-primary flex items-center gap-2">
+        <button onClick={onNext} disabled={!canNext} className="btn bp">
           Suivant <ChevronRight size={16} />
         </button>
       </div>
@@ -310,8 +307,8 @@ function StepTarget({ form, set, clusters, nodes, storages, bridges, onBack, onN
           {clusters.filter(c => c.id !== form.src_cluster).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
         </Select>
       </Field>
-      <Field label="Noeud destination">
-        <Select value={form.dst_node} onChange={v => set({ dst_node: v, dst_storage: '', dst_bridge: '' })} placeholder="Sélectionner un noeud…">
+      <Field label="Nœud destination">
+        <Select value={form.dst_node} onChange={v => set({ dst_node: v, dst_storage: '', dst_bridge: '' })} placeholder="Sélectionner un nœud…">
           {nodes.map(n => <option key={n} value={n}>{n}</option>)}
         </Select>
       </Field>
@@ -319,7 +316,7 @@ function StepTarget({ form, set, clusters, nodes, storages, bridges, onBack, onN
         <Select value={form.dst_storage} onChange={v => set({ dst_storage: v })} placeholder="Sélectionner un stockage…">
           {storages.filter(s => s.content.split(',').includes(content)).map(s => (
             <option key={s.storage} value={s.storage}>
-              {s.storage} ({s.type}) — {(s.avail / 1e9).toFixed(0)} GB libre
+              {s.storage} ({s.type}), {(s.avail / 1e9).toFixed(0)} GB libre
             </option>
           ))}
         </Select>
@@ -330,10 +327,10 @@ function StepTarget({ form, set, clusters, nodes, storages, bridges, onBack, onN
         </Select>
       </Field>
       <div className="flex justify-between">
-        <button onClick={onBack} className="btn-secondary flex items-center gap-2">
+        <button onClick={onBack} className="btn">
           <ChevronLeft size={16} /> Retour
         </button>
-        <button onClick={onNext} disabled={!canNext} className="btn-primary flex items-center gap-2">
+        <button onClick={onNext} disabled={!canNext} className="btn bp">
           Suivant <ChevronRight size={16} />
         </button>
       </div>
@@ -372,22 +369,21 @@ function StepOptions({ form, set, onBack, onNext }: {
           <p className="text-xs text-gray-500">Supprime la VM/LXC sur le serveur source une fois la migration réussie</p>
         </div>
       </label>
-      <Field label="Limite de débit (Mio/s) — optionnel">
+      <Field label="Limite de débit (Mio/s), optionnel">
         <input
           type="number"
           value={form.bwlimit ?? ''}
           onChange={e => set({ bwlimit: parseInt(e.target.value) || null })}
           min={1}
           placeholder="Vide : pas de limite demandée"
-          className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-harmony-500"
-            style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
+          className="field w-full"
         />
       </Field>
       <div className="flex justify-between">
-        <button onClick={onBack} className="btn-secondary flex items-center gap-2">
+        <button onClick={onBack} className="btn">
           <ChevronLeft size={16} /> Retour
         </button>
-        <button onClick={onNext} className="btn-primary flex items-center gap-2">
+        <button onClick={onNext} className="btn bp">
           Vérifier <ChevronRight size={16} />
         </button>
       </div>
@@ -447,13 +443,13 @@ function StepPreflight({ result, loading, onBack, onLaunch, error }: {
       )}
 
       <div className="flex justify-between">
-        <button onClick={onBack} className="btn-secondary flex items-center gap-2">
+        <button onClick={onBack} className="btn">
           <ChevronLeft size={16} /> Retour
         </button>
         <button
           onClick={onLaunch}
           disabled={loading || !result?.ok}
-          className="btn-primary flex items-center gap-2"
+          className="btn bp"
         >
           Lancer la migration
         </button>

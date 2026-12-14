@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { BookOpen, RefreshCw, Download } from 'lucide-react'
+import { BookOpen, RefreshCw, Download } from '../components/ui/icon'
 import { useAppStore } from '../store/appStore'
 import { listBackups } from '../api/backupHistory'
 import { getClusterNodes } from '../api/clusters'
@@ -61,16 +61,16 @@ export default function BackupHistory() {
   const storages = [...new Set(backups.map(b => b.storage))]
   const shown = backups.filter(b => !storage || b.storage === storage)
 
-  const selectCls = "bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-harmony-500"
+  const selectCls = "field"
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-white">Historique des Backups</h1>
+          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Sauvegardes</h1>
           <p className="text-sm text-gray-400 mt-1">Consultez et restaurez les sauvegardes Proxmox</p>
         </div>
-        <button onClick={load} className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white bg-harmony-500 hover:bg-harmony-600 transition-colors">
+        <button onClick={load} className="btn bp">
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
           Actualiser
         </button>
@@ -94,10 +94,10 @@ export default function BackupHistory() {
       <UnreadableStorages errors={unreadable} />
 
       {/* Table */}
-      <div className="card overflow-hidden">
+      <div>
         <table className="w-full text-sm">
           <thead>
-            <tr style={{ borderBottom: '1px solid #2a2a4a' }}>
+            <tr style={{ borderBottom: '1px solid var(--line)' }}>
               <th className="text-left px-4 py-3 text-gray-400 font-medium">VMID</th>
               <th className="text-left px-4 py-3 text-gray-400 font-medium">Date</th>
               <th className="text-left px-4 py-3 text-gray-400 font-medium">Taille</th>
@@ -115,13 +115,13 @@ export default function BackupHistory() {
             ) : shown.length === 0 ? (
               <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-500">Aucun backup trouvé</td></tr>
             ) : shown.map(b => (
-              <tr key={b.volid} style={{ borderBottom: '1px solid #1a1a2e' }} className="hover:bg-white/5">
+              <tr key={b.volid} style={{ borderBottom: '1px solid var(--hov)' }} className="hover:bg-white/5">
                 <td className="px-4 py-3 text-gray-200 font-mono">{b.vmid}</td>
                 <td className="px-4 py-3 text-gray-200">{formatDate(b.ctime)}</td>
                 <td className="px-4 py-3 text-gray-200">{formatSize(b.size)}</td>
-                <td className="px-4 py-3 text-gray-400 font-mono text-xs">{b.format ?? '—'}</td>
+                <td className="px-4 py-3 text-gray-400 font-mono text-xs">{b.format ?? ''}</td>
                 <td className="px-4 py-3 text-gray-400">{b.storage}</td>
-                <td className="px-4 py-3 text-gray-500 text-xs">{b.notes ?? '—'}</td>
+                <td className="px-4 py-3 text-gray-500 text-xs">{b.notes ?? ''}</td>
                 <td className="px-4 py-3">
                   <button onClick={() => navigate('/restore-wizard', { state: { clusterId, volid: b.volid } })}
                     className="flex items-center gap-1.5 text-xs text-harmony-400 hover:text-harmony-300 transition-colors">

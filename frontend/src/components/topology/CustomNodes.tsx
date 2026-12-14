@@ -1,5 +1,5 @@
 import { Handle, Position, type NodeProps } from '@xyflow/react'
-import { Server, Network, Box, Link2 } from 'lucide-react'
+import { Server, Network, Box, Link2 } from '../ui/icon'
 import clsx from 'clsx'
 
 type NodeKind = 'cluster' | 'node' | 'bridge' | 'bond' | 'sdn_vnet' | 'vm' | 'ct'

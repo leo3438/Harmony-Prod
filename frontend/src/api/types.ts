@@ -9,6 +9,8 @@ export interface Cluster {
   name: string
   host: string
   status: 'connected' | 'disconnected' | 'error'
+  /** Why the cluster does not answer */
+  status_msg?: string
   node_count?: number
   vm_count?: number
   ct_count?: number

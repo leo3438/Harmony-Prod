@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CheckCircle, Copy, Key, Plus, Trash2 } from 'lucide-react'
+import { CheckCircle, Copy, Key, Plus, Trash2 } from '../components/ui/icon'
 import api from '../api/client'
 import { errorMessage } from '../api/errors'
 import { Header } from '../components/layout/Header'
@@ -18,8 +18,8 @@ interface ApiKey {
   active: boolean
 }
 
-const FIELD = 'block mt-1 px-3 py-2 rounded-lg text-sm text-gray-200 outline-none'
-const FIELD_STYLE = { backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }
+const FIELD = 'field block mt-1'
+const FIELD_STYLE = { backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }
 const ROLES = { viewer: 'Lecture seule', admin: 'Tous les droits' }
 const NEW_KEY = { name: '', role: 'viewer', days: '90' }
 const date = (iso: string) => new Date(iso).toLocaleDateString('fr-FR')
@@ -74,11 +74,11 @@ export default function ApiKeys() {
   return (
     <div className="flex flex-col h-full">
       <Header title="Clés d'API" subtitle="Pour que vos scripts utilisent Harmony" onRefresh={reload} loading={loading} />
-      <div className="flex-1 overflow-auto p-6 space-y-4 max-w-3xl">
+      <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-4">
         <LoadError message={error} />
 
         {secret && (
-          <div className="rounded-xl p-4 space-y-3" style={{ backgroundColor: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)' }}>
+          <div className="rounded-xl p-4 space-y-3" style={{ backgroundColor: 'color-mix(in srgb, var(--ok) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--ok) 30%, transparent)' }}>
             <p className="text-sm font-semibold text-emerald-400">Clé créée : copiez-la maintenant, elle ne sera plus affichée</p>
             <div className="flex items-center gap-2 rounded-lg p-3" style={FIELD_STYLE}>
               <code className="text-xs font-mono text-emerald-300 flex-1 break-all">{secret}</code>
@@ -109,11 +109,11 @@ export default function ApiKeys() {
             <label className="text-xs text-gray-400">Nom
               <input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="sauvegarde-nuit" className={FIELD} style={FIELD_STYLE} />
             </label>
-            <button type="submit" disabled={saving || !form.name.trim()} className="btn-primary text-sm disabled:opacity-40">Créer</button>
+            <button type="submit" disabled={saving || !form.name.trim()} className="btn bp">Créer</button>
             <button type="button" onClick={() => setForm(null)} className="text-sm text-gray-400 hover:text-white py-2">Annuler</button>
           </form>
         ) : (
-          <button onClick={() => setForm(NEW_KEY)} className="btn-primary flex items-center gap-2 text-sm"><Plus size={14} /> Créer une clé</button>
+          <button onClick={() => setForm(NEW_KEY)} className="btn bp"><Plus size={14} /> Créer une clé</button>
         )}
 
         {data?.api_keys.length === 0 && <p className="text-sm text-gray-500">Aucune clé</p>}

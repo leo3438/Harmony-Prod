@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { MonitorPlay } from 'lucide-react'
+import { MonitorPlay } from '../components/ui/icon'
 import type { Vm } from '../api/types'
 import { LoadError } from '../components/ui/LoadError'
 import { consoleUrl } from '../components/vm/VncScreen'
@@ -7,7 +7,7 @@ import { useFetch } from '../hooks/useFetch'
 import { useClusterChoice } from '../hooks/useNodeChoice'
 import { useAppStore } from '../store/appStore'
 
-const FIELD = 'w-full bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-200 focus:outline-none focus:border-harmony-500'
+const FIELD = 'field w-full'
 
 export default function VncConsole() {
   const clusters = useAppStore(s => s.clusters)
@@ -33,12 +33,12 @@ export default function VncConsole() {
         </label>
         <label className="block text-xs text-gray-500">VM
           <select value={vm?.vmid ?? ''} onChange={e => setChosen(Number(e.target.value))} className={FIELD}>
-            {vms.map(v => <option key={v.vmid} value={v.vmid}>{v.vmid} — {v.name} ({v.node})</option>)}
+            {vms.map(v => <option key={v.vmid} value={v.vmid}>{v.vmid}, {v.name} ({v.node})</option>)}
           </select>
         </label>
         {vm ? (
           <a href={consoleUrl({ clusterId, vmType: vm.type, vmid: vm.vmid, node: vm.node })} target="_blank" rel="noopener noreferrer"
-            className="btn-primary flex items-center justify-center gap-2">
+            className="btn bp justify-center">
             <MonitorPlay size={16} /> Ouvrir la console
           </a>
         ) : data && <p className="text-sm text-gray-500">Aucune VM démarrée sur ce cluster.</p>}

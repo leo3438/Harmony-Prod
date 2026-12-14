@@ -1,17 +1,19 @@
+import { Segmented } from '../components/ui/Segmented'
 import { LoadError } from '../components/ui/LoadError'
 import { errorMessage } from '../api/errors'
 import { useState, useEffect, useRef } from 'react'
-import { useParams, useSearchParams, useNavigate } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { useAuthStore } from '../store/authStore'
+import { canChange } from '../store/roles'
+import { VmHeader } from '../components/vm/VmHeader'
+import { VmSummary } from '../components/vm/VmSummary'
 import {
-  ChevronLeft, Play, Square, Power, RotateCw,
-  Loader2, Camera, HardDrive, Settings2, Shield,
-  Activity, Disc, Cloud, Monitor, ExternalLink,
-  Network, Info, Tag, Clock, Download,
-  Search, Terminal, ShieldCheck, RefreshCw, Trash2, Plus, MessageSquare, Sparkles
-} from 'lucide-react'
+  Loader2, Settings2, Shield,
+  Disc, Cloud, ExternalLink,
+  Network, Search, Terminal, ShieldCheck, RefreshCw, Trash2, Plus, MessageSquare, Sparkles
+} from '../components/ui/icon'
 import { listVmNotes, addVmNote, deleteVmNote } from '../api/vmNotes'
 import type { VmNote } from '../api/vmNotes'
-import { HealthScoreBadge } from '../components/dashboard/HealthScoreBadge'
 import { getVmTickets, createTicket } from '../api/zammad'
 import type { ZammadTicket } from '../api/zammad'
 import { SchedulePanel } from '../components/schedules/SchedulePanel'
@@ -21,7 +23,7 @@ import { mergeVmStatus } from '../utils/vmStatus'
 import type { VmAction } from '../api/actions'
 import { fetchVmRrd } from '../api/rrd'
 import type { RrdPoint, Timeframe } from '../api/rrd'
-import { fmtBytes, fmtCpu, fmtUptime } from '../utils/format'
+import { fmtBytes } from '../utils/format'
 import type { Vm } from '../api/types'
 import { RrdChart } from '../components/charts/RrdChart'
 import { SnapshotDrawer } from '../components/vm/SnapshotDrawer'
@@ -48,54 +50,6 @@ import clsx from 'clsx'
 
 // ── Health score (frontend) ──────────────────────────────────────────────────
 
-function calcVmScore(vm: { status: string; cpu: number; maxcpu?: number; mem: number; maxmem: number; disk?: number; maxdisk?: number; uptime?: number }) {
-  let score = 100
-  const factors: { label: string; impact: number; value?: string }[] = []
-  const { status, cpu, mem, maxmem, disk, maxdisk, uptime } = vm
-  if (status !== 'running') {
-    score -= 30
-    factors.push({ label: 'VM arrêtée', impact: -30 })
-  } else {
-    if (cpu > 0.95) { score -= 35; factors.push({ label: 'CPU critique (>95%)', impact: -35, value: `${(cpu*100).toFixed(0)}%` }) }
-    else if (cpu > 0.85) { score -= 20; factors.push({ label: 'CPU élevé (>85%)', impact: -20, value: `${(cpu*100).toFixed(0)}%` }) }
-    const memRatio = maxmem ? mem / maxmem : 0
-    if (memRatio > 0.90) { score -= 20; factors.push({ label: 'Mémoire haute (>90%)', impact: -20, value: `${(memRatio*100).toFixed(0)}%` }) }
-    const diskRatio = (disk && maxdisk) ? disk / maxdisk : 0
-    if (diskRatio > 0.95) { score -= 25; factors.push({ label: 'Disque critique (>95%)', impact: -25, value: `${(diskRatio*100).toFixed(0)}%` }) }
-    if (uptime !== undefined && uptime > 0 && uptime < 3600) { score -= 10; factors.push({ label: 'Redémarré récemment (<1h)', impact: -10 }) }
-  }
-  return { score: Math.max(0, score), factors }
-}
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-const STATUS_BADGE: Record<string, string> = {
-  running:   'badge-running',
-  stopped:   'badge-stopped',
-  paused:    'badge-paused',
-  suspended: 'badge-paused',
-}
-
-function ProgressBar({ value, max, color = '#6366f1' }: { value: number; max: number; color?: string }) {
-  const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0
-  return (
-    <div className="h-1.5 rounded-full bg-gray-800 overflow-hidden">
-      <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: color }} />
-    </div>
-  )
-}
-
-function VmTypeBadge({ type }: { type: string }) {
-  const cfg: Record<string, { label: string; cls: string }> = {
-    qemu:   { label: 'QEMU', cls: 'bg-blue-900/50 text-blue-300' },
-    lxc:    { label: 'LXC',  cls: 'bg-harmony-900/50 text-harmony-300' },
-  }
-  const c = cfg[type] ?? { label: type.toUpperCase(), cls: 'bg-gray-900/50 text-gray-300' }
-  return <span className={`text-xs font-mono px-1.5 py-0.5 rounded ${c.cls}`}>{c.label}</span>
-}
-
-// ── Config type ───────────────────────────────────────────────────────────────
-
 interface VmConfig {
   name?: string
   hostname?: string
@@ -119,22 +73,22 @@ interface VmConfig {
 
 // ── Tabs definition ───────────────────────────────────────────────────────────
 
-const BASE_TABS = [
-  { id: 'overview',      label: 'Vue d\'ensemble', icon: <Info size={13} /> },
-  { id: 'metrics',       label: 'Métriques',        icon: <Activity size={13} /> },
-  { id: 'disks',         label: 'Disques',          icon: <Disc size={13} /> },
-  { id: 'snapshots',     label: 'Snapshots',        icon: <Camera size={13} /> },
-  { id: 'backups',       label: 'Backups',          icon: <HardDrive size={13} /> },
-  { id: 'network',       label: 'Réseau',           icon: <Network size={13} /> },
-  { id: 'config',        label: 'Configuration',    icon: <Settings2 size={13} /> },
-  { id: 'firewall',      label: 'Firewall',         icon: <Shield size={13} /> },
-  { id: 'cloudinit',     label: 'Cloud-init',       icon: <Cloud size={13} />, onlyQemu: true },
-  { id: 'console',       label: 'Console',          icon: <Monitor size={13} /> },
-  { id: 'planification', label: 'Planification',    icon: <Clock size={13} /> },
-  { id: 'services',      label: 'Services',         icon: <Search size={13} /> },
-  { id: 'postinstall',   label: 'Post-install',     icon: <Terminal size={13} /> },
-  { id: 'notes',         label: 'Notes',            icon: <MessageSquare size={13} /> },
+const BASE_TABS: { id: string; label: string; onlyQemu?: boolean }[] = [
+  { id: 'overview',      label: 'Résumé' },
+  { id: 'metrics',       label: 'Métriques' },
+  { id: 'disks',         label: 'Disques' },
+  { id: 'network',       label: 'Réseau' },
+  { id: 'backups',       label: 'Sauvegardes et snapshots' },
+  { id: 'firewall',      label: 'Pare-feu' },
+  { id: 'config',        label: 'Configuration' },
+  { id: 'cloudinit',     label: 'Cloud-init', onlyQemu: true },
+  { id: 'planification', label: 'Tâches planifiées' },
+  { id: 'services',      label: 'Services' },
+  { id: 'postinstall',   label: 'Scripts post-install' },
+  { id: 'notes',         label: 'Notes' },
 ]
+/** Onglets toujours visibles ; les autres rubriques passent par « Plus » */
+const MAIN_TABS = ['overview', 'metrics', 'disks', 'network', 'backups', 'firewall', 'config']
 
 // ── Main component ────────────────────────────────────────────────────────────
 
@@ -142,9 +96,9 @@ export default function VmDetail() {
   const { clusterId, vmType, vmid } = useParams<{ clusterId: string; vmType: string; vmid: string }>()
   const [searchParams] = useSearchParams()
   const node = searchParams.get('node') ?? ''
-  const navigate = useNavigate()
   const addToast = useAppStore(s => s.addToast)
   const clusters = useAppStore(s => s.clusters)
+  const acts = canChange(useAuthStore(s => s.user))
 
   const [vm, setVm] = useState<Vm | null>(null)
   const [config, setConfig] = useState<VmConfig | null>(null)
@@ -155,7 +109,7 @@ export default function VmDetail() {
   const [vmError, setVmError] = useState<string | null>(null)
   const [configError, setConfigError] = useState<string | null>(null)
   const [rrdError, setRrdError] = useState<string | null>(null)
-  const [actionLoading, setActionLoading] = useState(false)
+  const [pendingAction, setPendingAction] = useState<VmAction | null>(null)
   const [activeTab, setActiveTab] = useState('overview')
 
   // Drawers
@@ -295,19 +249,14 @@ export default function VmDetail() {
 
   const handleAction = async (action: VmAction) => {
     if (!vm || !clusterId || !vmType) return
-    setActionLoading(true)
-    const labels: Record<VmAction, string> = {
-      start: 'démarrage', stop: 'arrêt forcé', reboot: 'redémarrage',
-      shutdown: 'arrêt propre', suspend: 'suspension', resume: 'reprise',
-    }
+    setPendingAction(action)
     try {
       await vmAction(clusterId, vmType as 'qemu' | 'lxc', vmidNum, node, action)
-      addToast(`${vm.name} — ${labels[action]} lancé`, 'success')
-      setTimeout(() => loadVm(), 2000)
+      // Proxmox a accepté la tâche : on relit l'état quand elle a eu le temps d'avancer
+      setTimeout(async () => { await loadVm(); setPendingAction(null) }, 3000)
     } catch (err: unknown) {
-      addToast(`Échec: ${errorMessage(err)}`, 'error')
-    } finally {
-      setActionLoading(false)
+      setPendingAction(null)
+      addToast(`${vm.name} : ${errorMessage(err)}`, 'error')
     }
   }
 
@@ -334,7 +283,7 @@ export default function VmDetail() {
         ssh_password: sshCredDisc.password,
         node,
       })
-      addToast('Scan lancé — résultat dans quelques secondes', 'info')
+      addToast('Scan lancé, résultat dans quelques secondes', 'info')
       setTimeout(() => { loadDiscovery() }, 5000)
     } catch (e) {
       addToast(`Scan non lancé : ${errorMessage(e)}`, 'error')
@@ -519,11 +468,11 @@ export default function VmDetail() {
 
   // ── Derived ───────────────────────────────────────────────────────────────────
 
-  const clusterName = clusters.find(c => c.id === clusterId)?.name ?? clusterId ?? '—'
+  const clusterName = clusters.find(c => c.id === clusterId)?.name ?? clusterId ?? ''
   const ALL_TABS = [
     ...BASE_TABS,
-    ...(isPfSense ? [{ id: 'pfsense', label: 'pfSense', icon: <ShieldCheck size={13} /> }] : []),
-    { id: 'tickets', label: 'Tickets', icon: <MessageSquare size={13} /> },
+    ...(isPfSense ? [{ id: 'pfsense', label: 'pfSense' }] : []),
+    { id: 'tickets', label: 'Tickets' },
   ]
   const tabs = ALL_TABS.filter(t => !t.onlyQemu || vm?.type === 'qemu')
 
@@ -539,107 +488,37 @@ export default function VmDetail() {
 
   if (loading && !vm) {
     return (
-      <div className="flex items-center justify-center h-full gap-3 text-gray-500">
-        <Loader2 size={20} className="animate-spin text-harmony-400" />
-        <span className="text-sm">Chargement…</span>
+      <div className="px-4 pt-5 md:px-6 md:pt-8" style={{ fontSize: 14, color: 'var(--mut)' }}>
+        <span className="spin" aria-hidden="true" /> Lecture de la machine…
       </div>
     )
   }
 
   if (!vm) {
     return (
-      <div className="p-6 space-y-4">
-        <button onClick={() => navigate('/vms')} className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-white transition-colors">
-          <ChevronLeft size={16} /> VMs &amp; Containers
-        </button>
+      <div className="px-4 pt-5 md:px-6 md:pt-8 flex flex-col" style={{ gap: 16 }}>
+        <div style={{ fontSize: 14, color: 'var(--mut)' }}><Link to="/vms">Machines</Link> / {vmid}</div>
         <LoadError message={vmError} />
       </div>
     )
   }
 
   const currentVm = vm
+  const extra = tabs.filter(t => !MAIN_TABS.includes(t.id))
+  const shownTabs = [...tabs.filter(t => MAIN_TABS.includes(t.id)), ...extra.filter(t => t.id === activeTab)]
+  const proxmoxUrl = `https://${clusters.find(c => c.id === clusterId)?.host ?? currentVm.node}:8006/?console=${currentVm.type === 'qemu' ? 'kvm' : 'lxc'}&vmid=${currentVm.vmid}&node=${currentVm.node}&novnc=1`
 
   return (
-    <div className="flex flex-col h-full" style={{ backgroundColor: '#0f0f1a' }}>
-      {/* ── Header ── */}
-      <div className="flex-shrink-0 px-6 pt-5 pb-0" style={{ borderBottom: '1px solid #2a2a4a' }}>
-        {/* Breadcrumb + back */}
-        <div className="flex items-center gap-2 mb-3">
-          <button
-            onClick={() => navigate('/vms')}
-            className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-white transition-colors"
-          >
-            <ChevronLeft size={16} />
-            VMs &amp; Containers
-          </button>
-        </div>
+    <div className="flex flex-col h-full">
+      <div className="px-4 pt-5 md:px-6 md:pt-8 flex flex-col" style={{ gap: 24 }}>
+        <VmHeader vm={currentVm} config={config} clusterName={clusterName} canAct={acts}
+          running={pendingAction} onAction={handleAction} onConsole={() => setConsoleOpen(true)}
+          sections={extra.map(t => ({ id: t.id, label: t.label }))} onSection={setActiveTab} proxmoxUrl={proxmoxUrl} />
 
-        {/* Title row */}
-        <div className="flex items-start justify-between gap-4 mb-4">
-          <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-xl font-bold text-white">{currentVm.name}</h1>
-            <span className="text-gray-500 font-mono text-sm">#{currentVm.vmid}</span>
-            <span className={STATUS_BADGE[currentVm.status] ?? 'badge-stopped'}>
-              <span className="w-1.5 h-1.5 rounded-full bg-current" />
-              {currentVm.status}
-            </span>
-            <VmTypeBadge type={currentVm.type} />
-            <span className="text-xs text-gray-500 font-mono">{currentVm.node}</span>
-            <span className="text-xs text-gray-600">·</span>
-            <span className="text-xs text-gray-400">{clusterName}</span>
-          </div>
-
-          {/* Action buttons */}
-          <div className="flex items-center gap-1.5 flex-shrink-0">
-            {actionLoading ? (
-              <Loader2 size={16} className="animate-spin text-harmony-400 mx-2" />
-            ) : (
-              <>
-                {currentVm.status === 'stopped' && (
-                  <button onClick={() => handleAction('start')}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-emerald-400 hover:bg-emerald-900/20 transition-colors"
-                    style={{ border: '1px solid rgba(52,211,153,0.2)' }}>
-                    <Play size={13} /> Start
-                  </button>
-                )}
-                {(currentVm.status === 'running' || currentVm.status === 'paused') && (
-                  <>
-                    <button onClick={() => handleAction('shutdown')}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-orange-400 hover:bg-orange-900/20 transition-colors"
-                      style={{ border: '1px solid rgba(251,146,60,0.2)' }}>
-                      <Power size={13} /> Shutdown
-                    </button>
-                    <button onClick={() => handleAction('stop')}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-red-400 hover:bg-red-900/20 transition-colors"
-                      style={{ border: '1px solid rgba(248,113,113,0.2)' }}>
-                      <Square size={13} /> Stop
-                    </button>
-                    <button onClick={() => handleAction('reboot')}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-yellow-400 hover:bg-yellow-900/20 transition-colors"
-                      style={{ border: '1px solid rgba(251,191,36,0.2)' }}>
-                      <RotateCw size={13} /> Reboot
-                    </button>
-                  </>
-                )}
-              </>
-            )}
-          </div>
-        </div>
-
-        {/* Tabs */}
-        <div className="flex border-b gap-0 overflow-x-auto" style={{ borderColor: 'transparent' }}>
-          {tabs.map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={clsx(
-                'flex items-center gap-1.5 px-4 py-3 text-sm font-medium transition-colors border-b-2 -mb-px whitespace-nowrap',
-                activeTab === tab.id
-                  ? 'border-harmony-500 text-harmony-400'
-                  : 'border-transparent text-gray-500 hover:text-gray-300'
-              )}
-            >
-              {tab.icon}
+        <div role="tablist" className="flex overflow-x-auto" style={{ gap: 28, borderBottom: '1px solid var(--line)' }}>
+          {shownTabs.map(tab => (
+            <button key={tab.id} type="button" role="tab" className="tab" aria-selected={activeTab === tab.id}
+              onClick={() => setActiveTab(tab.id)}>
               {tab.label}
             </button>
           ))}
@@ -647,134 +526,13 @@ export default function VmDetail() {
       </div>
 
       {/* ── Tab content ── */}
-      <div className="flex-1 overflow-auto p-6">
+      <div className="flex-1 px-4 pt-6 pb-16 md:px-6" >
         <LoadError message={vmError ?? configError ?? (activeTab === 'metrics' ? rrdError : null)} />
 
-        {/* ── Overview ── */}
-        {activeTab === 'overview' && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {/* Resources card */}
-            <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
-              <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Ressources</h2>
-
-              {/* CPU */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-gray-400">CPU</span>
-                  <span className="text-white font-medium">{fmtCpu(currentVm.cpu)} / {currentVm.maxcpu} vCPU</span>
-                </div>
-                <ProgressBar value={currentVm.cpu * 100} max={100} color="#818cf8" />
-              </div>
-
-              {/* RAM */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-gray-400">RAM</span>
-                  <span className="text-white font-medium">{fmtBytes(currentVm.mem)} / {fmtBytes(currentVm.maxmem)}</span>
-                </div>
-                <ProgressBar value={currentVm.mem} max={currentVm.maxmem} color="#34d399" />
-              </div>
-
-              {/* Disk */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-gray-400">Disque</span>
-                  <span className="text-white font-medium">{fmtBytes(currentVm.disk)} / {fmtBytes(currentVm.maxdisk)}</span>
-                </div>
-                <ProgressBar value={currentVm.disk} max={currentVm.maxdisk} color="#f472b6" />
-              </div>
-            </div>
-
-            {/* Info card */}
-            <div className="rounded-xl p-5 space-y-3" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
-              <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Informations</h2>
-
-              {[
-                { label: 'Nœud',     value: currentVm.node },
-                { label: 'Cluster',  value: clusterName },
-                { label: 'Uptime',   value: fmtUptime(currentVm.uptime) },
-                { label: 'Type',     value: currentVm.type.toUpperCase() },
-                { label: 'VMID',     value: String(currentVm.vmid) },
-                { label: 'Statut',   value: currentVm.status },
-              ].map(({ label, value }) => (
-                <div key={label} className="flex items-center justify-between py-1"
-                  style={{ borderBottom: '1px solid rgba(42,42,74,0.4)' }}>
-                  <span className="text-sm text-gray-500">{label}</span>
-                  <span className="text-sm text-gray-200 font-mono">{value}</span>
-                </div>
-              ))}
-
-              {/* Tags */}
-              {currentVm.tags && (
-                <div className="flex items-start gap-2 pt-1">
-                  <Tag size={12} className="text-gray-500 mt-0.5 flex-shrink-0" />
-                  <div className="flex flex-wrap gap-1.5">
-                    {currentVm.tags.split(';').filter(Boolean).map(tag => (
-                      <span key={tag} className="text-xs px-2 py-0.5 rounded-full text-harmony-300"
-                        style={{ backgroundColor: 'rgba(99,102,241,0.15)', border: '1px solid rgba(99,102,241,0.3)' }}>
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Health score card */}
-            {(() => {
-              const { score, factors } = calcVmScore(currentVm)
-              const color = score >= 90 ? '#10b981' : score >= 70 ? '#f59e0b' : score >= 50 ? '#f97316' : '#ef4444'
-              return (
-                <div className="rounded-xl p-5 lg:col-span-2" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
-                  <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Score de santé</h2>
-                  <div className="flex items-center gap-6">
-                    <HealthScoreBadge score={score} size="lg" />
-                    <div className="flex-1">
-                      {factors.length === 0 ? (
-                        <p className="text-sm text-emerald-400">Aucun problème détecté — VM en bonne santé.</p>
-                      ) : (
-                        <div className="space-y-1.5">
-                          {factors.map((f, i) => (
-                            <div key={i} className="flex items-center gap-3 text-sm">
-                              <span className="font-mono text-xs px-1.5 py-0.5 rounded" style={{ color, backgroundColor: `${color}15` }}>
-                                {f.impact}
-                              </span>
-                              <span className="text-gray-300">{f.label}</span>
-                              {f.value && <span className="text-gray-500 text-xs ml-auto font-mono">{f.value}</span>}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )
-            })()}
-
-            {/* Config summary */}
-            {config && (
-              <div className="rounded-xl p-5 lg:col-span-2" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
-                <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Configuration</h2>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {[
-                    { label: 'vCPU',        value: String(config.cores ?? currentVm.maxcpu) },
-                    { label: 'RAM',         value: config.memory ? `${config.memory} MB` : fmtBytes(currentVm.maxmem) },
-                    { label: 'Démarrage auto', value: config.onboot ? 'Activé' : 'Désactivé' },
-                    { label: 'OS',          value: String(config.ostype ?? '—') },
-                  ].map(({ label, value }) => (
-                    <div key={label} className="rounded-lg px-3 py-2.5"
-                      style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}>
-                      <p className="text-[11px] text-gray-500 mb-0.5">{label}</p>
-                      <p className="text-sm text-gray-200 font-mono">{value}</p>
-                    </div>
-                  ))}
-                </div>
-                {config.description && (
-                  <p className="text-sm text-gray-400 mt-3 italic">{config.description}</p>
-                )}
-              </div>
-            )}
-          </div>
+        {activeTab === 'overview' && clusterId && (
+          <VmSummary vm={currentVm} config={config} clusterId={clusterId}
+            onBackups={() => setBackupOpen(true)} onSnapshots={() => setSnapshotOpen(true)}
+            onEdit={acts ? () => setConfigOpen(true) : undefined} />
         )}
 
         {/* ── Metrics ── */}
@@ -782,21 +540,9 @@ export default function VmDetail() {
           <div>
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-sm font-semibold text-white">Métriques RRD</h2>
-              <div className="flex rounded-lg overflow-hidden" style={{ border: '1px solid #2a2a4a' }}>
-                {(['hour', 'day', 'week', 'month'] as Timeframe[]).map(tf => (
-                  <button
-                    key={tf}
-                    onClick={() => setRrdTf(tf)}
-                    className={clsx(
-                      'px-3 py-1.5 text-xs transition-colors',
-                      rrdTf === tf ? 'bg-harmony-500/30 text-harmony-300' : 'text-gray-500 hover:text-gray-300'
-                    )}
-                    style={{ backgroundColor: rrdTf === tf ? undefined : '#0f0f1a' }}
-                  >
-                    {({ hour: '1h', day: '24h', week: '7j', month: '1m', year: '1an' } as Record<string, string>)[tf]}
-                  </button>
-                ))}
-              </div>
+                <Segmented label="Période" value={rrdTf} onChange={setRrdTf} options={[
+                { value: 'hour', label: '1 h' }, { value: 'day', label: '24 h' }, { value: 'week', label: '7 j' }, { value: 'month', label: '1 mois' },
+              ] as { value: Timeframe; label: string }[]} />
             </div>
             {rrdLoading ? (
               <div className="flex items-center justify-center py-16 gap-2 text-gray-500">
@@ -815,85 +561,34 @@ export default function VmDetail() {
 
         {/* ── Disks ── */}
         {activeTab === 'disks' && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-white">Disques</h2>
-              <button
-                onClick={() => setDiskOpen(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-harmony-400 hover:bg-harmony-900/20 transition-colors"
-                style={{ border: '1px solid rgba(99,102,241,0.3)' }}
-              >
-                <Disc size={13} /> Gérer les disques
-              </button>
-            </div>
-            <div className="rounded-xl p-5" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
-              <div className="space-y-3">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-gray-400">Disque principal</span>
-                  <span className="text-white">{fmtBytes(currentVm.disk)} / {fmtBytes(currentVm.maxdisk)}</span>
-                </div>
-                <ProgressBar value={currentVm.disk} max={currentVm.maxdisk} color="#f472b6" />
-              </div>
-              <p className="text-xs text-gray-500 mt-4">
-                Cliquez sur "Gérer les disques" pour voir tous les disques, ajouter, redimensionner ou supprimer.
-              </p>
-            </div>
+          <div className="flex flex-col" style={{ gap: 12 }}>
+            <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>Disques</h2>
+            <p style={{ margin: 0, fontSize: 14, color: 'var(--ink2)', lineHeight: 1.5 }}>
+              {currentVm.disk && currentVm.maxdisk
+                ? `${fmtBytes(currentVm.disk)} utilisés sur ${fmtBytes(currentVm.maxdisk)}.`
+                : `Taille totale : ${fmtBytes(currentVm.maxdisk)}. L'espace utilisé n'est connu que si l'agent invité répond.`}
+            </p>
+            <div><button type="button" className="btn" onClick={() => setDiskOpen(true)}>Voir et modifier les disques</button></div>
           </div>
         )}
 
-        {/* ── Snapshots ── */}
-        {activeTab === 'snapshots' && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-white">Snapshots</h2>
-              <button
-                onClick={() => setSnapshotOpen(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-harmony-400 hover:bg-harmony-900/20 transition-colors"
-                style={{ border: '1px solid rgba(99,102,241,0.3)' }}
-              >
-                <Camera size={13} /> Gérer les snapshots
-              </button>
-            </div>
-            <div className="rounded-xl p-5 text-center" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
-              <Camera size={32} className="text-gray-700 mx-auto mb-3" />
-              <p className="text-sm text-gray-400 mb-4">
-                Créez et gérez les snapshots de cette VM depuis le panneau dédié.
-              </p>
-              <button
-                onClick={() => setSnapshotOpen(true)}
-                className="btn-primary flex items-center gap-2 mx-auto"
-              >
-                <Camera size={14} /> Ouvrir le gestionnaire de snapshots
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* ── Backups ── */}
+        {/* ── Sauvegardes et snapshots ── */}
         {activeTab === 'backups' && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-white">Backups</h2>
-              <button
-                onClick={() => setBackupOpen(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-harmony-400 hover:bg-harmony-900/20 transition-colors"
-                style={{ border: '1px solid rgba(99,102,241,0.3)' }}
-              >
-                <HardDrive size={13} /> Gérer les backups
-              </button>
-            </div>
-            <div className="rounded-xl p-5 text-center" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
-              <HardDrive size={32} className="text-gray-700 mx-auto mb-3" />
-              <p className="text-sm text-gray-400 mb-4">
-                Lancez des backups et restaurez depuis le panneau dédié.
+          <div className="flex flex-col" style={{ gap: 32 }}>
+            <section className="flex flex-col" style={{ gap: 8 }}>
+              <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>Sauvegardes</h2>
+              <p style={{ margin: 0, fontSize: 14, color: 'var(--ink2)', lineHeight: 1.5 }}>
+                Lancer une sauvegarde, voir celles qui existent sur chaque stockage et en restaurer une.
               </p>
-              <button
-                onClick={() => setBackupOpen(true)}
-                className="btn-primary flex items-center gap-2 mx-auto"
-              >
-                <HardDrive size={14} /> Ouvrir le gestionnaire de backups
-              </button>
-            </div>
+              <div><button type="button" className="btn" onClick={() => setBackupOpen(true)}>Ouvrir les sauvegardes</button></div>
+            </section>
+            <section className="flex flex-col" style={{ gap: 8 }}>
+              <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>Snapshots</h2>
+              <p style={{ margin: 0, fontSize: 14, color: 'var(--ink2)', lineHeight: 1.5 }}>
+                Un snapshot fige l'état des disques pour y revenir vite, par exemple avant une mise à jour. Il reste sur le même stockage que la machine : ce n'est pas une sauvegarde.
+              </p>
+              <div><button type="button" className="btn" onClick={() => setSnapshotOpen(true)}>Ouvrir les snapshots</button></div>
+            </section>
           </div>
         )}
 
@@ -902,7 +597,7 @@ export default function VmDetail() {
           <div className="space-y-4">
             <h2 className="text-sm font-semibold text-white">Interfaces réseau</h2>
             {networkInterfaces.length === 0 ? (
-              <div className="rounded-xl p-5" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+              <div className="rounded-xl p-5" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                 <p className="text-sm text-gray-500 text-center">
                   Aucune interface réseau configurée ou configuration non disponible.
                 </p>
@@ -917,13 +612,13 @@ export default function VmDetail() {
                   }, {})
                   return (
                     <div key={iface} className="rounded-xl px-5 py-4"
-                      style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+                      style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                       <div className="flex items-center gap-2 mb-3">
                         <Network size={14} className="text-harmony-400" />
                         <span className="text-sm font-mono text-white">{iface}</span>
                         {parts.bridge && (
                           <span className="text-xs px-1.5 py-0.5 rounded text-blue-300"
-                            style={{ backgroundColor: 'rgba(59,130,246,0.15)', border: '1px solid rgba(59,130,246,0.3)' }}>
+                            style={{ backgroundColor: 'color-mix(in srgb, var(--acc) 15%, transparent)', border: '1px solid color-mix(in srgb, var(--acc) 30%, transparent)' }}>
                             {parts.bridge}
                           </span>
                         )}
@@ -945,7 +640,7 @@ export default function VmDetail() {
             {/* IP config */}
             {config && Object.entries(config).filter(([k]) => /^ipconfig\d+$/.test(k)).map(([k, v]) => (
               <div key={k} className="rounded-xl px-5 py-4"
-                style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+                style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                 <div className="flex items-center gap-2 mb-2">
                   <span className="text-xs font-mono text-gray-400">{k}</span>
                 </div>
@@ -963,20 +658,20 @@ export default function VmDetail() {
               <button
                 onClick={() => setConfigOpen(true)}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-harmony-400 hover:bg-harmony-900/20 transition-colors"
-                style={{ border: '1px solid rgba(99,102,241,0.3)' }}
+                style={{ border: '1px solid color-mix(in srgb, var(--acc) 30%, transparent)' }}
               >
                 <Settings2 size={13} /> Éditer la configuration
               </button>
             </div>
             {config ? (
-              <div className="rounded-xl p-5" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+              <div className="rounded-xl p-5" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   {Object.entries(config)
                     .filter(([k]) => !['net0','net1','net2','net3','ipconfig0','ipconfig1'].includes(k))
                     .slice(0, 18)
                     .map(([k, v]) => (
                       <div key={k} className="rounded-lg px-3 py-2"
-                        style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}>
+                        style={{ backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }}>
                         <p className="text-[10px] text-gray-500 mb-0.5 font-mono">{k}</p>
                         <p className="text-xs text-gray-300 truncate font-mono">{String(v)}</p>
                       </div>
@@ -984,7 +679,7 @@ export default function VmDetail() {
                 </div>
               </div>
             ) : (
-              <div className="rounded-xl p-5 text-center" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+              <div className="rounded-xl p-5 text-center" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                 <p className="text-sm text-gray-500">Configuration non disponible. Cliquez sur "Éditer" pour accéder au panneau complet.</p>
               </div>
             )}
@@ -999,20 +694,20 @@ export default function VmDetail() {
               <button
                 onClick={() => setFirewallOpen(true)}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-red-400 hover:bg-red-900/20 transition-colors"
-                style={{ border: '1px solid rgba(248,113,113,0.2)' }}
+                style={{ border: '1px solid color-mix(in srgb, var(--err) 20%, transparent)' }}
               >
                 <Shield size={13} /> Gérer le firewall
               </button>
             </div>
-            <div className="rounded-xl p-5 text-center" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
-              <Shield size={32} className="text-gray-700 mx-auto mb-3" />
+            <div className="rounded-xl p-5 text-center" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+              <Shield size={32} className="text-gray-600 mx-auto mb-3" />
               <p className="text-sm text-gray-400 mb-4">
                 Gérez les règles de firewall depuis le panneau dédié.
               </p>
               <button
                 onClick={() => setFirewallOpen(true)}
                 className="flex items-center gap-2 mx-auto px-4 py-2 rounded-lg text-sm font-medium text-red-400 hover:bg-red-900/20 transition-colors"
-                style={{ border: '1px solid rgba(248,113,113,0.3)' }}
+                style={{ border: '1px solid color-mix(in srgb, var(--err) 30%, transparent)' }}
               >
                 <Shield size={14} /> Ouvrir le gestionnaire de firewall
               </button>
@@ -1028,59 +723,23 @@ export default function VmDetail() {
               <button
                 onClick={() => setCloudInitOpen(true)}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-sky-400 hover:bg-sky-900/20 transition-colors"
-                style={{ border: '1px solid rgba(56,189,248,0.2)' }}
+                style={{ border: '1px solid color-mix(in srgb, var(--acc) 20%, transparent)' }}
               >
                 <Cloud size={13} /> Configurer Cloud-init
               </button>
             </div>
-            <div className="rounded-xl p-5 text-center" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
-              <Cloud size={32} className="text-gray-700 mx-auto mb-3" />
+            <div className="rounded-xl p-5 text-center" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+              <Cloud size={32} className="text-gray-600 mx-auto mb-3" />
               <p className="text-sm text-gray-400 mb-4">
                 Configurez les paramètres Cloud-init (utilisateur, SSH, réseau) depuis le panneau dédié.
               </p>
               <button
                 onClick={() => setCloudInitOpen(true)}
                 className="flex items-center gap-2 mx-auto px-4 py-2 rounded-lg text-sm font-medium text-sky-400 hover:bg-sky-900/20 transition-colors"
-                style={{ border: '1px solid rgba(56,189,248,0.3)' }}
+                style={{ border: '1px solid color-mix(in srgb, var(--acc) 30%, transparent)' }}
               >
                 <Cloud size={14} /> Ouvrir Cloud-init
               </button>
-            </div>
-          </div>
-        )}
-
-        {/* ── Console ── */}
-        {activeTab === 'console' && (
-          <div className="space-y-4">
-            <h2 className="text-sm font-semibold text-white">Console</h2>
-            <div className="rounded-xl p-8 text-center" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
-              <Monitor size={40} className="text-gray-700 mx-auto mb-4" />
-              <p className="text-sm text-gray-400 mb-2">
-                Accès console {currentVm.type === 'qemu' ? 'noVNC' : 'VNC'} pour <span className="text-white font-medium">{currentVm.name}</span>
-              </p>
-              <p className="text-xs text-gray-500 mb-6">
-                {currentVm.status === 'running'
-                  ? 'La VM est en cours d\'exécution — connexion disponible.'
-                  : 'La VM est arrêtée. Démarrez-la pour accéder à la console.'}
-              </p>
-              <div className="flex items-center justify-center gap-3 flex-wrap">
-                <button
-                  onClick={() => setConsoleOpen(true)}
-                  disabled={currentVm.status !== 'running'}
-                  className="btn-primary flex items-center gap-2 disabled:opacity-50"
-                >
-                  <Monitor size={14} /> Ouvrir la console
-                </button>
-                <a
-                  href={`https://${clusters.find(c => c.id === clusterId)?.host ?? currentVm.node}:8006/?console=${currentVm.type === 'qemu' ? 'kvm' : 'lxc'}&vmid=${currentVm.vmid}&node=${currentVm.node}&novnc=1`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-gray-200 transition-colors"
-                  style={{ border: '1px solid #2a2a4a' }}
-                >
-                  <ExternalLink size={14} /> Ouvrir dans PVE
-                </a>
-              </div>
             </div>
           </div>
         )}
@@ -1099,7 +758,7 @@ export default function VmDetail() {
                   onClick={handleRunDiscovery}
                   disabled={discLoading}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-harmony-400 hover:bg-harmony-900/20 transition-colors disabled:opacity-50"
-                  style={{ border: '1px solid rgba(99,102,241,0.3)' }}
+                  style={{ border: '1px solid color-mix(in srgb, var(--acc) 30%, transparent)' }}
                 >
                   {discLoading ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
                   Re-scanner
@@ -1108,7 +767,7 @@ export default function VmDetail() {
             </div>
 
             {!discovery ? (
-              <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+              <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                 <p className="text-sm text-gray-400">Aucune découverte disponible. Renseignez les credentials SSH pour lancer un scan.</p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {[
@@ -1124,8 +783,7 @@ export default function VmDetail() {
                         value={sshCredDisc[f.key as keyof typeof sshCredDisc]}
                         onChange={e => setSshCredDisc(p => ({ ...p, [f.key]: e.target.value }))}
                         placeholder={f.placeholder}
-                        className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
-                        style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
+                        className="field w-full"
                       />
                     </div>
                   ))}
@@ -1133,7 +791,7 @@ export default function VmDetail() {
                 <button
                   onClick={handleRunDiscovery}
                   disabled={discLoading || !sshCredDisc.host}
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-harmony-600 hover:bg-harmony-500 text-white transition-colors disabled:opacity-50"
+                  className="btn bp"
                 >
                   {discLoading ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />}
                   Lancer le scan
@@ -1142,11 +800,11 @@ export default function VmDetail() {
             ) : (
               <div className="space-y-4">
                 <p className="text-xs text-gray-500">
-                  Dernier scan : {new Date(discovery.discovered_at).toLocaleString('fr-FR')} — {discovery.ssh_host}
+                  Dernier scan : {new Date(discovery.discovered_at).toLocaleString('fr-FR')}, {discovery.ssh_host}
                 </p>
 
                 {/* OS */}
-                <div className="rounded-xl p-4" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+                <div className="rounded-xl p-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                   <h3 className="text-xs font-semibold text-gray-500 uppercase mb-2">Système</h3>
                   <pre className="text-xs text-gray-300 font-mono whitespace-pre-wrap">
                     {discovery.os_info.split('\n').slice(0, 6).join('\n')}
@@ -1154,13 +812,13 @@ export default function VmDetail() {
                 </div>
 
                 {/* Ports */}
-                <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #2a2a4a' }}>
-                  <div className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase" style={{ backgroundColor: '#0f0f1a', borderBottom: '1px solid #2a2a4a' }}>
+                <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
+                  <div className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase" style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
                     Ports ouverts ({discovery.ports.length})
                   </div>
                   <table className="w-full text-xs">
                     <thead>
-                      <tr style={{ backgroundColor: '#0f0f1a', borderBottom: '1px solid #2a2a4a' }}>
+                      <tr style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
                         {['Proto', 'Port', 'Adresse', 'Processus'].map(h => (
                           <th key={h} className="text-left px-4 py-2 text-xs text-gray-500">{h}</th>
                         ))}
@@ -1168,13 +826,13 @@ export default function VmDetail() {
                     </thead>
                     <tbody>
                       {discovery.ports.map((p, i) => (
-                        <tr key={i} className="hover:bg-white/5" style={{ borderBottom: '1px solid rgba(42,42,74,0.3)' }}>
+                        <tr key={i} className="hover:bg-white/5" style={{ borderBottom: '1px solid color-mix(in srgb, var(--line) 30%, transparent)' }}>
                           <td className="px-4 py-2 text-gray-400 font-mono">{p.proto}</td>
                           <td className={clsx('px-4 py-2 font-mono font-medium', p.port < 1024 ? 'text-red-300' : 'text-gray-300')}>
                             {p.port}
                           </td>
                           <td className="px-4 py-2 text-gray-500 font-mono">{p.local_address}</td>
-                          <td className="px-4 py-2 text-gray-400">{p.process ?? '—'}</td>
+                          <td className="px-4 py-2 text-gray-400">{p.process ?? ''}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -1182,8 +840,8 @@ export default function VmDetail() {
                 </div>
 
                 {/* Services */}
-                <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #2a2a4a' }}>
-                  <div className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase" style={{ backgroundColor: '#0f0f1a', borderBottom: '1px solid #2a2a4a' }}>
+                <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
+                  <div className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase" style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
                     Services systemd actifs ({discovery.services.length})
                   </div>
                   {discovery.services.length === 0 ? (
@@ -1192,7 +850,7 @@ export default function VmDetail() {
                     <table className="w-full text-xs">
                       <tbody>
                         {discovery.services.map((s, i) => (
-                          <tr key={i} className="hover:bg-white/5" style={{ borderBottom: '1px solid rgba(42,42,74,0.3)' }}>
+                          <tr key={i} className="hover:bg-white/5" style={{ borderBottom: '1px solid color-mix(in srgb, var(--line) 30%, transparent)' }}>
                             <td className="px-4 py-2 font-mono text-gray-200">{s.name}</td>
                             <td className="px-4 py-2">
                               <span className="text-[10px] px-1.5 py-0.5 rounded-full text-emerald-400 bg-emerald-900/20">
@@ -1209,13 +867,13 @@ export default function VmDetail() {
 
                 {/* Disk & RAM */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  <div className="rounded-xl p-4" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+                  <div className="rounded-xl p-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                     <h3 className="text-xs font-semibold text-gray-500 uppercase mb-2">Disques</h3>
-                    <pre className="text-xs text-gray-300 font-mono whitespace-pre-wrap">{discovery.disk_info || '—'}</pre>
+                    <pre className="text-xs text-gray-300 font-mono whitespace-pre-wrap">{discovery.disk_info || ''}</pre>
                   </div>
-                  <div className="rounded-xl p-4" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+                  <div className="rounded-xl p-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                     <h3 className="text-xs font-semibold text-gray-500 uppercase mb-2">Mémoire</h3>
-                    <pre className="text-xs text-gray-300 font-mono whitespace-pre-wrap">{discovery.memory_info || '—'}</pre>
+                    <pre className="text-xs text-gray-300 font-mono whitespace-pre-wrap">{discovery.memory_info || ''}</pre>
                   </div>
                 </div>
               </div>
@@ -1229,15 +887,14 @@ export default function VmDetail() {
             <h2 className="text-sm font-semibold text-white">Exécution de scripts post-install</h2>
 
             {/* Form */}
-            <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+            <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-xs text-gray-400 block mb-1">Script</label>
                   <select
                     value={piSelectedScript}
                     onChange={e => setPiSelectedScript(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
-                    style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
+                    className="field w-full"
                   >
                     <option value="">-- Sélectionner un script --</option>
                     {piScripts.map(s => (
@@ -1250,8 +907,7 @@ export default function VmDetail() {
                   <select
                     value={piMethod}
                     onChange={e => setPiMethod(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
-                    style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
+                    className="field w-full"
                   >
                     <option value="ssh">SSH</option>
                     <option value="cloudinit">Cloud-init</option>
@@ -1274,8 +930,7 @@ export default function VmDetail() {
                         value={sshCredPi[f.key as keyof typeof sshCredPi]}
                         onChange={e => setSshCredPi(p => ({ ...p, [f.key]: e.target.value }))}
                         placeholder={f.placeholder}
-                        className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
-                        style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
+                        className="field w-full"
                       />
                     </div>
                   ))}
@@ -1285,7 +940,7 @@ export default function VmDetail() {
               <button
                 onClick={handleRunPostInstall}
                 disabled={piRunning || !piSelectedScript}
-                className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-harmony-600 hover:bg-harmony-500 text-white transition-colors disabled:opacity-50"
+                className="btn bp"
               >
                 {piRunning ? <Loader2 size={14} className="animate-spin" /> : <Terminal size={14} />}
                 Exécuter
@@ -1294,7 +949,7 @@ export default function VmDetail() {
 
             {/* Current job output */}
             {piCurrentJob && (
-              <div className="rounded-xl p-4 space-y-2" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+              <div className="rounded-xl p-4 space-y-2" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-semibold text-gray-400">Job en cours</span>
                   <span className={clsx(
@@ -1312,8 +967,7 @@ export default function VmDetail() {
                     readOnly
                     value={piCurrentJob.output}
                     rows={8}
-                    className="w-full px-3 py-2 rounded-lg text-xs text-gray-300 font-mono outline-none resize-none"
-                    style={{ backgroundColor: '#0a0a14', border: '1px solid #2a2a4a' }}
+                    className="field-area w-full font-mono resize-none"
                   />
                 )}
                 {piCurrentJob.error && (
@@ -1324,14 +978,14 @@ export default function VmDetail() {
 
             {/* Jobs history */}
             {piJobs.length > 0 && (
-              <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #2a2a4a' }}>
-                <div className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase" style={{ backgroundColor: '#0f0f1a', borderBottom: '1px solid #2a2a4a' }}>
+              <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
+                <div className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase" style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
                   Historique ({piJobs.length})
                 </div>
                 <table className="w-full text-xs">
                   <tbody>
                     {piJobs.slice(0, 10).map(j => (
-                      <tr key={j.id} className="hover:bg-white/5" style={{ borderBottom: '1px solid rgba(42,42,74,0.3)' }}>
+                      <tr key={j.id} className="hover:bg-white/5" style={{ borderBottom: '1px solid color-mix(in srgb, var(--line) 30%, transparent)' }}>
                         <td className="px-4 py-2 text-gray-300">{j.script_name}</td>
                         <td className="px-4 py-2 text-gray-400">{j.method}</td>
                         <td className={clsx('px-4 py-2 font-medium',
@@ -1341,7 +995,7 @@ export default function VmDetail() {
                           {j.status}
                         </td>
                         <td className="px-4 py-2 text-gray-500">
-                          {j.started_at ? new Date(j.started_at).toLocaleString('fr-FR') : '—'}
+                          {j.started_at ? new Date(j.started_at).toLocaleString('fr-FR') : ''}
                         </td>
                       </tr>
                     ))}
@@ -1363,7 +1017,7 @@ export default function VmDetail() {
                   setShowTicketModal(true)
                 }}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-blue-400 hover:bg-blue-900/20 transition-colors"
-                style={{ border: '1px solid rgba(96,165,250,0.2)' }}
+                style={{ border: '1px solid color-mix(in srgb, var(--acc) 20%, transparent)' }}
               >
                 <Plus size={13} /> Ouvrir un ticket
               </button>
@@ -1374,15 +1028,15 @@ export default function VmDetail() {
                 <Loader2 size={16} className="animate-spin" />
               </div>
             ) : vmTickets.length === 0 ? (
-              <div className="rounded-xl p-8 text-center" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
-                <MessageSquare size={32} className="text-gray-700 mx-auto mb-3" />
+              <div className="rounded-xl p-8 text-center" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+                <MessageSquare size={32} className="text-gray-600 mx-auto mb-3" />
                 <p className="text-sm text-gray-400">Aucun ticket lié à cette VM</p>
               </div>
             ) : (
               <div className="space-y-2">
                 {vmTickets.map(t => (
                   <div key={t.id} className="flex items-center gap-3 rounded-xl px-4 py-3"
-                    style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+                    style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                     <span className="text-xs text-gray-500 font-mono">#{t.number}</span>
                     <span className="text-sm text-gray-200 flex-1 truncate">{t.title}</span>
                     <span className={clsx('text-[10px] px-1.5 py-0.5 rounded-full',
@@ -1391,7 +1045,7 @@ export default function VmDetail() {
                       t.state === 'closed' ? 'text-emerald-300 bg-emerald-900/30' :
                       'text-gray-400 bg-gray-800/60'
                     )}>{t.state}</span>
-                    <span className="text-xs text-gray-500">{t.created_at ? new Date(t.created_at).toLocaleDateString('fr-FR') : '—'}</span>
+                    <span className="text-xs text-gray-500">{t.created_at ? new Date(t.created_at).toLocaleDateString('fr-FR') : ''}</span>
                     {t.url && t.url !== '#' && (
                       <a href={t.url} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:text-blue-300 transition-colors">
                         <ExternalLink size={12} />
@@ -1405,12 +1059,12 @@ export default function VmDetail() {
             {/* Create ticket modal */}
             {showTicketModal && (
               <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-                <div className="w-full max-w-lg rounded-2xl p-6 space-y-4" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+                <div className="w-full max-w-lg rounded-2xl p-6 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                   <h2 className="text-base font-semibold text-white">Ouvrir un ticket</h2>
                   <div>
                     <label className="text-xs text-gray-400 block mb-1">Titre</label>
                     <input
-                      className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none bg-[#0f0f1a] border border-[#2a2a4a]"
+                      className="field w-full"
                       value={newTicketForm.title}
                       onChange={e => setNewTicketForm(p => ({ ...p, title: e.target.value }))}
                     />
@@ -1418,15 +1072,15 @@ export default function VmDetail() {
                   <div>
                     <label className="text-xs text-gray-400 block mb-1">Description</label>
                     <textarea
-                      className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none bg-[#0f0f1a] border border-[#2a2a4a] h-24 resize-none"
+                      className="field-area w-full resize-none"
                       value={newTicketForm.body}
                       onChange={e => setNewTicketForm(p => ({ ...p, body: e.target.value }))}
                       placeholder={`VM: ${currentVm?.name ?? 'VM'} (ID: ${vmidNum})\nCluster: ${clusterId}`}
                     />
                   </div>
                   <div className="flex gap-2 justify-end">
-                    <button onClick={() => setShowTicketModal(false)} className="px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-gray-200 transition-colors" style={{ border: '1px solid #2a2a4a' }}>Annuler</button>
-                    <button onClick={handleCreateTicket} disabled={creatingTicket || !newTicketForm.title} className="btn-primary flex items-center gap-2 disabled:opacity-50">
+                    <button onClick={() => setShowTicketModal(false)} className="px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-gray-200 transition-colors" style={{ border: '1px solid var(--line)' }}>Annuler</button>
+                    <button onClick={handleCreateTicket} disabled={creatingTicket || !newTicketForm.title} className="btn bp">
                       {creatingTicket ? <Loader2 size={14} className="animate-spin" /> : <MessageSquare size={14} />}
                       Créer le ticket
                     </button>
@@ -1436,11 +1090,11 @@ export default function VmDetail() {
             )}
 
             {/* Copilot suggestions */}
-            <div className="mt-4 rounded-xl p-4" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+            <div className="mt-4 rounded-xl p-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
               <div className="flex items-center gap-2 mb-3">
                 <Sparkles size={14} className="text-harmony-400" />
                 <span className="text-sm font-medium text-white">Suggestions KB</span>
-                <span className="text-xs text-gray-500">— tickets similaires résolus</span>
+                <span className="text-xs text-gray-500">tickets similaires résolus</span>
               </div>
               {kbSuggestions.length === 0 ? (
                 <p className="text-xs text-gray-500">
@@ -1450,7 +1104,7 @@ export default function VmDetail() {
                 <div className="space-y-2">
                   {kbSuggestions.map(s => (
                     <div key={s.id} className="rounded-lg p-3 cursor-pointer hover:bg-white/5 transition-colors"
-                         style={{ border: '1px solid rgba(99,102,241,0.2)' }}>
+                         style={{ border: '1px solid color-mix(in srgb, var(--acc) 20%, transparent)' }}>
                       <div className="flex items-center justify-between mb-1">
                         <span className="text-xs font-medium text-harmony-300">{String(s.metadata?.title ?? s.id)}</span>
                         <span className="text-[10px] text-gray-500">{Math.round(s.score * 100)}% similaire</span>
@@ -1468,12 +1122,11 @@ export default function VmDetail() {
                   value={kbQuery}
                   onChange={e => setKbQuery(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && handleKbSearch()}
-                  className="flex-1 text-xs rounded-lg px-3 py-2 text-gray-200 placeholder-gray-600 outline-none"
-                  style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
+                  className="field flex-1"
                 />
                 <button onClick={handleKbSearch}
                   className="px-3 py-2 rounded-lg text-xs text-harmony-400 hover:bg-harmony-900/20 transition-colors"
-                  style={{ border: '1px solid rgba(99,102,241,0.3)' }}>
+                  style={{ border: '1px solid color-mix(in srgb, var(--acc) 30%, transparent)' }}>
                   Chercher
                 </button>
               </div>
@@ -1491,7 +1144,7 @@ export default function VmDetail() {
                   onClick={loadPfData}
                   disabled={pfLoading}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-harmony-400 hover:bg-harmony-900/20 transition-colors"
-                  style={{ border: '1px solid rgba(99,102,241,0.3)' }}
+                  style={{ border: '1px solid color-mix(in srgb, var(--acc) 30%, transparent)' }}
                 >
                   {pfLoading ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
                   Actualiser
@@ -1500,7 +1153,7 @@ export default function VmDetail() {
             </div>
 
             {!pfConnected ? (
-              <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+              <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                 <p className="text-sm text-gray-400">Connectez-vous à l'interface pfSense pour gérer le firewall.</p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {[
@@ -1516,8 +1169,7 @@ export default function VmDetail() {
                         value={pfCreds[f.key as keyof typeof pfCreds]}
                         onChange={e => setPfCreds(p => ({ ...p, [f.key]: e.target.value }))}
                         placeholder={f.placeholder}
-                        className="w-full px-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
-                        style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
+                        className="field w-full"
                       />
                     </div>
                   ))}
@@ -1525,7 +1177,7 @@ export default function VmDetail() {
                 <button
                   onClick={handlePfConnect}
                   disabled={pfConnecting}
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-harmony-600 hover:bg-harmony-500 text-white transition-colors disabled:opacity-50"
+                  className="btn bp"
                 >
                   {pfConnecting ? <Loader2 size={14} className="animate-spin" /> : <ShieldCheck size={14} />}
                   Connecter
@@ -1535,7 +1187,7 @@ export default function VmDetail() {
               <div className="space-y-4">
                 {/* Status */}
                 {pfStatus && (
-                  <div className="rounded-xl p-4" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+                  <div className="rounded-xl p-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                     <h3 className="text-xs font-semibold text-gray-500 uppercase mb-3">Statut</h3>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                       {[
@@ -1544,7 +1196,7 @@ export default function VmDetail() {
                         { label: 'Uptime',   value: pfStatus.uptime },
                         { label: 'CPU',      value: pfStatus.cpu_load },
                       ].map(({ label, value }) => (
-                        <div key={label} className="rounded-lg px-3 py-2.5" style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}>
+                        <div key={label} className="rounded-lg px-3 py-2.5" style={{ backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }}>
                           <p className="text-[10px] text-gray-500 mb-0.5">{label}</p>
                           <p className="text-sm text-gray-200 font-mono">{value}</p>
                         </div>
@@ -1554,13 +1206,13 @@ export default function VmDetail() {
                 )}
 
                 {/* Interfaces */}
-                <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #2a2a4a' }}>
-                  <div className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase" style={{ backgroundColor: '#0f0f1a', borderBottom: '1px solid #2a2a4a' }}>
+                <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
+                  <div className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase" style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
                     Interfaces ({pfIfaces.length})
                   </div>
                   <table className="w-full text-xs">
                     <thead>
-                      <tr style={{ backgroundColor: '#0f0f1a', borderBottom: '1px solid #2a2a4a' }}>
+                      <tr style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
                         {['Nom', 'Description', 'Type', 'IP/Masque', 'Statut'].map(h => (
                           <th key={h} className="text-left px-4 py-2 text-xs text-gray-500">{h}</th>
                         ))}
@@ -1568,7 +1220,7 @@ export default function VmDetail() {
                     </thead>
                     <tbody>
                       {pfIfaces.map((iface, i) => (
-                        <tr key={i} className="hover:bg-white/5" style={{ borderBottom: '1px solid rgba(42,42,74,0.3)' }}>
+                        <tr key={i} className="hover:bg-white/5" style={{ borderBottom: '1px solid color-mix(in srgb, var(--line) 30%, transparent)' }}>
                           <td className="px-4 py-2 font-mono text-gray-200">{iface.name}</td>
                           <td className="px-4 py-2 text-gray-300">{iface.descr}</td>
                           <td className="px-4 py-2 text-gray-400">{iface.type.toUpperCase()}</td>
@@ -1587,8 +1239,8 @@ export default function VmDetail() {
                 </div>
 
                 {/* Firewall rules */}
-                <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #2a2a4a' }}>
-                  <div className="flex items-center justify-between px-4 py-2" style={{ backgroundColor: '#0f0f1a', borderBottom: '1px solid #2a2a4a' }}>
+                <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
+                  <div className="flex items-center justify-between px-4 py-2" style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
                     <span className="text-xs font-semibold text-gray-500 uppercase">Règles Firewall ({pfRules.length})</span>
                     <button
                       onClick={() => setPfShowRuleForm(p => !p)}
@@ -1598,7 +1250,7 @@ export default function VmDetail() {
                     </button>
                   </div>
                   {pfShowRuleForm && (
-                    <div className="p-4 space-y-3" style={{ borderBottom: '1px solid #2a2a4a', backgroundColor: '#0f0f1a' }}>
+                    <div className="p-4 space-y-3" style={{ borderBottom: '1px solid var(--line)', backgroundColor: 'var(--bg)' }}>
                       <div className="grid grid-cols-3 gap-3">
                         {[
                           { key: 'interface', label: 'Interface', placeholder: 'LAN' },
@@ -1615,21 +1267,20 @@ export default function VmDetail() {
                               value={pfNewRule[f.key as keyof typeof pfNewRule]}
                               onChange={e => setPfNewRule(p => ({ ...p, [f.key]: e.target.value }))}
                               placeholder={f.placeholder}
-                              className="w-full px-2 py-1.5 rounded text-xs text-gray-200 outline-none"
-                              style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}
+                              className="field w-full"
                             />
                           </div>
                         ))}
                       </div>
                       <div className="flex gap-2">
-                        <button onClick={handlePfAddRule} className="btn-primary text-xs py-1.5">Ajouter</button>
-                        <button onClick={() => setPfShowRuleForm(false)} className="px-3 py-1.5 rounded text-xs text-gray-400 hover:text-gray-200" style={{ border: '1px solid #2a2a4a' }}>Annuler</button>
+                        <button onClick={handlePfAddRule} className="btn bp">Ajouter</button>
+                        <button onClick={() => setPfShowRuleForm(false)} className="px-3 py-1.5 rounded text-xs text-gray-400 hover:text-gray-200" style={{ border: '1px solid var(--line)' }}>Annuler</button>
                       </div>
                     </div>
                   )}
                   <table className="w-full text-xs">
                     <thead>
-                      <tr style={{ backgroundColor: '#0f0f1a', borderBottom: '1px solid #2a2a4a' }}>
+                      <tr style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
                         {['Interface', 'Action', 'Proto', 'Source', 'Destination', 'Port', 'Description', ''].map(h => (
                           <th key={h} className="text-left px-3 py-2 text-xs text-gray-500">{h}</th>
                         ))}
@@ -1637,7 +1288,7 @@ export default function VmDetail() {
                     </thead>
                     <tbody>
                       {pfRules.map((r, i) => (
-                        <tr key={i} className="hover:bg-white/5" style={{ borderBottom: '1px solid rgba(42,42,74,0.3)' }}>
+                        <tr key={i} className="hover:bg-white/5" style={{ borderBottom: '1px solid color-mix(in srgb, var(--line) 30%, transparent)' }}>
                           <td className="px-3 py-2 font-mono text-gray-300">{r.interface}</td>
                           <td className={clsx('px-3 py-2 font-medium',
                             r.action === 'pass'  ? 'text-emerald-400' :
@@ -1648,10 +1299,10 @@ export default function VmDetail() {
                           <td className="px-3 py-2 text-gray-400">{r.protocol}</td>
                           <td className="px-3 py-2 text-gray-400 font-mono">{r.src}</td>
                           <td className="px-3 py-2 text-gray-400 font-mono">{r.dst}</td>
-                          <td className="px-3 py-2 text-gray-400">{r.dst_port || '—'}</td>
+                          <td className="px-3 py-2 text-gray-400">{r.dst_port || ''}</td>
                           <td className="px-3 py-2 text-gray-500">{r.descr}</td>
                           <td className="px-3 py-2">
-                            <button onClick={() => handlePfDeleteRule(r.tracker)} className="text-red-500 hover:text-red-400">
+                            <button aria-label="Supprimer" onClick={() => handlePfDeleteRule(r.tracker)} className="text-red-500 hover:text-red-400">
                               <Trash2 size={12} />
                             </button>
                           </td>
@@ -1663,13 +1314,13 @@ export default function VmDetail() {
 
                 {/* DHCP leases */}
                 {pfLeases.length > 0 && (
-                  <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #2a2a4a' }}>
-                    <div className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase" style={{ backgroundColor: '#0f0f1a', borderBottom: '1px solid #2a2a4a' }}>
+                  <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
+                    <div className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase" style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
                       Baux DHCP ({pfLeases.length})
                     </div>
                     <table className="w-full text-xs">
                       <thead>
-                        <tr style={{ backgroundColor: '#0f0f1a', borderBottom: '1px solid #2a2a4a' }}>
+                        <tr style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
                           {['IP', 'MAC', 'Hostname', 'Expire'].map(h => (
                             <th key={h} className="text-left px-4 py-2 text-xs text-gray-500">{h}</th>
                           ))}
@@ -1677,7 +1328,7 @@ export default function VmDetail() {
                       </thead>
                       <tbody>
                         {pfLeases.map((l, i) => (
-                          <tr key={i} className="hover:bg-white/5" style={{ borderBottom: '1px solid rgba(42,42,74,0.3)' }}>
+                          <tr key={i} className="hover:bg-white/5" style={{ borderBottom: '1px solid color-mix(in srgb, var(--line) 30%, transparent)' }}>
                             <td className="px-4 py-2 font-mono text-harmony-300">{l.ip}</td>
                             <td className="px-4 py-2 font-mono text-gray-400">{l.mac}</td>
                             <td className="px-4 py-2 text-gray-300">{l.hostname}</td>
@@ -1691,13 +1342,13 @@ export default function VmDetail() {
 
                 {/* Routes */}
                 {pfRoutes.length > 0 && (
-                  <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #2a2a4a' }}>
-                    <div className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase" style={{ backgroundColor: '#0f0f1a', borderBottom: '1px solid #2a2a4a' }}>
+                  <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
+                    <div className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase" style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
                       Routes ({pfRoutes.length})
                     </div>
                     <table className="w-full text-xs">
                       <thead>
-                        <tr style={{ backgroundColor: '#0f0f1a', borderBottom: '1px solid #2a2a4a' }}>
+                        <tr style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
                           {['Destination', 'Passerelle', 'Interface'].map(h => (
                             <th key={h} className="text-left px-4 py-2 text-xs text-gray-500">{h}</th>
                           ))}
@@ -1707,7 +1358,7 @@ export default function VmDetail() {
                         {pfRoutes.map((r, i) => {
                           const route = r as { destination?: string; gateway?: string; interface?: string }
                           return (
-                            <tr key={i} className="hover:bg-white/5" style={{ borderBottom: '1px solid rgba(42,42,74,0.3)' }}>
+                            <tr key={i} className="hover:bg-white/5" style={{ borderBottom: '1px solid color-mix(in srgb, var(--line) 30%, transparent)' }}>
                               <td className="px-4 py-2 font-mono text-gray-200">{route.destination}</td>
                               <td className="px-4 py-2 font-mono text-harmony-300">{route.gateway}</td>
                               <td className="px-4 py-2 text-gray-400">{route.interface}</td>
@@ -1728,13 +1379,13 @@ export default function VmDetail() {
             <h2 className="text-sm font-semibold text-white">Notes d'équipe</h2>
 
             {/* Saisie */}
-            <div className="rounded-xl p-4 space-y-3" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+            <div className="rounded-xl p-4 space-y-3" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
               <textarea
                 value={noteBody}
                 onChange={e => setNoteBody(e.target.value)}
                 placeholder="Ajouter une note (incident, maintenance, todo…)"
                 rows={3}
-                className="w-full bg-[#0f0f1a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-200 resize-none outline-none focus:ring-1 focus:ring-harmony-500"
+                className="field-area w-full resize-none"
               />
               <div className="flex justify-end">
                 <button
@@ -1752,7 +1403,7 @@ export default function VmDetail() {
                       setNoteSending(false)
                     }
                   }}
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-harmony-600 text-white hover:bg-harmony-500 disabled:opacity-40 transition-colors"
+                  className="btn bp"
                 >
                   {noteSending ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}
                   Ajouter
@@ -1762,15 +1413,15 @@ export default function VmDetail() {
 
             {/* Liste des notes */}
             {notes.length === 0 ? (
-              <div className="rounded-xl p-8 text-center" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
-                <MessageSquare size={32} className="text-gray-700 mx-auto mb-3" />
+              <div className="rounded-xl p-8 text-center" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+                <MessageSquare size={32} className="text-gray-600 mx-auto mb-3" />
                 <p className="text-sm text-gray-400">Aucune note pour cette VM</p>
               </div>
             ) : (
               <div className="space-y-2">
                 {notes.map(note => (
                   <div key={note.id} className="rounded-xl px-4 py-3 group relative"
-                    style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+                    style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                     <div className="flex items-center gap-2 mb-1">
                       <div className="w-5 h-5 rounded-full bg-harmony-600 flex items-center justify-center">
                         <span className="text-[9px] text-white font-bold">{note.author[0].toUpperCase()}</span>
@@ -1779,7 +1430,7 @@ export default function VmDetail() {
                       <span className="text-xs text-gray-500 ml-auto">
                         {new Date(note.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}
                       </span>
-                      <button
+                      <button aria-label="Supprimer"
                         onClick={async () => {
                           if (!clusterId || !vmidNum) return
                           try {

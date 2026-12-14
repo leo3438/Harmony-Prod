@@ -1,7 +1,7 @@
 import { errorMessage } from '../api/errors'
 import { LoadError } from '../components/ui/LoadError'
 import { useState, useEffect, useCallback } from 'react'
-import { CalendarDays, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
+import { CalendarDays, ChevronLeft, ChevronRight, Loader2 } from '../components/ui/icon'
 import { getBackupCalendar } from '../api/backupCalendar'
 import type { CalendarEntry } from '../api/backupCalendar'
 import { useAppStore } from '../store/appStore'
@@ -74,20 +74,19 @@ export default function BackupCalendar() {
   const selectedEntries = selectedDay ? entriesForDay(selectedDay) : []
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 flex flex-col h-full">
       {/* Header */}
-      <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
+      <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: '1px solid var(--line)' }}>
         <div className="flex items-center gap-3">
           <CalendarDays size={20} className="text-harmony-400" />
-          <h1 className="text-lg font-semibold text-white">Calendrier des backups</h1>
+          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Calendrier des backups</h1>
         </div>
 
         {/* Cluster selector */}
         <select
           value={selectedCluster}
           onChange={e => setSelectedCluster(e.target.value)}
-          className="text-sm text-gray-300 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-harmony-500"
-          style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}
+          className="field"
         >
           <option value="">Tous les clusters</option>
           {clusters.map(c => (
@@ -96,7 +95,7 @@ export default function BackupCalendar() {
         </select>
       </div>
 
-      <div className="flex-1 overflow-auto p-6 space-y-6 max-w-4xl">
+      <div className="flex-1 overflow-auto p-6 space-y-6">
         <LoadError message={error} />
         {/* Navigation mois */}
         <div className="flex items-center justify-between">
@@ -129,7 +128,7 @@ export default function BackupCalendar() {
             {/* Grille calendrier */}
             <div className="card overflow-hidden p-0">
               {/* En-têtes */}
-              <div className="grid grid-cols-7" style={{ borderBottom: '1px solid #2a2a4a' }}>
+              <div className="grid grid-cols-7" style={{ borderBottom: '1px solid var(--line)' }}>
                 {WEEKDAYS.map(d => (
                   <div
                     key={d}
@@ -163,12 +162,12 @@ export default function BackupCalendar() {
                       className={`min-h-[56px] p-1 transition-colors ${
                         isValid ? 'cursor-pointer hover:bg-white/5' : ''
                       } ${isSelected ? 'bg-harmony-900/30' : ''}`}
-                      style={{ borderRight: (i + 1) % 7 !== 0 ? '1px solid #2a2a4a' : 'none', borderBottom: '1px solid #2a2a4a' }}
+                      style={{ borderRight: (i + 1) % 7 !== 0 ? '1px solid var(--line)' : 'none', borderBottom: '1px solid var(--line)' }}
                     >
                       {isValid && (
                         <>
                           <div className={`text-xs font-medium mb-1 w-5 h-5 flex items-center justify-center rounded-full ${
-                            isToday ? 'bg-harmony-500 text-white' : 'text-gray-400'
+                            isToday ? 'bg-harmony-500 text-on' : 'text-gray-400'
                           }`}>
                             {dayNum}
                           </div>
@@ -176,21 +175,21 @@ export default function BackupCalendar() {
                             {successful.length > 0 && (
                               <span
                                 className="w-2 h-2 rounded-full"
-                                style={{ backgroundColor: '#10b981' }}
+                                style={{ backgroundColor: 'var(--ok)' }}
                                 title={`${successful.length} backup(s) réussi(s)`}
                               />
                             )}
                             {failed.length > 0 && (
                               <span
                                 className="w-2 h-2 rounded-full"
-                                style={{ backgroundColor: '#ef4444' }}
+                                style={{ backgroundColor: 'var(--err)' }}
                                 title={`${failed.length} backup(s) échoué(s)`}
                               />
                             )}
                             {planned.length > 0 && (
                               <span
                                 className="w-2 h-2 rounded-full"
-                                style={{ border: '1.5px solid #3b82f6' }}
+                                style={{ border: '1.5px solid var(--acc)' }}
                                 title={`${planned.length} backup(s) planifié(s)`}
                               />
                             )}
@@ -209,15 +208,15 @@ export default function BackupCalendar() {
             {/* Légende */}
             <div className="flex items-center gap-6 text-xs text-gray-400">
               <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: '#10b981' }} />
+                <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: 'var(--ok)' }} />
                 Réussi
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: '#ef4444' }} />
+                <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: 'var(--err)' }} />
                 Échoué
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full" style={{ border: '1.5px solid #3b82f6' }} />
+                <span className="w-2.5 h-2.5 rounded-full" style={{ border: '1.5px solid var(--acc)' }} />
                 Planifié
               </div>
             </div>
@@ -238,16 +237,16 @@ export default function BackupCalendar() {
                       <div
                         key={i}
                         className="flex items-center justify-between rounded-lg px-3 py-2 text-sm"
-                        style={{ backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }}
+                        style={{ backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }}
                       >
                         <div className="flex items-center gap-3">
                           <span
                             className="w-2 h-2 rounded-full flex-shrink-0"
                             style={{
                               backgroundColor:
-                                entry.status === 'success' ? '#10b981' :
-                                entry.status === 'error'   ? '#ef4444' : undefined,
-                              border: entry.status === 'planned' ? '1.5px solid #3b82f6' : undefined,
+                                entry.status === 'success' ? 'var(--ok)' :
+                                entry.status === 'error'   ? 'var(--err)' : undefined,
+                              border: entry.status === 'planned' ? '1.5px solid var(--acc)' : undefined,
                             }}
                           />
                           <span className="text-white">{entry.vm_name}</span>

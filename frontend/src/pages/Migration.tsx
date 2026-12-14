@@ -60,7 +60,7 @@ export default function Migration() {
                       </span>
                     </div>
                     <p className="text-gray-300 text-xs">{j.message}</p>
-                    <div className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: '#1a1a2e' }}>
+                    <div className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--hov)' }}>
                       <div
                         className={clsx('h-full rounded-full',
                           j.status === 'error' ? 'bg-red-500' :

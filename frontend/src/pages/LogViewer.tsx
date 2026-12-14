@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { Header } from '../components/layout/Header'
 import { useAppStore } from '../store/appStore'
-import { Trash2, Play, Pause } from 'lucide-react'
+import { Trash2, Play, Pause } from '../components/ui/icon'
 import api from '../api/client'
 import { errorMessage } from '../api/errors'
 import { useNodeOf } from '../hooks/useNodeChoice'
@@ -86,36 +86,32 @@ export default function LogViewer() {
   return (
     <div className="flex flex-col h-full">
       <Header title="Journal live" onRefresh={fetchLogs} loading={loading} />
-      <div className="flex-1 overflow-hidden flex flex-col p-6 gap-4">
+      <div className="px-4 md:px-6 pt-4 pb-4 flex-1 overflow-hidden flex flex-col gap-4">
 
         {/* Controls */}
         <div className="flex gap-3 flex-wrap items-center">
           <select value={selectedCluster} onChange={e => setSelectedCluster(e.target.value)}
-            className="px-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
-            style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+            className="field">
             {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
           <select value={selectedNode} onChange={e => setSelectedNode(e.target.value)}
-            className="px-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
-            style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+            className="field">
             {nodes.map(n => <option key={n} value={n}>{n}</option>)}
           </select>
           <select value={vmtype} onChange={e => setVmtype(e.target.value)}
-            className="px-3 py-2 rounded-lg text-sm text-gray-200 outline-none"
-            style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+            className="field">
             <option value="qemu">QEMU</option>
             <option value="lxc">LXC</option>
           </select>
           <input value={vmid} onChange={e => setVmid(e.target.value)}
-            placeholder="VMID" className="px-3 py-2 rounded-lg text-sm text-gray-200 outline-none w-24"
-            style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }} />
+            placeholder="VMID" className="field w-24" />
 
           {/* Level filter */}
-          <div className="flex rounded-lg overflow-hidden ml-2" style={{ border: '1px solid #2a2a4a' }}>
+          <div className="flex rounded-lg overflow-hidden ml-2" style={{ border: '1px solid var(--line)' }}>
             {(['ALL', 'INFO', 'WARN', 'ERROR'] as const).map(l => (
               <button key={l} onClick={() => setFilterLevel(l)}
                 className={clsx('px-3 py-1.5 text-xs transition-colors', filterLevel === l ? 'bg-harmony-500/30 text-harmony-300' : 'text-gray-500 hover:text-gray-300')}
-                style={{ backgroundColor: filterLevel === l ? undefined : '#0f0f1a' }}>
+                style={{ backgroundColor: filterLevel === l ? undefined : 'var(--bg)' }}>
                 {l}
               </button>
             ))}
@@ -123,15 +119,15 @@ export default function LogViewer() {
 
           <div className="flex gap-2 ml-auto">
             {!polling ? (
-              <button onClick={startPolling} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-emerald-400 hover:bg-emerald-900/20 transition-colors" style={{ border: '1px solid rgba(52,211,153,0.3)' }}>
+              <button onClick={startPolling} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-emerald-400 hover:bg-emerald-900/20 transition-colors" style={{ border: '1px solid color-mix(in srgb, var(--ok) 30%, transparent)' }}>
                 <Play size={12} /> Polling
               </button>
             ) : (
-              <button onClick={stopPolling} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-yellow-400 hover:bg-yellow-900/20 transition-colors" style={{ border: '1px solid rgba(251,191,36,0.3)' }}>
+              <button onClick={stopPolling} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-yellow-400 hover:bg-yellow-900/20 transition-colors" style={{ border: '1px solid color-mix(in srgb, var(--warn) 30%, transparent)' }}>
                 <Pause size={12} /> Arrêter
               </button>
             )}
-            <button onClick={() => setLogs([])} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-red-400 hover:bg-red-900/20 transition-colors" style={{ border: '1px solid rgba(248,113,113,0.2)' }}>
+            <button onClick={() => setLogs([])} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-red-400 hover:bg-red-900/20 transition-colors" style={{ border: '1px solid color-mix(in srgb, var(--err) 20%, transparent)' }}>
               <Trash2 size={12} /> Clear
             </button>
           </div>
@@ -142,7 +138,7 @@ export default function LogViewer() {
         {/* Terminal */}
         <div
           className="flex-1 rounded-xl overflow-auto font-mono text-xs p-4 space-y-0.5"
-          style={{ backgroundColor: '#020209', border: '1px solid #2a2a4a', minHeight: 0 }}
+          style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)', minHeight: 0 }}
         >
           {filteredLogs.length === 0 && !error && (
             <p className="text-gray-600">{vmid ? 'Aucune tâche récente pour cette VM' : 'Indiquer le VMID de la machine'}</p>

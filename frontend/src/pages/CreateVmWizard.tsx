@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Box, Check, ChevronLeft, ChevronRight, Server } from 'lucide-react'
+import { Box, Check, ChevronLeft, ChevronRight, Server } from '../components/ui/icon'
 import clsx from 'clsx'
 import { Header } from '../components/layout/Header'
 import { TaskProgress } from '../components/ui/TaskProgress'
@@ -11,12 +11,11 @@ import type { CreateParams, ProvisionResources } from '../api/provision'
 import { useTask } from '../hooks/useTask'
 import { useAppStore } from '../store/appStore'
 
-const CARD = { backgroundColor: '#16162a', border: '1px solid #2a2a4a' }
-const INPUT = { backgroundColor: '#0f0f1a', border: '1px solid #2a2a4a' }
-const FIELD = 'block w-full mt-1 px-3 py-2 rounded-lg text-sm text-gray-200 outline-none'
+const FIELD = 'field block w-full mt-1'
 const PASSWORD_MIN = 5
 
 const STEPS = ['Type', 'Image', 'Ressources', 'Réseau', 'Récapitulatif']
+const STEP_TITLES = ['Quel type de machine, et où ?', 'Image de départ', 'Nom et ressources', 'Réseau', 'Vérifier et créer']
 const TYPES = {
   qemu: { label: 'Machine virtuelle', hint: 'Système complet, installé depuis une ISO', icon: Server },
   lxc:  { label: 'Conteneur LXC', hint: 'Linux léger, prêt depuis un modèle', icon: Box },
@@ -121,7 +120,7 @@ export default function CreateVmWizard() {
     <label className="text-xs text-gray-400">{label}
       <input
         type={key === 'password' ? 'password' : 'text'} autoComplete={key === 'password' ? 'new-password' : 'off'}
-        value={form[key]} placeholder={placeholder} className={FIELD} style={INPUT}
+        value={form[key]} placeholder={placeholder} className={FIELD}
         onChange={e => upd({ [key]: key === 'password' ? e.target.value : e.target.value.trim() })}
       />
     </label>
@@ -141,32 +140,58 @@ export default function CreateVmWizard() {
     ...(isLxc ? [['Adresse IP', form.dhcp ? 'DHCP' : form.ip]] : []),
   ]
 
+  const recap = [
+    `${TYPES[form.type].label}${node ? `, sur ${node}` : ''}`,
+    form.image.split('/').pop() ?? '',
+    form.name ? `${form.name}, ${form.cores} proc., ${form.memory} Mo` : '',
+    form.bridge + (form.vlan ? `, VLAN ${form.vlan}` : ''),
+    '',
+  ]
+
   return (
     <div className="flex flex-col h-full">
-      <Header title="Créer une VM ou un conteneur" />
-      <div className="flex-1 overflow-auto p-6">
-        <div className="max-w-2xl mx-auto space-y-6">
-          <div className="flex items-center justify-center gap-2">
-            {STEPS.map((s, i) => (
-              <div key={s} className="flex items-center gap-2">
-                <div className={clsx('flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold',
-                  i < step ? 'bg-emerald-500 text-white' : i === step ? 'bg-harmony-500 text-white' : 'bg-gray-800 text-gray-500')}>
-                  {i < step ? <Check size={12} /> : i + 1}
-                </div>
-                <span className={clsx('text-xs hidden sm:block', i === step ? 'text-harmony-400' : 'text-gray-500')}>{s}</span>
-              </div>
-            ))}
+      <Header title="Créer une machine" />
+      <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto">
+        <div className="flex flex-col md:flex-row" style={{ gap: 32 }}>
+          <ol className="hidden md:flex flex-col flex-shrink-0" style={{ width: 220, gap: 4 }} aria-label="Étapes">
+            {STEPS.map((s, i) => {
+              const done = i < step || started
+              const back = done && !started
+              return (
+                <li key={s}>
+                  <button type="button" disabled={!back} onClick={() => setStep(i)} aria-current={i === step && !started ? 'step' : undefined}
+                    className="wstep" data-state={i === step && !started ? 'now' : done ? 'done' : 'next'}>
+                    <span className="wdot">{done ? <Check key="ok" size={14} /> : i + 1}</span>
+                    <span className="flex flex-col min-w-0" style={{ textAlign: 'left' }}>
+                      <span>{s}</span>
+                      {done && recap[i] && <span className="truncate" style={{ fontSize: 13, color: 'var(--mut)', fontWeight: 400 }}>{recap[i]}</span>}
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ol>
+
+          <div className="flex-1 min-w-0 flex flex-col" style={{ gap: 20, maxWidth: 880 }}>
+          <div className="flex flex-col" style={{ gap: 8 }}>
+            <div className="flex md:hidden" style={{ gap: 4 }} aria-hidden="true">
+              {STEPS.map((s, i) => (
+                <span key={s} style={{ flex: 1, height: 4, borderRadius: 2, background: i <= step ? 'var(--acc)' : 'var(--track)', transition: 'background .3s' }} />
+              ))}
+            </div>
+            <p style={{ color: 'var(--mut)', fontSize: 13 }}>Étape {step + 1} sur {STEPS.length}</p>
+            <h2 style={{ fontSize: 20, fontWeight: 600 }}>{STEP_TITLES[step]}</h2>
           </div>
 
           {started ? (
-            <div className="rounded-xl p-4" style={CARD}>
+            <div className="flex flex-col" style={{ gap: 12 }}>
               <TaskProgress task={task} name="La création" />
-              <div className="flex justify-center gap-3">
-                {task.phase === 'failed' && <button onClick={reset} className="btn-primary">Modifier</button>}
+              <div className="flex gap-3">
+                {task.phase === 'failed' && <button onClick={reset} className="btn bp">Modifier</button>}
                 {task.phase === 'done' && (
                   <>
-                    <button onClick={another} className="px-4 py-2 rounded-lg text-sm text-gray-300" style={INPUT}>En créer une autre</button>
-                    <button onClick={() => navigate('/vms')} className="btn-primary">Voir les VM</button>
+                    <button onClick={another} className="btn">En créer une autre</button>
+                    <button onClick={() => navigate('/vms')} className="btn bp">Voir les VM</button>
                   </>
                 )}
               </div>
@@ -174,16 +199,16 @@ export default function CreateVmWizard() {
           ) : (
             <>
               {loadError && (
-                <div className="rounded-xl p-4 text-sm text-red-300 flex justify-between gap-3" style={CARD}>
+                <div role="alert" className="text-sm flex justify-between gap-3" style={{ color: 'var(--err)' }}>
                   {loadError}
                   {node && <button onClick={() => setAttempt(a => a + 1)} className="text-harmony-400 flex-shrink-0">Réessayer</button>}
                 </div>
               )}
               {resources && resources.errors.length > 0 && (
-                <p className="rounded-xl p-4 text-xs text-yellow-300" style={CARD}>Certaines ressources n'ont pas pu être lues : {resources.errors.join(' ; ')}</p>
+                <p className="text-sm" style={{ color: 'var(--warn)' }}>Certaines ressources n'ont pas pu être lues : {resources.errors.join(' ; ')}</p>
               )}
 
-              <div className="rounded-xl p-6 space-y-4" style={CARD}>
+              <div className="space-y-4">
                 {step === 0 && (
                   <>
                     <div className="grid grid-cols-2 gap-4">
@@ -192,23 +217,22 @@ export default function CreateVmWizard() {
                         const on = form.type === t
                         return (
                           <button key={t} onClick={() => upd({ type: t, image: '', storage: '' })}
-                            className={clsx('flex flex-col items-center gap-2 p-6 rounded-xl', on ? 'bg-harmony-500/20' : 'hover:bg-white/5')}
-                            style={{ border: `2px solid ${on ? 'rgba(99,102,241,0.5)' : '#2a2a4a'}` }}>
-                            <Icon size={32} className={on ? 'text-harmony-400' : 'text-gray-500'} />
-                            <span className="text-sm font-semibold text-white">{label}</span>
-                            <span className="text-xs text-gray-500">{hint}</span>
+                            className="wtile" aria-pressed={on}>
+                            <Icon size={24} />
+                            <span style={{ fontWeight: 600 }}>{label}</span>
+                            <span style={{ fontSize: 13, color: 'var(--mut)' }}>{hint}</span>
                           </button>
                         )
                       })}
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                       <label className="text-xs text-gray-400">Cluster
-                        <select value={clusterId} onChange={e => setClusterId(e.target.value)} className={FIELD} style={INPUT}>
+                        <select value={clusterId} onChange={e => setClusterId(e.target.value)} className={FIELD}>
                           {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                         </select>
                       </label>
                       <label className="text-xs text-gray-400">Nœud
-                        <select value={node} onChange={e => setNode(e.target.value)} className={FIELD} style={INPUT}>
+                        <select value={node} onChange={e => setNode(e.target.value)} className={FIELD}>
                           {nodes.map(n => <option key={n} value={n}>{n}</option>)}
                         </select>
                       </label>
@@ -227,8 +251,7 @@ export default function CreateVmWizard() {
                     )}
                     {images.map(i => (
                       <button key={i.volid} onClick={() => upd({ image: i.volid })}
-                        className={clsx('w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left', form.image === i.volid ? 'bg-harmony-500/20' : 'hover:bg-white/5')}
-                        style={{ border: `1px solid ${form.image === i.volid ? 'rgba(99,102,241,0.5)' : '#2a2a4a'}` }}>
+                        className="wtile wrow" aria-pressed={form.image === i.volid}>
                         <span className="flex-1 text-sm text-gray-200">{i.name}</span>
                         <span className="text-xs text-gray-500">{i.storage} · {(i.size / 1e6).toFixed(0)} Mo</span>
                       </button>
@@ -244,7 +267,7 @@ export default function CreateVmWizard() {
                     {input('Mémoire (Mo)', 'memory')}
                     {input('Disque (Go)', 'disk')}
                     <label className="text-xs text-gray-400">Stockage
-                      <select value={storage} onChange={e => upd({ storage: e.target.value })} className={FIELD} style={INPUT}>
+                      <select value={storage} onChange={e => upd({ storage: e.target.value })} className={FIELD}>
                         {storages.map(s => <option key={s.storage} value={s.storage}>{s.storage}</option>)}
                       </select>
                     </label>
@@ -256,7 +279,7 @@ export default function CreateVmWizard() {
                 {step === 3 && (
                   <div className="grid grid-cols-2 gap-4">
                     <label className="text-xs text-gray-400">Pont réseau
-                      <select value={form.bridge} onChange={e => upd({ bridge: e.target.value })} className={FIELD} style={INPUT}>
+                      <select value={form.bridge} onChange={e => upd({ bridge: e.target.value })} className={FIELD}>
                         {resources?.bridges.map(b => <option key={b.iface} value={b.iface}>{b.iface}{!b.active && ' (inactif)'}</option>)}
                       </select>
                     </label>
@@ -264,7 +287,7 @@ export default function CreateVmWizard() {
                     {isLxc ? (
                       <>
                         <label className="text-xs text-gray-400">Adresse
-                          <select value={form.dhcp ? 'dhcp' : 'static'} onChange={e => upd({ dhcp: e.target.value === 'dhcp' })} className={FIELD} style={INPUT}>
+                          <select value={form.dhcp ? 'dhcp' : 'static'} onChange={e => upd({ dhcp: e.target.value === 'dhcp' })} className={FIELD}>
                             <option value="dhcp">Automatique (DHCP)</option>
                             <option value="static">Fixe</option>
                           </select>
@@ -282,32 +305,30 @@ export default function CreateVmWizard() {
                 )}
 
                 {step === 4 && (
-                  <div className="grid grid-cols-2 gap-3">
+                  <dl className="facts" style={{ maxWidth: 520 }}>
                     {summary.map(([label, value]) => (
-                      <div key={label} className="rounded-lg px-3 py-2 min-w-0" style={INPUT}>
-                        <p className="text-[11px] text-gray-500">{label}</p>
-                        <p className="text-sm text-gray-200 break-words">{value}</p>
-                      </div>
+                      <div key={label}><dt>{label}</dt><dd className="break-words">{value}</dd></div>
                     ))}
-                  </div>
+                  </dl>
                 )}
               </div>
 
-              <div className="flex justify-between">
+              <div className="flex justify-between" style={{ borderTop: '1px solid var(--line)', paddingTop: 16 }}>
                 <button onClick={() => setStep(s => s - 1)} disabled={step === 0}
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm text-gray-400 disabled:opacity-50" style={INPUT}>
+                  className="btn">
                   <ChevronLeft size={14} /> Précédent
                 </button>
                 {step < STEPS.length - 1 ? (
-                  <button onClick={() => setStep(s => s + 1)} disabled={!complete} className="btn-primary flex items-center gap-2 disabled:opacity-50">
+                  <button onClick={() => setStep(s => s + 1)} disabled={!complete} className="btn bp">
                     Suivant <ChevronRight size={14} />
                   </button>
                 ) : (
-                  <button onClick={create} className="btn-primary flex items-center gap-2"><Check size={14} /> Créer</button>
+                  <button onClick={create} className="btn bp"><Check size={14} /> Créer</button>
                 )}
               </div>
             </>
           )}
+          </div>
         </div>
       </div>
     </div>

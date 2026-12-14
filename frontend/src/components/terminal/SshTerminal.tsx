@@ -8,8 +8,8 @@ import { useAppStore } from '../../store/appStore'
 const wsUrl = () =>
   (import.meta.env.VITE_WS_BASE_URL ?? window.location.origin.replace(/^http/, 'ws')) + '/api/terminal/ssh'
 
-const INPUT = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
-const FIELD = 'text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none min-w-0'
+const INPUT = { backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }
+const FIELD = 'field min-w-0'
 
 type Status = 'off' | 'connecting' | 'on'
 
@@ -98,16 +98,16 @@ export function SshTerminal() {
   }
 
   return (
-    <div className="flex flex-col h-full min-h-0 rounded-xl overflow-hidden" style={{ border: '1px solid #2a2a4a', backgroundColor: '#020209' }}>
-      <div className="flex-shrink-0 p-2" style={{ borderBottom: '1px solid #2a2a4a', backgroundColor: '#0d0d18' }}>
+    <div className="flex flex-col h-full min-h-0 rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)', backgroundColor: '#020209' }}>
+      <div className="flex-shrink-0 p-2" style={{ borderBottom: '1px solid var(--line)', backgroundColor: 'var(--side)' }}>
         {status === 'off' ? (
           <form onSubmit={connect} className="flex flex-wrap gap-2" autoComplete="off">
-            <input value={host} onChange={e => setHost(e.target.value.trim())} placeholder="Hôte ou IP" aria-label="Hôte" list={hostsId} className={`${FIELD} flex-1`} style={INPUT} />
+            <input value={host} onChange={e => setHost(e.target.value.trim())} placeholder="Hôte ou IP" aria-label="Hôte" list={hostsId} className={`${FIELD} flex-1`} />
             <datalist id={hostsId}>{clusters.map(c => <option key={c.id} value={c.host}>{c.name}</option>)}</datalist>
-            <input value={port} onChange={e => setPort(e.target.value.trim())} aria-label="Port" className={`${FIELD} w-20`} style={INPUT} />
-            <input value={username} onChange={e => setUsername(e.target.value.trim())} placeholder="Utilisateur" aria-label="Utilisateur" className={`${FIELD} w-28`} style={INPUT} />
-            <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Mot de passe" aria-label="Mot de passe" autoComplete="off" className={`${FIELD} flex-1`} style={INPUT} />
-            <button type="submit" disabled={!host || !username || !/^\d+$/.test(port)} className="btn-primary text-sm disabled:opacity-40">Connecter</button>
+            <input value={port} onChange={e => setPort(e.target.value.trim())} aria-label="Port" className={`${FIELD} w-20`} />
+            <input value={username} onChange={e => setUsername(e.target.value.trim())} placeholder="Utilisateur" aria-label="Utilisateur" className={`${FIELD} w-28`} />
+            <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Mot de passe" aria-label="Mot de passe" autoComplete="off" className={`${FIELD} flex-1`} />
+            <button type="submit" disabled={!host || !username || !/^\d+$/.test(port)} className="btn bp">Connecter</button>
           </form>
         ) : (
           <div className="flex items-center gap-2 text-xs">

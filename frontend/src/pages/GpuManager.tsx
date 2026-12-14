@@ -4,7 +4,7 @@ import { useClusterChoice, useNodeOf } from '../hooks/useNodeChoice'
 import { LoadError } from '../components/ui/LoadError'
 import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
-import { Cpu, Plus, Trash2, RefreshCw } from 'lucide-react'
+import { Cpu, Plus, Trash2, RefreshCw } from '../components/ui/icon'
 import { useAppStore } from '../store/appStore'
 import { listPciDevices, listVmPci, addPciToVm, removePciFromVm } from '../api/gpu'
 
@@ -91,13 +91,13 @@ export default function GpuManager() {
     }
   }
 
-  const selectCls = "bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-harmony-500"
+  const selectCls = "field"
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-white">GPU Passthrough</h1>
+          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>GPU Passthrough</h1>
           <p className="text-sm text-gray-400 mt-1">Gestion des périphériques PCI/GPU</p>
         </div>
         <div className="flex gap-3">
@@ -118,10 +118,10 @@ export default function GpuManager() {
       {/* Devices disponibles */}
       <div>
         <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Devices PCI disponibles</h2>
-        <div className="card overflow-hidden">
+        <div>
           <table className="w-full text-sm">
             <thead>
-              <tr style={{ borderBottom: '1px solid #2a2a4a' }}>
+              <tr style={{ borderBottom: '1px solid var(--line)' }}>
                 <th className="text-left px-4 py-3 text-gray-400 font-medium">ID PCI</th>
                 <th className="text-left px-4 py-3 text-gray-400 font-medium">Vendeur</th>
                 <th className="text-left px-4 py-3 text-gray-400 font-medium">Device</th>
@@ -132,11 +132,11 @@ export default function GpuManager() {
             </thead>
             <tbody>
               {devices.map(d => (
-                <tr key={d.id} style={{ borderBottom: '1px solid #1a1a2e' }} className="hover:bg-white/5">
+                <tr key={d.id} style={{ borderBottom: '1px solid var(--hov)' }} className="hover:bg-white/5">
                   <td className="px-4 py-3 text-gray-200 font-mono text-xs">{d.id}</td>
                   <td className="px-4 py-3 text-gray-400 text-xs">{d.vendor_name}</td>
                   <td className="px-4 py-3 text-gray-200 text-xs">{d.device_name}</td>
-                  <td className="px-4 py-3 text-gray-400 text-center">{d.iommugroup ?? '—'}</td>
+                  <td className="px-4 py-3 text-gray-400 text-center">{d.iommugroup ?? ''}</td>
                   <td className="px-4 py-3 text-gray-500 text-xs">{d.class}</td>
                   <td className="px-4 py-3">
                     <button onClick={() => setAssignModal({ device: d })}
@@ -155,10 +155,10 @@ export default function GpuManager() {
       {/* Assignments actifs */}
       <div>
         <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Assignments actifs</h2>
-        <div className="card overflow-hidden">
+        <div>
           <table className="w-full text-sm">
             <thead>
-              <tr style={{ borderBottom: '1px solid #2a2a4a' }}>
+              <tr style={{ borderBottom: '1px solid var(--line)' }}>
                 <th className="text-left px-4 py-3 text-gray-400 font-medium">VM</th>
                 <th className="text-left px-4 py-3 text-gray-400 font-medium">Slot</th>
                 <th className="text-left px-4 py-3 text-gray-400 font-medium">PCI ID</th>
@@ -172,15 +172,15 @@ export default function GpuManager() {
               {assignments.length === 0 ? (
                 <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-500">Aucun assignment</td></tr>
               ) : assignments.map(a => (
-                <tr key={`${a.vmid}-${a.slot}`} style={{ borderBottom: '1px solid #1a1a2e' }} className="hover:bg-white/5">
-                  <td className="px-4 py-3 text-gray-200">{a.vmid} — {a.vm_name}</td>
+                <tr key={`${a.vmid}-${a.slot}`} style={{ borderBottom: '1px solid var(--hov)' }} className="hover:bg-white/5">
+                  <td className="px-4 py-3 text-gray-200">{a.vmid}, {a.vm_name}</td>
                   <td className="px-4 py-3 text-gray-400 font-mono text-xs">{a.slot}</td>
                   <td className="px-4 py-3 text-gray-400 font-mono text-xs">{a.pci_id}</td>
-                  <td className="px-4 py-3 text-gray-200 text-xs">{devices.find(d => d.id.startsWith(a.pci_id))?.device_name ?? '—'}</td>
-                  <td className="px-4 py-3 text-center">{a.pcie ? '✓' : '—'}</td>
-                  <td className="px-4 py-3 text-center">{a.rombar ? '✓' : '—'}</td>
+                  <td className="px-4 py-3 text-gray-200 text-xs">{devices.find(d => d.id.startsWith(a.pci_id))?.device_name ?? ''}</td>
+                  <td className="px-4 py-3 text-center">{a.pcie ? '✓' : ''}</td>
+                  <td className="px-4 py-3 text-center">{a.rombar ? '✓' : ''}</td>
                   <td className="px-4 py-3">
-                    <button onClick={() => handleRemove(a.vmid, a.slot)}
+                    <button aria-label="Supprimer" onClick={() => handleRemove(a.vmid, a.slot)}
                       className="p-1.5 rounded text-gray-600 hover:text-red-400 transition-colors">
                       <Trash2 size={14} />
                     </button>
@@ -197,20 +197,20 @@ export default function GpuManager() {
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
           <div className="card w-full max-w-md space-y-4">
             <h2 className="text-base font-semibold text-white">Assigner à une VM</h2>
-            <p className="text-sm text-gray-400 font-mono">{assignModal.device.id} — {assignModal.device.device_name}</p>
+            <p className="text-sm text-gray-400 font-mono">{assignModal.device.id}, {assignModal.device.device_name}</p>
 
             <div>
               <label className="block text-xs text-gray-500 mb-1">VM</label>
               <select value={assignVmid} onChange={e => setAssignVmid(parseInt(e.target.value))}
-                className="w-full bg-[#16162a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-harmony-500">
-                {vms.map(v => <option key={v.vmid} value={v.vmid}>{v.vmid} — {v.name}</option>)}
+                className="field w-full">
+                {vms.map(v => <option key={v.vmid} value={v.vmid}>{v.vmid}, {v.name}</option>)}
               </select>
             </div>
 
             <div>
               <label className="block text-xs text-gray-500 mb-1">Slot</label>
               <select value={assignSlot} onChange={e => setAssignSlot(e.target.value)}
-                className="w-full bg-[#16162a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-harmony-500">
+                className="field w-full">
                 {Array.from({ length: 10 }, (_, i) => `hostpci${i}`).map(s => <option key={s} value={s}>{s}</option>)}
               </select>
             </div>
@@ -227,11 +227,11 @@ export default function GpuManager() {
             </div>
 
             <div className="flex gap-3 justify-end">
-              <button onClick={() => setAssignModal(null)} className="px-4 py-2 rounded-lg text-sm text-gray-400 border border-[#2a2a4a] hover:text-gray-200 transition-colors">
+              <button onClick={() => setAssignModal(null)} className="px-4 py-2 rounded-lg text-sm text-gray-400 border border-[var(--line)] hover:text-gray-200 transition-colors">
                 Annuler
               </button>
               <button onClick={handleAssign}
-                className="px-4 py-2 rounded-lg text-sm font-medium text-white bg-harmony-500 hover:bg-harmony-600 transition-colors">
+                className="btn bp">
                 Assigner
               </button>
             </div>

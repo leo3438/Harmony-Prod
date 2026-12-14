@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { ClipboardPaste, Keyboard, Maximize2, RefreshCw } from 'lucide-react'
+import { ClipboardPaste, Keyboard, Maximize2, RefreshCw } from '../ui/icon'
 import type RFB from '@novnc/novnc'
 import { useAppStore } from '../../store/appStore'
 
 const wsBase = () => import.meta.env.VITE_WS_BASE_URL ?? window.location.origin.replace(/^http/, 'ws')
-const BUTTON = 'flex items-center gap-1.5 px-2 py-1 rounded-lg text-gray-400 hover:text-white hover:bg-[#1a1a2e] disabled:opacity-40'
+const BUTTON = 'flex items-center gap-1.5 px-2 py-1 rounded-lg text-gray-400 hover:text-white hover:bg-[var(--hov)] disabled:opacity-40'
 
 export interface VncTarget { clusterId: string; vmType: string; vmid: number; node: string }
 
@@ -89,8 +89,8 @@ export function VncScreen({ clusterId, vmType, vmid, node }: VncTarget) {
 
   const on = status === 'on'
   return (
-    <div ref={box} className="flex flex-col h-full min-h-0" style={{ backgroundColor: '#0d0d18' }}>
-      <div className="flex items-center gap-1 flex-wrap px-3 py-1.5 text-xs flex-shrink-0" style={{ borderBottom: '1px solid #2a2a4a' }}>
+    <div ref={box} className="flex flex-col h-full min-h-0" style={{ backgroundColor: 'var(--side)' }}>
+      <div className="flex items-center gap-1 flex-wrap px-3 py-1.5 text-xs flex-shrink-0" style={{ borderBottom: '1px solid var(--line)' }}>
         <span className={`w-2 h-2 rounded-full ${on ? 'bg-emerald-400' : status === 'off' ? 'bg-red-400' : 'bg-yellow-400'}`} />
         {error
           ? <span role="alert" className="text-yellow-300 mx-1">{error}</span>

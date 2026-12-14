@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle, HelpCircle, Loader2, XCircle } from 'lucide-react'
+import { AlertTriangle, CheckCircle, HelpCircle, Loader2, XCircle } from './icon'
 import type { Task } from '../../hooks/useTask'
 
 /** Outcome of a Proxmox task. `name` reads like « La restauration ». */

@@ -1,13 +1,14 @@
+import { tint } from '../../theme/colors'
 interface Props {
   score: number
   size?: 'sm' | 'md' | 'lg'
 }
 
 function scoreColor(score: number): string {
-  if (score >= 90) return '#10b981'
-  if (score >= 70) return '#f59e0b'
-  if (score >= 50) return '#f97316'
-  return '#ef4444'
+  if (score >= 90) return 'var(--ok)'
+  if (score >= 70) return 'var(--warn)'
+  if (score >= 50) return 'var(--warn)'
+  return 'var(--err)'
 }
 
 export function HealthScoreBadge({ score, size = 'sm' }: Props) {
@@ -17,7 +18,7 @@ export function HealthScoreBadge({ score, size = 'sm' }: Props) {
     return (
       <span
         className="text-xs font-bold font-mono px-1.5 py-0.5 rounded"
-        style={{ color, backgroundColor: `${color}20`, border: `1px solid ${color}40` }}
+        style={{ color, backgroundColor: `${tint(color, '20')}`, border: `1px solid ${tint(color, '40')}` }}
       >
         {score}
       </span>
@@ -32,7 +33,7 @@ export function HealthScoreBadge({ score, size = 'sm' }: Props) {
     return (
       <div className="relative inline-flex items-center justify-center" style={{ width: 40, height: 40 }}>
         <svg width={40} height={40} style={{ transform: 'rotate(-90deg)' }}>
-          <circle cx={20} cy={20} r={radius} fill="none" stroke="#2a2a4a" strokeWidth={3} />
+          <circle cx={20} cy={20} r={radius} fill="none" stroke="var(--line)" strokeWidth={3} />
           <circle
             cx={20} cy={20} r={radius}
             fill="none"
@@ -61,7 +62,7 @@ export function HealthScoreBadge({ score, size = 'sm' }: Props) {
   return (
     <div className="relative inline-flex flex-col items-center justify-center" style={{ width: 80, height: 80 }}>
       <svg width={80} height={80} style={{ position: 'absolute', top: 0, left: 0, transform: 'rotate(-90deg)' }}>
-        <circle cx={40} cy={40} r={radius} fill="none" stroke="#2a2a4a" strokeWidth={5} />
+        <circle cx={40} cy={40} r={radius} fill="none" stroke="var(--line)" strokeWidth={5} />
         <circle
           cx={40} cy={40} r={radius}
           fill="none"

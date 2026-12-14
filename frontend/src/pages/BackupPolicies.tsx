@@ -1,13 +1,13 @@
 import { LoadError } from '../components/ui/LoadError'
 import { errorMessage } from '../api/errors'
 import { useState, useEffect } from 'react'
-import { Archive, Plus, Trash2, Play, X, Check } from 'lucide-react'
+import { Archive, Plus, Trash2, Play, X, Check } from '../components/ui/icon'
 import { createPortal } from 'react-dom'
 import { useAppStore } from '../store/appStore'
 import { listPolicies, createPolicy, deletePolicy, applyPolicy } from '../api/backup_policies'
 import type { BackupPolicy, CreatePolicyParams } from '../api/backup_policies'
 
-const INPUT = { backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }
+const INPUT = { backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }
 
 function CreatePolicyModal({ onClose, onCreated }: { onClose: () => void; onCreated: (p: BackupPolicy) => void }) {
   const clusters    = useAppStore(s => s.clusters)
@@ -46,30 +46,30 @@ function CreatePolicyModal({ onClose, onCreated }: { onClose: () => void; onCrea
         <div>
           <label className="block text-xs text-gray-400 mb-1">Nom</label>
           <input value={name} onChange={e => setName(e.target.value)} placeholder="Backup quotidien"
-            className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none" style={INPUT} />
+            className="field w-full" />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="block text-xs text-gray-400 mb-1">Cluster</label>
             <select value={clusterId} onChange={e => setClusterId(e.target.value)}
-              className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none" style={INPUT}>
+              className="field w-full">
               {allClusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </div>
           <div>
             <label className="block text-xs text-gray-400 mb-1">Storage</label>
             <input value={storage} onChange={e => setStorage(e.target.value)} placeholder="backup-nfs"
-              className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none" style={INPUT} />
+              className="field w-full" />
           </div>
           <div>
             <label className="block text-xs text-gray-400 mb-1">Rétention (jours)</label>
             <input type="number" value={retention} min={1} onChange={e => setRetention(Number(e.target.value))}
-              className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none" style={INPUT} />
+              className="field w-full" />
           </div>
           <div>
             <label className="block text-xs text-gray-400 mb-1">Compression</label>
             <select value={compress} onChange={e => setCompress(e.target.value)}
-              className="w-full text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none" style={INPUT}>
+              className="field w-full">
               <option value="zstd">zstd (recommandé)</option>
               <option value="lzo">lzo (rapide)</option>
               <option value="gzip">gzip</option>
@@ -79,7 +79,7 @@ function CreatePolicyModal({ onClose, onCreated }: { onClose: () => void; onCrea
         </div>
         <div className="flex gap-3 justify-end">
           <button onClick={onClose} className="px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-gray-200" style={INPUT}>Annuler</button>
-          <button onClick={handleSubmit} disabled={!name.trim() || loading} className="btn-primary text-sm">
+          <button onClick={handleSubmit} disabled={!name.trim() || loading} className="btn bp">
             {loading ? 'Création…' : 'Créer'}
           </button>
         </div>
@@ -124,8 +124,8 @@ function ApplyDrawer({
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-end" style={{ backgroundColor: 'rgba(0,0,0,0.7)' }}>
       <div className="w-full sm:w-96 h-full sm:h-auto sm:max-h-[90vh] flex flex-col"
-        style={{ backgroundColor: '#0d0d18', border: '1px solid #2a2a4a', borderRadius: '0.75rem 0 0 0.75rem' }}>
-        <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
+        style={{ backgroundColor: 'var(--side)', border: '1px solid var(--line)', borderRadius: '0.75rem 0 0 0.75rem' }}>
+        <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: '1px solid var(--line)' }}>
           <div>
             <h2 className="font-semibold text-white">Appliquer la politique</h2>
             <p className="text-xs text-gray-500">{policy.name}</p>
@@ -139,7 +139,7 @@ function ApplyDrawer({
             </div>
           ) : (
             clusterVms.length === 0 ? <p className="text-sm text-gray-500">Aucune VM dans ce cluster</p> : clusterVms.map(vm => (
-              <label key={vm.vmid} className="flex items-center gap-3 px-3 py-2 rounded-lg cursor-pointer hover:bg-[#1a1a2e] transition-colors">
+              <label key={vm.vmid} className="flex items-center gap-3 px-3 py-2 rounded-lg cursor-pointer hover:bg-[var(--hov)] transition-colors">
                 <input
                   type="checkbox"
                   checked={selected.has(vm.vmid)}
@@ -149,17 +149,17 @@ function ApplyDrawer({
                 <span className="text-sm text-white flex-1">{vm.name}</span>
                 <span className="text-xs text-gray-500 font-mono">#{vm.vmid}</span>
                 <span className="text-xs px-1.5 py-0.5 rounded" style={{
-                  backgroundColor: vm.type === 'qemu' ? '#6366f122' : '#10b98122',
-                  color: vm.type === 'qemu' ? '#818cf8' : '#34d399',
+                  backgroundColor: vm.type === 'qemu' ? 'color-mix(in srgb, var(--acc) 13%, transparent)' : 'color-mix(in srgb, var(--ok) 13%, transparent)',
+                  color: vm.type === 'qemu' ? 'var(--acc)' : 'var(--ok)',
                 }}>{vm.type}</span>
               </label>
             ))
           )}
         </div>
         {!done && (
-          <div className="p-5" style={{ borderTop: '1px solid #2a2a4a' }}>
+          <div className="p-5" style={{ borderTop: '1px solid var(--line)' }}>
             <button onClick={handleApply} disabled={!selected.size || loading}
-              className="btn-primary w-full flex items-center justify-center gap-2 text-sm">
+              className="btn bp w-full justify-center">
               <Play size={14} /> {loading ? 'Application…' : `Appliquer à ${selected.size} VM(s)`}
             </button>
           </div>
@@ -200,13 +200,13 @@ export default function BackupPolicies() {
   const getClusterName = (id: string) => allClusters.find(c => c.id === id)?.name ?? id
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 flex flex-col h-full">
+      <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: '1px solid var(--line)' }}>
         <div className="flex items-center gap-3">
-          <Archive size={20} style={{ color: '#818cf8' }} />
-          <h1 className="text-lg font-semibold text-white">Politiques de backup</h1>
+          <Archive size={20} style={{ color: 'var(--acc)' }} />
+          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Politiques de backup</h1>
         </div>
-        <button onClick={() => setShowCreate(true)} className="btn-primary flex items-center gap-2 text-sm">
+        <button onClick={() => setShowCreate(true)} className="btn bp">
           <Plus size={14} /> Nouvelle politique
         </button>
       </div>
@@ -218,11 +218,11 @@ export default function BackupPolicies() {
         {policies.length === 0
           ? <div className="text-center py-16 text-gray-500">Aucune politique configurée.</div>
           : (
-            <div className="space-y-3 max-w-4xl">
+            <div className="space-y-3">
               {policies.map(policy => (
                 <div key={policy.id} className="card flex items-center gap-4">
-                  <div className="p-2 rounded-lg flex-shrink-0" style={{ backgroundColor: '#6366f122' }}>
-                    <Archive size={18} style={{ color: '#818cf8' }} />
+                  <div className="p-2 rounded-lg flex-shrink-0" style={{ backgroundColor: 'color-mix(in srgb, var(--acc) 13%, transparent)' }}>
+                    <Archive size={18} style={{ color: 'var(--acc)' }} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold text-white">{policy.name}</p>
@@ -245,11 +245,11 @@ export default function BackupPolicies() {
                     <button
                       onClick={() => setApplyPolicy_(policy)}
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-emerald-400 hover:bg-emerald-400/10 transition-colors"
-                      style={{ border: '1px solid #34d39944' }}
+                      style={{ border: '1px solid color-mix(in srgb, var(--ok) 27%, transparent)' }}
                     >
                       <Play size={12} /> Appliquer
                     </button>
-                    <button onClick={() => handleDelete(policy.id)}
+                    <button aria-label="Supprimer" onClick={() => handleDelete(policy.id)}
                       className="p-1.5 text-gray-500 hover:text-red-400 transition-colors">
                       <Trash2 size={16} />
                     </button>

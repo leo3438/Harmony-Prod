@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react'
 import {
   Shuffle, ChevronRight, ChevronLeft, Plus, Trash2,
   CheckCircle2, XCircle, Clock, Loader2, AlertTriangle, RefreshCw,
-} from 'lucide-react'
+} from '../components/ui/icon'
 import { useAppStore } from '../store/appStore'
 import { HypervisorBadge } from '../components/ui/HypervisorBadge'
 import type { HypervisorType } from '../api/types'
@@ -51,11 +51,11 @@ function detectStrategy(sourceType: string, targetType: string): string {
 
 function StatusBadge({ status }: { status: CrossMigrationJob['status'] }) {
   const cfg = {
-    pending: { label: 'En attente', color: '#9ca3af', bg: 'rgba(156,163,175,0.15)' },
-    running: { label: 'En cours',   color: '#3b82f6', bg: 'rgba(59,130,246,0.15)' },
-    done:    { label: 'Terminé',    color: '#22c55e', bg: 'rgba(34,197,94,0.15)'  },
-    error:   { label: 'Erreur',     color: '#ef4444', bg: 'rgba(239,68,68,0.15)'  },
-  }[status] ?? { label: status, color: '#9ca3af', bg: 'rgba(156,163,175,0.15)' }
+    pending: { label: 'En attente', color: 'var(--mut)', bg: 'color-mix(in srgb, var(--mut) 15%, transparent)' },
+    running: { label: 'En cours',   color: 'var(--acc)', bg: 'color-mix(in srgb, var(--acc) 15%, transparent)' },
+    done:    { label: 'Terminé',    color: 'var(--ok)', bg: 'color-mix(in srgb, var(--ok) 15%, transparent)'  },
+    error:   { label: 'Erreur',     color: 'var(--err)', bg: 'color-mix(in srgb, var(--err) 15%, transparent)'  },
+  }[status] ?? { label: status, color: 'var(--mut)', bg: 'color-mix(in srgb, var(--mut) 15%, transparent)' }
 
   return (
     <span
@@ -164,7 +164,7 @@ function JobsList({
         <div
           key={job.id}
           className="rounded-lg border p-3"
-          style={{ backgroundColor: '#0d1117', borderColor: '#2a2a4a' }}
+          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--line)' }}
         >
           <div className="flex items-start gap-3">
             {/* Expand toggle */}
@@ -200,7 +200,7 @@ function JobsList({
               <div className="flex items-center gap-3 flex-wrap text-xs text-gray-500">
                 <span
                   className="px-1.5 py-0.5 rounded font-mono"
-                  style={{ backgroundColor: '#1a1a2e', color: '#7c83ff' }}
+                  style={{ backgroundColor: 'var(--hov)', color: 'var(--acc)' }}
                 >
                   {job.strategy}
                 </span>
@@ -270,23 +270,23 @@ function WizardStep1({
   const sourceType = selectedCluster?.type ?? ''
   const strategy = state.target_cluster
     ? detectStrategy(sourceType, clusters.find(c => c.id === state.target_cluster)?.type ?? '')
-    : '—'
+    : ''
 
   return (
     <div className="space-y-4">
-      <h3 className="text-sm font-semibold text-gray-200">Étape 1 — Source</h3>
+      <h3 className="text-sm font-semibold text-gray-200">Étape 1 : source</h3>
 
       <div className="space-y-1">
         <label className="text-xs text-gray-400">Cluster source</label>
         <select
-          className="w-full bg-[#0d1117] border border-gray-700 rounded px-3 py-2 text-sm text-gray-200 focus:outline-none focus:border-harmony-400"
+          className="field w-full"
           value={state.source_cluster}
           onChange={e => {
             const c = clusters.find(cl => cl.id === e.target.value)
             onChange({ source_cluster: e.target.value, source_type: c?.type ?? '' })
           }}
         >
-          <option value="">— Sélectionner —</option>
+          <option value="">Choisir</option>
           {clusters.map(c => (
             <option key={c.id} value={c.id}>
               {c.name} ({c.type ?? 'proxmox'})
@@ -306,18 +306,18 @@ function WizardStep1({
         <input
           type="text"
           placeholder="ex: vm-42, ubuntu-web, 100"
-          className="w-full bg-[#0d1117] border border-gray-700 rounded px-3 py-2 text-sm text-gray-200 focus:outline-none focus:border-harmony-400"
+          className="field w-full"
           value={state.source_vmid}
           onChange={e => onChange({ source_vmid: e.target.value })}
         />
       </div>
 
       <div className="space-y-1">
-        <label className="text-xs text-gray-400">Noeud source</label>
+        <label className="text-xs text-gray-400">Nœud source</label>
         <input
           type="text"
           placeholder="ex: esxi-01, kvm-host-01"
-          className="w-full bg-[#0d1117] border border-gray-700 rounded px-3 py-2 text-sm text-gray-200 focus:outline-none focus:border-harmony-400"
+          className="field w-full"
           value={state.source_node}
           onChange={e => onChange({ source_node: e.target.value })}
         />
@@ -328,7 +328,7 @@ function WizardStep1({
           <span>Stratégie détectée :</span>
           <span
             className="px-1.5 py-0.5 rounded font-mono"
-            style={{ backgroundColor: '#1a1a2e', color: '#7c83ff' }}
+            style={{ backgroundColor: 'var(--hov)', color: 'var(--acc)' }}
           >
             {strategy}
           </span>
@@ -349,16 +349,16 @@ function WizardStep2({
 
   return (
     <div className="space-y-4">
-      <h3 className="text-sm font-semibold text-gray-200">Étape 2 — Destination</h3>
+      <h3 className="text-sm font-semibold text-gray-200">Étape 2 : destination</h3>
 
       <div className="space-y-1">
         <label className="text-xs text-gray-400">Cluster cible (Proxmox / KVM)</label>
         <select
-          className="w-full bg-[#0d1117] border border-gray-700 rounded px-3 py-2 text-sm text-gray-200 focus:outline-none focus:border-harmony-400"
+          className="field w-full"
           value={state.target_cluster}
           onChange={e => onChange({ target_cluster: e.target.value })}
         >
-          <option value="">— Sélectionner —</option>
+          <option value="">Choisir</option>
           {proxmoxLike.map(c => (
             <option key={c.id} value={c.id}>
               {c.name} ({c.type})
@@ -372,17 +372,17 @@ function WizardStep2({
           <label className="text-xs text-gray-400">Nouveau VMID</label>
           <input
             type="number"
-            className="w-full bg-[#0d1117] border border-gray-700 rounded px-3 py-2 text-sm text-gray-200 focus:outline-none focus:border-harmony-400"
+            className="field w-full"
             value={state.target_vmid}
             onChange={e => onChange({ target_vmid: e.target.value })}
           />
         </div>
         <div className="space-y-1">
-          <label className="text-xs text-gray-400">Noeud PVE cible</label>
+          <label className="text-xs text-gray-400">Nœud PVE cible</label>
           <input
             type="text"
             placeholder="pve"
-            className="w-full bg-[#0d1117] border border-gray-700 rounded px-3 py-2 text-sm text-gray-200 focus:outline-none focus:border-harmony-400"
+            className="field w-full"
             value={state.target_node}
             onChange={e => onChange({ target_node: e.target.value })}
           />
@@ -394,7 +394,7 @@ function WizardStep2({
         <input
           type="text"
           placeholder="local-lvm"
-          className="w-full bg-[#0d1117] border border-gray-700 rounded px-3 py-2 text-sm text-gray-200 focus:outline-none focus:border-harmony-400"
+          className="field w-full"
           value={state.target_storage}
           onChange={e => onChange({ target_storage: e.target.value })}
         />
@@ -422,7 +422,7 @@ function WizardStep3({
 
   return (
     <div className="space-y-4">
-      <h3 className="text-sm font-semibold text-gray-200">Étape 3 — Mapping réseau & Options</h3>
+      <h3 className="text-sm font-semibold text-gray-200">Étape 3 : réseau et options</h3>
 
       <div className="space-y-2">
         <div className="flex items-center justify-between">
@@ -440,7 +440,7 @@ function WizardStep3({
             <input
               type="text"
               placeholder="net0, vSwitch0, br0..."
-              className="flex-1 bg-[#0d1117] border border-gray-700 rounded px-2 py-1.5 text-xs text-gray-200 focus:outline-none focus:border-harmony-400"
+              className="field flex-1"
               value={row.src}
               onChange={e => updateMapping(i, 'src', e.target.value)}
             />
@@ -448,11 +448,11 @@ function WizardStep3({
             <input
               type="text"
               placeholder="vmbr0"
-              className="flex-1 bg-[#0d1117] border border-gray-700 rounded px-2 py-1.5 text-xs text-gray-200 focus:outline-none focus:border-harmony-400"
+              className="field flex-1"
               value={row.dst}
               onChange={e => updateMapping(i, 'dst', e.target.value)}
             />
-            <button
+            <button aria-label="Supprimer"
               onClick={() => removeMapping(i)}
               className="text-gray-600 hover:text-red-400 flex-shrink-0"
             >
@@ -470,7 +470,7 @@ function WizardStep3({
             checked={state.start_after}
             onChange={e => onChange({ start_after: e.target.checked })}
           />
-          <div className="w-9 h-5 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-harmony-500" />
+          <div className="w-9 h-5 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-paper after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-harmony-500" />
         </label>
         <span className="text-sm text-gray-300">Démarrer la VM après migration</span>
       </div>
@@ -502,15 +502,15 @@ function WizardStep4({
 
   return (
     <div className="space-y-4">
-      <h3 className="text-sm font-semibold text-gray-200">Étape 4 — Confirmation</h3>
+      <h3 className="text-sm font-semibold text-gray-200">Étape 4 : confirmation</h3>
 
-      <div className="rounded-lg p-3 space-y-0.5" style={{ backgroundColor: '#0d1117', border: '1px solid #2a2a4a' }}>
-        <Row label="Source cluster" value={state.source_cluster || '—'} />
-        <Row label="VM source" value={state.source_vmid || '—'} />
-        <Row label="Noeud source" value={state.source_node || '—'} />
-        <Row label="Cluster cible" value={state.target_cluster || '—'} />
+      <div className="rounded-lg p-3 space-y-0.5" style={{ backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }}>
+        <Row label="Source cluster" value={state.source_cluster || ''} />
+        <Row label="VM source" value={state.source_vmid || ''} />
+        <Row label="Nœud source" value={state.source_node || ''} />
+        <Row label="Cluster cible" value={state.target_cluster || ''} />
         <Row label="VMID cible" value={state.target_vmid} />
-        <Row label="Noeud cible" value={state.target_node} />
+        <Row label="Nœud cible" value={state.target_node} />
         <Row label="Storage" value={state.target_storage} />
         <Row label="Démarrer après" value={state.start_after ? 'Oui' : 'Non'} />
       </div>
@@ -519,7 +519,7 @@ function WizardStep4({
         <span>Stratégie :</span>
         <span
           className="px-1.5 py-0.5 rounded font-mono"
-          style={{ backgroundColor: '#1a1a2e', color: '#7c83ff' }}
+          style={{ backgroundColor: 'var(--hov)', color: 'var(--acc)' }}
         >
           {strategy}
         </span>
@@ -530,9 +530,9 @@ function WizardStep4({
           <span className="text-xs text-gray-400">Mapping réseau :</span>
           {state.network_mapping.map((row, i) => (
             <div key={i} className="flex items-center gap-2 text-xs text-gray-300 font-mono">
-              <span>{row.src || '—'}</span>
+              <span>{row.src || ''}</span>
               <span className="text-gray-600">→</span>
-              <span>{row.dst || '—'}</span>
+              <span>{row.dst || ''}</span>
             </div>
           ))}
         </div>
@@ -542,7 +542,7 @@ function WizardStep4({
         onClick={onSubmit}
         disabled={loading}
         className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-semibold transition-colors disabled:opacity-50"
-        style={{ backgroundColor: '#6366f1', color: 'white' }}
+        style={{ backgroundColor: 'var(--acc)', color: 'white' }}
       >
         {loading ? <Loader2 size={16} className="animate-spin" /> : <Shuffle size={16} />}
         {loading ? 'Lancement...' : 'Lancer la migration'}
@@ -670,18 +670,18 @@ export default function CrossMigration() {
   }
 
   return (
-    <div className="flex flex-col h-full p-6 space-y-4" style={{ color: '#e2e8f0' }}>
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 flex flex-col h-full space-y-4" style={{ color: 'var(--ink)' }}>
       {/* Header */}
       <div className="flex items-center gap-3">
         <Shuffle size={22} className="text-harmony-400" />
         <div>
-          <h1 className="text-lg font-bold text-white">Migration inter-hyperviseur</h1>
+          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Migration inter-hyperviseur</h1>
           <p className="text-xs text-gray-500">VMware, KVM, XCP-ng → Proxmox et inversement</p>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 p-1 rounded-lg w-fit" style={{ backgroundColor: '#0d1117' }}>
+      <div className="flex gap-1 p-1 rounded-lg w-fit" style={{ backgroundColor: 'var(--bg)' }}>
         {[
           { id: 'new' as const, label: 'Nouveau job' },
           { id: 'jobs' as const, label: `Jobs (${jobs.length})` },
@@ -704,7 +704,7 @@ export default function CrossMigration() {
       <LoadError message={error} />
       <div className="flex-1 min-h-0 overflow-y-auto">
         {tab === 'jobs' && (
-          <div className="max-w-3xl">
+          <div className="">
             {jobsLoading ? (
               <div className="flex items-center justify-center py-12 text-gray-500">
                 <Loader2 size={20} className="animate-spin mr-2" /> Chargement...
@@ -725,9 +725,9 @@ export default function CrossMigration() {
                     <div
                       className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${
                         i < wizardStep
-                          ? 'bg-green-500 text-white'
+                          ? 'bg-green-500 text-on'
                           : i === wizardStep
-                          ? 'bg-harmony-500 text-white'
+                          ? 'bg-harmony-500 text-on'
                           : 'bg-gray-700 text-gray-400'
                       }`}
                     >
@@ -747,7 +747,7 @@ export default function CrossMigration() {
             {/* Step content */}
             <div
               className="rounded-xl p-5"
-              style={{ backgroundColor: '#0d1117', border: '1px solid #2a2a4a' }}
+              style={{ backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }}
             >
               {wizardStep === 0 && <WizardStep1 state={wizardState} onChange={patchWizard} />}
               {wizardStep === 1 && <WizardStep2 state={wizardState} onChange={patchWizard} />}
@@ -777,7 +777,7 @@ export default function CrossMigration() {
                   onClick={() => setWizardStep(s => s + 1)}
                   disabled={!canNext()}
                   className="flex items-center gap-1 px-4 py-2 rounded text-sm font-medium disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                  style={{ backgroundColor: '#6366f1', color: 'white' }}
+                  style={{ backgroundColor: 'var(--acc)', color: 'white' }}
                 >
                   Suivant <ChevronRight size={16} />
                 </button>

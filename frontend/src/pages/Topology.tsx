@@ -4,7 +4,7 @@ import { TopologyGraph } from '../components/topology/TopologyGraph'
 import { getTopology } from '../api/clusters'
 import { useAppStore } from '../store/appStore'
 import type { TopologyData } from '../api/types'
-import { Loader2 } from 'lucide-react'
+import { Loader2 } from '../components/ui/icon'
 
 export default function Topology() {
   const { selectedCluster, clusters, addToast } = useAppStore()
@@ -34,10 +34,10 @@ export default function Topology() {
       <Header title="Topologie réseau" onRefresh={load} loading={loading} />
 
       {/* Légende */}
-      <div className="flex items-center gap-4 px-6 py-2 border-b border-gray-800 text-xs text-gray-400 flex-wrap">
+      <div className="px-4 md:px-6 pt-4 pb-16 flex items-center gap-4 border-b border-gray-800 text-xs text-gray-400 flex-wrap">
         {[
           { color: 'bg-proxmox-500', label: 'Cluster' },
-          { color: 'bg-blue-500',    label: 'Noeud' },
+          { color: 'bg-blue-500',    label: 'Nœud' },
           { color: 'bg-cyan-500',    label: 'Bridge' },
           { color: 'bg-violet-500',  label: 'SDN VNet' },
           { color: 'bg-emerald-500', label: 'VM' },
@@ -50,7 +50,7 @@ export default function Topology() {
         ))}
         {topology && (
           <span className="ml-auto text-gray-600">
-            {topology.counts.nodes} noeuds · {topology.counts.vms} VMs · {topology.counts.cts} LXC
+            {topology.counts.nodes} nœuds · {topology.counts.vms} VMs · {topology.counts.cts} LXC
           </span>
         )}
       </div>

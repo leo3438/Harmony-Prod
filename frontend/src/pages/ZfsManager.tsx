@@ -2,7 +2,7 @@ import { useClusterChoice, useNodeOf } from '../hooks/useNodeChoice'
 import { useFetch } from '../hooks/useFetch'
 import { LoadError } from '../components/ui/LoadError'
 import { useState } from 'react'
-import { HardDrive, ChevronDown, ChevronRight } from 'lucide-react'
+import { HardDrive, ChevronDown, ChevronRight } from '../components/ui/icon'
 import { useAppStore } from '../store/appStore'
 import type { ZfsPool } from '../api/zfs'
 import { fmtBytes } from '../utils/format'
@@ -25,7 +25,7 @@ function HealthBadge({ health }: { health: string }) {
 
 function UsageBar({ alloc, size }: { alloc: number; size: number }) {
   const pct = size > 0 ? Math.min(100, (alloc / size) * 100) : 0
-  const color = pct > 85 ? '#f87171' : pct > 70 ? '#fbbf24' : '#6366f1'
+  const color = pct > 85 ? 'var(--err)' : pct > 70 ? 'var(--warn)' : 'var(--acc)'
   return (
     <div className="flex items-center gap-2">
       <div className="flex-1 h-1.5 rounded-full bg-gray-700">
@@ -80,7 +80,7 @@ function PoolCard({ pool }: { pool: ZfsPool }) {
               {expanded && (
                 <div className="mt-2 space-y-1.5 pl-4">
                   {pool.vdevs.map(v => (
-                    <div key={v.name} className="text-xs" style={{ borderLeft: '2px solid #2a2a4a', paddingLeft: '0.75rem' }}>
+                    <div key={v.name} className="text-xs" style={{ borderLeft: '2px solid var(--line)', paddingLeft: '0.75rem' }}>
                       <div className="flex items-center gap-2">
                         <span className="font-mono text-gray-300">{v.name}</span>
                         <span className="text-gray-600">({v.type})</span>
@@ -91,7 +91,7 @@ function PoolCard({ pool }: { pool: ZfsPool }) {
                       {v.disks && (
                         <div className="flex gap-1.5 mt-1 flex-wrap">
                           {v.disks.map(d => (
-                            <span key={d} className="font-mono text-gray-500 bg-[#1a1a2e] px-1.5 py-0.5 rounded">
+                            <span key={d} className="font-mono text-gray-500 bg-[var(--hov)] px-1.5 py-0.5 rounded">
                               {d}
                             </span>
                           ))}
@@ -119,25 +119,25 @@ export default function ZfsManager() {
   const pools = data ?? []
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 flex flex-col h-full">
       {/* Header */}
-      <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: '1px solid #2a2a4a' }}>
+      <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: '1px solid var(--line)' }}>
         <div className="flex items-center gap-3">
           <HardDrive size={20} className="text-harmony-400" />
-          <h1 className="text-lg font-semibold text-white">ZFS Manager</h1>
+          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>ZFS Manager</h1>
         </div>
         <div className="flex gap-3">
           <select
             value={clusterId}
             onChange={e => setClusterId(e.target.value)}
-            className="bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-harmony-500"
+            className="field"
           >
             {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
           <select
             value={node}
             onChange={e => setNode(e.target.value)}
-            className="bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg px-3 py-1.5 text-sm text-gray-200 focus:outline-none focus:border-harmony-500"
+            className="field"
           >
             {nodes.map(n => <option key={n} value={n}>{n}</option>)}
           </select>
@@ -147,7 +147,7 @@ export default function ZfsManager() {
       <div className="flex-1 overflow-auto p-6">
         {loading ? (
           <div className="animate-pulse space-y-4">
-            {[1,2,3].map(i => <div key={i} className="card h-32" style={{ backgroundColor: '#1a1a2e' }} />)}
+            {[1,2,3].map(i => <div key={i} className="card h-32" style={{ backgroundColor: 'var(--hov)' }} />)}
           </div>
         ) : nodesError || error ? <LoadError message={nodesError ?? error} /> : pools.length === 0 ? (
           <p className="text-center text-gray-500 py-10">Aucun pool ZFS trouvé sur ce nœud</p>

@@ -1,4 +1,4 @@
-import { Fingerprint } from 'lucide-react'
+import { Fingerprint } from '../ui/icon'
 import api from '../../api/client'
 import { errorMessage } from '../../api/errors'
 import { useFetch } from '../../hooks/useFetch'
@@ -40,7 +40,7 @@ export function TrustedServers() {
       <LoadError message={error} />
       {data && servers.length === 0 && <p className="text-sm text-gray-500">Aucun serveur connu</p>}
       {servers.map(s => (
-        <div key={`${s.kind} ${s.label} ${s.fingerprint}`} className="flex items-center justify-between gap-3 rounded-lg px-3 py-2" style={{ backgroundColor: '#1a1a2e', border: '1px solid #2a2a4a' }}>
+        <div key={`${s.kind} ${s.label} ${s.fingerprint}`} className="flex items-center justify-between gap-3 rounded-lg px-3 py-2" style={{ backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }}>
           <div className="min-w-0">
             <p className="text-sm text-white">{s.label} <span className="text-xs text-gray-500">{s.kind}</span></p>
             <p className="text-xs text-gray-500 font-mono truncate" title={s.fingerprint}>{s.fingerprint}</p>
