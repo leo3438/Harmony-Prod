@@ -58,7 +58,8 @@ npm run dev      # backend et frontend, avec rechargement
 ```
 
 L'interface est sur http://127.0.0.1:3000, compte `admin` / `admin`. La base de développement est
-dans `backend/data-dev` ; la supprimer pour repartir de zéro.
+dans `backend/data-dev` ; la supprimer pour repartir de zéro. Une base créée par une version
+d'Harmony antérieure au schéma actuel est refusée au démarrage : supprimer ce dossier.
 
 ### Tests
 

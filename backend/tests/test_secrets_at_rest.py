@@ -173,17 +173,6 @@ def test_stolen_database_opens_no_session(base):
     assert stored_tokens(base) == []
 
 
-def test_old_clear_tokens_are_wiped_once(base):
-    with sqlite3.connect(base) as c:
-        c.execute('PRAGMA user_version = 1')
-        c.execute("INSERT INTO harmony_sessions (token, user_id, expires_at) VALUES ('ancien-jeton', 'u', ?)", (FUTURE,))
-    store.init(str(base.parent))
-    assert stored_tokens(base) == [] and b'ancien-jeton' not in base.read_bytes()
-    store.save_harmony_session('neuf', 'u', FUTURE)
-    store.init(str(base.parent))
-    assert store.get_harmony_session('neuf')  # un redémarrage ne déconnecte personne
-
-
 def test_expired_sessions_do_not_pile_up(base):
     store.save_harmony_session('vieux', 'u', '2020-01-01T00:00:00+00:00')
     store.save_harmony_session('neuf', 'u', FUTURE)

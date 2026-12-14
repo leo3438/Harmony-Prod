@@ -1,6 +1,5 @@
 """Plans de reprise : enregistrés en entier, et contrôlés pour de vrai."""
 
-import sqlite3
 import time
 
 import pytest
@@ -145,18 +144,3 @@ def test_changing_the_machines_cancels_the_check(client, check, pve):
     assert after['test_result'] is None and after['test_details'] == []
 
 
-def test_old_plans_are_kept_but_not_their_false_tests(tmp_path, client):
-    previous = db.store._db_path
-    with sqlite3.connect(tmp_path / 'harmony.db') as c:
-        c.execute("CREATE TABLE dr_plans (id TEXT PRIMARY KEY, name TEXT, description TEXT, source_cluster TEXT, "
-                  "target_cluster TEXT, vms TEXT, steps TEXT, rto_minutes INTEGER, rpo_minutes INTEGER, "
-                  "last_tested TEXT, status TEXT, created_at TEXT)")
-        c.execute("INSERT INTO dr_plans VALUES ('a','n','','','','[]',?,60,60,'2026-01-01','tested','2026-01-01')",
-                  ('"1. Un\\n2. Deux"',))
-    try:
-        for _ in range(2):
-            db.init(str(tmp_path))
-        plan = db.get_dr_plan('a')
-        assert plan['steps'] == '1. Un\n2. Deux' and plan['last_tested'] is None and plan['test_details'] == []
-    finally:
-        db.store._db_path = previous

@@ -1,7 +1,6 @@
 """Tâches planifiées : ce qu'elles lancent, et quand."""
 
 import re
-import sqlite3
 import time
 from datetime import datetime, timedelta, timezone
 
@@ -267,14 +266,3 @@ def test_one_failure_does_not_stop_the_others(client, pve, paris):
     assert launched(pve, '2026-12-10T01:29:50', '2026-12-10T01:30:10') == 1
 
 
-def test_old_database_gets_the_new_columns(tmp_path):
-    previous = db.store._db_path
-    with sqlite3.connect(tmp_path / 'harmony.db') as c:
-        c.execute('CREATE TABLE schedules (id TEXT PRIMARY KEY, name TEXT)')
-    try:
-        db.init(str(tmp_path))
-        with sqlite3.connect(db.store._db_path) as c:
-            columns = {r[1] for r in c.execute('PRAGMA table_info(schedules)')}
-    finally:
-        db.store._db_path = previous
-    assert {'storage', 'last_error', 'last_status', 'keep_last'} <= columns

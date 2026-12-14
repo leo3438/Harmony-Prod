@@ -13,21 +13,9 @@ from cryptography.fernet import Fernet, InvalidToken
 
 from harmony.settings import ConfigError, secret_key
 
-# Clés que les versions précédentes utilisaient par défaut. Elles sont publiques :
-# elles ne servent plus qu'à relire les anciennes bases. Ne pas les renommer.
-_LEGACY_DEFAULT = base64.urlsafe_b64encode(
-    hashlib.sha256(b'armony-dev-key-not-for-production').digest()).decode()
-_LEGACY_KEYS = (
-    _LEGACY_DEFAULT,
-    'armony-default-key-change-me-please',
-    'change-me-in-production',
-    'change-me-in-production-use-openssl-rand-hex-32',
-)
-
 _ENCRYPTED_COLUMNS = (('clusters', 'credentials'), ('credentials', 'secret'))
 
-# Colonnes facultatives, autrefois en clair : le préfixe distingue une valeur
-# chiffrée d'une ancienne valeur en clair. Les écrire avec `seal`.
+# Colonnes facultatives, chiffrées seulement si elles ont une valeur. Les écrire avec `seal`.
 SEALED = 'harmony-enc:'
 SEALED_COLUMNS = {
     'harmony_users': ('totp_secret',),
@@ -49,11 +37,6 @@ SEALED_COLUMNS = {
 
 def _fernet(secret: str) -> Fernet:
     return Fernet(base64.urlsafe_b64encode(hashlib.sha256(secret.encode()).digest()))
-
-
-def _legacy_fernet(secret: str) -> Fernet:
-    """Ancien format des clusters : clé tronquée à 32 octets."""
-    return Fernet(base64.urlsafe_b64encode(secret.encode()[:32].ljust(32, b'\x00')))
 
 
 def encrypt(text: str) -> str:
@@ -90,20 +73,14 @@ def _try_decrypt(fernet: Fernet, blob: str):
         return None
 
 
-def _decrypt_legacy(blob: str):
+def _decrypt_previous(blob: str):
     previous = os.environ.get('HARMONY_OLD_SECRET_KEY', '')
-    for secret in filter(None, (secret_key(), previous, *_LEGACY_KEYS)):
-        for fernet in (_fernet(secret), _legacy_fernet(secret)):
-            text = _try_decrypt(fernet, blob)
-            if text is not None:
-                return text
-    return None
+    return _try_decrypt(_fernet(previous), blob) if previous else None
 
 
 def reencrypt_database(conn) -> int:
     """
-    Rechiffre avec la clé actuelle ce qui l'était avec une ancienne, et chiffre
-    ce qui était encore en clair.
+    Rechiffre avec la clé actuelle ce qui l'était avec HARMONY_OLD_SECRET_KEY.
 
     Refuse de continuer si un identifiant est illisible : il serait sinon pris
     pour vide, et pourrait être écrasé. Rien n'est écrit dans ce cas.
@@ -113,7 +90,7 @@ def reencrypt_database(conn) -> int:
         for row in conn.execute(f'SELECT rowid AS row, name, {column} AS blob FROM {table}').fetchall():
             if _try_decrypt(_fernet(secret_key()), row['blob']) is not None:
                 continue
-            text = _decrypt_legacy(row['blob'])
+            text = _decrypt_previous(row['blob'])
             if text is None:
                 unreadable.append(f'{row["name"]} ({table})')
             else:
@@ -128,7 +105,7 @@ def reencrypt_database(conn) -> int:
                     blob = value[len(SEALED):]
                     if _try_decrypt(_fernet(secret_key()), blob) is not None:
                         continue
-                    value = _decrypt_legacy(blob)
+                    value = _decrypt_previous(blob)
                 if value is None:
                     unreadable.append(f'{table}.{column}')
                 else:

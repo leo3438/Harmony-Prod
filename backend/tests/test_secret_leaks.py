@@ -2,7 +2,6 @@
 
 import base64
 import json
-import sqlite3
 
 import pytest
 
@@ -115,53 +114,6 @@ def test_invalid_unicode_is_still_logged(admin):
     admin('POST', '/api/credentials', data=r'{"name": "piege-\ud800"}',
           content_type='application/json')
     assert any('piege-' in e['body_summary'] for e in db.load_audit_log())
-
-
-# ── Nettoyage des bases existantes ───────────────────────────────────────────
-
-@pytest.fixture()
-def old_db(secured_app, tmp_path):
-    """Base d'avant le correctif, avec des secrets dans le journal."""
-    from harmony.db import store
-    previous = store._db_path
-    store.init(str(tmp_path))
-    path = tmp_path / 'harmony.db'
-    with sqlite3.connect(path) as c:
-        c.execute('PRAGMA user_version = 0')
-        c.executemany(
-            "INSERT INTO audit_log (method, path, status, duration_ms, ip, body_summary)"
-            " VALUES ('POST', ?, 200, 1, '', ?)", [
-                ('/complet', '{"name": "vm1", "ssh_password": "S3CRET-1"}'),
-                ('/tronque', '{"name": "vm2", "token_secret": "S3CRET-2", "autre": "xxx'),
-                ('/vide', ''),
-            ])
-    yield store, tmp_path
-    store._db_path = previous
-
-
-def _summaries(path):
-    with sqlite3.connect(path) as c:
-        return dict(c.execute('SELECT path, body_summary FROM audit_log'))
-
-
-def test_old_secrets_are_purged_at_startup(old_db):
-    store, d = old_db
-    assert b'S3CRET' in (d / 'harmony.db').read_bytes()
-    store.init(str(d))
-    rows = _summaries(d / 'harmony.db')
-    assert set(rows) == {'/complet', '/tronque', '/vide'}
-    assert 'vm1' in rows['/complet']
-    # Y compris dans les pages libérées du fichier
-    assert b'S3CRET' not in (d / 'harmony.db').read_bytes()
-
-
-def test_purge_runs_once(old_db):
-    store, d = old_db
-    store.init(str(d))
-    with sqlite3.connect(d / 'harmony.db') as c:
-        c.execute("UPDATE audit_log SET body_summary='temoin' WHERE path='/vide'")
-    store.init(str(d))
-    assert _summaries(d / 'harmony.db')['/vide'] == 'temoin'
 
 
 # ── Codes 2FA ────────────────────────────────────────────────────────────────

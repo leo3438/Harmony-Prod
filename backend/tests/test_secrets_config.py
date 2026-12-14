@@ -122,18 +122,11 @@ def test_dev_mode_starts_with_defaults(env, start):
 
 # ── Rechiffrement ────────────────────────────────────────────────────────────
 
-def _truncated(secret):
-    return Fernet(base64.urlsafe_b64encode(secret.encode()[:32].ljust(32, b'\x00')))
-
-
 def _hashed(secret):
     return Fernet(base64.urlsafe_b64encode(hashlib.sha256(secret.encode()).digest()))
 
 
 # Reproduit l'ancien code, pour ne pas dépendre de celui qu'on teste
-OLD_DEFAULT = base64.urlsafe_b64encode(
-    hashlib.sha256(b'armony-dev-key-not-for-production').digest()).decode()
-
 
 def _fill(tmp_path, cluster_fernet, cred_fernet):
     store.init(str(tmp_path))
@@ -157,32 +150,6 @@ def _assert_readable():
     assert store.get_credential('k1')['secret'] == 'S3CRET'
 
 
-@pytest.mark.parametrize('cluster_key,cred_key', [
-    (OLD_DEFAULT, 'armony-default-key-change-me-please'),   # aucune clé définie
-    (OLD_DEFAULT, 'change-me-in-production'),               # Docker par défaut
-    ('change-me-in-production-use-openssl-rand-hex-32',) * 2,  # .env.example copié
-    (KEY, KEY),                                             # bonne clé, ancien format
-])
-def test_old_databases_are_migrated(tmp_path, cluster_key, cred_key):
-    _fill(tmp_path, _truncated(cluster_key), _hashed(cred_key))
-    old = _blobs(tmp_path)
-    store.init(str(tmp_path))
-    _assert_readable()
-    assert _blobs(tmp_path)[0] != old[0]
-    # L'ancienne valeur, lisible avec une clé publique, a disparu du fichier
-    assert old[0].encode() not in (tmp_path / 'harmony.db').read_bytes()
-    for blob in _blobs(tmp_path):
-        assert _hashed(KEY).decrypt(blob.encode())
-
-
-def test_migration_runs_once(tmp_path):
-    _fill(tmp_path, _truncated(OLD_DEFAULT), _hashed(settings.DEV_KEY))
-    store.init(str(tmp_path))
-    blobs = _blobs(tmp_path)
-    store.init(str(tmp_path))
-    assert _blobs(tmp_path) == blobs
-
-
 def test_key_rotation(env, tmp_path):
     _fill(tmp_path, _hashed(KEY), _hashed(KEY))
     env.setenv('HARMONY_SECRET_KEY', OTHER_KEY)
@@ -195,8 +162,9 @@ def test_key_rotation(env, tmp_path):
 
 
 def test_wrong_key_stops_without_writing(env, tmp_path):
-    # Une ligne migrable et une illisible : rien ne doit être modifié
-    _fill(tmp_path, _truncated(OLD_DEFAULT), _hashed(OTHER_KEY))
+    # Une ligne rechiffrable et une illisible : rien ne doit être modifié
+    env.setenv('HARMONY_OLD_SECRET_KEY', OTHER_KEY)
+    _fill(tmp_path, _hashed(OTHER_KEY), _hashed('c' * 64))
     before = _blobs(tmp_path)
     with pytest.raises(settings.ConfigError, match='cle'):
         store.init(str(tmp_path))
@@ -209,16 +177,6 @@ def test_error_message_does_not_reveal_keys(env, tmp_path):
     with pytest.raises(settings.ConfigError) as e:
         store.init(str(tmp_path))
     assert KEY not in str(e.value) and 'c' * 64 not in str(e.value)
-
-
-def test_dev_database_can_move_to_production(env, tmp_path):
-    env.delenv('HARMONY_SECRET_KEY')
-    env.setenv('HARMONY_DEV', 'true')
-    _fill(tmp_path, _hashed(settings.DEV_KEY), _hashed(settings.DEV_KEY))
-    env.delenv('HARMONY_DEV')
-    env.setenv('HARMONY_SECRET_KEY', KEY)
-    store.init(str(tmp_path))
-    _assert_readable()
 
 
 # ── manage.py ────────────────────────────────────────────────────────────────

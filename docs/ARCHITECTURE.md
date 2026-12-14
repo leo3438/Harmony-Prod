@@ -132,9 +132,15 @@ Lancées par `create_app()`, chacune dans son thread :
 
 ### Base de données
 
-Un seul fichier SQLite (`HARMONY_DATA_DIR/harmony.db`), décrit et lu par `db/store.py`. Les tables
-sont créées au démarrage (`CREATE TABLE IF NOT EXISTS`) ; une colonne ajoutée plus tard passe par
-une petite migration au même endroit.
+Un seul fichier SQLite (`HARMONY_DATA_DIR/harmony.db`), lu et écrit par `db/store.py`. Toutes les
+tables sont décrites dans `db/schema.sql`, appliqué tel quel à une base vide au premier démarrage.
+
+- **Version** : la base porte un repère Harmony (`PRAGMA application_id`) et un numéro de version
+  (`PRAGMA user_version`). Une base sans ce repère, ou d'une version plus récente, est refusée au
+  démarrage avec un message clair, sans rien modifier.
+- **Changer le schéma** : modifier `schema.sql` pour les bases neuves, et ajouter à la liste
+  `MIGRATIONS` de `store.py` le SQL qui fait passer une base existante à la nouvelle version.
+  Chaque migration ne s'exécute qu'une fois.
 
 - **Secrets** : mots de passe des clusters, coffre des identifiants, réglages des plugins. Ils
   sont chiffrés avec Fernet (AES), avec une clé tirée de `HARMONY_SECRET_KEY`. Pour changer de
