@@ -164,7 +164,7 @@ class ProxmoxClient(BaseHypervisorClient):
             if isinstance(errors, dict) else str(errors or '')
         reason = str(body.get('message') or resp.reason or '').strip()
         raise PveApiError(resp.status_code,
-                          ' — '.join(p for p in (reason, details.strip()) if p)
+                          '. '.join(p for p in (reason, details.strip()) if p)
                           or f'Erreur Proxmox {resp.status_code}')
 
     # ── Alias publics ─────────────────────────────────────────────────────────

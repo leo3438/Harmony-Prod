@@ -93,8 +93,8 @@ def test_channel(channel_id: str):
             config = {}
 
     ch = {**channel, 'config': config}
-    ok = sender.dispatch(ch, 'Harmony — Test', 'Ceci est un message de test envoyé depuis Harmony.')
+    ok = sender.dispatch(ch, 'Harmony, Test', 'Ceci est un message de test envoyé depuis Harmony.')
     if ok:
         return jsonify({'status': 'ok', 'message': 'Message test envoyé avec succès'})
     else:
-        return jsonify({'status': 'error', 'message': 'Échec de l\'envoi — vérifiez la configuration'}), 500
+        return jsonify({'status': 'error', 'message': 'Échec de l\'envoi : vérifiez la configuration'}), 500

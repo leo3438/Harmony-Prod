@@ -55,7 +55,7 @@ def _run_ssh_job(job_id: str, host: str, port: int, user: str,
     except ImportError:
         db.update_postinstall_job(
             job_id, status='error',
-            error='paramiko non installé — pip install paramiko',
+            error='paramiko non installé (pip install paramiko)',
             finished_at=datetime.datetime.utcnow().isoformat()
         )
     except Exception as e:

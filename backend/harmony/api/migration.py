@@ -137,7 +137,7 @@ def _run_migration(job_id: str, p: dict):
 
         _update_job(job_id, status='success',
                     message=f'Migration terminée → {p["dst_node"]} VMID {dst_vmid}'
-                            + (' — avec des avertissements, à lire dans la tâche Proxmox' if warnings else ''),
+                            + (', avec des avertissements, à lire dans la tâche Proxmox' if warnings else ''),
                     progress=100,
                     completed_at=datetime.now(timezone.utc).isoformat())
         emitter.emit('migration.done', {**event, 'target_vmid': dst_vmid})

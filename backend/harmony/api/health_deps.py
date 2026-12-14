@@ -19,8 +19,8 @@ OPTIONAL_DEPS = [
     ('flask_sock',       False, 'Terminal SSH WebSocket + proxy console noVNC'),
     ('websocket',        False, 'Proxy WebSocket VNC (websocket-client)'),
     ('reportlab',        False, 'Génération des rapports PDF (clients + sysadmin)'),
-    ('cryptography',     True,  'Chiffrement des credentials (Fernet) — requis'),
-    ('requests',         True,  'Client HTTP Proxmox — requis'),
+    ('cryptography',     True,  'Chiffrement des credentials (Fernet), requis'),
+    ('requests',         True,  'Client HTTP Proxmox, requis'),
     ('apscheduler',      False, 'Rapports planifiés / tâches récurrentes'),
 ]
 

@@ -26,8 +26,10 @@ class Pve:
     def __init__(self, **answers):
         self.answers = answers
         self.posts = []
+        self.asked = []
 
     def get(self, path, params=None):
+        self.asked.append(path)
         if path not in self.answers:
             raise RuntimeError(f'refusé : {path}')
         return self.answers[path]
@@ -400,3 +402,25 @@ def test_timeline_only_lists_the_audit_log(client, monkeypatch):
         {'id': 1, 'ts': '2026-01-01', 'method': 'POST', 'path': '/x', 'status': 500}])
     event, = client.get('/api/timeline/?cluster_id=c').get_json()
     assert (event['severity'], event['cluster_id']) == ('error', None)
+
+
+def test_addresses_of_one_machine(client, pve):
+    pve.answers.update({
+        '/nodes/n1/qemu/7/config': {'net0': 'virtio=AA:01,bridge=vmbr0'},
+        '/nodes/n1/qemu/7/status/current': {'status': 'running'},
+        '/nodes/n1/qemu/7/agent/network-get-interfaces': {'result': [
+            {'hardware-address': 'aa:01', 'ip-addresses': [{'ip-address-type': 'ipv4', 'ip-address': '10.0.0.7'}]}]},
+    })
+    body = client.get(f'/api/clusters/{CID}/vms/qemu/7/addresses?node=n1').get_json()
+    assert body == {'cards': [{'iface': 'net0', 'mac': 'AA:01', 'bridge': 'vmbr0', 'ip': '10.0.0.7'}]}
+    assert client.get(f'/api/clusters/{CID}/vms/qemu/7/addresses').status_code == 400
+
+
+def test_addresses_skip_the_agent_of_a_stopped_vm(client, pve):
+    pve.answers.update({
+        '/nodes/n1/qemu/7/config': {'net0': 'virtio=AA:01,bridge=vmbr0'},
+        '/nodes/n1/qemu/7/status/current': {'status': 'stopped'},
+    })
+    body = client.get(f'/api/clusters/{CID}/vms/qemu/7/addresses?node=n1').get_json()
+    assert body['cards'][0]['ip'] == ''
+    assert '/nodes/n1/qemu/7/agent/network-get-interfaces' not in pve.asked

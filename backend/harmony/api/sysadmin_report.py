@@ -63,7 +63,7 @@ def _build_pdf(cluster_id: str) -> bytes:
 
     # ── En-tête ────────────────────────────────────────────────────────────────
     now = datetime.datetime.now().strftime('%d/%m/%Y %H:%M')
-    story.append(Paragraph('🛡 Rapport Sysadmin — Harmony', h1))
+    story.append(Paragraph('🛡 Rapport Sysadmin, Harmony', h1))
     story.append(Paragraph(f'Cluster : <b>{cluster_id or "tous"}</b> &nbsp;·&nbsp; Généré le {now}', small))
     story.append(HRFlowable(width='100%', thickness=1, color=C_PURPLE, spaceAfter=8))
 
@@ -135,11 +135,11 @@ def _build_pdf(cluster_id: str) -> bytes:
     else:
         data = [['Nom', 'Priorité', 'RTO', 'RPO', 'Dernier contrôle', 'Résultat']]
         for p in plans:
-            result = {'pass': 'OK', 'fail': 'Échec'}.get(p['test_result'], '—')
+            result = {'pass': 'OK', 'fail': 'Échec'}.get(p['test_result'], '')
             data.append([
                 p.get('name', ''), p.get('priority', ''),
                 f"{p.get('rto_minutes', '?')} min", f"{p.get('rpo_minutes', '?')} min",
-                (p.get('last_tested') or '—')[:10], result,
+                (p.get('last_tested') or '')[:10], result,
             ])
         tbl = Table(data, colWidths=[50*mm, 22*mm, 20*mm, 20*mm, 28*mm, 20*mm])
         tbl.setStyle(TableStyle([
@@ -167,7 +167,7 @@ def _build_pdf(cluster_id: str) -> bytes:
             fp = k.get('fingerprint', '') or ''
             data.append([
                 k.get('name', ''), k.get('username', ''),
-                k.get('vm_name', '') or '—',
+                k.get('vm_name', '') or '',
                 fp[:32] + '…' if len(fp) > 32 else fp,
             ])
         tbl = Table(data, colWidths=[40*mm, 25*mm, 35*mm, 60*mm])
@@ -186,7 +186,7 @@ def _build_pdf(cluster_id: str) -> bytes:
     # ── Pied de page ──────────────────────────────────────────────────────────
     story.append(Spacer(1, 8*mm))
     story.append(HRFlowable(width='100%', thickness=0.5, color=C_GRAY))
-    story.append(Paragraph(f'Harmony — Rapport généré automatiquement le {now}', small))
+    story.append(Paragraph(f'Harmony, Rapport généré automatiquement le {now}', small))
 
     doc.build(story)
     buf.seek(0)
@@ -196,7 +196,7 @@ def _build_pdf(cluster_id: str) -> bytes:
 @bp.route('/pdf', methods=['GET'])
 def generate_pdf():
     if not REPORTLAB_OK:
-        return {'error': 'reportlab non installé — pip install reportlab'}, 500
+        return {'error': 'reportlab non installé (pip install reportlab)'}, 500
 
     cluster_id = request.args.get('cluster_id', '')
     try:

@@ -9,7 +9,7 @@ from .store import (
     save_harmony_user, load_harmony_users, get_harmony_user,
     get_harmony_user_by_username, delete_harmony_user, set_user_password,
     get_sso_user, link_sso_user, sso_user_ids, ldap_user_ids, LDAP,
-    LastAdmin, remove_user, set_user_role,
+    LastAdmin, NameTaken, remove_user, set_user_role, update_user_profile,
     save_harmony_session, get_harmony_session, delete_harmony_session, close_sessions,
     save_backup_policy, load_backup_policies, get_backup_policy, delete_backup_policy,
     save_backup_verification, load_backup_verifications,

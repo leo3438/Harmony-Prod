@@ -74,7 +74,7 @@ def _build_payload(wh_type: str, event: str, data: dict) -> dict:
         subject = f"VM {data['vmid']} · {subject}"
     details = json.dumps(data, indent=2, ensure_ascii=False)
     if wh_type == 'slack':
-        return {'text': f'*{event}* — {subject}\n```{details}```'}
+        return {'text': f'*{event}*, {subject}\n```{details}```'}
     if wh_type == 'discord':
-        return {'content': f'**{event}** — {subject}', 'embeds': [{'description': f'```{details}```'[:4000]}]}
+        return {'content': f'**{event}**, {subject}', 'embeds': [{'description': f'```{details}```'[:4000]}]}
     return {'event': event, 'ts': datetime.now(timezone.utc).isoformat(), 'data': data}

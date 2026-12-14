@@ -36,8 +36,8 @@ def _make_cron(node: str, user: str, schedule: str, command: str, editable: bool
         'schedule': schedule,
         'command': command,
         'desc': '',
-        'last_run': '—',
-        'next_run': '—',
+        'last_run': '',
+        'next_run': '',
         'enabled': True,
         'editable': editable,  # False : ligne de /etc/crontab
     }

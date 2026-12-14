@@ -34,7 +34,7 @@ def _parse_users(out: str) -> list:
             'shell': parts[6],
             'home': parts[5],
             'sudo': uid == 0,
-            'last_login': '—',
+            'last_login': '',
             'locked': False,
         }
         users.append(u)
@@ -67,7 +67,7 @@ def _parse_users(out: str) -> list:
         else:
             # tout après la 1ère colonne (Port/From + date)
             rest = line[len(cols[0]):].strip()
-            by_name[name]['last_login'] = rest or '—'
+            by_name[name]['last_login'] = rest or ''
     return users
 
 

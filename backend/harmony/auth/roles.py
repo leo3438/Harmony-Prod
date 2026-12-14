@@ -15,7 +15,7 @@ ADMIN, VIEWER, CLIENT = 'admin', 'viewer', 'client'
 ASSIGNABLE_ROLES = (ADMIN, VIEWER)
 
 ACCOUNT_ENDPOINTS = frozenset({
-    'auth.me', 'auth.change_password',
+    'auth.me', 'auth.update_me', 'auth.change_password',
     'auth.totp_setup', 'auth.totp_confirm', 'auth.totp_disable',
 })
 

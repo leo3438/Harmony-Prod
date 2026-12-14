@@ -131,7 +131,7 @@ def response(code, body='', reason=''):
 
 @pytest.mark.parametrize('body,reason,expected', [
     ('{"data":null}', 'VM 100 already exists', 'VM 100 already exists'),
-    ('{"data":null,"errors":{"vmid":"bad"}}', 'Parameter failed', 'Parameter failed — vmid : bad'),
+    ('{"data":null,"errors":{"vmid":"bad"}}', 'Parameter failed', 'Parameter failed. vmid : bad'),
     ('{"data":null,"message":"no such VM\\n"}', 'x', 'no such VM'),
     ('pas du json', '', 'pas du json'), ('[]', 'Panne', '[]'), ('{}', '', 'Erreur Proxmox 500')])
 def test_proxmox_reason_is_kept(body, reason, expected):

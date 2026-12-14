@@ -122,7 +122,7 @@ def run(job: dict):
                 return f'URL disque: {disk_url}'
         # Fallback: tenter de lister les fichiers de la VM
         vm_info['disk_url'] = ''
-        return 'Chemin disque non trouvé via API — utiliser méthode SSH'
+        return 'Chemin disque non trouvé via API, utiliser méthode SSH'
 
     step(job, 'get_disk_paths', _get_disk_paths)
 

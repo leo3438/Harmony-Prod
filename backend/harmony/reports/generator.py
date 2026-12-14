@@ -62,7 +62,7 @@ def generate_html(client: dict, resources: list, cfg: dict, include_costs: bool)
           <td style="padding:8px 12px">{vm.get("name") or f"VM {r['vmid']}"}</td>
           <td style="padding:8px 12px;text-align:center">#{r["vmid"]}</td>
           <td style="padding:8px 12px;text-align:center">
-            <span style="color:{status_color};font-weight:600">{vm.get("status","—").capitalize()}</span>
+            <span style="color:{status_color};font-weight:600">{vm.get("status","").capitalize()}</span>
           </td>
           <td style="padding:8px 12px;text-align:center">{vm.get("maxcpu",1)} vCPU</td>
           <td style="padding:8px 12px;text-align:center">{_fmt_bytes(vm.get("maxmem",0))}</td>
@@ -79,7 +79,7 @@ def generate_html(client: dict, resources: list, cfg: dict, include_costs: bool)
 
     return f'''<!DOCTYPE html>
 <html lang="fr">
-<head><meta charset="utf-8"><title>Rapport — {client["name"]}</title>
+<head><meta charset="utf-8"><title>Rapport, {client["name"]}</title>
 <style>body{{font-family:Arial,sans-serif;color:#1f2937;margin:0;padding:0}}
 table{{border-collapse:collapse;width:100%}}th{{text-align:left}}</style>
 </head>
@@ -116,7 +116,7 @@ table{{border-collapse:collapse;width:100%}}th{{text-align:left}}</style>
   </div>
 
   <div style="padding:16px 40px;border-top:1px solid #e5e7eb;color:#9ca3af;font-size:12px">
-    Harmony — Rapport automatique
+    Harmony, Rapport automatique
   </div>
 </body>
 </html>'''
@@ -166,7 +166,7 @@ def send_report_email(to: str, client_name: str, html: str):
         raise RuntimeError('SMTP non configuré')
 
     msg = MIMEMultipart('alternative')
-    msg['Subject'] = f'Rapport mensuel — {client_name}'
+    msg['Subject'] = f'Rapport mensuel, {client_name}'
     msg['From'] = smtp.get('from_addr') or smtp.get('username')
     msg['To'] = to
     msg.attach(MIMEText(html, 'html', 'utf-8'))

@@ -180,3 +180,43 @@ def test_only_admins(clean, anon, role, method, path):
     assert anon.open(f'/api/auth/users/{target}{path}', method=method, headers=headers,
                      json={'role': 'admin', 'password': NEW}).status_code == 403
     assert role_of(target) == 'viewer'
+
+
+# ── Profil ───────────────────────────────────────────────────────────────────
+
+def me(anon, uid, **body):
+    headers = bearer(manager.open_session(uid))
+    return anon.patch('/api/auth/me', headers=headers, json=body)
+
+
+def test_profile_is_saved_and_shown(clean, anon):
+    uid = add()
+    r = me(anon, uid, username='marie.d', display_name='Marie D.', email='marie@exemple.fr')
+    assert r.status_code == 200
+    user = r.get_json()['user']
+    assert (user['username'], user['display_name'], user['email']) == ('marie.d', 'Marie D.', 'marie@exemple.fr')
+    assert 'password_hash' not in user and user['external'] is False
+    assert manager.authenticate('marie.d', PASSWORD)  # se connecte sous le nouveau nom
+
+
+def test_profile_refuses_a_taken_name(clean, anon):
+    assert me(anon, add(), username='admin').status_code == 409
+
+
+@pytest.mark.parametrize('body', [{'username': ''}, {'username': 'a b'}, {'username': '-x'},
+                                  {'email': 'pas-un-mail'}, {'display_name': 'x' * 81}, {'email': 5}])
+def test_profile_refuses_bad_values(clean, anon, body):
+    uid = add()
+    before = db.get_harmony_user(uid)
+    assert me(anon, uid, **body).status_code == 400
+    assert db.get_harmony_user(uid)['username'] == before['username']
+
+
+def test_directory_account_keeps_its_name(clean, anon):
+    uid = add(sso=True)
+    assert me(anon, uid, username='autre-nom').status_code == 400
+    assert me(anon, uid, email='sso@exemple.fr').status_code == 200
+
+
+def test_profile_needs_a_session(anon):
+    assert anon.patch('/api/auth/me', json={'email': 'a@b.fr'}).status_code == 401

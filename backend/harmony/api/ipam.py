@@ -59,6 +59,35 @@ def _agent_ips(client, node: str, vmid: int) -> dict:
     return ips
 
 
+def _cards(client, node: str, kind: str, vmid, config: dict, running: bool) -> list:
+    """Cartes réseau d'une machine : adresse fixe, sinon celle que donne l'agent invité."""
+    cards, agent = [], None
+    for key, val in config.items():
+        if not re.fullmatch(r'net\d+', key):
+            continue
+        mac, bridge, ip = _parse_netconfig(str(val))
+        if not ip:
+            ip = _parse_ipconfig(str(config.get(f'ipconfig{key[3:]}', '')))
+            ip = '' if ip == 'dhcp' else ip
+        if not ip and kind == 'qemu' and running:
+            agent = _agent_ips(client, node, vmid) if agent is None else agent
+            ip = agent.get(mac.lower(), '')
+        cards.append({'iface': key, 'mac': mac, 'bridge': bridge, 'ip': ip})
+    return cards
+
+
+@bp.route('/api/clusters/<cluster_id>/vms/<kind>/<int:vmid>/addresses', methods=['GET'])
+def vm_addresses(cluster_id: str, kind: str, vmid: int):
+    """Cartes réseau et adresses d'une seule machine."""
+    node = request.args.get('node', '')
+    if kind not in ('qemu', 'lxc') or not node:
+        return jsonify({'error': 'Type ou nœud manquant'}), 400
+    client = mgr.require(cluster_id)
+    config = client.get(f'/nodes/{node}/{kind}/{vmid}/config') or {}
+    status = client.get(f'/nodes/{node}/{kind}/{vmid}/status/current') or {}
+    return jsonify({'cards': _cards(client, node, kind, vmid, config, status.get('status') == 'running')})
+
+
 @bp.route('/api/clusters/<cluster_id>/ipam', methods=['GET'])
 def cluster_ipam(cluster_id: str):
     """IP de toutes les VM du cluster."""
@@ -71,21 +100,9 @@ def cluster_ipam(cluster_id: str):
         except Exception as exc:
             errors.append(f"{vm['name']} : {message(exc)}")
             continue
-        agent = None
-        for key, val in config.items():
-            if not re.fullmatch(r'net\d+', key):
-                continue
-            mac, bridge, ip = _parse_netconfig(str(val))
-            if not ip:
-                ip = _parse_ipconfig(str(config.get(f'ipconfig{key[3:]}', '')))
-                ip = '' if ip == 'dhcp' else ip
-            if not ip and kind == 'qemu' and vm['status'] == 'running':
-                agent = _agent_ips(client, node, vmid) if agent is None else agent
-                ip = agent.get(mac.lower(), '')
-            entry = {
-                'vm_id': str(vmid), 'vm_name': vm['name'], 'cluster_id': cluster_id,
-                'node': node, 'ip': ip, 'mac': mac, 'bridge': bridge, 'iface': key,
-            }
+        for card in _cards(client, node, kind, vmid, config, vm['status'] == 'running'):
+            entry = {'vm_id': str(vmid), 'vm_name': vm['name'], 'cluster_id': cluster_id, 'node': node, **card}
+            ip = entry['ip']
             if ip and ip in seen:
                 entry['conflict'] = seen[ip]['conflict'] = True
             elif ip:

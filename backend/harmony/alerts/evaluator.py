@@ -114,7 +114,7 @@ def evaluate_once():
                         db.save_alert_event(event)
                         emitter.emit('alert.fired', event)
                         logger.info(
-                            f'[ALERT FIRED] {rule["name"]} — '
+                            f'[ALERT FIRED] {rule["name"]}, '
                             f'{rule["metric"]}={value:.1f}% sur {node}'
                         )
                         if rule.get('webhook_url'):
@@ -126,7 +126,7 @@ def evaluate_once():
                                 zc = None
                             if zc:
                                 zc.create_ticket(
-                                    title=f"[Harmony] Alerte : {rule.get('name', 'Alerte')} — {node}",
+                                    title=f"[Harmony] Alerte : {rule.get('name', 'Alerte')}, {node}",
                                     body=f"Cluster: {cluster_id}\nNœud: {node}\nValeur: {round(value,2)}\nSeuil: {threshold}\nHorodatage: {datetime.utcnow().isoformat()}",
                                     tags=['harmony', f'node-{node}']
                                 )
@@ -145,7 +145,7 @@ def evaluate_once():
                         db.save_alert_event(active_event)
                         emitter.emit('alert.resolved', active_event)
                         logger.info(
-                            f'[ALERT RESOLVED] {rule["name"]} — '
+                            f'[ALERT RESOLVED] {rule["name"]}, '
                             f'{rule["metric"]}={value:.1f}% sur {node}'
                         )
                         if rule.get('webhook_url'):

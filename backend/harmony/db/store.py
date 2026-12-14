@@ -208,6 +208,11 @@ def init(data_dir: str = None):
             c.commit()
         except sqlite3.OperationalError:
             pass  # colonne déjà présente
+        for column in ("email TEXT DEFAULT ''", "display_name TEXT DEFAULT ''"):
+            try:
+                c.execute(f'ALTER TABLE harmony_users ADD COLUMN {column}')
+            except sqlite3.OperationalError:
+                pass  # colonne déjà présente
         # Migration : ajouter client_id pour utilisateurs portail client
         try:
             c.execute('ALTER TABLE harmony_users ADD COLUMN client_id TEXT DEFAULT NULL')
@@ -1064,6 +1069,20 @@ def save_harmony_user(uid: str, username: str, password_hash: str, role: str = '
               username=excluded.username, password_hash=excluded.password_hash,
               role=excluded.role
         ''', (uid, username, password_hash, role))
+        c.commit()
+
+
+class NameTaken(Exception):
+    """Nom de compte déjà pris."""
+
+
+def update_user_profile(uid: str, username: str, display_name: str, email: str):
+    with _lock, _conn() as c:
+        try:
+            c.execute('UPDATE harmony_users SET username=?, display_name=?, email=? WHERE id=?',
+                      (username, display_name, email, uid))
+        except sqlite3.IntegrityError:
+            raise NameTaken(username)
         c.commit()
 
 

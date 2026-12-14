@@ -23,6 +23,7 @@ HARMONY_AUTH_ENABLED=false désactive l'authentification.
 import logging
 import functools
 import math
+import re
 from flask import Blueprint, g, jsonify, redirect, request
 from harmony import db
 from harmony.auth import manager as auth_mgr
@@ -66,6 +67,7 @@ def require_auth(f):
 def _safe_user(user: dict) -> dict:
     """Champs publics d'un user (liste blanche : ni mot de passe, ni secret 2FA)."""
     public = {k: user.get(k) for k in ('id', 'username', 'role', 'client_id', 'created_at')}
+    public.update(email=user.get('email') or '', display_name=user.get('display_name') or '')
     return {**public, 'has_totp': bool(user.get('totp_secret'))}
 
 
@@ -170,7 +172,41 @@ def me():
     user = _current_user()
     if not user:
         return jsonify({'error': 'Non authentifié'}), 401
-    return jsonify({'user': _safe_user(user)})
+    return jsonify({'user': {**_safe_user(user), 'external': user['id'] in db.sso_user_ids()}})
+
+
+USERNAME_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._@-]{0,63}$')
+EMAIL_RE = re.compile(r'^[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}$')
+
+
+@bp.route('/me', methods=['PATCH'])
+def update_me():
+    """Body : {username?, display_name?, email?}. Le nom d'un compte SSO ou LDAP vient de l'annuaire."""
+    user = _current_user()
+    if not user:
+        return jsonify({'error': 'Authentification requise'}), 401
+    body = request.get_json(silent=True) or {}
+    fields = {k: body.get(k, user.get(k) or '') for k in ('username', 'display_name', 'email')}
+    if not all(isinstance(v, str) for v in fields.values()):
+        return jsonify({'error': 'Les champs doivent être du texte'}), 400
+    username, display_name, email = (v.strip() for v in fields.values())
+    if username != user['username']:
+        if user['id'] in db.sso_user_ids():
+            return jsonify({'error': "Le nom de ce compte vient de l'annuaire, il ne se change pas ici"}), 400
+        if not USERNAME_RE.match(username):
+            return jsonify({'error': "Nom de compte refusé : 1 à 64 caractères, lettres, chiffres, . _ @ ou -"}), 400
+    if len(display_name) > 80:
+        return jsonify({'error': 'Nom affiché trop long (80 caractères au plus)'}), 400
+    if email and not EMAIL_RE.match(email):
+        return jsonify({'error': 'Adresse e-mail invalide'}), 400
+    try:
+        db.update_user_profile(user['id'], username, display_name, email)
+    except db.NameTaken:
+        return jsonify({'error': f'Le nom « {username} » est déjà pris'}), 409
+    if username != user['username']:
+        logger.info('[auth] Compte renommé : %s -> %s', user['username'], username)
+    fresh = db.get_harmony_user(user['id'])
+    return jsonify({'user': {**_safe_user(fresh), 'external': user['id'] in db.sso_user_ids()}})
 
 
 @bp.route('/users', methods=['GET'])

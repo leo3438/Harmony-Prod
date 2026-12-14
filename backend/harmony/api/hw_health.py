@@ -93,8 +93,8 @@ def _parse_disks(disks_section: str, smart_section: str):
         info = meta.get(name, {})
         disks.append({
             'device': f'/dev/{name}',
-            'model': info.get('model', '') or '—',
-            'size': info.get('size', '') or '—',
+            'model': info.get('model', '') or '',
+            'size': info.get('size', '') or '',
             'temperature': temp,
             'smart_status': status,
             'reallocated_sectors': realloc,

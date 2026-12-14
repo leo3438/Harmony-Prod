@@ -61,7 +61,7 @@ def _do_migrations(session_id: str, cluster_id: str, node: str, vm_list: list, t
             sess = db.get_maintenance_session(session_id)
             reason = sess.get('reason', '') if sess else ''
             zc.create_ticket(
-                title=f"[Maintenance] Nœud {node} — {cluster_id}",
+                title=f"[Maintenance] Nœud {node}, {cluster_id}",
                 body=f"Début maintenance : {reason}\nVMs migrées : "
                      f"{sum(m['status'] == 'migrated' for m in migrations)}/{len(migrations)}",
                 tags=['harmony', f'node-{node}', 'maintenance']

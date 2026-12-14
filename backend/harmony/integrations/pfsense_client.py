@@ -47,8 +47,8 @@ class PfSenseClient:
         return {
             'hostname': info.get('hostname', self.host),
             'version': info.get('version', 'unknown'),
-            'uptime': info.get('uptime', '—'),
-            'cpu_load': info.get('load_average', '—'),
+            'uptime': info.get('uptime', ''),
+            'cpu_load': info.get('load_average', ''),
         }
 
     def get_interfaces(self) -> list:

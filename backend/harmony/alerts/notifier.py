@@ -34,10 +34,10 @@ def _build_payload(webhook_type: str, event: dict) -> dict:
     emoji   = SEVERITY_EMOJI.get(sev, '⚠️') if status == 'active' else '✅'
 
     if status == 'active':
-        title = f"{emoji} Alerte {sev} — {name}"
+        title = f"{emoji} Alerte {sev}, {name}"
         text  = f"{metric} sur {node} : {value:.1f}% (seuil : {thresh}%)"
     else:
-        title = f"✅ Résolu — {name}"
+        title = f"✅ Résolu, {name}"
         text  = f"{metric} sur {node} est revenu sous {thresh}% ({value:.1f}%)"
 
     if webhook_type == 'slack':
