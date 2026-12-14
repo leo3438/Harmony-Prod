@@ -107,7 +107,7 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [ ] 5.10 🟡 Tests instables : `test_terminal.py::test_bad_credentials_message` échoue parfois au nettoyage du WebSocket (« Bad file descriptor »), et `test_console.py::test_nothing_is_sent_to_an_impostor` a levé une fois une OSError ; vus le 14 décembre 2026
 - [ ] 5.7 🟠 Liste des tests à faire à la main pour vérifier toute l'appli (demande d'Arnaud, 14 décembre 2026)
 - [ ] 5.8 🟠 Environnement de test sans matériel : docker-compose avec les services annexes (LDAP, Zammad, SSH…) et un Proxmox (une VM, pas un conteneur), pour mener la 5.4 et la 5.7
-- [ ] 5.9 🟠 Mise en ligne sur le VPS Coolify d'Arnaud, puis tests avec un Proxmox installé sur son PC Windows (plan du 14 décembre 2026)
+- [ ] 5.9 🟠 Tests avec un Proxmox installé sur le PC Windows d'Arnaud (pas de mise en ligne d'Harmony : décision du 14 décembre 2026)
 - [ ] 5.5 🟡 Découper `store.py` et `VmDetail.tsx`
 - [x] 5.6 🟡 Mettre à jour `TECHNICAL.md` et le README (fait avec la 7.6 : `TECHNICAL.md` remplacé par `docs/ARCHITECTURE.md`)
 
@@ -139,7 +139,7 @@ Maquette d'Arnaud : `~/Downloads/Harmony-maquette/` (ouvrir `index.html`).
 - [x] 7.14 🟠 Pages d'erreur : page introuvable, accès réservé aux admins (au lieu d'un renvoi silencieux à l'accueil), page qui plante
 - [ ] 7.13 🟡 Suites de la revue des pages : la chronologie montre les requêtes brutes (`POST /api/auth/login`), la topologie affiche deux fois son erreur en dev, les onglets de Migration entre hyperviseurs et de Machines en YAML ne sont pas au style des sélecteurs
 - [x] 7.8 🟠 Repartir d'une base de données neuve et tout tester proprement (schéma unique dans `backend/harmony/db/schema.sql`, anciennes bases refusées avec un message clair, migrations héritées retirées)
-- [x] 7.9 🟠 Documentation et préparation pour publier sur Coolify (VPS d'Arnaud) (`docker-compose.coolify.yml`, `docs/COOLIFY.md`, commande `manage.py backup`)
+- [x] 7.9 🟠 ~~Mise en ligne sur Coolify~~ abandonnée le 14 décembre 2026 : Harmony tourne en local, seul le site de présentation sera en ligne (8.3). Reste la commande `manage.py backup`
 
 ## Étape 8 — Publication du projet (décision du 14 décembre 2026)
 
@@ -148,7 +148,7 @@ et un site en ligne présente le projet avec sa documentation.
 
 - [ ] 8.1 🟠 Guide d'utilisation complet, en Markdown dans `docs/guide/` : installation, premiers pas (jeton d'API Proxmox et ses droits, premier cluster), chaque partie de l'appli, comptes et rôles, sauvegarde, mise à jour, dépannage. Il sert de base à la maquette du site et à la doc en ligne
 - [ ] 8.2 🟠 👤 Maquette de la landing page et de la doc en ligne (Arnaud, à partir de 8.1)
-- [ ] 8.3 🟠 Site en ligne : landing page et documentation générée depuis `docs/guide/` (une seule source pour la doc), mis en ligne sur le VPS avec Coolify
+- [ ] 8.3 🟠 Site en ligne : landing page et documentation générée depuis `docs/guide/` (une seule source pour la doc), mis en ligne (hébergement à choisir)
 - [ ] 8.4 🟠 Images Docker publiées automatiquement sur ghcr.io à chaque version : l'installation se fait sans construire l'appli
 - [ ] 8.5 🟡 Numéros de version et notes de mise à jour (`CHANGELOG.md`, versions taguées dans Git)
 - [ ] 8.6 🔴 👤 Avant de rendre le dépôt public : faire 0.6 et 0.7 (mots de passe dans l'historique Git), et vérifier qu'aucun autre secret n'y reste
