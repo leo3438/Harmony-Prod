@@ -3,6 +3,7 @@
 
 import base64
 import json
+import os
 import subprocess
 from types import SimpleNamespace
 
@@ -48,17 +49,24 @@ def test_missing_ping_is_not_a_dead_host(client, monkeypatch):
 @pytest.fixture()
 def run_ansible(monkeypatch):
     """Lance un job avec un faux ansible-playbook ; rend (commande, env, résultat)."""
-    def run(extra_vars=None, error=None):
+    def run(extra_vars=None, error=None, cred=None, output='ok\n'):
         calls, result = [], {}
 
         def popen(cmd, **kwargs):
             if error:
                 raise error
-            calls.append((cmd, kwargs['env']))
-            return SimpleNamespace(stdout=['ok\n'], returncode=0, wait=lambda: None)
+            # Les fichiers n'existent que pendant le job : les lire maintenant
+            files = {}
+            for i, arg in enumerate(cmd):
+                path = arg[1:] if arg.startswith('@') else arg
+                if os.path.isfile(path):
+                    files[os.path.basename(path)] = (open(path).read(), os.stat(path).st_mode & 0o777)
+            calls.append((cmd, kwargs['env'], files))
+            return SimpleNamespace(stdout=[output], returncode=0, wait=lambda: None)
         monkeypatch.setattr(ansible_api.subprocess, 'Popen', popen)
         monkeypatch.setattr(ansible_api.db, 'update_ansible_job', lambda _id, **k: result.update(k))
-        ansible_api._run_ansible('j', '- hosts: all', '10.0.0.1', extra_vars or {})
+        ansible_api._run_ansible('j', '- hosts: all', '10.0.0.1', extra_vars or {},
+                                 cred or {'type': 'ssh_key', 'username': 'deploy', 'port': 22, 'secret': 'CLE-PRIVEE'})
         return calls, result
     return run
 
@@ -66,7 +74,7 @@ def run_ansible(monkeypatch):
 def test_playbook_gets_its_hosts(run_ansible):
     calls, result = run_ansible({'version': '2'})
     cmd = calls[0][0]
-    assert json.loads(cmd[cmd.index('--extra-vars') + 1]) == {
+    assert json.loads(cmd[len(cmd) - 1 - cmd[::-1].index('--extra-vars') + 1]) == {
         'hosts': 'harmony_targets', 'version': '2'}
     assert result == {'status': 'success', 'output': 'ok\n'}
 
@@ -79,6 +87,56 @@ def test_ansible_never_sees_harmony_secrets(run_ansible, monkeypatch):
     assert 'PATH' in env
     assert 'accept-new' in env['ANSIBLE_SSH_COMMON_ARGS']
     assert '/donnees/known_hosts' in env['ANSIBLE_SSH_COMMON_ARGS']
+
+
+def test_key_goes_in_a_private_file(run_ansible):
+    calls, _ = run_ansible()
+    cmd, _, files = calls[0]
+    assert cmd[cmd.index('-u') + 1] == 'deploy'
+    assert files['key'] == ('CLE-PRIVEE\n', 0o600)
+    assert 'CLE-PRIVEE' not in ' '.join(cmd)
+    assert os.path.basename(cmd[cmd.index('--private-key') + 1]) == 'key'
+    assert not os.path.exists(cmd[cmd.index('--private-key') + 1])  # effacé après le job
+
+
+def test_password_never_shows(run_ansible):
+    cred = {'type': 'ssh_password', 'username': 'admin', 'port': 2222, 'secret': 'MOT-DE-PASSE'}
+    calls, result = run_ansible(cred=cred, output='debug: MOT-DE-PASSE\n')
+    cmd, _, files = calls[0]
+    assert 'MOT-DE-PASSE' not in ' '.join(cmd) and '--private-key' not in cmd
+    content, mode = files['access.json']
+    assert json.loads(content) == {'ansible_port': 2222, 'ansible_password': 'MOT-DE-PASSE'} and mode == 0o600
+    assert result['output'] == 'debug: ***\n'
+
+
+@pytest.fixture()
+def ansible_setup(client, plugins, monkeypatch):
+    started = []
+    monkeypatch.setattr(ansible_api, '_run_ansible', lambda *args: started.append(args))
+    db.save_ansible_playbook('pb1', 'maj', '- hosts: all', '')
+    db.save_credential({'id': 'k1', 'name': 'cle', 'type': 'ssh_key', 'username': 'deploy', 'secret': 'K'})
+    db.save_credential({'id': 't1', 'name': 'jeton', 'type': 'api_token', 'secret': 'T'})
+    yield started
+    db.delete_ansible_playbook('pb1')
+    db.delete_credential('k1')
+    db.delete_credential('t1')
+
+
+def test_run_uses_the_chosen_account(client, ansible_setup):
+    r = client.post('/api/ansible/run', json={'playbook_id': 'pb1', 'hosts': ' 10.0.0.1, web-2.lan ', 'credential_id': 'k1'})
+    assert r.status_code == 202
+    (_, _, hosts, _, cred), = ansible_setup
+    assert hosts == '10.0.0.1,web-2.lan' and cred['secret'] == 'K'
+
+
+@pytest.mark.parametrize('change', [
+    {'credential_id': ''}, {'credential_id': 't1'}, {'credential_id': 'absent'},
+    {'hosts': ''}, {'hosts': '10.0.0.1 ansible_ssh_common_args=-oProxyCommand=id'}, {'hosts': '-x'},
+    {'extra_vars': 'a=b'}])
+def test_wrong_run_is_refused(client, ansible_setup, change):
+    body = {'playbook_id': 'pb1', 'hosts': '10.0.0.1', 'credential_id': 'k1', **change}
+    assert client.post('/api/ansible/run', json=body).status_code == 400
+    assert ansible_setup == []
 
 
 def test_missing_ansible_is_explained(run_ansible):

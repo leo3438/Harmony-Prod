@@ -5,6 +5,8 @@ import { Plus, Trash2, Play, RefreshCw, ChevronDown, ChevronRight, Loader2 } fro
 import { useAppStore } from '../store/appStore'
 import { listPlaybooks, savePlaybook, deletePlaybook, runPlaybook, listJobs } from '../api/ansible'
 import type { Playbook, AnsibleJob } from '../api/ansible'
+import { useFetch } from '../hooks/useFetch'
+import type { Credential } from '../api/credentials'
 
 export default function AnsibleRunner() {
   const addToast = useAppStore(s => s.addToast)
@@ -20,6 +22,11 @@ export default function AnsibleRunner() {
   const [runModal, setRunModal] = useState<Playbook | null>(null)
   const [runHosts, setRunHosts] = useState('')
   const [expandedJob, setExpandedJob] = useState<string | null>(null)
+  const [chosenCred, setChosenCred] = useState('')
+  // SSH accounts of the vault: the secret stays on the server
+  const { data: credData, error: credError } = useFetch<Credential[]>(runModal ? '/credentials' : null)
+  const sshCreds = (credData ?? []).filter(c => c.type === 'ssh_key' || c.type === 'ssh_password')
+  const credId = sshCreds.some(c => c.id === chosenCred) ? chosenCred : sshCreds[0]?.id ?? ''
 
   const load = async () => {
     setLoading(true)
@@ -67,9 +74,9 @@ export default function AnsibleRunner() {
   }
 
   const handleRun = async () => {
-    if (!runModal || !runHosts.trim()) return
+    if (!runModal || !runHosts.trim() || !credId) return
     try {
-      await runPlaybook({ playbook_id: runModal.id, hosts: runHosts })
+      await runPlaybook({ playbook_id: runModal.id, hosts: runHosts, credential_id: credId })
       addToast('Playbook lancé', 'success')
       setRunModal(null)
       setRunHosts('')
@@ -178,7 +185,7 @@ export default function AnsibleRunner() {
                   <div className="flex items-center gap-3">
                     {j.status === 'running' && <Loader2 size={14} className="animate-spin text-harmony-400" />}
                     {j.status === 'success' && <span className="badge-running">OK</span>}
-                    {j.status === 'error' && <span className="badge-error">Erreur</span>}
+                    {(j.status === 'error' || j.status === 'failed') && <span className="badge-error">Erreur</span>}
                     <span className="text-sm text-white">{pb?.name ?? j.playbook_id}</span>
                     <span className="text-xs text-gray-500 font-mono">{j.hosts}</span>
                   </div>
@@ -205,14 +212,27 @@ export default function AnsibleRunner() {
           <div className="card w-full max-w-sm space-y-4">
             <h2 className="text-base font-semibold text-white">Exécuter: {runModal.name}</h2>
             <div>
-              <label className="block text-xs text-gray-500 mb-1">Hôtes (IP ou groupe Ansible)</label>
+              <label className="block text-xs text-gray-500 mb-1">Machines (noms ou IP, séparés par des virgules)</label>
               <input value={runHosts} onChange={e => setRunHosts(e.target.value)}
-                placeholder="192.168.1.10 ou webservers"
+                placeholder="192.168.1.10, web-2.lan"
                 className="w-full bg-[#16162a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-harmony-500" />
+            </div>
+            <div>
+              <label className="block text-xs text-gray-500 mb-1">Compte SSH (coffre)</label>
+              <select value={credId} onChange={e => setChosenCred(e.target.value)}
+                className="w-full bg-[#16162a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-harmony-500">
+                {sshCreds.map(c => (
+                  <option key={c.id} value={c.id}>{c.name} : {c.username || 'root'} ({c.type === 'ssh_key' ? 'clé' : 'mot de passe'})</option>
+                ))}
+              </select>
+              <LoadError message={credError} />
+              {credData && sshCreds.length === 0 && (
+                <p className="text-xs text-yellow-300 mt-1">Aucun compte SSH dans le coffre : en ajouter un dans « Coffre-fort » d'abord.</p>
+              )}
             </div>
             <div className="flex gap-3 justify-end">
               <button onClick={() => setRunModal(null)} className="px-4 py-2 rounded-lg text-sm text-gray-400 border border-[#2a2a4a] hover:text-gray-200 transition-colors">Annuler</button>
-              <button onClick={handleRun} disabled={!runHosts.trim()}
+              <button onClick={handleRun} disabled={!runHosts.trim() || !credId}
                 className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 transition-colors disabled:opacity-50">
                 <Play size={14} />
                 Lancer

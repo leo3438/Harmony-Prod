@@ -77,8 +77,8 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [x] 4.6 🟠 Pools, templates, réseau et Ceph
 - [ ] 4.7 🟠 Exports Terraform (stockage et réseau écrits en dur) et import YAML (création impossible) ; afficher les clusters illisibles dans la recherche, les coûts et l'IPAM
 - [x] 4.8 🟠 Connexion LDAP (faite avec la 1.20)
-- [ ] 4.9 🟡 Test automatique : chaque appel du front a une route backend
-- [ ] 4.10 🟠 Ansible : choisir le compte et la clé SSH, sans mot de passe en clair
+- [x] 4.9 🟡 Test automatique : chaque appel du front a une route backend
+- [x] 4.10 🟠 Ansible : choisir le compte et la clé SSH, sans mot de passe en clair
 - [x] 4.11 🔴 Proxmox : se reconnecter quand le ticket expire (2 h), et afficher la vraie raison d'un refus
 - [x] 4.12 🟠 CMDB et journal des changements : enregistrer en base (perdus à chaque redémarrage)
 - [x] 4.13 🟠 SLA : mesurer vraiment la disponibilité (rien ne l'enregistre, et le calcul lit les événements à l'envers)
@@ -104,6 +104,8 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [ ] 5.2 🟠 Hooks Husky : lint, types et tests
 - [ ] 5.3 🟠 Intégration continue
 - [ ] 5.4 🟠 Valider sur un vrai Proxmox de test
+- [ ] 5.7 🟠 Liste des tests à faire à la main pour vérifier toute l'appli (demande d'Arnaud, 14 décembre 2026)
+- [ ] 5.8 🟠 Environnement de test sans matériel : docker-compose avec les services annexes (LDAP, Zammad, SSH…) et un Proxmox (une VM, pas un conteneur), pour mener la 5.4 et la 5.7
 - [ ] 5.5 🟡 Découper `store.py` et `VmDetail.tsx`
 - [ ] 5.6 🟡 Mettre à jour `TECHNICAL.md`, le README et le PDF
 

@@ -10,12 +10,16 @@ GET    /api/ansible/jobs                  → liste des jobs
 GET    /api/ansible/jobs/<job_id>         → détail d'un job avec output
 
 POST   /api/ansible/run
-         body: {"playbook_id": "xxx", "hosts": "192.168.1.1,...", "extra_vars": {...}}
+         body: {"playbook_id": "xxx", "hosts": "192.168.1.1,...", "credential_id": "…", "extra_vars": {...}}
+         credential_id : un compte SSH du coffre (clé ou mot de passe). Le secret
+         passe par un fichier privé, jamais par la ligne de commande ni la base.
          Lance ansible-playbook en arrière-plan (thread daemon).
          Retourne immédiatement: {"job_id": "xxx", "status": "running"}
 """
 
 import os
+import re
+import shutil
 import uuid
 import json
 import logging
@@ -121,50 +125,43 @@ def _ansible_env() -> dict:
     return env
 
 
-def _run_ansible(job_id: str, playbook_content: str, hosts: str, extra_vars: dict):
-    """Exécute ansible-playbook dans un thread daemon et met à jour le job en DB."""
-    tmp_playbook = None
-    tmp_inventory = None
+HOST = re.compile(r'[A-Za-z0-9][A-Za-z0-9._:-]{0,252}')
+SSH_TYPES = ('ssh_key', 'ssh_password')
+
+
+def _write(folder: str, name: str, content: str) -> str:
+    path = os.path.join(folder, name)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, 'w') as f:
+        f.write(content)
+    return path
+
+
+def _run_ansible(job_id: str, playbook_content: str, hosts: str, extra_vars: dict, cred: dict):
+    """Exécute ansible-playbook et garde son résultat. cred : compte SSH du coffre, secret compris."""
+    folder = tempfile.mkdtemp(prefix='harmony_ansible_')  # 0700 : lisible par Harmony seul
+    secret = cred.get('secret') or ''
     try:
-        # Écrire le playbook dans un fichier temporaire
-        with tempfile.NamedTemporaryFile(
-            mode='w', suffix='.yml', prefix='harmony_pb_',
-            delete=False, dir='/tmp'
-        ) as f:
-            f.write(playbook_content)
-            tmp_playbook = f.name
-
-        # Créer l'inventory
+        playbook = _write(folder, 'playbook.yml', playbook_content)
         host_list = [h.strip() for h in hosts.split(',') if h.strip()]
-        inventory_content = '[harmony_targets]\n' + '\n'.join(host_list) + '\n'
-        with tempfile.NamedTemporaryFile(
-            mode='w', suffix='.ini', prefix='harmony_inv_',
-            delete=False, dir='/tmp'
-        ) as f:
-            f.write(inventory_content)
-            tmp_inventory = f.name
-
-        # Construire la commande
-        cmd = ['ansible-playbook', tmp_playbook, '-i', tmp_inventory]
+        inventory = _write(folder, 'inventory.ini', '[harmony_targets]\n' + '\n'.join(host_list) + '\n')
+        access = {'ansible_port': int(cred.get('port') or 22)}
+        cmd = ['ansible-playbook', playbook, '-i', inventory, '-u', cred.get('username') or 'root']
+        if cred['type'] == 'ssh_key':
+            cmd += ['--private-key', _write(folder, 'key', secret.strip() + '\n')]
+        else:
+            access['ansible_password'] = secret
         # `hosts: "{{ hosts }}"` dans un playbook désigne les machines choisies
-        cmd += ['--extra-vars', json.dumps({'hosts': 'harmony_targets', **extra_vars})]
+        cmd += ['--extra-vars', '@' + _write(folder, 'access.json', json.dumps(access)),
+                '--extra-vars', json.dumps({'hosts': 'harmony_targets', **extra_vars})]
 
-        # Lancer le process
-        proc = subprocess.Popen(
-            cmd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            env=_ansible_env(),
-        )
-        output_lines = []
-        for line in proc.stdout:
-            output_lines.append(line)
-
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                text=True, env=_ansible_env())
+        output = ''.join(proc.stdout)
         proc.wait()
-        final_output = ''.join(output_lines)
-        status = 'success' if proc.returncode == 0 else 'failed'
-        db.update_ansible_job(job_id, status=status, output=final_output)
+        if secret:  # au cas où une tâche l'afficherait
+            output = output.replace(secret, '***')
+        db.update_ansible_job(job_id, status='success' if proc.returncode == 0 else 'failed', output=output)
 
     except FileNotFoundError:
         db.update_ansible_job(job_id, status='error',
@@ -173,44 +170,43 @@ def _run_ansible(job_id: str, playbook_content: str, hosts: str, extra_vars: dic
         logger.warning(f'ansible run job {job_id}: {e}')
         db.update_ansible_job(job_id, status='error', output=str(e))
     finally:
-        # Nettoyage des fichiers temporaires
-        for tmp in [tmp_playbook, tmp_inventory]:
-            if tmp:
-                try:
-                    os.unlink(tmp)
-                except OSError:
-                    pass
+        shutil.rmtree(folder, ignore_errors=True)
 
 
 @bp.route('/run', methods=['POST'])
 @require_plugin(PLUGIN_ID)
 def run_playbook():
     body = request.get_json(silent=True) or {}
-    playbook_id = body.get('playbook_id', '').strip()
-    hosts       = body.get('hosts', '').strip()
-    extra_vars  = body.get('extra_vars', {})
-
-    if not playbook_id:
+    playbook_id = body.get('playbook_id') or ''
+    hosts = body.get('hosts') or ''
+    extra_vars = body.get('extra_vars') or {}
+    if not isinstance(playbook_id, str) or not playbook_id.strip():
         return jsonify({'error': '"playbook_id" requis'}), 400
-    if not hosts:
-        return jsonify({'error': '"hosts" requis'}), 400
+    host_list = [h.strip() for h in hosts.split(',') if h.strip()] if isinstance(hosts, str) else []
+    if not host_list:
+        return jsonify({'error': 'Indiquer au moins une machine'}), 400
+    wrong = [h for h in host_list if not HOST.fullmatch(h)]
+    if wrong:
+        return jsonify({'error': f'Machine invalide : {wrong[0]} (nom ou adresse IP)'}), 400
+    if not isinstance(extra_vars, dict):
+        return jsonify({'error': 'Variables invalides'}), 400
+    cred = db.get_credential(body.get('credential_id') or '')
+    if not cred or cred.get('type') not in SSH_TYPES:
+        return jsonify({'error': 'Choisir un compte SSH du coffre (clé ou mot de passe)'}), 400
 
     try:
-        playbook = db.get_ansible_playbook(playbook_id)
+        playbook = db.get_ansible_playbook(playbook_id.strip())
         if not playbook:
             return jsonify({'error': 'Playbook introuvable'}), 404
 
         job_id = str(uuid.uuid4())
         now = _now()
-        db.save_ansible_job(job_id, playbook_id, hosts, 'running', '', now, now)
+        hosts = ','.join(host_list)
+        db.save_ansible_job(job_id, playbook['id'], hosts, 'running', '', now, now)
+        db.update_credential_last_used(cred['id'])
 
-        # Lancer en arrière-plan (thread daemon)
-        t = threading.Thread(
-            target=_run_ansible,
-            args=(job_id, playbook['content'], hosts, extra_vars or {}),
-            daemon=True,
-        )
-        t.start()
+        threading.Thread(target=_run_ansible, daemon=True,
+                         args=(job_id, playbook['content'], hosts, extra_vars, cred)).start()
 
         logger.info(f'Ansible job lancé: {job_id} (playbook={playbook_id})')
         return jsonify({'job_id': job_id, 'status': 'running'}), 202
