@@ -8,6 +8,7 @@ DELETE /api/postinstall/scripts/<id>
 
 POST   /api/clusters/<cid>/vms/<vmtype>/<vmid>/postinstall/run
 GET    /api/clusters/<cid>/vms/<vmtype>/<vmid>/postinstall/jobs
+GET    /api/postinstall/jobs?cluster_id=&limit=   historique, toutes VM confondues
 GET    /api/postinstall/jobs/<job_id>
 """
 
@@ -18,9 +19,11 @@ import datetime
 
 from flask import Blueprint, jsonify, request
 from harmony import db, trust
+from harmony.api.errors import report_errors
 
 logger = logging.getLogger('harmony.api.postinstall')
 bp = Blueprint('postinstall', __name__)
+report_errors(bp)
 
 
 # ── SSH job runner ────────────────────────────────────────────────────────────
@@ -191,12 +194,19 @@ def run_postinstall(cluster_id: str, vmtype: str, vmid: int):
 
 @bp.route('/api/clusters/<cluster_id>/vms/<vmtype>/<int:vmid>/postinstall/jobs', methods=['GET'])
 def list_jobs(cluster_id: str, vmtype: str, vmid: int):
+    return jsonify({'jobs': db.list_postinstall_jobs(cluster_id=cluster_id, vmid=vmid)})
+
+
+@bp.route('/api/postinstall/jobs', methods=['GET'])
+def job_history():
+    """Les derniers lancements, sur toutes les VM. La sortie se lit avec /jobs/<id>."""
     try:
-        jobs = db.list_postinstall_jobs(cluster_id=cluster_id, vmid=vmid)
-        return jsonify({'jobs': jobs})
-    except Exception as e:
-        logger.warning(f'[postinstall] list_jobs: {e}')
-        return jsonify({'jobs': []})
+        limit = int(request.args.get('limit', 100))
+    except ValueError:
+        limit = 0
+    if not 1 <= limit <= 500:
+        return jsonify({'error': 'limit : entre 1 et 500'}), 400
+    return jsonify({'jobs': db.recent_postinstall_jobs(request.args.get('cluster_id') or None, limit)})
 
 
 @bp.route('/api/postinstall/jobs/<job_id>', methods=['GET'])
@@ -204,7 +214,7 @@ def get_job(job_id: str):
     try:
         job = db.get_postinstall_job(job_id)
         if not job:
-            return jsonify({'error': 'not found'}), 404
+            return jsonify({'error': 'Lancement introuvable'}), 404
         return jsonify(job)
     except Exception as e:
         logger.warning(f'[postinstall] get_job: {e}')

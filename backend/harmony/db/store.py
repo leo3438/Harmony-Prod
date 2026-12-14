@@ -1780,6 +1780,29 @@ def list_postinstall_jobs(cluster_id=None, vmid=None) -> list:
     return [dict(r) for r in rows]
 
 
+def forget_running_postinstall_jobs():
+    """Au démarrage d'Harmony : un script en cours à l'arrêt a un résultat inconnu."""
+    with _lock, _conn() as c:
+        c.execute("UPDATE postinstall_jobs SET status='unknown', "
+                  "error='Harmony a redémarré pendant le script : résultat inconnu' "
+                  "WHERE status IN ('running', 'pending')")
+        c.commit()
+
+
+def recent_postinstall_jobs(cluster_id: str = None, limit: int = 100) -> list:
+    """Derniers lancements, toutes VM confondues, sans leur sortie (lue à part)."""
+    columns = ('id, cluster_id, vmid, node, script_name, method, status, started_at, finished_at, '
+               "substr(error, 1, 300) AS error")
+    with _lock, _conn() as c:
+        if cluster_id:
+            rows = c.execute(f'SELECT {columns} FROM postinstall_jobs WHERE cluster_id=? '
+                             'ORDER BY started_at DESC LIMIT ?', (cluster_id, limit)).fetchall()
+        else:
+            rows = c.execute(f'SELECT {columns} FROM postinstall_jobs ORDER BY started_at DESC LIMIT ?',
+                             (limit,)).fetchall()
+    return [dict(r) for r in rows]
+
+
 def get_postinstall_job(job_id: str) -> Optional[Dict]:
     with _lock, _conn() as c:
         r = c.execute('SELECT * FROM postinstall_jobs WHERE id=?', (job_id,)).fetchone()

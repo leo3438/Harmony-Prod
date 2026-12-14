@@ -9,6 +9,7 @@ import {
 } from '../api/postinstall'
 import type { PostInstallScript } from '../api/postinstall'
 import clsx from 'clsx'
+import { JobHistory } from '../components/postinstall/JobHistory'
 
 export default function PostInstallScripts() {
   const addToast = useAppStore(s => s.addToast)
@@ -130,8 +131,10 @@ export default function PostInstallScripts() {
         </section>
 
         <p className="text-xs text-gray-500">
-          Pour exécuter un script et voir ses résultats : onglet « Post-install » de la VM.
+          Pour exécuter un script : onglet « Post-install » de la VM.
         </p>
+
+        <JobHistory />
       </div>
 
       {/* ── Modal création ── */}

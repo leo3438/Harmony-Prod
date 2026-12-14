@@ -30,7 +30,7 @@ from .store import (
     list_trusted_certificates, forget_certificate,
     # Phase 4 — post-install, discovery, pfSense
     save_postinstall_script, list_postinstall_scripts, get_postinstall_script, delete_postinstall_script,
-    save_postinstall_job, update_postinstall_job, list_postinstall_jobs, get_postinstall_job,
+    save_postinstall_job, update_postinstall_job, list_postinstall_jobs, recent_postinstall_jobs, forget_running_postinstall_jobs, get_postinstall_job,
     save_discovery, get_latest_discovery, list_discoveries,
     save_pfsense_connection, get_pfsense_connection,
     # Phase 5 — credentials, maintenance, wireguard, zammad

@@ -65,3 +65,9 @@ export const listJobs = async (
   )
   return res.data.jobs ?? []
 }
+
+/** Latest runs on every VM, without their output (read it with getJob) */
+export const jobHistory = async (clusterId?: string): Promise<PostInstallJob[]> => {
+  const res = await api.get<{ jobs: PostInstallJob[] }>('/postinstall/jobs', { params: { cluster_id: clusterId || undefined } })
+  return res.data.jobs
+}

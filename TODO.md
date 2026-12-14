@@ -88,7 +88,7 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [x] 4.17 🟠 Migration à chaud : le serveur répond « autorisée » même si Proxmox exclut la cible (la page le corrige, pas l'API)
 - [x] 4.18 🟠 Plan de reprise (DR) : le bouton « test » ne teste rien, il marque seulement le plan comme testé
 - [x] 4.19 🟡 YAML : simulation avant déploiement (bouton retiré : il déployait pour de vrai)
-- [ ] 4.20 🟡 Scripts post-installation : historique global (retiré : aucune route côté serveur)
+- [x] 4.20 🟡 Scripts post-installation : historique global (retiré : aucune route côté serveur)
 - [x] 4.21 🟠 Gel des changements : bloque toutes les actions sur les VM, y compris si le gel est illisible, et à la bonne heure
 - [x] 4.22 🟡 WireGuard : reconfigurer un nœud crée un second serveur, et Harmony continue de lire l'ancien
 - [x] 4.23 🟠 Tâches planifiées : sauvegardes réparées, bon jour, bonne heure, et dernier échec affiché

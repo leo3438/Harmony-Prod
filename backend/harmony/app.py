@@ -28,6 +28,8 @@ def create_app() -> Flask:
 
     # Initialiser la base de données
     db.init(os.environ.get('HARMONY_DATA_DIR', './data'))
+    # Les scripts post-install en cours à l'arrêt : résultat inconnu (pas dans db.init, que manage.py appelle aussi)
+    db.forget_running_postinstall_jobs()
 
     # Charger et connecter les clusters persistés
     _load_saved_clusters()
