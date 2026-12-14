@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Harmony — outils en ligne de commande.
+Outils en ligne de commande.
 
   python manage.py generate-key             génère une clé pour HARMONY_SECRET_KEY
   python manage.py set-password <compte>    change un mot de passe (mêmes variables

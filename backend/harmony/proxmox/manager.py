@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — gestionnaire multi-cluster.
+Gestionnaire multi-cluster.
 
 Maintient un pool de ProxmoxClient actifs, un par cluster enregistré.
 Thread-safe.

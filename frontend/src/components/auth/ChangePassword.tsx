@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { changeMyPassword } from '../../api/auth'
+import { changeMyPassword } from '../../api/access/auth'
 import { errorMessage } from '../../api/errors'
 import { useAuthStore } from '../../store/authStore'
 

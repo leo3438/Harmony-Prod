@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Historique des scripts post-install, toutes VM confondues."""
 
 import pytest

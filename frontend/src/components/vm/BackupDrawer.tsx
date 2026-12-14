@@ -8,8 +8,8 @@ import {
 import { useAppStore } from '../../store/appStore'
 import {
   listBackups, listBackupStorages, createBackup, deleteBackup
-} from '../../api/backups'
-import type { Backup, BackupStorage } from '../../api/backups'
+} from '../../api/backups/backups'
+import type { Backup, BackupStorage } from '../../api/backups/backups'
 import { errorMessage } from '../../api/errors'
 import { LoadError } from '../ui/LoadError'
 import { UnreadableStorages } from '../backups/UnreadableStorages'
@@ -126,19 +126,16 @@ export function BackupDrawer({ vm, onClose }: Props) {
 
   return createPortal(
     <>
-      {/* Backdrop */}
       <div
         className="fixed inset-0 z-40"
         style={{ backgroundColor: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(2px)' }}
         onClick={onClose}
       />
 
-      {/* Drawer */}
       <div
         className="fixed right-0 top-0 h-full z-50 flex flex-col"
         style={{ width: '460px', backgroundColor: 'var(--bg)', borderLeft: '1px solid var(--line)' }}
       >
-        {/* Header */}
         <div className="flex items-start justify-between px-5 py-4" style={{ borderBottom: '1px solid var(--line)' }}>
           <div>
             <div className="flex items-center gap-2">
@@ -159,10 +156,8 @@ export function BackupDrawer({ vm, onClose }: Props) {
           </button>
         </div>
 
-        {/* Corps — scrollable */}
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
 
-          {/* Liste des backups */}
           <section>
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
@@ -224,7 +219,6 @@ export function BackupDrawer({ vm, onClose }: Props) {
                           </div>
                         </div>
 
-                        {/* Boutons action */}
                         <div className="flex items-center gap-1 flex-shrink-0">
                           {isActing ? (
                             <Loader2 size={14} className="animate-spin text-harmony-400 mx-1" />
@@ -249,7 +243,6 @@ export function BackupDrawer({ vm, onClose }: Props) {
                         </div>
                       </div>
 
-                      {/* Confirmation suppression */}
                       {isDeleting && (
                         <div className="rounded-lg px-3 py-2 flex items-center gap-3"
                              style={{ backgroundColor: 'color-mix(in srgb, var(--err) 30%, transparent)', border: '1px solid var(--err)' }}>
@@ -276,17 +269,14 @@ export function BackupDrawer({ vm, onClose }: Props) {
             )}
           </section>
 
-          {/* Separateur */}
           <div style={{ borderTop: '1px solid var(--line)' }} />
 
-          {/* Formulaire creation */}
           <section>
             <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
               Lancer un backup
             </h3>
 
             <div className="space-y-3">
-              {/* Storage */}
               <div>
                 <label className="block text-xs text-gray-400 mb-1">Storage destination</label>
                 {storages.length === 0 ? (
@@ -307,7 +297,6 @@ export function BackupDrawer({ vm, onClose }: Props) {
                 )}
               </div>
 
-              {/* Compression + Mode */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs text-gray-400 mb-1">Compression</label>
@@ -336,7 +325,6 @@ export function BackupDrawer({ vm, onClose }: Props) {
                 </div>
               </div>
 
-              {/* Notes */}
               <div>
                 <label className="block text-xs text-gray-400 mb-1">Notes (optionnel)</label>
                 <input
@@ -347,7 +335,6 @@ export function BackupDrawer({ vm, onClose }: Props) {
                 />
               </div>
 
-              {/* Mode snapshot info */}
               {mode === 'snapshot' && (
                 <p className="text-xs text-gray-500">
                   Le mode <span className="text-gray-400 font-mono">snapshot</span> conserve la VM en marche pendant le backup.

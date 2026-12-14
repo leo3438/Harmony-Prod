@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — mesure de la disponibilité des VM (thread de fond).
+Mesure de la disponibilité des VM (thread de fond).
 
 Chaque minute, note si chaque VM tourne. Quand Harmony ou le cluster ne répond
 pas, on ne sait pas : ce temps n'est compté ni comme marche ni comme arrêt.

@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — Middleware Flask pour l'audit des requêtes.
+Middleware Flask pour l'audit des requêtes.
 
 Logger les mutations (POST/PUT/DELETE/PATCH) dans la table audit_log.
 """

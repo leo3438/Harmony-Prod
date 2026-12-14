@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Ce dont une VM ou un conteneur est fait, lu dans sa configuration Proxmox :
 disques (stockage, taille), cartes réseau (pont, VLAN), image montée.

@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — stratégie de migration KVM/libvirt → Proxmox VE.
+Stratégie de migration KVM/libvirt → Proxmox VE.
 
 Les disques sont copiés via SSH (scp) depuis l'hôte KVM vers le nœud PVE,
 puis importés dans Proxmox via qm importdisk.

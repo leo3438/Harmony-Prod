@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — NotificationSender.
+NotificationSender.
 
 Envoie des notifications via Email (SMTP), Telegram, ou Slack.
 """

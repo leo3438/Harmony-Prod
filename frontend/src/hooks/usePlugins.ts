@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
-import { listPlugins } from '../api/plugins'
-import type { Plugin } from '../api/plugins'
+import { listPlugins } from '../api/automation/plugins'
+import type { Plugin } from '../api/automation/plugins'
 
 export function usePlugins() {
   const [plugins, setPlugins] = useState<Plugin[]>([])

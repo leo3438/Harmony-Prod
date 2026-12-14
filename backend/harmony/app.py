@@ -1,7 +1,4 @@
-# -*- coding: utf-8 -*-
-"""
-Harmony — Flask app factory.
-"""
+"""Flask app factory."""
 
 import os
 import logging
@@ -41,15 +38,15 @@ def create_app() -> Flask:
     app.config['SOCK_SERVER_OPTIONS'] = {'ping_interval': 25}
 
     # Initialiser le terminal WebSocket SSH (flask-sock, doit être après register_blueprints)
-    from harmony.api.terminal import init_terminal
+    from harmony.api.nodes.terminal import init_terminal
     init_terminal(app)
 
     # Initialiser le proxy WebSocket VNC (noVNC console)
-    from harmony.api.console import init_vnc_proxy
+    from harmony.api.machines.console import init_vnc_proxy
     init_vnc_proxy(app)
 
     # Initialiser le WebSocket de métriques temps réel
-    from harmony.api.ws_metrics import init_ws_metrics
+    from harmony.api.machines.ws_metrics import init_ws_metrics
     init_ws_metrics(app)
 
     # Démarrer l'évaluateur d'alertes en arrière-plan

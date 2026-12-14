@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """2FA : activer ou couper demande le mot de passe."""
 
 import uuid

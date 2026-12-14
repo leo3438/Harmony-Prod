@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Migration à chaud : le serveur dit ce que Proxmox dit de la cible choisie."""
 
 import pytest

@@ -1,5 +1,5 @@
 import api from './client'
-import type { Cluster, PveNode, Vm, TopologyData, NodeMetrics, HypervisorType } from './types'
+import type { Cluster, PveNode, Vm, TopologyData, HypervisorType } from './types'
 
 export const getClusters = () =>
   api.get<Cluster[]>('/clusters', { timeout: 30_000 }).then(r => r.data)
@@ -61,8 +61,3 @@ export const getClusterVms = (clusterId: string) =>
 
 export const getTopology = (clusterId: string) =>
   api.get<TopologyData>(`/clusters/${clusterId}/topology`).then(r => r.data)
-
-export const getNodeMetrics = (clusterId: string, points = 60) =>
-  api.get<Record<string, NodeMetrics>>(`/metrics/cluster/${clusterId}/nodes`, {
-    params: { points },
-  }).then(r => r.data)

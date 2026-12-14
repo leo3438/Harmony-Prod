@@ -1,0 +1,255 @@
+import { errorMessage } from '../../api/errors'
+import { deleteCluster } from '../../api/clusters'
+import { LoadError } from '../../components/ui/LoadError'
+import { useAppStore } from '../../store/appStore'
+import { useState, useEffect } from 'react'
+import { Plus, Pencil, Trash2, ShieldCheck, KeyRound, ExternalLink, Mail, Eye, EyeOff } from '../../components/ui/icon'
+import { getSmtpConfig, saveSmtpConfig, testSmtp } from '../../api/clients/clientReports'
+import { useNavigate } from 'react-router-dom'
+import { HypervisorBadge } from '../../components/ui/HypervisorBadge'
+import { TrustedServers } from '../../components/settings/TrustedServers'
+import { AUTH_ENABLED } from '../../store/authStore'
+
+const INPUT_STYLE = { backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }
+
+
+function TwoFASection() {
+  const navigate = useNavigate()
+
+  if (!AUTH_ENABLED) {
+    return (
+      <section className="card space-y-3">
+        <h2 className="font-semibold text-white flex items-center gap-2">
+          <KeyRound size={16} style={{ color: 'var(--acc)' }} /> Authentification 2 facteurs
+        </h2>
+        <div className="rounded-lg px-4 py-3 text-sm text-yellow-400" style={{ backgroundColor: 'var(--warnT)', border: '1px solid var(--warn)' }}>
+          L'authentification est désactivée (<code className="font-mono text-xs">VITE_AUTH_ENABLED</code> est à <code className="font-mono text-xs">false</code>).
+          Le 2FA n'est disponible que lorsque l'authentification est activée.
+        </div>
+      </section>
+    )
+  }
+
+  return (
+    <section className="card space-y-4">
+      <h2 className="font-semibold text-white flex items-center gap-2">
+        <KeyRound size={16} style={{ color: 'var(--acc)' }} /> Double authentification
+      </h2>
+
+      <div className="flex items-center justify-between">
+        <p className="text-xs text-gray-500">Renforcez la sécurité avec une application TOTP (Aegis, Google Authenticator…)</p>
+        <button onClick={() => navigate('/account')} className="btn bp">
+          <ShieldCheck size={14} /> Gérer la 2FA
+        </button>
+      </div>
+    </section>
+  )
+}
+
+function SmtpSection() {
+  const [host, setHost]         = useState('')
+  const [port, setPort]         = useState(587)
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
+  const [fromAddr, setFromAddr] = useState('')
+  const [useTls, setUseTls]     = useState(true)
+  const [showPw, setShowPw]     = useState(false)
+  const [testEmail, setTestEmail] = useState('')
+  const [saving, setSaving]     = useState(false)
+  const [testing, setTesting]   = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [msg, setMsg]           = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
+
+  useEffect(() => {
+    getSmtpConfig().then(cfg => {
+      setHost(cfg.host || '')
+      setPort(cfg.port || 587)
+      setUsername(cfg.username || '')
+      setFromAddr(cfg.from_addr || '')
+      setUseTls(Boolean(cfg.use_tls))
+    }).catch(e => setLoadError(errorMessage(e)))
+  }, [])
+
+  const handleSave = async () => {
+    setSaving(true); setMsg(null)
+    try {
+      await saveSmtpConfig({ host, port, username, password: password || undefined, from_addr: fromAddr, use_tls: useTls })
+      setPassword('')
+      setMsg({ type: 'ok', text: 'Configuration SMTP sauvegardée.' })
+    } catch (e) {
+      setMsg({ type: 'err', text: `Configuration non sauvegardée : ${errorMessage(e)}` })
+    } finally { setSaving(false) }
+  }
+
+  const handleTest = async () => {
+    if (!testEmail) return
+    setTesting(true); setMsg(null)
+    try {
+      await testSmtp(testEmail)
+      setMsg({ type: 'ok', text: `Email de test envoyé à ${testEmail}.` })
+    } catch (e: unknown) {
+      const err = e as { response?: { data?: { error?: string } } }
+      setMsg({ type: 'err', text: err?.response?.data?.error || 'Envoi échoué.' })
+    } finally { setTesting(false) }
+  }
+
+  return (
+    <section className="card space-y-4">
+      <div className="flex items-center gap-2">
+        <Mail size={16} className="text-indigo-400" />
+        <h2 className="font-semibold text-white">Configuration SMTP</h2>
+      </div>
+      <p className="text-xs text-gray-500">Utilisé pour l'envoi automatique des rapports clients par email.</p>
+      <LoadError message={loadError} />
+
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className="text-xs text-gray-400 mb-1 block">Serveur SMTP</label>
+          <input className="field w-full"
+            value={host} onChange={e => setHost(e.target.value)} placeholder="smtp.gmail.com" />
+        </div>
+        <div>
+          <label className="text-xs text-gray-400 mb-1 block">Port</label>
+          <input className="field w-full"
+            type="number" value={port} onChange={e => setPort(Number(e.target.value))} placeholder="587" />
+        </div>
+        <div>
+          <label className="text-xs text-gray-400 mb-1 block">Identifiant</label>
+          <input className="field w-full"
+            value={username} onChange={e => setUsername(e.target.value)} placeholder="user@exemple.fr" />
+        </div>
+        <div>
+          <label className="text-xs text-gray-400 mb-1 block">Mot de passe</label>
+          <div className="relative">
+            <input className="field w-full pr-9"
+              type={showPw ? 'text' : 'password'} value={password}
+              onChange={e => setPassword(e.target.value)} placeholder="Laisser vide pour conserver" />
+            <button type="button" onClick={() => setShowPw(p => !p)}
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300">
+              {showPw ? <EyeOff size={14} /> : <Eye size={14} />}
+            </button>
+          </div>
+        </div>
+        <div className="col-span-2">
+          <label className="text-xs text-gray-400 mb-1 block">Adresse expéditeur</label>
+          <input className="field w-full"
+            value={fromAddr} onChange={e => setFromAddr(e.target.value)} placeholder="harmony@mondomaine.fr" />
+        </div>
+      </div>
+
+      <label className="flex items-center gap-2 cursor-pointer text-sm text-gray-300">
+        <input type="checkbox" checked={useTls} onChange={e => setUseTls(e.target.checked)} className="rounded" />
+        Utiliser STARTTLS (recommandé pour le port 587)
+      </label>
+
+      <div className="flex items-center gap-2">
+        <button onClick={handleSave} disabled={saving || !!loadError}
+          className="btn bp">
+          {saving ? 'Sauvegarde…' : 'Sauvegarder'}
+        </button>
+      </div>
+
+      <div className="border-t border-gray-700 pt-4">
+        <p className="text-xs text-gray-400 mb-2 font-medium">Tester la configuration</p>
+        <div className="flex gap-2">
+          <input className="field flex-1"
+            value={testEmail} onChange={e => setTestEmail(e.target.value)} placeholder="destinataire@test.fr" type="email" />
+          <button onClick={handleTest} disabled={testing || !testEmail}
+            className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded text-sm transition-colors disabled:opacity-50">
+            {testing ? 'Envoi…' : 'Tester'}
+          </button>
+        </div>
+      </div>
+
+      {msg && (
+        <p className={`text-sm ${msg.type === 'ok' ? 'text-green-400' : 'text-red-400'}`}>{msg.text}</p>
+      )}
+    </section>
+  )
+}
+
+export default function Settings() {
+  const navigate = useNavigate()
+  const clusters = useAppStore(s => s.clusters)
+  const setClusters = useAppStore(s => s.setClusters)
+  const addToast = useAppStore(s => s.addToast)
+
+  const remove = async (id: string, name: string) => {
+    if (!confirm(`Retirer « ${name} » de Harmony ?\n\nSes machines ne sont pas touchées, mais ses identifiants seront oubliés.`)) return
+    try {
+      await deleteCluster(id)
+      setClusters(useAppStore.getState().clusters.filter(c => c.id !== id))
+      addToast(`« ${name} » retiré`, 'success')
+    } catch (e) {
+      addToast(`« ${name} » non retiré : ${errorMessage(e)}`, 'error')
+    }
+  }
+
+  return (
+    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 flex flex-col h-full">
+      <h1 className="text-[22px] md:text-[26px] font-semibold" style={{ margin: 0, color: 'var(--ink)' }}>Réglages</h1>
+
+      <div className="flex-1 pt-6 grid gap-6 items-start xl:grid-cols-2">
+        <section className="card space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-semibold text-white">Hyperviseurs</h2>
+            <button
+              className="btn bp"
+              onClick={() => navigate('/add-cluster')}
+            >
+              <Plus size={14} /> Ajouter un hyperviseur
+            </button>
+          </div>
+          <p className="text-xs text-gray-500">
+            Gérez ici les hyperviseurs connectés : Proxmox, VMware, Docker, AWS…
+            Cliquez sur "Ajouter un hyperviseur" pour configurer une nouvelle source.
+          </p>
+          <div className="space-y-2">
+            {clusters.length === 0 && <p className="text-sm text-gray-500">Aucun hyperviseur connecté</p>}
+            {clusters.map(c => (
+              <div key={c.id} className="flex items-center justify-between rounded-lg px-3 py-2" style={INPUT_STYLE}>
+                <div className="flex flex-col gap-0.5">
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-medium text-white">{c.name}</p>
+                    <HypervisorBadge type={c.type ?? 'proxmox'} />
+                  </div>
+                  <p className="text-xs text-gray-500 font-mono">{c.host}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className={`text-xs ${c.status === 'connected' ? 'text-emerald-400' : 'text-red-400'}`}>
+                    {c.status === 'connected' ? 'connecté' : 'injoignable'}
+                  </span>
+                  <button title={`Modifier ${c.name}`} onClick={() => navigate(`/edit-cluster/${c.id}`)} className="p-1 text-gray-500 hover:text-gray-200"><Pencil size={14} /></button>
+                  <button title={`Retirer ${c.name}`} onClick={() => remove(c.id, c.name)} className="p-1 text-gray-500 hover:text-red-400"><Trash2 size={14} /></button>
+                </div>
+              </div>
+            ))}
+          </div>
+          <button
+            onClick={() => navigate('/hypervisor-overview')}
+            className="flex items-center gap-1.5 text-xs text-harmony-400 hover:text-harmony-300 transition-colors"
+          >
+            <ExternalLink size={12} /> Vue d'ensemble multi-hyperviseur
+          </button>
+        </section>
+
+        <section className="card space-y-2">
+          <h2 className="font-semibold text-white">À propos</h2>
+          <p className="text-sm text-gray-400">
+            <strong className="text-white">Harmony</strong> v0.1.0, Licence{' '}
+            <span className="text-harmony-400">MIT</span>
+          </p>
+          <p className="text-xs text-gray-500">
+            Gestion multi-cluster Proxmox VE · migration inter-serveur · métriques historiques · topologie React Flow
+          </p>
+        </section>
+
+        <SmtpSection />
+
+        <TrustedServers />
+
+        <TwoFASection />
+      </div>
+    </div>
+  )
+}

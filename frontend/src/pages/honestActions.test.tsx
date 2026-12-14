@@ -6,9 +6,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import api from '../api/client'
 import { ToastContainer } from '../components/ui/ToastContainer'
 import { useAppStore } from '../store/appStore'
-import CreateVmWizard from './CreateVmWizard'
-import RestoreWizard from './RestoreWizard'
-import RollingUpdate from './RollingUpdate'
+import CreateVmWizard from './machines/CreateVmWizard'
+import RestoreWizard from './backups/RestoreWizard'
+import RollingUpdate from './nodes/RollingUpdate'
 
 // Restoring, creating or updating VMs must never claim a success that did not happen.
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Vérification des sauvegardes : rien d'inventé, et jamais « OK » sans certitude."""
 
 import subprocess
@@ -6,7 +5,7 @@ import subprocess
 import pytest
 
 from harmony import db
-from harmony.api import backup_verify as bv
+from harmony.api.backups import backup_verify as bv
 from harmony.proxmox import manager as mgr
 
 ZST = 'nas:backup/vzdump-qemu-100-2026_12_01.vma.zst'

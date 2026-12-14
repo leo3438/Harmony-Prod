@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — limite des tentatives de connexion.
+Limite des tentatives de connexion.
 
 Les échecs sont comptés en mémoire (un seul processus, voir gunicorn.conf.py),
 sur une fenêtre glissante. La limite par compte, toutes adresses confondues, est

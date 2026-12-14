@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Connexion par l'annuaire, avec un vrai petit serveur LDAP chiffré."""
 
 import socket

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Gel des changements : ce qu'il bloque, quand, et dans le doute."""
 
 from datetime import datetime, timedelta, timezone

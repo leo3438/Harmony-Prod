@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Zammad : les vrais tickets, et un échec qui se voit."""
 
 from types import SimpleNamespace

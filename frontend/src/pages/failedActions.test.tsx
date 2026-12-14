@@ -6,21 +6,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import api from '../api/client'
 import { useAppStore } from '../store/appStore'
 import { FirewallDrawer } from '../components/vm/FirewallDrawer'
-import ApiKeys from './ApiKeys'
-import ChangeLog from './ChangeLog'
-import DrPlan from './DrPlan'
-import SlaOverview from './SlaOverview'
-import Heatmap from './Heatmap'
-import LiveMigration from './LiveMigration'
-import NodeMaintenance from './NodeMaintenance'
-import OidcSettings from './OidcSettings'
-import Pools from './Pools'
-import Reports from './Reports'
-import Runbooks from './Runbooks'
-import SshKeyInventory from './SshKeyInventory'
-import SslCerts from './SslCerts'
-import VmDetail from './VmDetail'
-import VmYaml from './VmYaml'
+import ApiKeys from './access/ApiKeys'
+import ChangeLog from './monitoring/ChangeLog'
+import DrPlan from './backups/DrPlan'
+import SlaOverview from './monitoring/SlaOverview'
+import LiveMigration from './machines/LiveMigration'
+import NodeMaintenance from './nodes/NodeMaintenance'
+import OidcSettings from './access/OidcSettings'
+import Pools from './machines/Pools'
+import Reports from './automation/Reports'
+import Runbooks from './monitoring/Runbooks'
+import SshKeyInventory from './network/SshKeyInventory'
+import SslCerts from './network/SslCerts'
+import VmDetail from './machines/VmDetail'
+import VmYaml from './automation/VmYaml'
 
 // A refused action must say so, and change nothing on screen.
 
@@ -191,14 +190,6 @@ it('does not call a firewall disabled when it cannot be read', async () => {
   await show(() => <FirewallDrawer vm={vm} onClose={() => {}} />)
   expect(text()).toContain('Refusé par Proxmox')
   expect(text()).not.toMatch(/désactivé|trafic est autorisé/)
-})
-
-it('names the cluster whose nodes cannot be read', async () => {
-  useAppStore.setState({ clusters: [...useAppStore.getState().clusters, { id: 'c2', name: 'En panne', host: 'h', status: 'error' }] })
-  replies['get /clusters/c1/nodes'] = { data: [{ node: 'n1', status: 'online', cpu: 0, maxcpu: 1, mem: 0, maxmem: 1 }] }
-  await show(Heatmap)
-  expect(text()).toContain('En panne : Refusé par Proxmox')
-  expect(text()).toContain('n1')
 })
 
 describe('change log', () => {

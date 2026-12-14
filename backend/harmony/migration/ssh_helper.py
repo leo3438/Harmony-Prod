@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — helpers SSH pour exécuter des commandes sur des nœuds distants.
+Helpers SSH pour exécuter des commandes sur des nœuds distants.
 
 Toutes les commandes lourdes (qemu-img, qm, virsh, scp…) s'exécutent
 via SSH sur le nœud cible. Le backend Harmony orchestre sans avoir

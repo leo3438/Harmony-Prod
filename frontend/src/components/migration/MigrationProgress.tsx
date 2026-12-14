@@ -39,7 +39,6 @@ export function MigrationProgress({ job, form }: Props) {
         </div>
       </div>
 
-      {/* Route */}
       <div className="rounded-lg px-4 py-3 flex items-center gap-3 text-sm" style={{ backgroundColor: 'var(--hov)' }}>
         <span className="text-harmony-400 font-medium">{form.src_cluster}</span>
         <span className="text-gray-600">→</span>
@@ -47,7 +46,6 @@ export function MigrationProgress({ job, form }: Props) {
         <span className="ml-auto text-gray-500 font-mono">{form.vm_type}/{form.vmid}</span>
       </div>
 
-      {/* Barre de progression */}
       <div>
         <div className="flex justify-between text-xs text-gray-400 mb-1.5">
           <span>{job.message}</span>

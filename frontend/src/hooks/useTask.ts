@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { errorMessage, gotNoAnswer } from '../api/errors'
-import { getTaskStatus } from '../api/tasks'
+import { getTaskStatus } from '../api/machines/tasks'
 
 const POLL_MS = 2000
 const MAX_MISSES = 5

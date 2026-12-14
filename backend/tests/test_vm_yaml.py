@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Exports YAML et Terraform tirés de la vraie configuration ; import vérifié avant de créer."""
 
 import pytest
@@ -89,7 +88,7 @@ def test_unreadable_vm_is_named(client, pve, path):
 
 
 def test_terraform_strings_are_escaped():
-    from harmony.api.terraform import _str, _ident
+    from harmony.api.automation.terraform import _str, _ident
     assert _str('a"b${x}\\\\') == '"a\\"b$${x}\\\\\\\\"'
     assert _ident('9 vies', 5) == 'vm_9_vies_5'
 

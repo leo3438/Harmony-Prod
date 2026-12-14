@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Restauration et création de VM : la bonne route Proxmox, et les échecs visibles."""
 
 import pytest

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Reconfigurer WireGuard change le serveur existant, sans en créer un second."""
 
 import sqlite3
@@ -7,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from harmony import db
-from harmony.api import wireguard
+from harmony.api.network import wireguard
 
 SETUP = '/api/clusters/cw/nodes/nw/wireguard/setup'
 PEERS = '/api/clusters/cw/nodes/nw/wireguard/peers'

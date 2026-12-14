@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Connexion SSO, avec un faux fournisseur OpenID Connect."""
 
 import base64

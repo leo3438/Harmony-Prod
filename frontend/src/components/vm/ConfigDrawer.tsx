@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { X, Settings2, Loader2, Save, Cpu, MemoryStick, HardDrive, Tag, Info, Power } from '../ui/icon'
 import { useAppStore } from '../../store/appStore'
-import { fetchVmConfig, updateVmConfig } from '../../api/vmconfig'
+import { fetchVmConfig, updateVmConfig } from '../../api/machines/vmconfig'
 import type { Vm } from '../../api/types'
 import clsx from 'clsx'
 
@@ -77,7 +77,6 @@ export function ConfigDrawer({ vm, onClose, onSaved }: Props) {
   }
 
   const inputCls = 'field w-full'
-  const inputStyle = { backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }
   const label      = (icon: React.ReactNode, text: string) => (
     <label className="flex items-center gap-1.5 text-xs text-gray-400 mb-1">
       {icon}{text}
@@ -92,7 +91,6 @@ export function ConfigDrawer({ vm, onClose, onSaved }: Props) {
       <div className="fixed right-0 top-0 h-full z-50 flex flex-col"
            style={{ width: '420px', backgroundColor: 'var(--bg)', borderLeft: '1px solid var(--line)' }}>
 
-        {/* Header */}
         <div className="flex items-start justify-between px-5 py-4"
              style={{ borderBottom: '1px solid var(--line)' }}>
           <div>
@@ -113,7 +111,6 @@ export function ConfigDrawer({ vm, onClose, onSaved }: Props) {
           </button>
         </div>
 
-        {/* Corps */}
         <div className="flex-1 overflow-y-auto px-5 py-5 space-y-4">
           {loading ? (
             <div className="flex items-center gap-2 text-gray-500 py-8 justify-center text-sm">
@@ -121,7 +118,6 @@ export function ConfigDrawer({ vm, onClose, onSaved }: Props) {
             </div>
           ) : (
             <>
-              {/* Avertissement hot-plug */}
               <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg text-xs"
                    style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                 <Info size={12} className="text-yellow-400 flex-shrink-0 mt-0.5" />
@@ -130,14 +126,12 @@ export function ConfigDrawer({ vm, onClose, onSaved }: Props) {
                 </p>
               </div>
 
-              {/* Nom / hostname */}
               <div>
                 {label(<Tag size={11} />, isQemu ? 'Nom de la VM' : 'Hostname')}
                 <input value={name} onChange={e => setName(e.target.value)}
                        className={inputCls} />
               </div>
 
-              {/* CPU */}
               <div>
                 {label(<Cpu size={11} />, 'Nombre de vCPU')}
                 <input type="number" min={1} max={128} value={cores}
@@ -145,7 +139,6 @@ export function ConfigDrawer({ vm, onClose, onSaved }: Props) {
                        className={inputCls} />
               </div>
 
-              {/* RAM */}
               <div>
                 {label(<MemoryStick size={11} />, 'Mémoire (MB)')}
                 <input type="number" min={64} step={128} value={memory}
@@ -176,7 +169,6 @@ export function ConfigDrawer({ vm, onClose, onSaved }: Props) {
                 </div>
               )}
 
-              {/* Onboot */}
               <div>
                 <label className="flex items-center gap-2.5 cursor-pointer group">
                   <div
@@ -198,7 +190,6 @@ export function ConfigDrawer({ vm, onClose, onSaved }: Props) {
                 </label>
               </div>
 
-              {/* Description */}
               <div>
                 {label(<Tag size={11} />, 'Description (optionnel)')}
                 <textarea
@@ -210,7 +201,6 @@ export function ConfigDrawer({ vm, onClose, onSaved }: Props) {
                 />
               </div>
 
-              {/* Save */}
               <button
                 onClick={handleSave}
                 disabled={saving}

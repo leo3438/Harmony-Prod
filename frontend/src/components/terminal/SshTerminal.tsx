@@ -8,7 +8,6 @@ import { useAppStore } from '../../store/appStore'
 const wsUrl = () =>
   (import.meta.env.VITE_WS_BASE_URL ?? window.location.origin.replace(/^http/, 'ws')) + '/api/terminal/ssh'
 
-const INPUT = { backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }
 const FIELD = 'field min-w-0'
 
 type Status = 'off' | 'connecting' | 'on'

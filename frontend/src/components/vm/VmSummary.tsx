@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import type { Vm } from '../../api/types'
-import { fetchVmRrd } from '../../api/rrd'
-import type { RrdPoint } from '../../api/rrd'
-import { listBackups } from '../../api/backups'
-import type { Backup } from '../../api/backups'
-import { listSnapshots } from '../../api/snapshots'
-import type { Snapshot } from '../../api/snapshots'
-import { vmAddresses } from '../../api/addresses'
+import { fetchVmRrd } from '../../api/machines/rrd'
+import type { RrdPoint } from '../../api/machines/rrd'
+import { listBackups } from '../../api/backups/backups'
+import type { Backup } from '../../api/backups/backups'
+import { listSnapshots } from '../../api/machines/snapshots'
+import type { Snapshot } from '../../api/machines/snapshots'
+import { vmAddresses } from '../../api/machines/addresses'
 import { errorMessage } from '../../api/errors'
 import { AreaChart, pctScale } from '../charts/AreaChart'
 import { autostart, mac, mainDisk, note, staticIp } from './describe'
@@ -106,7 +106,6 @@ export function VmSummary({ vm, config, clusterId, onBackups, onSnapshots, onEdi
 
   return (
     <>
-      {/* Ordinateur */}
       <div className="hidden md:flex flex-wrap" style={{ gap: 40 }}>
         <div style={{ flex: '2 1 520px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 32 }}>
           {chart('Processeur', `${pct(cpuNow)} maintenant`, cpuPoints, cpuMax, v => pct(v))}
@@ -157,7 +156,6 @@ export function VmSummary({ vm, config, clusterId, onBackups, onSnapshots, onEdi
         </aside>
       </div>
 
-      {/* Téléphone */}
       <div className="md:hidden" style={{ margin: '0 -16px' }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', borderTop: '1px solid var(--line)', borderBottom: '1px solid var(--line)', background: 'var(--surf)' }}>
           <Stat label="Processeur" value={on ? pct(cpuNow) : ''} fallback="Arrêtée" right bottom />

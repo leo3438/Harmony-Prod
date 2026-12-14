@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Scheduler de rapports — vérifie toutes les heures si des rapports sont à envoyer."""
 
 import threading

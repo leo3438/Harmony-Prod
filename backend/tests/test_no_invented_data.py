@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Sans réponse de Proxmox, Harmony affiche l'erreur ; avec une réponse, il affiche celle-ci."""
 
 import json
@@ -66,7 +65,8 @@ def pve():
 def ssh_out(monkeypatch):
     """Règle ce que répondent les commandes SSH."""
     def set_output(out, err=''):
-        from harmony.api import process_monitor, systemd_services
+        from harmony.api.nodes import process_monitor
+        from harmony.api.nodes import systemd_services
         calls = []
 
         def run(_cid, command, node=None, timeout=8):
@@ -232,16 +232,9 @@ def test_costs(client, pve):
     assert vm['cost'] == {'cpu_monthly': 7.2, 'ram_monthly': 5.76, 'disk_monthly': 0.5, 'total_monthly': 13.46}
 
 
-def test_unreachable_cluster_is_listed_in_costs_and_search(client, monkeypatch):
+def test_unreachable_cluster_is_listed_in_costs(client, monkeypatch):
     monkeypatch.setattr(db, 'load_all_clusters', lambda: [{'id': 'x', 'name': 'Éteint'}])
-    for url in ('/api/costs/summary', '/api/search?q=vm'):
-        assert client.get(url).get_json()['errors'] == ['Éteint : Cluster x non connecté']
-
-
-def test_search(client, pve, monkeypatch):
-    monkeypatch.setattr(db, 'load_all_clusters', lambda: [{'id': CID, 'name': 'A'}])
-    results = client.get('/api/search?q=n').get_json()['results']
-    assert [(r['type'], r['name']) for r in results] == [('vm', 'mon-ct'), ('node', 'n1'), ('node', 'n2')]
+    assert client.get('/api/costs/summary').get_json()['errors'] == ['Éteint : Cluster x non connecté']
 
 
 def test_ipam_matches_address_to_the_right_card(client, pve):
@@ -317,7 +310,7 @@ def test_maintenance_needs_a_cluster_and_a_target(client, pve):
 
 
 def test_maintenance_waits_for_the_real_result(client, pve):
-    from harmony.api import maintenance
+    from harmony.api.nodes import maintenance
     asked = []
     pve.qemu_migrate = lambda *a: asked.append(a) or 'UPID:vm'
     pve.lxc_migrate = lambda *a: asked.append(a) or 'UPID:ct'
@@ -378,7 +371,7 @@ def test_kubernetes_and_wireguard_hide_their_secrets(client, plugins, monkeypatc
     monkeypatch.setattr(db, 'load_k8s_clusters', lambda _: [{'id': 'k', 'token': 'SECRET', 'kubeconfig': 'SECRET'}])
     assert 'SECRET' not in client.get('/api/clusters/c/kubernetes/clusters').get_data(as_text=True)
 
-    from harmony.api import wireguard
+    from harmony.api.network import wireguard
     monkeypatch.setattr(db, 'get_wg_server', lambda *_: {
         'id': 's', 'ssh_host': 'h', 'ssh_user': 'u', 'ssh_password': 'SECRET', 'private_key': 'SECRET'})
 

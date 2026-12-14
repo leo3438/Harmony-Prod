@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — plugin VMware vSphere (API REST vSphere 7+/8).
+Plugin VMware vSphere (API REST vSphere 7+/8).
 
 Utilise l'API REST vSphere native (pas pyVmomi).
 Base URL : https://{host}:{port}/api/

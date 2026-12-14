@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — exécuteur de migrations inter-hyperviseur.
+Exécuteur de migrations inter-hyperviseur.
 
 Thread daemon qui scrute la DB toutes les 5 secondes et exécute
 les jobs en statut 'pending'.

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Changement de son propre mot de passe."""
 
 import uuid

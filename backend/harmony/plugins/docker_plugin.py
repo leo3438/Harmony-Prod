@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — plugin Docker Engine via API REST.
+Plugin Docker Engine via API REST.
 
 Utilise l'API REST Docker (v1.43+). Pas de dépendance python-docker.
 Supporte mode standalone et mode Swarm (nœuds via /swarm).

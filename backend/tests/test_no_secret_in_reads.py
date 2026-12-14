@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Un secret rangé dans un réglage ne ressort par aucune route de lecture de l'API.
 Chaque secret porte une marque, puis toutes les routes GET sont lues en admin.

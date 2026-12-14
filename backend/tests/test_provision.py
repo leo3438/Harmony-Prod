@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Création de VM et de conteneurs."""
 
 import pytest

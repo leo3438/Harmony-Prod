@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Identité des serveurs : retenue à la première connexion, refusée si elle change."""
 
 import datetime

@@ -5,10 +5,9 @@ import {
   ResponsiveContainer, Legend
 } from 'recharts'
 import { Loader2, RefreshCw } from '../ui/icon'
-import { fetchNodeRrd, fetchVmRrd } from '../../api/rrd'
-import type { RrdPoint, Timeframe } from '../../api/rrd'
+import { fetchNodeRrd, fetchVmRrd } from '../../api/machines/rrd'
+import type { RrdPoint, Timeframe } from '../../api/machines/rrd'
 import { format } from 'date-fns'
-import clsx from 'clsx'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -160,7 +159,6 @@ export function RrdChart({ clusterId, node, vmType, vmid, title }: RrdChartProps
 
   return (
     <div className="space-y-4">
-      {/* Toolbar */}
       <div className="flex items-center justify-between flex-wrap gap-2">
         {title && <p className="text-sm font-semibold text-white">{title}</p>}
         <div className="flex items-center gap-2 ml-auto">
@@ -190,13 +188,11 @@ export function RrdChart({ clusterId, node, vmType, vmid, title }: RrdChartProps
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {/* CPU */}
           <MiniChart
             data={data} title="CPU" tf={tf}
             series={[{ key: 'cpu', color: CHART_COLORS.cpu, label: 'Processeur', fmt: fmtPct }]}
           />
 
-          {/* RAM */}
           <MiniChart
             data={data} title="RAM" tf={tf}
             series={[
@@ -205,7 +201,6 @@ export function RrdChart({ clusterId, node, vmType, vmid, title }: RrdChartProps
             ]}
           />
 
-          {/* Réseau */}
           <MiniChart
             data={data} title="Réseau" tf={tf}
             series={[
@@ -214,7 +209,6 @@ export function RrdChart({ clusterId, node, vmType, vmid, title }: RrdChartProps
             ]}
           />
 
-          {/* Disque */}
           <MiniChart
             data={data} title="Disque" tf={tf}
             series={[
@@ -225,60 +219,5 @@ export function RrdChart({ clusterId, node, vmType, vmid, title }: RrdChartProps
         </div>
       )}
     </div>
-  )
-}
-
-// ── Modal RRD ─────────────────────────────────────────────────────────────────
-
-import { createPortal } from 'react-dom'
-import { X, Activity } from '../ui/icon'
-
-interface RrdModalProps {
-  clusterId: string
-  node:      string
-  vmType?:   'qemu' | 'lxc'
-  vmid?:     number
-  name:      string
-  onClose:   () => void
-}
-
-export function RrdModal({ clusterId, node, vmType, vmid, name, onClose }: RrdModalProps) {
-  return createPortal(
-    <>
-      <div className="fixed inset-0 z-40"
-           style={{ backgroundColor: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(3px)' }}
-           onClick={onClose} />
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
-        <div className="pointer-events-auto w-full max-w-3xl rounded-2xl overflow-hidden"
-             style={{ backgroundColor: 'var(--bg)', border: '1px solid var(--line)', maxHeight: '90vh' }}>
-
-          {/* Header */}
-          <div className="flex items-center justify-between px-5 py-4"
-               style={{ borderBottom: '1px solid var(--line)' }}>
-            <div className="flex items-center gap-2.5">
-              <Activity size={16} className="text-harmony-400" />
-              <div>
-                <p className="text-sm font-semibold text-white">Métriques RRD</p>
-                <p className="text-xs text-gray-500">{name} · {node}</p>
-              </div>
-            </div>
-            <button onClick={onClose} className="text-gray-500 hover:text-gray-300 p-1 rounded">
-              <X size={18} />
-            </button>
-          </div>
-
-          {/* Body */}
-          <div className="overflow-y-auto p-5" style={{ maxHeight: 'calc(90vh - 64px)' }}>
-            <RrdChart
-              clusterId={clusterId}
-              node={node}
-              vmType={vmType}
-              vmid={vmid}
-            />
-          </div>
-        </div>
-      </div>
-    </>,
-    document.body
   )
 }

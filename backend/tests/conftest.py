@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Configuration pytest partagée pour les smoke tests du backend Harmony.
 

@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { HarmonyUser } from '../api/auth'
+import type { HarmonyUser } from '../api/access/auth'
 
 // Connexion exigée sauf désactivation explicite (à accorder avec HARMONY_AUTH_ENABLED)
 export const AUTH_ENABLED = import.meta.env.VITE_AUTH_ENABLED !== 'false'

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Tâches cron : ajouter, modifier, supprimer, sans écraser ce qui a changé entre-temps."""
 
 import hashlib
@@ -6,7 +5,7 @@ import re
 
 import pytest
 
-from harmony.api import cron_manager
+from harmony.api.nodes import cron_manager
 
 URL = '/api/crons/cc/n1'
 START = 'MAILTO=ops\n# sauvegarde\n0 3 * * * /bin/save   --all\n@reboot /bin/up\n'

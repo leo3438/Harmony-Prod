@@ -5,12 +5,11 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import api from '../api/client'
 import { useAppStore } from '../store/appStore'
-import Ceph from './Ceph'
-import CreateVmWizard from './CreateVmWizard'
-import EventWebhooks from './EventWebhooks'
-import NetworkManager from './NetworkManager'
-import Pools from './Pools'
-import Templates from './Templates'
+import Ceph from './backups/Ceph'
+import CreateVmWizard from './machines/CreateVmWizard'
+import EventWebhooks from './monitoring/EventWebhooks'
+import NetworkManager from './network/NetworkManager'
+import Pools from './machines/Pools'
 
 // Webhooks, pools, templates, network and Ceph call routes the server really has.
 
@@ -118,26 +117,6 @@ it('creates a pool on the cluster shown', async () => {
   expect(sent).toEqual([`post ${CALL}/pools {"poolid":"neuf"}`])
 })
 
-const RESOURCES = {
-  isos: [{ volid: 'nas:iso/a.iso', name: 'a.iso', size: 1e9, storage: 'nas' }],
-  templates: [{ volid: 'nas:vztmpl/deb.tar.zst', name: 'deb.tar.zst', size: 1e8, storage: 'nas' }],
-  storages: [], bridges: [], next_vmid: 123, errors: ['lent : délai dépassé'],
-}
-
-it.each([
-  ['Images ISO', 'Créer une VM', 'a.iso'],
-  ['Templates CT', 'Créer un conteneur', 'deb.tar.zst'],
-])('opens the wizard with the image of "%s"', async (tab, action, name) => {
-  replies[`get ${CALL}/provision/resources?node=n1`] = RESOURCES
-  replies[`get ${CALL}/provision/resources`] = RESOURCES
-  await show(Templates)
-  expect(text()).toContain('lent : délai dépassé')
-  await click(button(tab))
-  await click(button(action))
-  await click(button('Suivant'))
-  expect(text()).toContain(name)
-  expect((button('Suivant') as HTMLButtonElement).disabled).toBe(false)
-})
 
 it('reads the network of a VM on its own node', async () => {
   const node = { iface: 'vmbr0', type: 'bridge', active: 1, autostart: 1 }

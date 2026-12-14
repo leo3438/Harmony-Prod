@@ -1,9 +1,8 @@
-# -*- coding: utf-8 -*-
 """Migration entre clusters : VMID, nœud d'arrivée, débit, et suivi jusqu'au bout."""
 
 import pytest
 
-from harmony.api import migration
+from harmony.api.machines import migration
 from harmony.proxmox import manager as mgr
 from harmony.proxmox.client import ProxmoxClient, PveApiError
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Serveur de production (gunicorn)."""
 
 import os

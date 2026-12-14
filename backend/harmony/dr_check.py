@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — contrôle d'un plan de reprise.
+Contrôle d'un plan de reprise.
 
 Vérifie que chaque machine du plan existe et qu'elle a une sauvegarde assez
 récente pour son RPO. Ne restaure rien : seul un vrai essai prouve que la reprise
@@ -11,7 +10,7 @@ import time
 from datetime import datetime
 
 from harmony import db
-from harmony.api.backup_verify import list_backups
+from harmony.api.backups.backup_verify import list_backups
 from harmony.proxmox import manager as mgr
 
 

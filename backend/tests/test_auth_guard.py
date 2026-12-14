@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Contrôle d'accès : sans session valide, seules les routes publiques répondent."""
 
 import re

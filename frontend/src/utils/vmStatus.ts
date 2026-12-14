@@ -1,4 +1,4 @@
-import type { VmStatusResult } from '../api/actions'
+import type { VmStatusResult } from '../api/machines/actions'
 import type { Vm, VmStatus } from '../api/types'
 
 type VmIds = Pick<Vm, 'vmid' | 'cluster_id' | 'type'> & { node?: string }

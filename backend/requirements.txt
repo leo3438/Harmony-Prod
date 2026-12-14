@@ -1,4 +1,4 @@
-# Harmony backend — dépendances minimales, sans code tiers propriétaire
+# Dépendances de production du backend (les outils de test sont dans requirements-dev.txt)
 
 # Framework web
 flask>=3.0.3
@@ -33,8 +33,5 @@ pywinrm>=0.4.3
 # AWS EC2
 boto3>=1.35.0
 
-# Génération des rapports PDF (clients + sysadmin) — optionnel
+# Rapports PDF
 reportlab>=4.0.0
-
-# Tests (dev) — smoke tests des blueprints
-pytest>=8.0.0

@@ -1,4 +1,4 @@
-"""Harmony — gestionnaire multi-cluster Proxmox VE"""
+"""Gestionnaire multi-cluster Proxmox VE"""
 __version__ = '0.1.0'
 
 import os as _os

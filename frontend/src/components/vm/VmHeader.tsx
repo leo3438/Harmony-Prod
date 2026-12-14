@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Vm } from '../../api/types'
-import type { VmAction } from '../../api/actions'
-import { upFor } from '../../pages/VirtualMachines'
+import type { VmAction } from '../../api/machines/actions'
+import { upFor } from '../../pages/machines/VirtualMachines'
 import { note, specs } from './describe'
 import type { VmConf } from './describe'
 
@@ -21,6 +21,8 @@ interface Props {
   /** Rubriques qui ne tiennent pas dans les onglets */
   sections: Section[]
   onSection: (id: string) => void
+  /** Actions qui ouvrent un panneau (cloner, tags…), réservées à qui peut agir */
+  tools?: { label: string; onClick: () => void }[]
   proxmoxUrl: string
 }
 
@@ -42,7 +44,7 @@ export function stateSentence(vm: Vm) {
   return { text: `État inconnu (${vm.status || 'aucun'}).`, color: 'var(--warn)' }
 }
 
-export function VmHeader({ vm, config, clusterName, canAct, running, onAction, onConsole, sections, onSection, proxmoxUrl }: Props) {
+export function VmHeader({ vm, config, clusterName, canAct, running, onAction, onConsole, sections, onSection, proxmoxUrl, tools = [] }: Props) {
   const [asking, setAsking] = useState<VmAction | null>(null)
   const [menu, setMenu] = useState(false)
   const on = vm.status === 'running'
@@ -74,6 +76,7 @@ export function VmHeader({ vm, config, clusterName, canAct, running, onAction, o
           {canAct && on && <MenuItem onClick={() => act('stop')}>Forcer l'arrêt</MenuItem>}
           {canAct && on && <MenuItem onClick={() => act('suspend')}>Mettre en pause</MenuItem>}
           {canAct && paused && <MenuItem onClick={() => act('resume')}>Reprendre</MenuItem>}
+          {canAct && tools.map(tool => <MenuItem key={tool.label} onClick={() => { setMenu(false); tool.onClick() }}>{tool.label}</MenuItem>)}
           <a role="menuitem" className="nav" href={proxmoxUrl} target="_blank" rel="noopener noreferrer">Ouvrir dans Proxmox</a>
           {sections.length > 0 && <div style={{ borderTop: '1px solid var(--line2)', margin: '4px 0' }} />}
           {sections.map(s => <MenuItem key={s.id} onClick={() => { setMenu(false); onSection(s.id) }}>{s.label}</MenuItem>)}
@@ -130,7 +133,6 @@ export function VmHeader({ vm, config, clusterName, canAct, running, onAction, o
         )}
       </div>
 
-      {/* Téléphone */}
       <div className="md:hidden flex flex-col" style={{ gap: 8 }}>
         {on && <button type="button" className="btn bp" onClick={onConsole}>Ouvrir la console</button>}
         {canAct && !on && !paused && <button type="button" className="btn bp" disabled={!!running} onClick={() => act('start')}>Démarrer</button>}

@@ -109,7 +109,7 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [ ] 5.8 🟠 Environnement de test sans matériel : docker-compose avec les services annexes (LDAP, Zammad, SSH…) et un Proxmox (une VM, pas un conteneur), pour mener la 5.4 et la 5.7
 - [ ] 5.9 🟠 Mise en ligne sur le VPS Coolify d'Arnaud, puis tests avec un Proxmox installé sur son PC Windows (plan du 14 décembre 2026)
 - [ ] 5.5 🟡 Découper `store.py` et `VmDetail.tsx`
-- [ ] 5.6 🟡 Mettre à jour `TECHNICAL.md`, le README et le PDF
+- [ ] 5.6 🟡 Mettre à jour `TECHNICAL.md` et le README (le PDF a été retiré en 7.2, la 7.6 le remplace)
 
 ## Étape 6 — Nouvelle interface (à la fin, décision du 10 décembre 2026)
 Maquette d'Arnaud : `~/Downloads/Harmony-maquette/` (ouvrir `index.html`).
@@ -128,10 +128,11 @@ Maquette d'Arnaud : `~/Downloads/Harmony-maquette/` (ouvrir `index.html`).
 - [x] 7.1 🔴 Audit de sécurité complet de l'appli (14 décembre 2026) : injection de commandes par le nom de machine (libvirt, Hyper-V, Docker, VMware), secrets des plugins renvoyés par la liste, codes 2FA réutilisables, durée de réponse qui trahissait les comptes, pickle dans la base de connaissances, adresse Zammad non vérifiée, en-têtes de sécurité absents. Test général : aucun secret ne sort par une route de lecture
 - [ ] 7.10 🟠 👤 À décider après l'audit : un compte en lecture seule lit les journaux et la liste des processus des nœuds, qui peuvent contenir des mots de passe ; le jeton de session est gardé dans le navigateur (localStorage), le mettre seulement en cookie demande une protection CSRF ; un admin exécute ce qu'il veut sur le serveur Harmony via Ansible (`connection: local`), à documenter
 - [ ] 7.11 🟡 Retirer les clés de chiffrement par défaut des anciennes versions (`_LEGACY_KEYS`), inutiles avec une base neuve (7.8)
-- [ ] 7.2 🟠 Retirer ce qui n'a pas de sens ou ne sert à rien (pages, code, dépendances)
-- [ ] 7.3 🟠 Ranger le dépôt : chaque fichier à sa place, conventions suivies, lisible pour quelqu'un qui reprend le projet
-- [ ] 7.4 🟠 Retirer les tests inutiles
-- [ ] 7.5 🟡 Retirer les commentaires trop longs ou qui n'apportent rien
+- [ ] 7.12 👤 Changer le mot de passe root du Proxmox 192.168.1.152 : il était écrit dans des scripts retirés en 7.2, et reste dans l'historique Git
+- [x] 7.2 🟠 Retirer ce qui n'a pas de sens ou ne sert à rien (pages, code, dépendances)
+- [x] 7.3 🟠 Ranger le dépôt : chaque fichier à sa place, conventions suivies, lisible pour quelqu'un qui reprend le projet
+- [x] 7.4 🟠 Retirer les tests inutiles
+- [x] 7.5 🟡 Retirer les commentaires trop longs ou qui n'apportent rien
 - [ ] 7.6 🟠 Refaire la documentation : README et documents d'architecture
 - [ ] 7.7 🟠 Revue de chaque page : rendu, ergonomie, manques, ordre des éléments
 - [ ] 7.8 🟠 Repartir d'une base de données neuve et tout tester proprement

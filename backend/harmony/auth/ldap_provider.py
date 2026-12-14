@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — connexion par un annuaire LDAP ou Active Directory.
+Connexion par un annuaire LDAP ou Active Directory.
 
 Réglages : plugin « LDAP / Active Directory ». La connexion est toujours chiffrée
 (ldaps://, ou StartTLS pour ldap://), car le mot de passe y passe.

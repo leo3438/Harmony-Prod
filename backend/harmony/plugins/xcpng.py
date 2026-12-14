@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — plugin XCP-ng / XenServer via XAPI XML-RPC.
+Plugin XCP-ng / XenServer via XAPI XML-RPC.
 
 Utilise xmlrpc.client (stdlib Python) — aucune dépendance externe.
 XAPI endpoint : http://{host}/RPC2

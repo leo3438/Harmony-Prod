@@ -1,0 +1,309 @@
+import { tint } from '../../theme/colors'
+import { LoadError } from '../../components/ui/LoadError'
+import { errorMessage } from '../../api/errors'
+import { useEffect, useState } from 'react'
+import { Header } from '../../components/layout/Header'
+import { useAppStore } from '../../store/appStore'
+import api from '../../api/client'
+import { Plus, Trash2, Edit2, Save, X, Search, Server } from '../../components/ui/icon'
+
+const CARD = { backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }
+
+interface CmdbEntry {
+  id: string
+  vmid: number
+  vm_name: string
+  cluster_id: string
+  os: string
+  kernel: string
+  ip: string
+  fqdn: string
+  owner: string
+  env: string
+  criticality: string
+  sla_target: string
+  contacts: string
+  dependencies: string
+  description: string
+  tags: string
+  notes: string
+  updated_at: string
+}
+
+const EMPTY: Partial<CmdbEntry> = {
+  vmid: 0, vm_name: '', cluster_id: '', os: '', kernel: '', ip: '', fqdn: '',
+  owner: '', env: 'production', criticality: 'medium', sla_target: '99.9%',
+  contacts: '', dependencies: '', description: '', tags: '', notes: '',
+}
+
+const CRIT_COLOR: Record<string, { bg: string; text: string }> = {
+  critical: { bg: 'color-mix(in srgb, var(--err) 13%, transparent)', text: 'var(--err)' },
+  high:     { bg: tint('var(--warn)', '22'), text: 'var(--warn)' },
+  medium:   { bg: 'color-mix(in srgb, var(--warn) 13%, transparent)', text: 'var(--warn)' },
+  low:      { bg: 'color-mix(in srgb, var(--ok) 13%, transparent)', text: 'var(--ok)' },
+}
+const ENV_COLOR: Record<string, { bg: string; text: string }> = {
+  production: { bg: 'color-mix(in srgb, var(--err) 13%, transparent)', text: 'var(--err)' },
+  staging:    { bg: tint('var(--warn)', '22'), text: 'var(--warn)' },
+  dev:        { bg: 'color-mix(in srgb, var(--ok) 13%, transparent)', text: 'var(--ok)' },
+}
+
+function Badge({ val, map }: { val: string; map: Record<string, { bg: string; text: string }> }) {
+  const c = map[val] ?? { bg: 'color-mix(in srgb, var(--acc) 13%, transparent)', text: 'var(--acc)' }
+  return (
+    <span className="px-2 py-0.5 rounded text-xs font-medium" style={{ backgroundColor: c.bg, color: c.text }}>
+      {val}
+    </span>
+  )
+}
+
+function Field({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div>
+      <p className="text-xs text-gray-500 mb-0.5">{label}</p>
+      <p className="text-sm text-gray-200">{value || <span className="text-gray-600 italic"></span>}</p>
+    </div>
+  )
+}
+
+export default function Cmdb() {
+  const addToast = useAppStore(s => s.addToast)
+  const [entries, setEntries] = useState<CmdbEntry[]>([])
+  const [error, setError] = useState<string | null>(null)
+  const [selected, setSelected] = useState<CmdbEntry | null>(null)
+  const [editing, setEditing] = useState(false)
+  const [form, setForm] = useState<Partial<CmdbEntry>>(EMPTY)
+  const [search, setSearch] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  const load = () => {
+    setLoading(true)
+    api.get<CmdbEntry[]>('/cmdb')
+      .then(r => { setEntries(r.data); setError(null) })
+      .catch(e => { setEntries([]); setError(errorMessage(e)) })
+      .finally(() => setLoading(false))
+  }
+  useEffect(() => { load() }, [])
+
+  const openNew = () => { setForm(EMPTY); setSelected(null); setEditing(true) }
+  const openEdit = (e: CmdbEntry) => { setForm({ ...e }); setEditing(true) }
+
+  const save = async () => {
+    try {
+      if (form.id) {
+        const { data } = await api.put<CmdbEntry>(`/cmdb/${form.id}`, form)
+        setEntries(prev => prev.map(e => e.id === form.id ? data : e))
+        setSelected(data)
+      } else {
+        const { data } = await api.post<CmdbEntry>('/cmdb', form)
+        setEntries(prev => [...prev, data])
+        setSelected(data)
+      }
+      addToast('Fiche CMDB sauvegardée', 'success')
+      setEditing(false)
+    } catch (e) {
+      addToast(`Fiche non sauvegardée : ${errorMessage(e)}`, 'error')
+    }
+  }
+
+  const remove = async (e: CmdbEntry) => {
+    if (!confirm(`Supprimer la fiche de ${e.vm_name} ?`)) return
+    try {
+      await api.delete(`/cmdb/${e.id}`)
+      setEntries(prev => prev.filter(x => x.id !== e.id))
+      if (selected?.id === e.id) { setSelected(null); setEditing(false) }
+      addToast('Fiche supprimée', 'success')
+    } catch (e) {
+      addToast(`Fiche non supprimée : ${errorMessage(e)}`, 'error')
+    }
+  }
+
+  const filtered = entries.filter(e =>
+    e.vm_name.toLowerCase().includes(search.toLowerCase()) ||
+    e.owner.toLowerCase().includes(search.toLowerCase()) ||
+    e.tags.toLowerCase().includes(search.toLowerCase())
+  )
+
+  const setF = (k: keyof CmdbEntry, v: string | number) => setForm(f => ({ ...f, [k]: v }))
+
+  return (
+    <div className="flex-1 overflow-auto">
+      <Header title="CMDB" subtitle="Inventaire des machines" />
+
+      {error && <div className="px-6 pt-6"><LoadError message={error} /></div>}
+      <div className="px-4 md:px-6 pt-4 pb-16 flex gap-4 h-[calc(100vh-120px)]">
+        <div style={CARD} className="w-72 flex-shrink-0 rounded-xl flex flex-col overflow-hidden">
+          <div className="p-3 flex gap-2" style={{ borderBottom: '1px solid var(--line)' }}>
+            <div className="flex-1 relative">
+              <Search size={14} className="absolute left-2.5 top-2.5 text-gray-500" />
+              <input
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                placeholder="Rechercher…"
+                className="field w-full pl-8 pr-3"
+              />
+            </div>
+            <button onClick={openNew} className="btn bp" title="Nouvelle fiche">
+              <Plus size={16} />
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto">
+            {filtered.map(e => (
+              <button
+                key={e.id}
+                onClick={() => { setSelected(e); setEditing(false) }}
+                className="w-full text-left px-3 py-2.5 flex items-start gap-2 transition-colors"
+                style={selected?.id === e.id
+                  ? { backgroundColor: 'color-mix(in srgb, var(--acc) 8%, transparent)', borderLeft: '3px solid var(--acc)' }
+                  : { borderLeft: '3px solid transparent' }
+                }
+              >
+                <Server size={14} className="mt-0.5 text-gray-500 flex-shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-white truncate">{e.vm_name}</p>
+                  <div className="flex gap-1 mt-0.5 flex-wrap">
+                    <Badge val={e.env} map={ENV_COLOR} />
+                    <Badge val={e.criticality} map={CRIT_COLOR} />
+                  </div>
+                </div>
+              </button>
+            ))}
+            {!loading && filtered.length === 0 && !error && (
+              <p className="text-xs text-gray-600 text-center py-6">Aucun résultat</p>
+            )}
+          </div>
+        </div>
+
+        <div style={CARD} className="flex-1 rounded-xl flex flex-col overflow-hidden">
+          {!selected && !editing && (
+            <div className="flex-1 flex items-center justify-center text-gray-600 text-sm">
+              Sélectionnez une fiche ou créez-en une nouvelle
+            </div>
+          )}
+
+          {selected && !editing && (
+            <div className="flex-1 overflow-y-auto p-5">
+              <div className="flex items-start justify-between mb-4">
+                <div>
+                  <h2 className="text-xl font-bold text-white">{selected.vm_name}</h2>
+                  <div className="flex gap-2 mt-1">
+                    <Badge val={selected.env} map={ENV_COLOR} />
+                    <Badge val={selected.criticality} map={CRIT_COLOR} />
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <button onClick={() => openEdit(selected)} className="px-3 py-1.5 rounded-lg text-sm flex items-center gap-1" style={{ backgroundColor: 'color-mix(in srgb, var(--acc) 13%, transparent)', color: 'var(--acc)', border: '1px solid var(--acc)' }}>
+                    <Edit2 size={13} /> Modifier
+                  </button>
+                  <button onClick={() => remove(selected)} className="px-3 py-1.5 rounded-lg text-sm flex items-center gap-1" style={{ backgroundColor: 'color-mix(in srgb, var(--err) 13%, transparent)', color: 'var(--err)', border: '1px solid var(--err)' }}>
+                    <Trash2 size={13} /> Supprimer
+                  </button>
+                </div>
+              </div>
+
+              {[
+                { title: 'Identification', fields: [
+                  { label: 'VMID', value: selected.vmid },
+                  { label: 'Cluster', value: selected.cluster_id },
+                  { label: 'FQDN', value: selected.fqdn },
+                  { label: 'IP', value: selected.ip },
+                  { label: 'Tags', value: selected.tags },
+                  { label: 'Description', value: selected.description },
+                ]},
+                { title: 'Infrastructure', fields: [
+                  { label: 'OS', value: selected.os },
+                  { label: 'Kernel', value: selected.kernel },
+                  { label: 'SLA cible', value: selected.sla_target },
+                  { label: 'Dépendances', value: selected.dependencies },
+                ]},
+                { title: 'Responsabilité', fields: [
+                  { label: 'Propriétaire', value: selected.owner },
+                  { label: 'Contacts', value: selected.contacts },
+                ]},
+                { title: 'Notes', fields: [
+                  { label: 'Notes', value: selected.notes },
+                ]},
+              ].map(section => (
+                <div key={section.title} className="mb-5">
+                  <p className="text-xs font-semibold uppercase tracking-widest text-gray-500 mb-2">{section.title}</p>
+                  <div style={{ backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }} className="rounded-lg p-4 grid grid-cols-2 gap-3">
+                    {section.fields.map(f => (
+                      <Field key={f.label} label={f.label} value={f.value?.toString()} />
+                    ))}
+                  </div>
+                </div>
+              ))}
+
+              <p className="text-xs text-gray-600">Mis à jour le {new Date(selected.updated_at).toLocaleString('fr-FR')}</p>
+            </div>
+          )}
+
+          {editing && (
+            <div className="flex-1 overflow-y-auto p-5">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-lg font-bold text-white">{form.id ? `Fiche de ${form.vm_name}` : 'Nouvelle fiche CMDB'}</h2>
+                <div className="flex gap-2">
+                  <button onClick={() => { setEditing(false); if (!form.id) setSelected(null) }} className="px-3 py-1.5 rounded-lg text-sm flex items-center gap-1 text-gray-400" style={{ border: '1px solid var(--line)' }}>
+                    <X size={13} /> Annuler
+                  </button>
+                  <button onClick={save} className="btn bp">
+                    <Save size={13} /> Enregistrer
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                {([
+                  ['vm_name', 'Nom VM', 'text'],
+                  ['vmid', 'VMID', 'number'],
+                  ['cluster_id', 'Cluster', 'text'],
+                  ['ip', 'IP', 'text'],
+                  ['fqdn', 'FQDN', 'text'],
+                  ['os', 'OS', 'text'],
+                  ['kernel', 'Kernel', 'text'],
+                  ['owner', 'Propriétaire', 'text'],
+                  ['contacts', 'Contacts', 'text'],
+                  ['sla_target', 'SLA cible', 'text'],
+                  ['tags', 'Tags (virgule)', 'text'],
+                  ['dependencies', 'Dépendances', 'text'],
+                ] as [keyof CmdbEntry, string, string][]).map(([k, label, type]) => (
+                  <div key={k}>
+                    <label className="text-xs text-gray-400 block mb-1">{label}</label>
+                    <input
+                      type={type}
+                      value={(form[k] ?? '') as string | number}
+                      onChange={e => setF(k, type === 'number' ? Number(e.target.value) : e.target.value)}
+                      className="field w-full"
+                    />
+                  </div>
+                ))}
+
+                <div>
+                  <label className="text-xs text-gray-400 block mb-1">Environnement</label>
+                  <select value={form.env} onChange={e => setF('env', e.target.value)} className="field w-full">
+                    {['production', 'staging', 'dev'].map(v => <option key={v} value={v}>{v}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs text-gray-400 block mb-1">Criticité</label>
+                  <select value={form.criticality} onChange={e => setF('criticality', e.target.value)} className="field w-full">
+                    {['critical', 'high', 'medium', 'low'].map(v => <option key={v} value={v}>{v}</option>)}
+                  </select>
+                </div>
+
+                <div className="col-span-2">
+                  <label className="text-xs text-gray-400 block mb-1">Description</label>
+                  <textarea rows={2} value={form.description} onChange={e => setF('description', e.target.value)} className="field-area w-full resize-none" />
+                </div>
+                <div className="col-span-2">
+                  <label className="text-xs text-gray-400 block mb-1">Notes</label>
+                  <textarea rows={3} value={form.notes} onChange={e => setF('notes', e.target.value)} className="field-area w-full resize-none" />
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Disponibilité : ce qui est mesuré, et ce qu'on ne sait pas."""
 
 import pytest

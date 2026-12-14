@@ -1,4 +1,4 @@
-import type { HarmonyUser } from '../api/auth'
+import type { HarmonyUser } from '../api/access/auth'
 
 // Pages hidden from read-only accounts. The backend enforces the real rules
 // (harmony/auth/roles.py); this only avoids showing pages that would be refused.

@@ -23,15 +23,3 @@ export function fmtUptime(seconds: number): string {
 export function fmtCpu(cpu: number): string {
   return fmtPct(cpu * 100)
 }
-
-export function statusColor(status: string): string {
-  switch (status) {
-    case 'running':   return 'text-emerald-400'
-    case 'stopped':   return 'text-gray-500'
-    case 'paused':    return 'text-yellow-400'
-    case 'suspended': return 'text-blue-400'
-    case 'online':    return 'text-emerald-400'
-    case 'offline':   return 'text-red-400'
-    default:          return 'text-gray-500'
-  }
-}

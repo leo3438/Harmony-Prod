@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — contrôle d'accès central.
+Contrôle d'accès central.
 
 Refus par défaut : toute route (HTTP ou WebSocket) exige une session valide,
 sauf celles de PUBLIC_ENDPOINTS. Une nouvelle route est donc protégée d'office.

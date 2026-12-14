@@ -1,7 +1,7 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useAppStore } from '../../store/appStore'
 import { useAuthStore } from '../../store/authStore'
-import { logout } from '../../api/auth'
+import { logout } from '../../api/access/auth'
 import { canOpen } from '../../store/roles'
 import { ALL_PAGES_PAGE, MAIN_PAGES, SETTINGS_PAGE } from '../../navigation/pages'
 import type { Theme } from '../../hooks/useTheme'

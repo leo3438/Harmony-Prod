@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Terminal SSH : vrai WebSocket d'un côté, vrai serveur SSH (local) de l'autre."""
 
 import json
@@ -13,7 +12,7 @@ from simple_websocket import Client, ConnectionClosed
 from werkzeug.serving import make_server
 
 from harmony import db
-from harmony.api import terminal
+from harmony.api.nodes import terminal
 
 PASSWORD = 'secret-ssh'
 

@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — vérification de la configuration au démarrage.
+Vérification de la configuration au démarrage.
 
 Hors développement (HARMONY_DEV=true), Harmony refuse de démarrer avec une clé
 ou un mot de passe par défaut : ils sont publics, donc sans valeur.

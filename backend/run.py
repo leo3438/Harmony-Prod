@@ -1,4 +1,4 @@
-"""Harmony — application WSGI, pour gunicorn (voir gunicorn.conf.py)."""
+"""Application Harmony. Production : `gunicorn run:app`. Développement : `python run.py`."""
 
 import logging
 import os
@@ -21,3 +21,13 @@ try:
 except ConfigError as e:
     print(e, file=sys.stderr, flush=True)
     sys.exit(BOOT_ERROR)
+
+
+if __name__ == '__main__':
+    from harmony.settings import is_dev
+    # Secrets par défaut en développement : pas d'exposition réseau d'office
+    host = os.environ.get('HARMONY_HOST', '127.0.0.1' if is_dev() else '0.0.0.0')
+    port = int(os.environ.get('HARMONY_PORT', '5000'))
+    debug = os.environ.get('HARMONY_DEBUG', '').lower() in ('1', 'true')
+    logging.getLogger('harmony').info(f'Harmony démarré sur {host}:{port}')
+    app.run(host=host, port=port, debug=debug)

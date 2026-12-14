@@ -21,10 +21,10 @@ done
 
 # Installe les dépendances au premier lancement, puis quand leur liste change
 stamp=backend/.venv/.installed
-if [ ! -e "$stamp" ] || [ backend/requirements.txt -nt "$stamp" ]; then
+if [ ! -e "$stamp" ] || [ backend/requirements.txt -nt "$stamp" ] || [ backend/requirements-dev.txt -nt "$stamp" ]; then
   echo '[dev] Installation des dépendances du backend…'
   [ -x backend/.venv/bin/python ] || python3 -m venv backend/.venv
-  backend/.venv/bin/python -m pip install -q -r backend/requirements.txt
+  backend/.venv/bin/python -m pip install -q -r backend/requirements-dev.txt
   touch "$stamp"
 fi
 if [ frontend/package-lock.json -nt frontend/node_modules/.package-lock.json ]; then
@@ -48,7 +48,7 @@ stop() {
 trap stop EXIT
 trap 'exit 0' INT TERM
 
-(cd backend && exec .venv/bin/python main.py) & back=$!
+(cd backend && exec .venv/bin/python run.py) & back=$!
 for _ in $(seq 60); do
   kill -0 "$back" 2>/dev/null || die 'le backend ne démarre pas (voir ci-dessus)'
   if curl -sf -m 2 -o /dev/null "$HARMONY_BACKEND_URL/api/health"; then ready=1; break; fi

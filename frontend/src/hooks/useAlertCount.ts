@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { countActiveAlerts } from '../api/alerts'
+import { countActiveAlerts } from '../api/monitoring/alerts'
 
 /** Alertes en cours, relues toutes les 30 s ; 0 tant qu'on ne sait pas */
 export function useAlertCount() {

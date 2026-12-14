@@ -27,6 +27,7 @@ export const SETTINGS_PAGE: PageInfo = { path: '/settings', label: 'Réglages', 
 /** Pages hors du menu, rangées par thème (page « Toutes les pages ») */
 export const PAGE_GROUPS: { title: string; pages: PageInfo[] }[] = [
   { title: 'Machines et clusters', pages: [
+    { path: '/pools', label: 'Pools de ressources', words: 'regroupement machines stockages' },
     { path: '/create-vm', label: 'Créer une machine', words: 'nouvelle vm assistant' },
     { path: '/add-cluster', label: 'Ajouter un cluster', words: 'hyperviseur proxmox vmware hyper-v docker' },
     { path: '/hypervisor-overview', label: 'Tous les hyperviseurs', words: 'multi-hyperviseur' },
@@ -54,6 +55,7 @@ export const PAGE_GROUPS: { title: string; pages: PageInfo[] }[] = [
   ] },
   { title: 'Réseau et sécurité', pages: [
     { path: '/firewall', label: 'Pare-feu', words: 'firewall règles' },
+    { path: '/network', label: 'Interfaces réseau des nœuds', words: 'ponts bridge vmbr bond vlan' },
     { path: '/sdn', label: 'Réseau et VLAN', plugin: 'plugin-sdn', words: 'sdn zones' },
     { path: '/ipam', label: 'Adresses IP', plugin: 'plugin-ipam', words: 'ipam sous-réseaux' },
     { path: '/wireguard', label: 'WireGuard', plugin: 'plugin-wireguard', words: 'vpn' },

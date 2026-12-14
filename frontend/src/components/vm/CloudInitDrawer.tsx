@@ -1,11 +1,11 @@
-import { LoadError } from '../../components/ui/LoadError'
+import { LoadError } from '../ui/LoadError'
 import { errorMessage } from '../../api/errors'
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { X, Eye, EyeOff, RefreshCw, Save, Cloud } from '../ui/icon'
 import type { Vm } from '../../api/types'
-import { getCloudInit, updateCloudInit, regenerateCloudInit } from '../../api/cloudinit'
-import type { CloudInitConfig } from '../../api/cloudinit'
+import { getCloudInit, updateCloudInit, regenerateCloudInit } from '../../api/machines/cloudinit'
+import type { CloudInitConfig } from '../../api/machines/cloudinit'
 import { useAppStore } from '../../store/appStore'
 
 interface Props {
@@ -70,7 +70,6 @@ export function CloudInitDrawer({ vm, onClose }: Props) {
          onClick={e => { if (e.target === e.currentTarget) onClose() }}>
       <div className="w-full max-w-md flex flex-col h-full overflow-hidden"
            style={{ backgroundColor: 'var(--side)', borderLeft: '1px solid var(--line)' }}>
-        {/* Header */}
         <div className="flex items-center gap-3 px-5 py-4" style={{ borderBottom: '1px solid var(--line)' }}>
           <Cloud size={18} className="text-harmony-400" />
           <div className="flex-1">
@@ -82,7 +81,6 @@ export function CloudInitDrawer({ vm, onClose }: Props) {
           </button>
         </div>
 
-        {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-6">
           {loading ? (
             <div className="animate-pulse space-y-4">
@@ -90,7 +88,6 @@ export function CloudInitDrawer({ vm, onClose }: Props) {
             </div>
           ) : error ? <LoadError message={error} /> : (
             <>
-              {/* Identifiants */}
               <div>
                 <h3 className="text-xs font-semibold text-harmony-400 uppercase tracking-wider mb-3">Identifiants</h3>
                 <div className={sectionCls}>
@@ -121,7 +118,6 @@ export function CloudInitDrawer({ vm, onClose }: Props) {
                 </div>
               </div>
 
-              {/* SSH Keys */}
               <div>
                 <h3 className="text-xs font-semibold text-harmony-400 uppercase tracking-wider mb-3">Clés SSH</h3>
                 <div>
@@ -135,7 +131,6 @@ export function CloudInitDrawer({ vm, onClose }: Props) {
                 </div>
               </div>
 
-              {/* Réseau */}
               <div>
                 <h3 className="text-xs font-semibold text-harmony-400 uppercase tracking-wider mb-3">Réseau</h3>
                 <div className={sectionCls}>
@@ -152,7 +147,6 @@ export function CloudInitDrawer({ vm, onClose }: Props) {
                 </div>
               </div>
 
-              {/* DNS */}
               <div>
                 <h3 className="text-xs font-semibold text-harmony-400 uppercase tracking-wider mb-3">DNS</h3>
                 <div className={sectionCls}>
@@ -172,7 +166,6 @@ export function CloudInitDrawer({ vm, onClose }: Props) {
           )}
         </div>
 
-        {/* Footer */}
         <div className="px-5 py-4 flex gap-3" style={{ borderTop: '1px solid var(--line)' }}>
           <button
             onClick={handleRegenerate}

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Un stockage de sauvegardes illisible est signalé, pas ignoré."""
 
 import pytest

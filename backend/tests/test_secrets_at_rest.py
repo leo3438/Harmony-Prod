@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Aucun secret n'est lisible dans le fichier de la base."""
 
 import re

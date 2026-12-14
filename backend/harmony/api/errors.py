@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Réponse commune en cas de panne : on affiche l'erreur, on n'invente rien."""
 
 import logging

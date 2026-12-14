@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Limite des tentatives de connexion."""
 
 import pyotp

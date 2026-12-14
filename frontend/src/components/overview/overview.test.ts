@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { describe as describeEntry, isNoise } from './audit'
 import { count, since } from './words'
-import type { AuditEntry } from '../../api/audit'
+import type { AuditEntry } from '../../api/access/audit'
 
 const entry = (method: string, path: string, body = '', status = 200) =>
   ({ id: 1, ts: '', method, path, status, duration_ms: 0, ip: '', username: 'a', user_agent: '', body_summary: body }) as AuditEntry

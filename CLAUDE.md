@@ -2,10 +2,9 @@
 
 ## Tests
 - Toute feature est livrée avec ses tests, dans le même changement.
-- Backend : pytest, dans `backend/tests/`. Lancer : `cd backend && .venv/bin/python -m pytest`.
+- Backend : pytest, dans `backend/tests/`. Lancer : `cd backend && .venv/bin/python -m pytest` (dépendances : `requirements-dev.txt`).
 - Frontend : Vitest, fichiers `*.test.ts(x)` à côté du code. Lancer : `cd frontend && npm test`.
-- Ne jamais lancer `test_actions_*.py` ni `test_real_proxmox.py` (racine) sans accord :
-  ils agissent sur de vrais serveurs Proxmox.
+- Ne jamais lancer de script qui agit sur un vrai serveur Proxmox sans accord.
 
 ## Git
 - Claude ne fait jamais `git commit` ni `git push` : il donne les commandes à l'utilisateur.

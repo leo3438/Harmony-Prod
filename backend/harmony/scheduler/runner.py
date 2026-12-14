@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — planificateur d'actions VM.
+Planificateur d'actions VM.
 
 L'heure d'une tâche est celle du serveur (variable TZ avec Docker).
 """

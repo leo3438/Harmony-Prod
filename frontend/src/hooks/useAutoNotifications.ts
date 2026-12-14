@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef } from 'react'
 import { useAppStore } from '../store/appStore'
-import { listSslCerts, getSlaOverview, getPatchStatus } from '../api/sysadmin'
+import { listSslCerts, getSlaOverview, getPatchStatus } from '../api/nodes/sysadmin'
 
 const INTERVAL_MS = 5 * 60 * 1000   // 5 minutes
 const STORAGE_KEY  = 'harmony-notif-last'

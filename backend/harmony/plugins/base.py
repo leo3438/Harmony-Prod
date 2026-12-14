@@ -1,7 +1,4 @@
-# -*- coding: utf-8 -*-
-"""
-Harmony — interface commune à tous les hyperviseurs/providers.
-"""
+"""Interface commune à tous les hyperviseurs/providers."""
 
 from abc import ABC, abstractmethod
 from urllib.parse import quote

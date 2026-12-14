@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Ajout d'un cluster : identifiants conservés, et rien d'enregistré si la connexion échoue."""
 
 import io

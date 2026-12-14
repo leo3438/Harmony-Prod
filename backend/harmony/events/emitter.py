@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Envoie les événements de Harmony aux webhooks abonnés."""
 
 import json

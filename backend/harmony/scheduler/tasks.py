@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Exécution d'une tâche planifiée, à l'heure prévue ou à la demande.
 

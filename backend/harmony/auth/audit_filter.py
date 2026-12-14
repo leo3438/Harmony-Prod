@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — résumé des requêtes pour le journal d'audit, sans secret.
+Résumé des requêtes pour le journal d'audit, sans secret.
 
 Liste blanche : seules les valeurs des champs ci-dessous sont conservées, les
 autres sont masquées. Un nouveau champ sensible est donc masqué d'office.

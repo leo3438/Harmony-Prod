@@ -1,10 +1,10 @@
-import { LoadError } from '../../components/ui/LoadError'
+import { LoadError } from '../ui/LoadError'
 import { errorMessage } from '../../api/errors'
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { HardDrive, X, Loader2, Expand } from '../ui/icon'
-import { listDisks, resizeDisk } from '../../api/disks'
-import type { VmDisk } from '../../api/disks'
+import { listDisks, resizeDisk } from '../../api/machines/disks'
+import type { VmDisk } from '../../api/machines/disks'
 import type { Vm } from '../../api/types'
 import { useAppStore } from '../../store/appStore'
 
@@ -52,18 +52,14 @@ export function DiskDrawer({ vm, onClose }: Props) {
   }
 
   const inputCls = "field w-28"
-  const inputStyle = { backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }
 
   const content = (
     <div className="fixed inset-0 z-50 flex">
-      {/* Backdrop */}
       <div className="flex-1 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      {/* Panel */}
       <div
         className="w-96 flex flex-col h-full overflow-hidden"
         style={{ backgroundColor: 'var(--side)', borderLeft: '1px solid var(--line)' }}
       >
-        {/* Header */}
         <div className="flex items-center justify-between px-5 py-4"
              style={{ borderBottom: '1px solid var(--line)' }}>
           <div className="flex items-center gap-2">
@@ -76,7 +72,6 @@ export function DiskDrawer({ vm, onClose }: Props) {
           </button>
         </div>
 
-        {/* Body */}
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
           {loading ? (
             <div className="flex items-center justify-center py-12">
@@ -89,7 +84,6 @@ export function DiskDrawer({ vm, onClose }: Props) {
               <div key={disk.key}
                    className="rounded-lg p-4 space-y-3"
                    style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
-                {/* Infos */}
                 <div className="flex items-start justify-between">
                   <div>
                     <div className="text-sm font-mono font-semibold text-white">{disk.key}</div>
@@ -106,7 +100,6 @@ export function DiskDrawer({ vm, onClose }: Props) {
                 {/* Raw config (hint) */}
                 <code className="block text-[10px] text-gray-600 break-all font-mono">{disk.raw}</code>
 
-                {/* Resize */}
                 <div className="flex items-center gap-2">
                   <div className="relative flex-1">
                     <input

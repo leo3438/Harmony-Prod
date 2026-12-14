@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Mise à jour en chaîne : elle agit vraiment, et s'arrête à la première erreur."""
 
 import threading
@@ -6,7 +5,7 @@ import time
 
 import pytest
 
-from harmony.api import rolling_update as ru
+from harmony.api.nodes import rolling_update as ru
 from harmony.proxmox import manager as mgr
 
 URL = '/api/clusters/cu/rolling-update'

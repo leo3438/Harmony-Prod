@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import {
-  Cpu, MemoryStick, HardDrive, Network, Clock,
-  ChevronDown, ChevronUp, Wifi, WifiOff
+  Cpu, MemoryStick, HardDrive, Network,
+  ChevronDown, ChevronUp, WifiOff
 } from '../ui/icon'
-import type { NodeDetail, NetworkIface, StoragePool } from '../../api/nodes'
+import type { NodeDetail, NetworkIface, StoragePool } from '../../api/nodes/nodes'
 import { fmtBytes, fmtUptime } from '../../utils/format'
 import clsx from 'clsx'
 
@@ -113,7 +113,6 @@ export function NodeCard({ node, status, detail, loading }: Props) {
       className="card space-y-4"
       style={{ borderColor: status === 'online' ? 'var(--line)' : 'var(--err)' }}
     >
-      {/* En-tete */}
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-2">
           <div className={clsx(
@@ -153,7 +152,6 @@ export function NodeCard({ node, status, detail, loading }: Props) {
         <p className="text-sm text-gray-500 text-center py-2">Données indisponibles</p>
       ) : (
         <>
-          {/* CPU */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-xs text-gray-400">
@@ -175,7 +173,6 @@ export function NodeCard({ node, status, detail, loading }: Props) {
             )}
           </div>
 
-          {/* RAM */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-xs text-gray-400">
@@ -202,7 +199,6 @@ export function NodeCard({ node, status, detail, loading }: Props) {
             </div>
           )}
 
-          {/* Infos rapides */}
           <div className="grid grid-cols-2 gap-3 pt-1" style={{ borderTop: '1px solid var(--line)' }}>
             <Stat label="Uptime" value={fmtUptime(s.uptime)} />
             {s.cpuinfo?.model && (
@@ -220,7 +216,6 @@ export function NodeCard({ node, status, detail, loading }: Props) {
             )}
           </div>
 
-          {/* Stockage */}
           {detail.storage.length > 0 && (
             <div style={{ borderTop: '1px solid var(--line)' }} className="pt-3">
               <button
@@ -238,7 +233,6 @@ export function NodeCard({ node, status, detail, loading }: Props) {
             </div>
           )}
 
-          {/* Reseau */}
           {detail.network.length > 0 && (
             <div style={{ borderTop: '1px solid var(--line)' }} className="pt-3">
               <button

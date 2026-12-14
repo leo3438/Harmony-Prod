@@ -1,28 +1,6 @@
-# -*- coding: utf-8 -*-
-"""
-Smoke tests du backend Harmony.
-
-Ces tests vérifient que :
-- le package et l'enregistrement des blueprints s'importent sans erreur ;
-- l'endpoint de diagnostic des dépendances répond ;
-- les endpoints qui ne dépendent pas de Proxmox répondent 200 sans cluster ;
-- la génération du rapport PDF sysadmin ne fait jamais planter le serveur,
-  qu'il y ait ou non reportlab installé.
-
-Aucun accès réseau réel n'est requis.
-"""
+"""Le serveur démarre et ses routes sans Proxmox répondent."""
 
 import pytest
-
-
-# --------------------------------------------------------------------------
-# Imports / câblage de base
-# --------------------------------------------------------------------------
-def test_app_imports():
-    """Importer la fonction d'enregistrement des blueprints sans erreur."""
-    from harmony.api import register_blueprints
-
-    assert callable(register_blueprints)
 
 
 def test_health(client):
@@ -34,32 +12,16 @@ def test_health(client):
     assert data.get("status") == "ok"
 
 
-def test_health_deps(client):
-    """GET /api/health/deps → 200, JSON contenant la clé ``healthy``."""
-    resp = client.get("/api/health/deps")
-    assert resp.status_code == 200
-    data = resp.get_json()
-    assert data is not None
-    assert "healthy" in data
-    # ``healthy`` reflète l'absence de dépendances *requises* manquantes.
-    assert isinstance(data["healthy"], bool)
-    # Le détail des dépendances est exposé.
-    assert "deps" in data and isinstance(data["deps"], list)
-
-
-# --------------------------------------------------------------------------
 # Endpoints sans Proxmox : doivent répondre 200 sans cluster.
-# Préfixes vérifiés dans les blueprints correspondants (url_prefix).
-# --------------------------------------------------------------------------
 LOCAL_ENDPOINTS = [
-    "/api/runbooks",              # runbooks_api.py
-    "/api/dr-plans",              # dr_plans.py    
-    "/api/ssl-certs",             # ssl_certs.py     -> liste
-    "/api/ssh-keys",              # ssh_key_inventory.py
-    "/api/cmdb",                  # cmdb.py        
-    "/api/changes",               # change_log.py  
-    "/api/sla",                   # sla.py         
-    "/api/clusters",              # clusters.py      -> [] (DB vide)
+    "/api/runbooks",
+    "/api/dr-plans",
+    "/api/ssl-certs",
+    "/api/ssh-keys",
+    "/api/cmdb",
+    "/api/changes",
+    "/api/sla",
+    "/api/clusters",
 ]
 
 

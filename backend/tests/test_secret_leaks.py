@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Les secrets ne doivent sortir ni par l'API, ni par le journal d'audit."""
 
 import base64

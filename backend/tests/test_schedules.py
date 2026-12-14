@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Tâches planifiées : ce qu'elles lancent, et quand."""
 
 import re

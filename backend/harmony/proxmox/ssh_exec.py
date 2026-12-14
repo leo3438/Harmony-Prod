@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — exécution SSH sur les nœuds Proxmox.
+Exécution SSH sur les nœuds Proxmox.
 
 Socle partagé par les features sysadmin qui n'ont PAS d'équivalent dans
 l'API REST PVE (systemd, packages, processes, unix-users, cron, ports,

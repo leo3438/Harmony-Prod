@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Pools, réseau et Ceph : ce que Proxmox répond, tel que les pages l'attendent."""
 
 import pytest

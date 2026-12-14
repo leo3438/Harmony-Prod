@@ -6,10 +6,10 @@ import {
   Server, HardDrive, Tag, Hash, Info
 } from '../ui/icon'
 import { useAppStore } from '../../store/appStore'
-import { getNextVmid, cloneVm } from '../../api/clone'
-import { fetchNodes } from '../../api/nodes'
-import { listBackupStorages } from '../../api/backups'
-import { listSnapshots } from '../../api/snapshots'
+import { getNextVmid, cloneVm } from '../../api/machines/clone'
+import { fetchNodes } from '../../api/nodes/nodes'
+import { listBackupStorages } from '../../api/backups/backups'
+import { listSnapshots } from '../../api/machines/snapshots'
 import type { Vm } from '../../api/types'
 import clsx from 'clsx'
 
@@ -106,16 +106,13 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
 
   return createPortal(
     <>
-      {/* Backdrop */}
       <div className="fixed inset-0 z-40"
            style={{ backgroundColor: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(2px)' }}
            onClick={onClose} />
 
-      {/* Drawer */}
       <div className="fixed right-0 top-0 h-full z-50 flex flex-col"
            style={{ width: '440px', backgroundColor: 'var(--bg)', borderLeft: '1px solid var(--line)' }}>
 
-        {/* Header */}
         <div className="flex items-start justify-between px-5 py-4"
              style={{ borderBottom: '1px solid var(--line)' }}>
           <div>
@@ -137,10 +134,8 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
           </button>
         </div>
 
-        {/* Corps */}
         <div className="flex-1 overflow-y-auto px-5 py-5 space-y-5">
 
-          {/* Succès */}
           {done ? (
             <div className="flex flex-col items-center justify-center gap-4 py-12 text-center">
               <CheckCircle2 size={48} className="text-emerald-400" />
@@ -165,7 +160,6 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
             </div>
           ) : (
             <>
-              {/* Infos source */}
               <div className="rounded-lg px-4 py-3 space-y-1"
                    style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                 <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Source</p>
@@ -191,13 +185,11 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
                 </div>
               </div>
 
-              {/* Formulaire */}
               <section className="space-y-3">
                 <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
                   Configuration du clone
                 </h3>
 
-                {/* VMID */}
                 <div>
                   <label className="flex items-center gap-1.5 text-xs text-gray-400 mb-1">
                     <Hash size={11} /> Nouveau VMID
@@ -210,7 +202,6 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
                   />
                 </div>
 
-                {/* Nom */}
                 <div>
                   <label className="flex items-center gap-1.5 text-xs text-gray-400 mb-1">
                     <Tag size={11} /> Nom <span className="text-gray-600">(lettres, chiffres, - _ .)</span>
@@ -225,7 +216,6 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
                   {nameErr && <p className="text-xs text-red-400 mt-1">{nameErr}</p>}
                 </div>
 
-                {/* Nœud cible */}
                 <div>
                   <label className="flex items-center gap-1.5 text-xs text-gray-400 mb-1">
                     <Server size={11} /> Nœud cible
@@ -246,7 +236,6 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
                   )}
                 </div>
 
-                {/* Storage */}
                 <div>
                   <label className="flex items-center gap-1.5 text-xs text-gray-400 mb-1">
                     <HardDrive size={11} /> Storage cible
@@ -289,7 +278,6 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
                   </div>
                 )}
 
-                {/* Snapshot source */}
                 {snapshots.length > 0 && (
                   <div>
                     <label className="flex items-center gap-1.5 text-xs text-gray-400 mb-1">
@@ -305,7 +293,6 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
                   </div>
                 )}
 
-                {/* Description */}
                 <div>
                   <label className="text-xs text-gray-400 mb-1 block">Description (optionnel)</label>
                   <input
@@ -316,7 +303,6 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
                   />
                 </div>
 
-                {/* Info durée */}
                 <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg text-xs"
                      style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                   <Info size={12} className="text-harmony-400 flex-shrink-0 mt-0.5" />
@@ -327,7 +313,6 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
                   </p>
                 </div>
 
-                {/* Bouton */}
                 <button
                   onClick={handleClone}
                   disabled={cloning || !newid || !name}

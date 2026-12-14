@@ -24,8 +24,8 @@ const DOCS = ['ApiDocs', 'TechDocs', 'Prometheus']
 const SILENT = ['Account', 'AddCluster', 'AllPages', 'ApiDocs', 'Assistant', 'ConsoleTab', 'HypervisorOverview', 'Login', 'MultiTerminal',
   'NodeMaintenance', 'Prometheus', 'TechDocs', 'Terminal', 'TerraformExport', 'VmYaml']
 
-const pages = Object.entries(import.meta.glob<{ default: React.ComponentType }>('./*.tsx'))
-  .map(([path, load]) => [path.slice(2, -4), load] as const)
+const pages = Object.entries(import.meta.glob<{ default: React.ComponentType }>('./*/*.tsx'))
+  .map(([path, load]) => [path.split('/').pop()!.slice(0, -4), load] as const)
   .filter(([name]) => !name.includes('.test'))
 
 let root: Root

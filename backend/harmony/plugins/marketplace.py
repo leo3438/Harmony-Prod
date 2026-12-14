@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — Plugin Marketplace registry.
+Plugin Marketplace registry.
 Charge les manifestes depuis plugins/manifests/*.json
 et gère l'état enabled/disabled depuis la DB.
 

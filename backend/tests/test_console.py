@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Console VNC : vrais WebSockets côté navigateur et côté (faux) Proxmox."""
 
 import json
@@ -16,7 +15,7 @@ from simple_websocket import Client, ConnectionClosed
 from werkzeug.serving import make_server
 
 from harmony import db
-from harmony.api import console
+from harmony.api.machines import console
 from harmony.proxmox import manager as mgr
 
 TICKET = 'PVEVNC:65F0+/=&secret'

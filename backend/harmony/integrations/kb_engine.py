@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — Moteur RAG pour la base de connaissances.
+Moteur RAG pour la base de connaissances.
 
 Stratégie d'embeddings (ordre de priorité) :
   1. sentence-transformers (local, ~90MB, all-MiniLM-L6-v2)

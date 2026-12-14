@@ -5,8 +5,8 @@ import { afterEach, beforeEach, expect, it } from 'vitest'
 import api from '../api/client'
 import { useAppStore } from '../store/appStore'
 import { SchedulePanel } from '../components/schedules/SchedulePanel'
-import ChangeFreeze from './ChangeFreeze'
-import Scheduler from './Scheduler'
+import ChangeFreeze from './access/ChangeFreeze'
+import Scheduler from './nodes/Scheduler'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 

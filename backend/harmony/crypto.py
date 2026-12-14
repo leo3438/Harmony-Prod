@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — chiffrement des identifiants stockés en base.
+Chiffrement des identifiants stockés en base.
 
 La clé vient de HARMONY_SECRET_KEY. Pour en changer, mettre l'ancienne dans
 HARMONY_OLD_SECRET_KEY : les identifiants sont rechiffrés au démarrage.

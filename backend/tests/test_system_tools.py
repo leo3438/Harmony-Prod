@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Fonctions qui s'appuient sur des outils système : ping, Ansible, WireGuard."""
 
 import base64
@@ -10,7 +9,9 @@ from types import SimpleNamespace
 import pytest
 
 from harmony import db
-from harmony.api import ansible_api, ipam, wireguard
+from harmony.api.automation import ansible as ansible_api
+from harmony.api.network import ipam
+from harmony.api.network import wireguard
 
 
 @pytest.fixture()

@@ -11,8 +11,8 @@ import { useAppStore } from '../../store/appStore'
 import {
   listSchedules, createSchedule, deleteSchedule,
   toggleSchedule, runScheduleNow,
-} from '../../api/schedules'
-import type { Schedule, ScheduleCreate, ScheduleAction, DayOfWeek } from '../../api/schedules'
+} from '../../api/nodes/schedules'
+import type { Schedule, ScheduleCreate, ScheduleAction, DayOfWeek } from '../../api/nodes/schedules'
 import clsx from 'clsx'
 import { format, parseISO } from 'date-fns'
 import { fr } from 'date-fns/locale'
@@ -110,7 +110,6 @@ function ScheduleForm({ target, clusters, onSave, onCancel }: FormProps) {
   }
 
   const inputCls = "field w-full"
-  const inputStyle = { backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }
 
   return (
     <div className="space-y-3">
@@ -368,7 +367,6 @@ export function SchedulePanel({ target }: { target?: ScheduleTarget }) {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-semibold text-white flex items-center gap-2">
@@ -391,7 +389,6 @@ export function SchedulePanel({ target }: { target?: ScheduleTarget }) {
         </div>
       </div>
 
-      {/* Grille temporelle */}
       {!target && (
       <div className="card">
         <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Vue 24h</h2>
@@ -399,7 +396,6 @@ export function SchedulePanel({ target }: { target?: ScheduleTarget }) {
       </div>
       )}
 
-      {/* Formulaire création */}
       {showForm && (
         <div className="card">
           <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Nouvelle tâche planifiée</h2>
@@ -409,7 +405,6 @@ export function SchedulePanel({ target }: { target?: ScheduleTarget }) {
 
       <LoadError message={error} />
 
-      {/* Liste */}
       <div className="card space-y-2">
         <h2 className="text-sm font-semibold text-white mb-3">Tâches planifiées</h2>
 
@@ -432,11 +427,9 @@ export function SchedulePanel({ target }: { target?: ScheduleTarget }) {
                   style={{ backgroundColor: 'var(--surf)' }}
                   onClick={() => setExpanded(isExpanded ? null : s.id)}
                 >
-                  {/* Heure */}
                   <div className="font-mono text-white text-sm w-12 flex-shrink-0">
                     {String(s.hour).padStart(2,'0')}:{String(s.minute).padStart(2,'0')}
                   </div>
-                  {/* Info */}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-medium text-white truncate">{s.name}</span>
@@ -457,7 +450,6 @@ export function SchedulePanel({ target }: { target?: ScheduleTarget }) {
                       </p>
                     )}
                   </div>
-                  {/* Actions */}
                   <div className="flex items-center gap-1 flex-shrink-0" onClick={e => e.stopPropagation()}>
                     <button onClick={() => handleRun(s)} title="Exécuter maintenant"
                             disabled={running === s.id}
@@ -486,7 +478,6 @@ export function SchedulePanel({ target }: { target?: ScheduleTarget }) {
                   </div>
                 </div>
 
-                {/* Détail expandable */}
                 {isExpanded && (
                   <div className="px-4 py-3 text-xs text-gray-400 space-y-1"
                        style={{ backgroundColor: 'var(--side)', borderTop: '1px solid var(--line)' }}>

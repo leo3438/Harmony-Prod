@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — stratégie de migration XCP-ng → Proxmox VE.
+Stratégie de migration XCP-ng → Proxmox VE.
 
 Le XVA est téléchargé directement depuis XCP-ng via HTTP (curl depuis le nœud PVE),
 extrait, puis le VHD est converti en qcow2 avant import dans Proxmox.

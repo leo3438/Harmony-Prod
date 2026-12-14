@@ -1,5 +1,4 @@
-# -*- coding: utf-8 -*-
-"""Harmony — lecture des formulaires faits de textes."""
+"""Lecture des formulaires faits de textes."""
 
 MAX_LENGTH = 10_000
 

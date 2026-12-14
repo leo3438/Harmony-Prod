@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Un identifiant de machine reçu dans l'adresse ne doit jamais devenir une commande."""
 
 import shlex

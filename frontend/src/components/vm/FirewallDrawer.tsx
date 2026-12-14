@@ -1,17 +1,17 @@
 import { errorMessage } from '../../api/errors'
-import { LoadError } from '../../components/ui/LoadError'
+import { LoadError } from '../ui/LoadError'
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  X, Shield, Loader2, Plus, Trash2, ChevronDown, ChevronUp,
+  X, Shield, Loader2, Plus, Trash2, ChevronUp,
   ShieldCheck, ShieldOff, AlertTriangle
 } from '../ui/icon'
 import { useAppStore } from '../../store/appStore'
 import {
   listVmRules, createVmRule, deleteVmRule,
   getVmFwOptions, updateVmFwOptions
-} from '../../api/firewall'
-import type { FirewallRule, FirewallOptions } from '../../api/firewall'
+} from '../../api/network/firewall'
+import type { FirewallRule, FirewallOptions } from '../../api/network/firewall'
 import type { Vm } from '../../api/types'
 import clsx from 'clsx'
 
@@ -143,7 +143,6 @@ export function FirewallDrawer({ vm, onClose }: Props) {
       <div className="fixed right-0 top-0 h-full z-50 flex flex-col"
            style={{ width: '520px', backgroundColor: 'var(--bg)', borderLeft: '1px solid var(--line)' }}>
 
-        {/* Header */}
         <div className="flex items-start justify-between px-5 py-4"
              style={{ borderBottom: '1px solid var(--line)' }}>
           <div>
@@ -168,7 +167,6 @@ export function FirewallDrawer({ vm, onClose }: Props) {
             </div>
           ) : error ? <LoadError message={error} /> : (
             <>
-              {/* Toggle firewall */}
               <div className="flex items-center justify-between p-3.5 rounded-xl"
                    style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                 <div className="flex items-center gap-2.5">
@@ -215,7 +213,6 @@ export function FirewallDrawer({ vm, onClose }: Props) {
                 </div>
               )}
 
-              {/* Bouton ajouter */}
               <div className="flex items-center justify-between">
                 <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
                   Règles ({rules.length})
@@ -229,7 +226,6 @@ export function FirewallDrawer({ vm, onClose }: Props) {
                 </button>
               </div>
 
-              {/* Formulaire ajout */}
               {showAdd && (
                 <div className="rounded-xl p-4 space-y-3"
                      style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
@@ -300,7 +296,6 @@ export function FirewallDrawer({ vm, onClose }: Props) {
                 </div>
               )}
 
-              {/* Table des règles */}
               {rules.length === 0 ? (
                 <p className="text-center text-gray-600 py-6 text-sm">Aucune règle de firewall</p>
               ) : (

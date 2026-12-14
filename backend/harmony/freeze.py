@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — gel des changements : un gel « hard » bloque tout ce qui agit sur les VM.
+Gel des changements : un gel « hard » bloque tout ce qui agit sur les VM.
 
 Dans le doute (gel illisible), on bloque aussi.
 Les opérations déjà lancées vont au bout.

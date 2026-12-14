@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Webhooks : gestion, envoi, et événements réellement émis."""
 
 import json

@@ -1,15 +1,4 @@
-# -*- coding: utf-8 -*-
-"""
-Harmony — API gestion des clusters Proxmox.
-
-GET  /api/clusters               liste des clusters enregistrés + statut
-POST /api/clusters               ajouter un cluster
-GET  /api/clusters/<id>          détail + noeuds
-GET  /api/clusters/<id>/settings réglages, sans les secrets
-PUT  /api/clusters/<id>          mettre à jour
-DELETE /api/clusters/<id>        supprimer
-POST /api/clusters/<id>/ping     tester la connexion
-"""
+"""API gestion des clusters Proxmox."""
 
 import re
 import uuid

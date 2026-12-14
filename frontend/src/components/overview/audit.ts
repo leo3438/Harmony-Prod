@@ -1,4 +1,4 @@
-import type { AuditEntry } from '../../api/audit'
+import type { AuditEntry } from '../../api/access/audit'
 
 export interface Activity { action: string; target: string; result: string; tone: 'ok' | 'err' | 'mut' }
 

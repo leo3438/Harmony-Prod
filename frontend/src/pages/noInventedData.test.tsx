@@ -5,12 +5,11 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import api from '../api/client'
 import { ClusterGate } from '../components/layout/ClusterGate'
 import { useAppStore } from '../store/appStore'
-import Dashboard from './Dashboard'
-import Heatmap from './Heatmap'
-import HypervisorOverview from './HypervisorOverview'
-import Nodes from './Nodes'
-import Topology from './Topology'
-import VirtualMachines from './VirtualMachines'
+import Dashboard from './overview/Dashboard'
+import HypervisorOverview from './overview/HypervisorOverview'
+import Nodes from './nodes/Nodes'
+import Topology from './overview/Topology'
+import VirtualMachines from './machines/VirtualMachines'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
@@ -45,7 +44,7 @@ afterEach(() => {
   api.defaults.adapter = originalAdapter
 })
 
-const PAGES = { Dashboard, VirtualMachines, Nodes, Topology, Heatmap, HypervisorOverview }
+const PAGES = { Dashboard, VirtualMachines, Nodes, Topology, HypervisorOverview }
 
 it.each(Object.entries(PAGES))('%s invents nothing when the server is down', async (_, Page) => {
   server(() => undefined)

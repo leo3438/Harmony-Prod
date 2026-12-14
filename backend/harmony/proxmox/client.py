@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — client Proxmox VE REST API.
+Client Proxmox VE REST API.
 
 Communique directement avec l'API JSON de Proxmox VE (port 8006).
 Supporte l'authentification par token API (recommandé) ou par ticket de session.
@@ -168,7 +167,7 @@ class ProxmoxClient(BaseHypervisorClient):
                           or f'Erreur Proxmox {resp.status_code}')
 
     # ── Alias publics ─────────────────────────────────────────────────────────
-    # Plusieurs blueprints (health_score, hw_health, config_drift, log_aggregation,
+    # Plusieurs blueprints (hw_health, config_drift, log_aggregation,
     # restore_wizard, process_monitor…) appellent client.get()/post() directement.
     # On expose des alias publics vers les méthodes privées pour éviter
     # une AttributeError.

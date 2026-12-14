@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — plugin KVM/libvirt via SSH + virsh.
+Plugin KVM/libvirt via SSH + virsh.
 
 Connexion SSH avec paramiko, pas de dépendance libvirt-python.
 Fonctionne avec n'importe quel hôte KVM accessible en SSH.

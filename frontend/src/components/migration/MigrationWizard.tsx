@@ -1,9 +1,9 @@
-import { LoadError } from '../../components/ui/LoadError'
+import { LoadError } from '../ui/LoadError'
 import { errorMessage } from '../../api/errors'
 import { useState, useEffect } from 'react'
 import { CheckCircle, XCircle, Loader2, ChevronRight, ChevronLeft } from '../ui/icon'
 import type { Vm, PreflightResult, MigrationJob, StorageInfo } from '../../api/types'
-import { preflight, startMigration, getJobStatus, getTargetOptions } from '../../api/migration'
+import { preflight, startMigration, getJobStatus, getTargetOptions } from '../../api/machines/migration'
 import { useAppStore } from '../../store/appStore'
 import { MigrationProgress } from './MigrationProgress'
 import clsx from 'clsx'
@@ -146,7 +146,6 @@ export function MigrationWizard({ initialVm }: Props) {
 
   return (
     <div className="max-w-2xl mx-auto space-y-4">
-      {/* Stepper */}
       <StepBar current={step} />
       {step === 'target' && <LoadError message={optionsError} />}
 

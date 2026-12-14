@@ -1,9 +1,9 @@
-import { LoadError } from '../../components/ui/LoadError'
+import { LoadError } from '../ui/LoadError'
 import { errorMessage } from '../../api/errors'
 import { useState, useEffect, KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Tag, X, Plus, Loader2, Check } from '../ui/icon'
-import { getVmTags, setVmTags } from '../../api/tags'
+import { getVmTags, setVmTags } from '../../api/machines/tags'
 import type { Vm } from '../../api/types'
 import { useAppStore } from '../../store/appStore'
 import clsx from 'clsx'
@@ -26,15 +26,6 @@ function tagColor(tag: string) {
 }
 
 // ── Chip inline (read-only) ────────────────────────────────────────────────
-
-export function TagChip({ tag }: { tag: string }) {
-  return (
-    <span className={clsx('text-[10px] font-medium px-1.5 py-0.5 rounded flex items-center gap-1', tagColor(tag))}>
-      <Tag size={9} />
-      {tag}
-    </span>
-  )
-}
 
 // ── Drawer full editor ─────────────────────────────────────────────────────
 
@@ -100,7 +91,6 @@ export function TagEditor({ vm, onClose, onSaved }: Props) {
       <div className="flex-1 bg-black/60 backdrop-blur-sm" onClick={onClose} />
       <div className="w-80 flex flex-col h-full overflow-hidden"
            style={{ backgroundColor: 'var(--side)', borderLeft: '1px solid var(--line)' }}>
-        {/* Header */}
         <div className="flex items-center justify-between px-5 py-4"
              style={{ borderBottom: '1px solid var(--line)' }}>
           <div className="flex items-center gap-2">
@@ -113,7 +103,6 @@ export function TagEditor({ vm, onClose, onSaved }: Props) {
           </button>
         </div>
 
-        {/* Body */}
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
           {loading ? (
             <div className="flex justify-center py-10">
@@ -121,7 +110,6 @@ export function TagEditor({ vm, onClose, onSaved }: Props) {
             </div>
           ) : error ? <LoadError message={error} /> : (
             <>
-              {/* Tag chips */}
               <div
                 className="min-h-16 flex flex-wrap gap-2 p-3 rounded-lg cursor-text"
                 style={{ backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }}
@@ -144,7 +132,6 @@ export function TagEditor({ vm, onClose, onSaved }: Props) {
                 )}
               </div>
 
-              {/* Input */}
               <div className="flex gap-2">
                 <input
                   id="tag-input"
@@ -168,7 +155,6 @@ export function TagEditor({ vm, onClose, onSaved }: Props) {
                 Appuyez sur Entrée ou , pour ajouter · Backspace pour supprimer le dernier
               </p>
 
-              {/* Suggestions rapides */}
               <div>
                 <p className="text-xs text-gray-500 mb-1.5">Suggestions</p>
                 <div className="flex flex-wrap gap-1.5">
@@ -189,7 +175,6 @@ export function TagEditor({ vm, onClose, onSaved }: Props) {
           )}
         </div>
 
-        {/* Footer */}
         <div className="px-5 py-4 flex gap-2" style={{ borderTop: '1px solid var(--line)' }}>
           <button
             onClick={handleSave}

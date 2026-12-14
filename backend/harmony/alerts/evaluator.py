@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — évaluateur d'alertes (thread de fond).
+Évaluateur d'alertes (thread de fond).
 
 Vérifie toutes les INTERVAL secondes les métriques des noeuds
 pour chaque règle active, déclenche ou résout les alertes.

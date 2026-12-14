@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Client REST pour Zammad."""
 import requests
 import logging

@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — plugin Microsoft Hyper-V via WinRM + PowerShell.
+Plugin Microsoft Hyper-V via WinRM + PowerShell.
 
 Utilise pywinrm pour exécuter des commandes PowerShell sur l'hôte Hyper-V.
 Dépendance : pywinrm>=0.4.3

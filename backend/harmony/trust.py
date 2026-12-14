@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — identité des serveurs (clés SSH et certificats TLS).
+Identité des serveurs (clés SSH et certificats TLS).
 
 Proxmox et la plupart des serveurs internes s'identifient par une clé qu'aucune
 autorité ne garantit. Harmony retient donc celle de la première connexion, puis

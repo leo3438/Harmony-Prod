@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — Exporteur de métriques au format Prometheus text 0.0.4.
+Exporteur de métriques au format Prometheus text 0.0.4.
 
 Scrape tous les clusters connectés et expose :
   - harmony_vm_*           métriques par VM/LXC

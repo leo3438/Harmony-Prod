@@ -1,7 +1,4 @@
-# -*- coding: utf-8 -*-
-"""
-Harmony — registre des stratégies de migration inter-hyperviseur.
-"""
+"""Registre des stratégies de migration inter-hyperviseur."""
 
 import logging
 

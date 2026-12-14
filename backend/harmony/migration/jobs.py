@@ -1,7 +1,4 @@
-# -*- coding: utf-8 -*-
-"""
-Harmony — gestion des jobs de migration inter-hyperviseur.
-"""
+"""Gestion des jobs de migration inter-hyperviseur."""
 
 import uuid
 import json

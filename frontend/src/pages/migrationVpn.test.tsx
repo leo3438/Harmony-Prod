@@ -4,8 +4,8 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import api from '../api/client'
 import { useAppStore } from '../store/appStore'
-import LiveMigration from './LiveMigration'
-import WireGuard from './WireGuard'
+import LiveMigration from './machines/LiveMigration'
+import WireGuard from './network/WireGuard'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 

@@ -1,7 +1,4 @@
-# -*- coding: utf-8 -*-
-"""
-Harmony part en production sans aucune donnée de démo.
-"""
+"""Harmony part en production sans aucune donnée de démo."""
 
 import re
 from pathlib import Path
@@ -13,11 +10,6 @@ def test_no_new_demo_data():
         p.relative_to(HARMONY).as_posix() for p in HARMONY.rglob('*.py')
         if re.search(r'demo|démo|\brandom\.\w+\(', p.read_text(), re.I))
     assert found == []
-
-
-def test_health_score_is_not_invented(client):
-    for path in ('/api/clusters/absent/health', '/api/clusters/absent/nodes/n/health-score'):
-        assert client.get(path).status_code == 404
 
 
 def test_zammad_tickets_are_not_invented(client, monkeypatch):

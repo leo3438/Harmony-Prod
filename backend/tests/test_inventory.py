@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """CMDB et journal des changements : conservés en base."""
 
 import os

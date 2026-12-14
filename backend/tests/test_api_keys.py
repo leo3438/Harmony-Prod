@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Clés d'API : ce qu'elles ouvrent, et quand elles cessent de marcher."""
 
 import sqlite3

@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — droits par rôle.
+Droits par rôle.
 
 admin   tout
 viewer  lecture seule, hors secrets, consoles et administration

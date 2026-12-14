@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — envoi de notifications webhook.
+Envoi de notifications webhook.
 
 Supporte : generic (HTTP POST JSON), Slack (incoming webhook), Discord.
 """

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Client XML-RPC pour pfSense."""
 import logging
 import xmlrpc.client

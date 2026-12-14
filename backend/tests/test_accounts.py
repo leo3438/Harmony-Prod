@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Gestion des comptes Harmony, et protection du dernier admin."""
 
 import threading

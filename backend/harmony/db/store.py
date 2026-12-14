@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — stockage persistant des configurations de clusters.
+Stockage persistant des configurations de clusters.
 
 SQLite simple avec chiffrement Fernet des credentials.
 Emplacement : $HARMONY_DATA_DIR/harmony.db  (défaut : ./data/harmony.db)
@@ -231,17 +230,6 @@ def init(data_dir: str = None):
                 user_id    TEXT NOT NULL,
                 created_at TEXT DEFAULT (datetime('now')),
                 expires_at TEXT NOT NULL
-            )
-        ''')
-        c.execute('''
-            CREATE TABLE IF NOT EXISTS backup_policies (
-                id             TEXT PRIMARY KEY,
-                name           TEXT NOT NULL,
-                cluster_id     TEXT NOT NULL,
-                storage        TEXT NOT NULL,
-                retention_days INTEGER DEFAULT 7,
-                compress       TEXT DEFAULT 'lzo',
-                created_at     TEXT NOT NULL
             )
         ''')
         c.execute('''
@@ -731,16 +719,6 @@ def init(data_dir: str = None):
             )
         ''')
         _migrate_dr_plans(c)
-        # ── Patch status cache ────────────────────────────────────────────────
-        c.execute('''
-            CREATE TABLE IF NOT EXISTS patch_status (
-                cluster_id  TEXT NOT NULL,
-                node        TEXT NOT NULL,
-                packages    TEXT DEFAULT '[]',
-                scanned_at  TEXT DEFAULT (datetime('now')),
-                PRIMARY KEY (cluster_id, node)
-            )
-        ''')
         # ── Règles d'alerte configurables (metric/operator/threshold/scope) ───
         # Note : table distincte de `alert_rules` (évaluateur de fond par nœud),
         # cette table sert aux règles configurables évaluées à la demande.
@@ -1238,49 +1216,6 @@ def delete_harmony_session(token: str):
 def close_sessions(uid: str):
     with _lock, _conn() as c:
         c.execute('DELETE FROM harmony_sessions WHERE user_id=?', (uid,))
-        c.commit()
-
-
-# ── CRUD backup_policies ──────────────────────────────────────────────────────
-
-def save_backup_policy(policy: Dict):
-    """Insère ou met à jour une politique de backup."""
-    with _lock, _conn() as c:
-        c.execute('''
-            INSERT INTO backup_policies (id, name, cluster_id, storage, retention_days, compress, created_at)
-            VALUES (?,?,?,?,?,?,?)
-            ON CONFLICT(id) DO UPDATE SET
-              name=excluded.name, cluster_id=excluded.cluster_id,
-              storage=excluded.storage, retention_days=excluded.retention_days,
-              compress=excluded.compress
-        ''', (
-            policy['id'], policy['name'], policy['cluster_id'],
-            policy['storage'],
-            int(policy.get('retention_days', 7)),
-            policy.get('compress', 'lzo'),
-            policy.get('created_at', ''),
-        ))
-        c.commit()
-
-
-def load_backup_policies() -> List[Dict]:
-    """Retourne toutes les politiques de backup."""
-    with _lock, _conn() as c:
-        rows = c.execute('SELECT * FROM backup_policies ORDER BY created_at').fetchall()
-    return [dict(r) for r in rows]
-
-
-def get_backup_policy(pid: str) -> Optional[Dict]:
-    """Retourne une politique de backup par ID."""
-    with _lock, _conn() as c:
-        r = c.execute('SELECT * FROM backup_policies WHERE id=?', (pid,)).fetchone()
-    return dict(r) if r else None
-
-
-def delete_backup_policy(pid: str):
-    """Supprime une politique de backup."""
-    with _lock, _conn() as c:
-        c.execute('DELETE FROM backup_policies WHERE id=?', (pid,))
         c.commit()
 
 
@@ -2312,24 +2247,10 @@ def list_kb_articles(limit: int = 50) -> list:
     return [dict(r) for r in rows]
 
 
-def get_kb_article(article_id: str) -> Optional[Dict]:
-    """Retourne un article KB par ID."""
-    with _lock, _conn() as c:
-        r = c.execute('SELECT * FROM kb_articles WHERE id=?', (article_id,)).fetchone()
-    return dict(r) if r else None
-
-
 def delete_kb_article(article_id: str) -> None:
     """Supprime un article KB."""
     with _lock, _conn() as c:
         c.execute('DELETE FROM kb_articles WHERE id=?', (article_id,))
-        c.commit()
-
-
-def increment_kb_views(article_id: str) -> None:
-    """Incrémente le compteur de vues d'un article."""
-    with _lock, _conn() as c:
-        c.execute('UPDATE kb_articles SET views = views + 1 WHERE id=?', (article_id,))
         c.commit()
 
 
@@ -2367,16 +2288,6 @@ def list_kb_embeddings() -> list:
             d['metadata'] = {}
         result.append(d)
     return result
-
-
-def delete_kb_embeddings(source: Optional[str] = None) -> None:
-    """Supprime les embeddings, optionnellement filtrés par source."""
-    with _lock, _conn() as c:
-        if source:
-            c.execute('DELETE FROM kb_embeddings WHERE source=?', (source,))
-        else:
-            c.execute('DELETE FROM kb_embeddings')
-        c.commit()
 
 
 # ── Change Freeze ─────────────────────────────────────────────────────────────
@@ -2532,18 +2443,6 @@ def unassign_resource(resource_id: str):
     with _lock, _conn() as c:
         c.execute('DELETE FROM client_resources WHERE id=?', (resource_id,))
         c.commit()
-
-
-def get_vm_client(cluster_id: str, vmid: int) -> Optional[Dict]:
-    """Retourne le client associé à une VM, ou None."""
-    with _lock, _conn() as c:
-        r = c.execute('''
-            SELECT cr.*, cl.name as client_name, cl.color as client_color
-            FROM client_resources cr
-            JOIN clients cl ON cr.client_id = cl.id
-            WHERE cr.cluster_id=? AND cr.vmid=?
-        ''', (cluster_id, vmid)).fetchone()
-    return dict(r) if r else None
 
 
 # ── CRUD client credentials (portail client) ──────────────────────────────────
@@ -2773,11 +2672,6 @@ def list_ssl_certs() -> List[Dict]:
         rows = c.execute('SELECT * FROM ssl_certificates ORDER BY expires_at ASC').fetchall()
     return [dict(r) for r in rows]
 
-def get_ssl_cert(cert_id: str) -> Optional[Dict]:
-    with _lock, _conn() as c:
-        r = c.execute('SELECT * FROM ssl_certificates WHERE id=?', (cert_id,)).fetchone()
-    return dict(r) if r else None
-
 def save_ssl_cert(cert: Dict) -> Dict:
     import uuid
     cid = cert.get('id') or str(uuid.uuid4())
@@ -2947,28 +2841,6 @@ def delete_dr_plan(plan_id: str):
     with _lock, _conn() as c:
         c.execute('DELETE FROM dr_plans WHERE id=?', (plan_id,))
         c.commit()
-
-
-# ── Patch status ──────────────────────────────────────────────────────────────
-
-def get_patch_status(cluster_id: str, node: str) -> Optional[Dict]:
-    with _lock, _conn() as c:
-        r = c.execute('SELECT * FROM patch_status WHERE cluster_id=? AND node=?', (cluster_id, node)).fetchone()
-    return dict(r) if r else None
-
-def save_patch_status(cluster_id: str, node: str, packages: list):
-    with _lock, _conn() as c:
-        c.execute('''
-            INSERT INTO patch_status (cluster_id,node,packages,scanned_at)
-            VALUES (?,?,?,datetime('now'))
-            ON CONFLICT(cluster_id,node) DO UPDATE SET packages=excluded.packages, scanned_at=excluded.scanned_at
-        ''', (cluster_id, node, json.dumps(packages)))
-        c.commit()
-
-def list_patch_status(cluster_id: str) -> List[Dict]:
-    with _lock, _conn() as c:
-        rows = c.execute('SELECT * FROM patch_status WHERE cluster_id=? ORDER BY node', (cluster_id,)).fetchall()
-    return [dict(r) for r in rows]
 
 
 # ── CRUD alert_rules_cfg (règles d'alerte configurables) ──────────────────────

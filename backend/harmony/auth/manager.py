@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — Gestion des utilisateurs Harmony.
+Gestion des utilisateurs Harmony.
 
 Distinct des utilisateurs PVE : ces comptes servent à authentifier
 l'accès au dashboard Harmony lui-même.

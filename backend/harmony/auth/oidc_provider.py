@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — connexion SSO (OpenID Connect).
+Connexion SSO (OpenID Connect).
 
 Compatible Google, Keycloak, Authentik, Zitadel, etc. Configuration en base.
 L'état de la connexion en cours voyage chiffré dans un cookie du navigateur :

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Rôles : admin (tout), viewer (lecture seule), client (son portail)."""
 
 import re

@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — stratégie de migration Proxmox VE → KVM/libvirt.
+Stratégie de migration Proxmox VE → KVM/libvirt.
 
 Le disque est exporté depuis PVE, transféré via scp vers l'hôte KVM,
 puis un domaine libvirt est défini via virsh.

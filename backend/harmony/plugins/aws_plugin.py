@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — plugin AWS EC2.
+Plugin AWS EC2.
 
 Utilise boto3 pour interagir avec les instances EC2.
 Dépendance : boto3>=1.35.0

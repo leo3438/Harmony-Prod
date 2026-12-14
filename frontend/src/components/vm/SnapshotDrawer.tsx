@@ -1,16 +1,16 @@
-import { LoadError } from '../../components/ui/LoadError'
+import { LoadError } from '../ui/LoadError'
 import { errorMessage } from '../../api/errors'
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import {
   X, Camera, RotateCcw, Trash2, Plus, Loader2,
-  ChevronRight, MemoryStick, Clock, AlertTriangle
+  MemoryStick, Clock, AlertTriangle
 } from '../ui/icon'
 import { useAppStore } from '../../store/appStore'
 import {
   listSnapshots, createSnapshot, rollbackSnapshot, deleteSnapshot
-} from '../../api/snapshots'
-import type { Snapshot } from '../../api/snapshots'
+} from '../../api/machines/snapshots'
+import type { Snapshot } from '../../api/machines/snapshots'
 import type { Vm } from '../../api/types'
 import clsx from 'clsx'
 import { format, fromUnixTime } from 'date-fns'
@@ -116,14 +116,12 @@ export function SnapshotDrawer({ vm, onClose }: Props) {
 
   return createPortal(
     <>
-      {/* Backdrop */}
       <div
         className="fixed inset-0 z-40"
         style={{ backgroundColor: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(2px)' }}
         onClick={onClose}
       />
 
-      {/* Drawer */}
       <div
         className="fixed right-0 top-0 h-full z-50 flex flex-col"
         style={{
@@ -132,7 +130,6 @@ export function SnapshotDrawer({ vm, onClose }: Props) {
           borderLeft: '1px solid var(--line)',
         }}
       >
-        {/* Header */}
         <div className="flex items-start justify-between px-5 py-4" style={{ borderBottom: '1px solid var(--line)' }}>
           <div>
             <div className="flex items-center gap-2">
@@ -156,10 +153,8 @@ export function SnapshotDrawer({ vm, onClose }: Props) {
           </button>
         </div>
 
-        {/* Corps — scrollable */}
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
 
-          {/* Liste des snapshots */}
           <section>
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
@@ -212,7 +207,6 @@ export function SnapshotDrawer({ vm, onClose }: Props) {
                           </div>
                         </div>
 
-                        {/* Boutons action */}
                         <div className="flex items-center gap-1 flex-shrink-0">
                           {isActing ? (
                             <Loader2 size={14} className="animate-spin text-harmony-400 mx-1" />
@@ -237,7 +231,6 @@ export function SnapshotDrawer({ vm, onClose }: Props) {
                         </div>
                       </div>
 
-                      {/* Confirmation suppression */}
                       {isConfirming && (
                         <div className="rounded-lg px-3 py-2 flex items-center gap-3"
                              style={{ backgroundColor: 'color-mix(in srgb, var(--err) 30%, transparent)', border: '1px solid var(--err)' }}>
@@ -264,10 +257,8 @@ export function SnapshotDrawer({ vm, onClose }: Props) {
             )}
           </section>
 
-          {/* Séparateur */}
           <div style={{ borderTop: '1px solid var(--line)' }} />
 
-          {/* Formulaire création */}
           <section>
             <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
               Créer un snapshot

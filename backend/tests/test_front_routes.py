@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Chaque appel du front (api.get/post/…, useFetch) vise une route qui existe au backend.
 
@@ -84,7 +83,7 @@ CALLS = front_calls()
 
 
 def test_calls_are_found():
-    assert len(CALLS) > 300
+    assert len(CALLS) > 250
 
 
 def missing_routes(app, calls):

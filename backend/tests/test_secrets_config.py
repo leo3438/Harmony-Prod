@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Refus des secrets par défaut, et rechiffrement des identifiants existants."""
 
 import base64

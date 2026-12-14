@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Plans de reprise : enregistrés en entier, et contrôlés pour de vrai."""
 
 import sqlite3

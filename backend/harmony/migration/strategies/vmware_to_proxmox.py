@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """
-Harmony — stratégie de migration VMware → Proxmox VE.
+Stratégie de migration VMware → Proxmox VE.
 
 Toutes les opérations lourdes (téléchargement VMDK, conversion, import)
 s'exécutent via SSH sur le nœud PVE de destination.

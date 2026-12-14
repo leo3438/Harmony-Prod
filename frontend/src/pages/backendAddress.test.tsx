@@ -3,10 +3,10 @@ import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, it } from 'vitest'
 import api from '../api/client'
-import Audit from './Audit'
-import ApiDocs from './ApiDocs'
-import OidcSettings from './OidcSettings'
-import Prometheus from './Prometheus'
+import Audit from './access/Audit'
+import ApiDocs from './clients/ApiDocs'
+import OidcSettings from './access/OidcSettings'
+import Prometheus from './automation/Prometheus'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 

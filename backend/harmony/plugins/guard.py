@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Décorateur pour protéger les routes de plugins désactivés."""
 import functools
 from flask import jsonify

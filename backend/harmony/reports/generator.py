@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Génération de rapports HTML/PDF pour les clients."""
 
 import uuid
