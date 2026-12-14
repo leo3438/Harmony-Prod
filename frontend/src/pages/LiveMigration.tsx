@@ -7,6 +7,7 @@ import { useState, useEffect } from 'react'
 import { Zap, CheckCircle2, AlertTriangle } from 'lucide-react'
 import { useAppStore } from '../store/appStore'
 import { checkMigration, startMigration } from '../api/liveMigration'
+import type { MigrationCheck } from '../api/liveMigration'
 
 export default function LiveMigration() {
   const { clusters } = useAppStore()
@@ -24,7 +25,7 @@ export default function LiveMigration() {
   const [online, setOnline] = useState(true)
   const [storageTarget, setStorageTarget] = useState('')
   const [checking, setChecking] = useState(false)
-  const [checkResult, setCheckResult] = useState<any>(null)
+  const [checkResult, setCheckResult] = useState<MigrationCheck | null>(null)
   const [migrating, setMigrating] = useState(false)
   const [lastUpid, setLastUpid] = useState('')
 
@@ -38,15 +39,7 @@ export default function LiveMigration() {
     setChecking(true)
     setCheckResult(null)
     try {
-      const r: any = await checkMigration(clusterId, selectedVm.type, selectedVm.vmid, selectedVm.node, targetNode)
-      const raw = r.raw ?? {}
-      const blocked = raw.not_allowed_nodes?.[targetNode]
-      setCheckResult({
-        allowed: r.allowed && !blocked,
-        not_allowed_reasons: blocked ? [JSON.stringify(blocked)] : raw.error ? [raw.error] : [],
-        local_disks: (raw.local_disks ?? []).map((d: any) => d.volid ?? String(d)),
-        local_resources: raw.local_resources ?? [],
-      })
+      setCheckResult(await checkMigration(clusterId, selectedVm.type, selectedVm.vmid, selectedVm.node, targetNode))
     } catch (e) {
       addToast(`Vérification impossible : ${errorMessage(e)}`, 'error')
     } finally {
@@ -164,36 +157,27 @@ export default function LiveMigration() {
             <p className="text-sm text-gray-500">Cliquez sur "Vérifier" pour contrôler les préconditions</p>
           ) : (
             <div className="space-y-3">
-              <div className={`flex items-center gap-2 p-3 rounded-lg ${checkResult.allowed !== false ? 'bg-emerald-900/20 border border-emerald-800/50' : 'bg-red-900/20 border border-red-800/50'}`}>
-                {checkResult.allowed !== false
+              <div className={`flex items-center gap-2 p-3 rounded-lg ${checkResult.allowed ? 'bg-emerald-900/20 border border-emerald-800/50' : 'bg-red-900/20 border border-red-800/50'}`}>
+                {checkResult.allowed
                   ? <CheckCircle2 size={16} className="text-emerald-400 flex-shrink-0" />
                   : <AlertTriangle size={16} className="text-red-400 flex-shrink-0" />
                 }
-                <span className={`text-sm ${checkResult.allowed !== false ? 'text-emerald-400' : 'text-red-400'}`}>
-                  {checkResult.allowed !== false ? 'Migration autorisée' : 'Migration bloquée'}
+                <span className={`text-sm ${checkResult.allowed ? 'text-emerald-400' : 'text-red-400'}`}>
+                  {checkResult.allowed ? 'Migration autorisée par Proxmox' : 'Migration bloquée'}
                 </span>
               </div>
 
-              {checkResult.not_allowed_reasons?.length > 0 && (
+              {checkResult.reasons.length > 0 && (
                 <div className="space-y-1">
                   <p className="text-xs text-gray-500 font-medium">Raisons de blocage :</p>
-                  {checkResult.not_allowed_reasons.map((r: string, i: number) => (
-                    <p key={i} className="text-xs text-red-400 font-mono">{r}</p>
-                  ))}
+                  {checkResult.reasons.map((r, i) => <p key={i} className="text-xs text-red-400">{r}</p>)}
                 </div>
               )}
 
-              {checkResult.local_disks?.length > 0 && (
-                <div>
-                  <p className="text-xs text-gray-500 font-medium">Disques locaux :</p>
-                  <p className="text-xs text-yellow-400">{checkResult.local_disks.join(', ')}</p>
-                </div>
-              )}
-
-              {checkResult.local_resources?.length > 0 && (
-                <div>
-                  <p className="text-xs text-gray-500 font-medium">Ressources locales :</p>
-                  <p className="text-xs text-yellow-400">{checkResult.local_resources.join(', ')}</p>
+              {checkResult.warnings.length > 0 && (
+                <div className="space-y-1">
+                  <p className="text-xs text-gray-500 font-medium">À savoir :</p>
+                  {checkResult.warnings.map((w, i) => <p key={i} className="text-xs text-yellow-400">{w}</p>)}
                 </div>
               )}
             </div>

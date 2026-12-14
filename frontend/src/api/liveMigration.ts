@@ -1,5 +1,14 @@
 import api from './client'
-export async function checkMigration(clusterId: string, vmType: string, vmid: number, node: string, target: string): Promise<unknown> {
+/** What Proxmox says of this target */
+export interface MigrationCheck {
+  allowed: boolean
+  reasons: string[]
+  warnings: string[]
+  running: boolean
+  local_disks: string[]
+  local_resources: string[]
+}
+export async function checkMigration(clusterId: string, vmType: string, vmid: number, node: string, target: string): Promise<MigrationCheck> {
   const r = await api.get(`/clusters/${clusterId}/vms/${vmType}/${vmid}/migrate/check`, { params: { node, target } })
   return r.data
 }

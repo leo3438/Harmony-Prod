@@ -102,10 +102,11 @@ it('reports a migration that did not start', async () => {
 })
 
 it.each([
-  [{}, 'Migration autorisée'],
-  [{ not_allowed_nodes: { n2: { unavailable_storages: ['local-lvm'] } } }, 'Migration bloquée'],
-])('reads what Proxmox says about the target (%j)', async (raw, verdict) => {
-  replies['get /clusters/c1/vms/qemu/100/migrate/check'] = { allowed: true, raw }
+  [[], 'Migration autorisée'],
+  [['n2 : stockages absents sur la cible (local-lvm)'], 'Migration bloquée'],
+])('shows the verdict of the server on the target (%j)', async (reasons, verdict) => {
+  replies['get /clusters/c1/vms/qemu/100/migrate/check'] = {
+    allowed: reasons.length === 0, reasons, warnings: [], running: true, local_disks: [], local_resources: [] }
   await show(LiveMigration)
   await click(button('Vérifier'))
   expect(text() + toasts()).toContain(verdict)

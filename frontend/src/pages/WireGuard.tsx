@@ -30,6 +30,7 @@ export default function WireGuard() {
   // Setup form
   const [setupForm, setSetupForm] = useState({ ssh_host: '', ssh_user: 'root', ssh_password: '', port: 51820, subnet: '10.8.0.0/24', dns: '1.1.1.1' })
   const [settingUp, setSettingUp] = useState(false)
+  const [editing, setEditing] = useState(false)
 
   // Add peer form
   const [showAddPeer, setShowAddPeer] = useState(false)
@@ -90,7 +91,8 @@ export default function WireGuard() {
     setSettingUp(true)
     try {
       await setupWireguard(selectedCluster, selectedNode, setupForm)
-      addToast('WireGuard configuré avec succès', 'success')
+      addToast(editing ? 'Configuration WireGuard changée' : 'WireGuard installé', 'success')
+      setEditing(false)
       loadStatus()
     } catch (e) {
       addToast(`WireGuard non configuré : ${errorMessage(e)}`, 'error')
@@ -98,6 +100,15 @@ export default function WireGuard() {
       setSettingUp(false)
     }
   }
+
+  const startEditing = (server: WgServer) => {
+    setSetupForm({ ssh_host: server.ssh_host, ssh_user: server.ssh_user, ssh_password: '',
+                   port: server.port, subnet: server.subnet, dns: server.dns ?? '1.1.1.1' })
+    setEditing(true)
+  }
+
+  // The form belongs to one node
+  useEffect(() => { setEditing(false) }, [selectedCluster, selectedNode])
 
   const handleAddPeer = async () => {
     setAddingPeer(true)
@@ -193,6 +204,11 @@ export default function WireGuard() {
                 </div>
                 {status.installed && status.server && (
                   <div className="flex gap-2">
+                    {!editing && (
+                      <button onClick={() => startEditing(status.server!)} className="text-xs px-3 py-1.5 rounded-lg text-gray-300 hover:bg-[#1a1a2e]" style={{ border: '1px solid #2a2a4a' }}>
+                        Modifier la configuration
+                      </button>
+                    )}
                     <button onClick={() => handleToggle('start')} disabled={toggling} className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg text-emerald-400 hover:bg-emerald-900/20 transition-colors disabled:opacity-50" style={{ border: '1px solid rgba(52,211,153,0.2)' }}>
                       {toggling ? <Loader2 size={12} className="animate-spin" /> : <Power size={12} />} Start
                     </button>
@@ -219,9 +235,14 @@ export default function WireGuard() {
             </div>
 
             {/* Setup wizard if not installed */}
-            {!status.installed && (
+            {(!status.installed || editing) && (
               <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
-                <h2 className="text-sm font-semibold text-white">Installer & Configurer WireGuard</h2>
+                <h2 className="text-sm font-semibold text-white">{editing ? 'Modifier la configuration' : 'Installer & Configurer WireGuard'}</h2>
+                {editing && (
+                  <p className="text-xs text-gray-400">
+                    Le serveur garde sa clé : les clients déjà configurés continuent de marcher. Le VPN est coupé quelques secondes.
+                  </p>
+                )}
                 {sshCreds.length > 0 && (
                   <div>
                     <label className="text-xs text-gray-400 block mb-1">Utiliser un credential SSH sauvegardé</label>
@@ -234,15 +255,20 @@ export default function WireGuard() {
                 <div className="grid grid-cols-2 gap-3">
                   <div><label className="text-xs text-gray-400 block mb-1">SSH Hôte</label><input className={inputCls} value={setupForm.ssh_host} onChange={e => setSetupForm(p => ({ ...p, ssh_host: e.target.value }))} placeholder="192.168.1.10" /></div>
                   <div><label className="text-xs text-gray-400 block mb-1">SSH Utilisateur</label><input className={inputCls} value={setupForm.ssh_user} onChange={e => setSetupForm(p => ({ ...p, ssh_user: e.target.value }))} /></div>
-                  <div><label className="text-xs text-gray-400 block mb-1">SSH Mot de passe</label><input type="password" className={inputCls} value={setupForm.ssh_password} onChange={e => setSetupForm(p => ({ ...p, ssh_password: e.target.value }))} /></div>
+                  <div><label className="text-xs text-gray-400 block mb-1">SSH Mot de passe</label><input type="password" className={inputCls} value={setupForm.ssh_password} onChange={e => setSetupForm(p => ({ ...p, ssh_password: e.target.value }))} placeholder={editing ? 'Vide : garder l\'actuel' : ''} /></div>
                   <div><label className="text-xs text-gray-400 block mb-1">Port WireGuard</label><input type="number" className={inputCls} value={setupForm.port} onChange={e => setSetupForm(p => ({ ...p, port: +e.target.value }))} /></div>
                   <div><label className="text-xs text-gray-400 block mb-1">Subnet</label><input className={inputCls} value={setupForm.subnet} onChange={e => setSetupForm(p => ({ ...p, subnet: e.target.value }))} /></div>
                   <div><label className="text-xs text-gray-400 block mb-1">DNS</label><input className={inputCls} value={setupForm.dns} onChange={e => setSetupForm(p => ({ ...p, dns: e.target.value }))} /></div>
                 </div>
-                <button onClick={handleSetup} disabled={settingUp || !setupForm.ssh_host} className="btn-primary flex items-center gap-2 disabled:opacity-50">
-                  {settingUp ? <Loader2 size={14} className="animate-spin" /> : <Wifi size={14} />}
-                  Installer & Configurer
-                </button>
+                <div className="flex gap-2">
+                  <button onClick={handleSetup} disabled={settingUp || !setupForm.ssh_host} className="btn-primary flex items-center gap-2 disabled:opacity-50">
+                    {settingUp ? <Loader2 size={14} className="animate-spin" /> : <Wifi size={14} />}
+                    {editing ? 'Appliquer' : 'Installer & Configurer'}
+                  </button>
+                  {editing && (
+                    <button onClick={() => setEditing(false)} className="text-sm text-gray-400 hover:text-gray-200 px-4 py-2">Annuler</button>
+                  )}
+                </div>
               </div>
             )}
 

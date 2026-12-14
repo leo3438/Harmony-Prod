@@ -877,18 +877,12 @@ class ProxmoxClient(BaseHypervisorClient):
         self._delete(f'/cluster/sdn/vnets/{vnet_id}')
 
     def qemu_migrate_check(self, node: str, vmid: int, target: str) -> dict:
-        """Vérifie si une migration est possible (préconditions)."""
-        try:
-            return self._get(f'/nodes/{node}/qemu/{vmid}/migrate', {'target': target}) or {}
-        except Exception as e:
-            return {'error': str(e)}
+        """Préconditions de migration, selon Proxmox."""
+        return self._get(f'/nodes/{node}/qemu/{vmid}/migrate', {'target': target}) or {}
 
     def lxc_migrate_check(self, node: str, vmid: int, target: str) -> dict:
-        """Vérifie les préconditions de migration LXC."""
-        try:
-            return self._get(f'/nodes/{node}/lxc/{vmid}/migrate', {'target': target}) or {}
-        except Exception as e:
-            return {'error': str(e)}
+        """Préconditions de migration LXC, selon Proxmox."""
+        return self._get(f'/nodes/{node}/lxc/{vmid}/migrate', {'target': target}) or {}
 
     def ping(self) -> Tuple[bool, str]:
         """Vérifie la connectivité et l'auth. Renvoie (ok, message)."""

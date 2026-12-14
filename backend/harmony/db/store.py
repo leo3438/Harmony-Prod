@@ -2027,7 +2027,8 @@ def save_wg_server(s: dict) -> None:
 def get_wg_server(cluster_id: str, node: str) -> Optional[Dict]:
     with _lock, _conn() as c:
         r = c.execute(
-            'SELECT * FROM wireguard_servers WHERE cluster_id=? AND node=?',
+            # Le plus récent : une ancienne version en créait un nouveau à chaque configuration
+            'SELECT * FROM wireguard_servers WHERE cluster_id=? AND node=? ORDER BY created_at DESC, rowid DESC',
             (cluster_id, node)
         ).fetchone()
     return crypto.unseal_row('wireguard_servers', r) if r else None

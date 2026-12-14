@@ -8,6 +8,8 @@ export interface WgServer {
   cluster_id: string
   node: string
   public_key: string
+  ssh_host: string
+  ssh_user: string
   port: number
   subnet: string
   dns?: string

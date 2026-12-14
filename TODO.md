@@ -85,12 +85,12 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [ ] 4.14 🟡 Tâches cron : pouvoir les modifier (la page est en lecture seule, l'ancienne édition ne faisait rien)
 - [ ] 4.15 🟠 pfSense : vérifier les appels sur un vrai pfSense (noms de méthodes douteux)
 - [ ] 4.16 🟡 Zammad : liste de tickets toujours vide, et échec de création de ticket caché
-- [ ] 4.17 🟠 Migration à chaud : le serveur répond « autorisée » même si Proxmox exclut la cible (la page le corrige, pas l'API)
+- [x] 4.17 🟠 Migration à chaud : le serveur répond « autorisée » même si Proxmox exclut la cible (la page le corrige, pas l'API)
 - [x] 4.18 🟠 Plan de reprise (DR) : le bouton « test » ne teste rien, il marque seulement le plan comme testé
 - [ ] 4.19 🟡 YAML : simulation avant déploiement (bouton retiré : il déployait pour de vrai)
 - [ ] 4.20 🟡 Scripts post-installation : historique global (retiré : aucune route côté serveur)
 - [x] 4.21 🟠 Gel des changements : bloque toutes les actions sur les VM, y compris si le gel est illisible, et à la bonne heure
-- [ ] 4.22 🟡 WireGuard : reconfigurer un nœud crée un second serveur, et Harmony continue de lire l'ancien
+- [x] 4.22 🟡 WireGuard : reconfigurer un nœud crée un second serveur, et Harmony continue de lire l'ancien
 - [x] 4.23 🟠 Tâches planifiées : sauvegardes réparées, bon jour, bonne heure, et dernier échec affiché
 - [x] 4.24 🔴 Migration entre clusters : le VMID libre est cherché sur la destination
 - [x] 4.25 🟡 Sauvegardes d'une VM : un stockage illisible est ignoré sans le dire
