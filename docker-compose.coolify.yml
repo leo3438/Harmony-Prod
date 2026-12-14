@@ -1,0 +1,62 @@
+# Harmony derrière Coolify : le proxy de Coolify (Traefik) sert le HTTPS et
+# transmet les visiteurs au service frontend, port 8080. Mode d'emploi : docs/COOLIFY.md
+#
+# Différences avec docker-compose.yml : aucun port publié sur le serveur, et
+# l'adresse des visiteurs est lue dans X-Forwarded-For, posé par Traefik.
+
+name: harmony
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    # Aucun privilège système, même en cas de faille
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # Arrêt propre : Python seul en PID 1 ignore le signal d'arrêt
+    init: true
+    volumes:
+      - harmony-data:/app/data
+    environment:
+      - HARMONY_DATA_DIR=/app/data
+      # Heure des tâches planifiées
+      - TZ=${TZ:-Europe/Paris}
+      - HARMONY_SECRET_KEY=${SECRET_KEY:?}
+      - HARMONY_OLD_SECRET_KEY=${OLD_SECRET_KEY:-}
+      - HARMONY_ADMIN_PASSWORD=${HARMONY_ADMIN_PASSWORD:-}
+      - HARMONY_AUTH_ENABLED=true
+      # nginx transmet l'adresse du visiteur (limite des tentatives de connexion)
+      - HARMONY_TRUST_PROXY=true
+      - HARMONY_LOG_LEVEL=${LOG_LEVEL:-INFO}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      # Seul Traefik joint ce conteneur (aucun port publié) : il passe par un
+      # réseau Docker, donc une adresse privée.
+      - TRUSTED_PROXY=${TRUSTED_PROXY:-10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  harmony-data:

@@ -139,4 +139,4 @@ Maquette d'Arnaud : `~/Downloads/Harmony-maquette/` (ouvrir `index.html`).
 - [x] 7.14 🟠 Pages d'erreur : page introuvable, accès réservé aux admins (au lieu d'un renvoi silencieux à l'accueil), page qui plante
 - [ ] 7.13 🟡 Suites de la revue des pages : la chronologie montre les requêtes brutes (`POST /api/auth/login`), la topologie affiche deux fois son erreur en dev, les onglets de Migration entre hyperviseurs et de Machines en YAML ne sont pas au style des sélecteurs
 - [x] 7.8 🟠 Repartir d'une base de données neuve et tout tester proprement (schéma unique dans `backend/harmony/db/schema.sql`, anciennes bases refusées avec un message clair, migrations héritées retirées)
-- [ ] 7.9 🟠 Documentation et préparation pour publier sur Coolify (VPS d'Arnaud)
+- [x] 7.9 🟠 Documentation et préparation pour publier sur Coolify (VPS d'Arnaud) (`docker-compose.coolify.yml`, `docs/COOLIFY.md`, commande `manage.py backup`)

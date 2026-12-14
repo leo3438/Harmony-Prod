@@ -240,3 +240,14 @@ def test_bad_command(env, admin_db, args):
     with pytest.raises(SystemExit) as e:
         manage.main(args)
     assert e.value.code not in (0, None)
+
+
+def test_backup_copies_the_running_database(env, admin_db, tmp_path):
+    import manage
+    target = tmp_path / "copie" / "harmony.db"
+    target.parent.mkdir()
+    manage.main(['backup', str(target)])
+    store.init(str(target.parent))  # la copie s'ouvre comme une base normale
+    assert store.get_harmony_user('1')['username'] == 'admin'
+    with pytest.raises(SystemExit, match='existe déjà'):
+        manage.main(['backup', str(target)])

@@ -39,6 +39,8 @@ L'interface est sur http://localhost:3000. Pour vérifier une installation de bo
 Harmony ne fait pas de HTTPS lui-même. En production, placer un proxy devant (Caddy, Traefik,
 nginx) et renseigner `TRUSTED_PROXY` dans `.env` avec son adresse.
 
+Pour une mise en ligne avec Coolify, suivre [docs/COOLIFY.md](docs/COOLIFY.md).
+
 ### Compte bloqué
 
 Téléphone de double authentification perdu, puis mot de passe oublié :
@@ -47,6 +49,8 @@ Téléphone de double authentification perdu, puis mot de passe oublié :
 docker compose exec backend python manage.py disable-2fa admin
 docker compose exec backend python manage.py set-password admin
 ```
+
+Copie de la base, même pendant qu'Harmony tourne : `python manage.py backup <fichier>`.
 
 ## Développer
 
