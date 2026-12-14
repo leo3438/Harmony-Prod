@@ -3,9 +3,9 @@ import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAppStore } from '../../store/appStore'
 import { Logo } from '../layout/icons'
+import { shortcutLabel } from '../../utils/shortcut'
 
 const DONE_KEY = 'harmony-onboarding-done'
-const isMac = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform)
 
 interface Step { title: string; body: ReactNode; action?: { label: string; to: string } }
 
@@ -55,7 +55,7 @@ export function OnboardingWizard({ onClose }: { onClose: () => void }) {
       body: <>
         <P>Harmony a bien plus de pages que le menu : pare-feu, certificats, tâches cron, plans de reprise… Deux façons de les trouver :</P>
         <List items={[
-          [isMac ? '⌘ K' : 'Ctrl K', 'Tapez un mot, par exemple « pare-feu » ou le nom d’une machine.'],
+          [shortcutLabel(), 'Tapez un mot, par exemple « pare-feu » ou le nom d’une machine.'],
           ['Toutes les pages', 'Le lien sous le menu les range par thème.'],
         ]} />
       </>,

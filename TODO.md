@@ -109,7 +109,7 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [ ] 5.8 🟠 Environnement de test sans matériel : docker-compose avec les services annexes (LDAP, Zammad, SSH…) et un Proxmox (une VM, pas un conteneur), pour mener la 5.4 et la 5.7
 - [ ] 5.9 🟠 Mise en ligne sur le VPS Coolify d'Arnaud, puis tests avec un Proxmox installé sur son PC Windows (plan du 14 décembre 2026)
 - [ ] 5.5 🟡 Découper `store.py` et `VmDetail.tsx`
-- [ ] 5.6 🟡 Mettre à jour `TECHNICAL.md` et le README (le PDF a été retiré en 7.2, la 7.6 le remplace)
+- [x] 5.6 🟡 Mettre à jour `TECHNICAL.md` et le README (fait avec la 7.6 : `TECHNICAL.md` remplacé par `docs/ARCHITECTURE.md`)
 
 ## Étape 6 — Nouvelle interface (à la fin, décision du 10 décembre 2026)
 Maquette d'Arnaud : `~/Downloads/Harmony-maquette/` (ouvrir `index.html`).
@@ -134,8 +134,9 @@ Maquette d'Arnaud : `~/Downloads/Harmony-maquette/` (ouvrir `index.html`).
 - [x] 7.3 🟠 Ranger le dépôt : chaque fichier à sa place, conventions suivies, lisible pour quelqu'un qui reprend le projet
 - [x] 7.4 🟠 Retirer les tests inutiles
 - [x] 7.5 🟡 Retirer les commentaires trop longs ou qui n'apportent rien
-- [ ] 7.6 🟠 Refaire la documentation : README et documents d'architecture
+- [x] 7.6 🟠 Refaire la documentation : README et documents d'architecture
 - [x] 7.7 🟠 Revue de chaque page : rendu, ergonomie, manques, ordre des éléments
-- [ ] 7.13 🟡 Suites de la revue des pages : la page « Documentation technique » donne des chiffres et des choix techniques faux (à refaire avec la 7.6), la chronologie montre les requêtes brutes (`POST /api/auth/login`), la topologie affiche deux fois son erreur en dev, les onglets de Migration entre hyperviseurs et de Machines en YAML ne sont pas au style des sélecteurs
+- [x] 7.14 🟠 Pages d'erreur : page introuvable, accès réservé aux admins (au lieu d'un renvoi silencieux à l'accueil), page qui plante
+- [ ] 7.13 🟡 Suites de la revue des pages : la chronologie montre les requêtes brutes (`POST /api/auth/login`), la topologie affiche deux fois son erreur en dev, les onglets de Migration entre hyperviseurs et de Machines en YAML ne sont pas au style des sélecteurs
 - [ ] 7.8 🟠 Repartir d'une base de données neuve et tout tester proprement
 - [ ] 7.9 🟠 Documentation et préparation pour publier sur Coolify (VPS d'Arnaud)

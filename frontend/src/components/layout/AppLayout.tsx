@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Outlet } from 'react-router-dom'
+import { Outlet, useLocation } from 'react-router-dom'
 import { ClusterGate } from './ClusterGate'
 import { Sidebar } from './Sidebar'
 import { MobileHeader, MobileTabs } from './MobileBars'
@@ -9,11 +9,18 @@ import { CommandPalette } from '../ui/CommandPalette'
 import { OnboardingWizard } from '../onboarding/OnboardingWizard'
 import { useAppStore } from '../../store/appStore'
 import { useAutoNotifications } from '../../hooks/useAutoNotifications'
+import { useAuthStore } from '../../store/authStore'
+import { adminOnly } from '../../store/roles'
+import { ErrorBoundary } from './ErrorBoundary'
+import Crashed from '../errors/Crashed'
+import Forbidden from '../../pages/errors/Forbidden'
 
 export function AppLayout() {
   const setCommandPaletteOpen = useAppStore(s => s.setCommandPaletteOpen)
   const { theme, toggle } = useTheme()
   const alertCount = useAlertCount()
+  const { pathname } = useLocation()
+  const user = useAuthStore(s => s.user)
   const [showOnboarding, setShowOnboarding] = useState(
     () => !localStorage.getItem('harmony-onboarding-done')
   )
@@ -39,7 +46,12 @@ export function AppLayout() {
       <div className="flex-1 flex flex-col overflow-hidden min-w-0">
         <MobileHeader theme={theme} onToggleTheme={toggle} />
         <main className="flex-1 overflow-auto">
-          <ClusterGate><Outlet /></ClusterGate>
+          <ClusterGate>
+            {/* key : changer de page efface l'erreur de la précédente */}
+            <ErrorBoundary key={pathname} fallback={error => <Crashed error={error} />}>
+              {adminOnly(user, pathname.replace(/\/+$/, '') || '/') ? <Forbidden /> : <Outlet />}
+            </ErrorBoundary>
+          </ClusterGate>
         </main>
         <MobileTabs alertCount={alertCount} />
       </div>

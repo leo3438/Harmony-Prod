@@ -1,84 +1,112 @@
 # Harmony
 
-Dashboard multi-cluster Proxmox (et multi-hyperviseur) — React + Flask.
+Harmony est une interface web pour gérer plusieurs clusters Proxmox VE depuis un seul endroit :
+machines, nœuds, sauvegardes, réseau, alertes et comptes. Elle se connecte aussi, avec moins de
+fonctions, à VMware vSphere, KVM/libvirt, XCP-ng, Hyper-V, Docker et AWS EC2.
 
-## Déploiement rapide
+- Backend : Python 3.11+, Flask, SQLite
+- Frontend : React 18, TypeScript, Vite, Tailwind CSS
+- Licence MIT
 
-### Docker Compose (recommandé)
+Pour comprendre le code avant de le modifier, lire [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Installer avec Docker
+
+C'est la méthode conseillée. Elle lance deux conteneurs : le backend et un nginx qui sert
+l'interface et transmet les appels à l'API.
+
 ```bash
-git clone <repo> && cd harmony
-cp .env.example .env   # éditer HARMONY_ADMIN_PASSWORD et SECRET_KEY
+git clone <dépôt> harmony && cd harmony
+cp .env.example .env
+```
+
+Dans `.env`, remplir au minimum :
+
+- `SECRET_KEY` : la clé qui chiffre les identifiants des clusters (`openssl rand -hex 32`).
+  La garder ailleurs que sur le serveur : sans elle, les identifiants enregistrés sont perdus.
+- `HARMONY_ADMIN_PASSWORD` : le mot de passe du compte `admin`, 12 caractères minimum.
+  Il ne sert qu'au premier démarrage.
+
+Puis :
+
+```bash
 docker compose up -d --build
 ```
-Accès : http://localhost:3000, compte `admin`. Vérifier l'installation : `scripts/test-docker.sh`
 
-Bloqué dehors ? Téléphone perdu, puis mot de passe oublié :
+L'interface est sur http://localhost:3000. Pour vérifier une installation de bout en bout :
+`scripts/test-docker.sh`.
+
+Harmony ne fait pas de HTTPS lui-même. En production, placer un proxy devant (Caddy, Traefik,
+nginx) et renseigner `TRUSTED_PROXY` dans `.env` avec son adresse.
+
+### Compte bloqué
+
+Téléphone de double authentification perdu, puis mot de passe oublié :
+
 ```bash
 docker compose exec backend python manage.py disable-2fa admin
 docker compose exec backend python manage.py set-password admin
 ```
 
-### En local (développement)
-```bash
-npm run dev
-```
-Accès : http://127.0.0.1:3000, `admin` / `admin`. La base de développement est dans `backend/data-dev`.
-Pour repartir de zéro, supprimer ce dossier.
+## Développer
 
-### Raspberry Pi / LXC
+Il faut Python 3.11+ et Node.js 22+.
+
 ```bash
-# Backend
+npm install      # installe les hooks Git (commitlint)
+npm run dev      # backend et frontend, avec rechargement
+```
+
+L'interface est sur http://127.0.0.1:3000, compte `admin` / `admin`. La base de développement est
+dans `backend/data-dev` ; la supprimer pour repartir de zéro.
+
+### Tests
+
+```bash
+cd backend && .venv/bin/python -m pytest     # backend (pytest)
+cd frontend && npm test                      # frontend (Vitest)
+scripts/test-docker.sh                       # images Docker, de bout en bout
+```
+
+Toute fonction arrive avec ses tests. Aucun test ne touche un vrai serveur Proxmox.
+
+### Commits
+
+Messages en anglais au format Conventional Commits (`type(scope): sujet`). Le hook `commit-msg`
+les vérifie.
+
+## Réglages
+
+Avec Docker, ils se mettent dans `.env`. Sans Docker, ce sont des variables d'environnement du
+backend (colonne de droite).
+
+| `.env` (Docker) | Variable du backend | Rôle |
+|---|---|---|
+| `SECRET_KEY` | `HARMONY_SECRET_KEY` | Clé de chiffrement des identifiants, 32 caractères minimum. Obligatoire. |
+| `OLD_SECRET_KEY` | `HARMONY_OLD_SECRET_KEY` | Ancienne clé, le temps d'un démarrage, pour en changer. |
+| `HARMONY_ADMIN_PASSWORD` | `HARMONY_ADMIN_PASSWORD` | Mot de passe du premier compte `admin`. |
+| `TRUSTED_PROXY` | | Adresse IP du proxy placé devant Harmony, pour connaître l'adresse des visiteurs. |
+| `FRONTEND_PORT` | | Port de l'interface sur l'hôte (3000). |
+| `TZ` | `TZ` | Fuseau horaire, celui des tâches planifiées. |
+| `LOG_LEVEL` | `HARMONY_LOG_LEVEL` | `DEBUG`, `INFO`, `WARNING` ou `ERROR`. |
+| `CORS_ORIGINS` | `CORS_ORIGINS` | Autres sites autorisés à appeler l'API. Inutile derrière nginx. |
+| | `HARMONY_DATA_DIR` | Dossier de la base SQLite (`./data`). |
+| | `HARMONY_DEV` | `true` en développement : accepte la clé et le mot de passe par défaut. |
+| | `HARMONY_TRUST_PROXY` | `true` derrière un proxy : lire l'adresse du visiteur dans `X-Real-IP`. Docker le règle. |
+| | `HARMONY_HOST`, `HARMONY_PORT` | Adresse et port d'écoute du backend (`0.0.0.0`, `5000`). |
+| | `HARMONY_AUTH_ENABLED` | `false` ouvre toute l'API sans connexion (avec `VITE_AUTH_ENABLED=false` au build du frontend). Seulement pour un essai isolé. |
+| | `ANTHROPIC_API_KEY` | Clé utilisée par la base de connaissances si aucune n'est saisie dans l'interface. |
+
+## Sans Docker
+
+Le backend doit tourner dans **un seul processus** : avec plusieurs, chaque action planifiée
+partirait plusieurs fois. `backend/gunicorn.conf.py` le règle déjà.
+
+```bash
 cd backend
 pip install -r requirements.txt
-HARMONY_SECRET_KEY=... HARMONY_ADMIN_PASSWORD=... gunicorn run:app &   # un seul processus : ne pas ajouter -w
+HARMONY_SECRET_KEY=... HARMONY_ADMIN_PASSWORD=... gunicorn run:app
 
-# Frontend
 cd frontend
-npm install && npm run build
-# Servir dist/ avec nginx ou python -m http.server
+npm ci && npm run build      # puis servir dist/ avec frontend/nginx/nginx.conf
 ```
-
-### Variables d'environnement
-| Variable | Défaut | Description |
-|---|---|---|
-| HARMONY_DATA_DIR | ./data | Répertoire SQLite |
-| HARMONY_AUTH_ENABLED | true | `false` ouvre toute l'API sans connexion (déconseillé) |
-| VITE_AUTH_ENABLED | true | À mettre à `false` avec la précédente (frontend, au build) |
-| HARMONY_ADMIN_PASSWORD | (obligatoire) | Mot de passe du premier compte admin, 12 caractères minimum |
-| HARMONY_SECRET_KEY | (obligatoire) | Clé de chiffrement des identifiants, 32 caractères minimum (`SECRET_KEY` avec Docker) |
-| HARMONY_OLD_SECRET_KEY | — | Ancienne clé, le temps d'un démarrage, pour en changer |
-| HARMONY_DEV | false | `true` en local : accepte clé et mot de passe par défaut, n'écoute que sur 127.0.0.1 |
-| CORS_ORIGINS | * | Origines autorisées |
-| FRONTEND_PORT | 3000 | Port exposé frontend |
-| LOG_LEVEL | INFO | Niveau de log |
-| TRUSTED_PROXY | — | Derrière un autre proxy (HTTPS) : son adresse IP, pour connaître celle des visiteurs (Docker) |
-| VITE_API_BASE_URL | /api | URL base backend (frontend) |
-
-## Hyperviseurs supportés
-- Proxmox VE 7/8/9
-- VMware vSphere / ESXi 7/8
-- KVM / libvirt
-- XCP-ng / XenServer
-- Hyper-V (WinRM)
-- Docker (API REST)
-- AWS EC2
-
-## Stack
-- **Backend** : Python 3.11, Flask, paramiko, SQLite
-- **Frontend** : React 18, TypeScript, Vite, Tailwind CSS, Recharts
-
-## Fonctionnalités
-- Dashboard multi-cluster en temps réel (WebSocket)
-- Gestion VM/LXC : démarrage, arrêt, snapshots, backups, clonage
-- Cloud-init éditeur (ciuser, sshkeys, ipconfig…)
-- Ceph Manager (status, pools, OSDs, moniteurs)
-- ZFS Manager (pools, détails)
-- Capacity Planning avec tendance linéaire (semaine/mois)
-- Webhooks d'événements VM (Slack, Discord, générique)
-- Terminal SSH WebSocket
-- Alertes avec webhooks
-- Planificateur d'actions VM
-- Pare-feu Proxmox
-- Migrations inter-cluster
-- Authentification 2FA TOTP
-- Export Prometheus `/metrics` (avec une clé d'API en lecture seule)

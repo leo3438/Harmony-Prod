@@ -88,6 +88,7 @@ import Topology from './pages/overview/Topology'
 import AddCluster from './pages/settings/AddCluster'
 import PluginMarketplace from './pages/settings/PluginMarketplace'
 import Settings from './pages/settings/Settings'
+import NotFound from './pages/errors/NotFound'
 // Sysadmin ops features
 // Sysadmin features
 
@@ -189,6 +190,7 @@ export default function App() {
           <Route path="/backup-verify"     element={<BackupVerify />} />
           <Route path="/cmdb"              element={<Cmdb />} />
           <Route path="/change-log"        element={<ChangeLog />} />
+          <Route path="*"                 element={<NotFound />} />
         </Route>
       </Routes>
       <ToastContainer />

@@ -8,6 +8,7 @@ import type { Theme } from '../../hooks/useTheme'
 import { Logo, SearchIcon } from './icons'
 import { LogOut, Moon, Sun } from '../ui/icon'
 import { Swap } from '../ui/Swap'
+import { shortcutLabel } from '../../utils/shortcut'
 
 interface Props {
   alertCount: number
@@ -15,7 +16,6 @@ interface Props {
   onToggleTheme: () => void
 }
 
-const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 
 /** Menu de gauche (ordinateur), comme la maquette */
 export function Sidebar({ alertCount, theme, onToggleTheme }: Props) {
@@ -42,7 +42,7 @@ export function Sidebar({ alertCount, theme, onToggleTheme }: Props) {
         style={{ justifyContent: 'flex-start', padding: '0 10px', color: 'var(--mut)', fontWeight: 400 }}>
         <SearchIcon />
         <span style={{ flexGrow: 1, textAlign: 'left' }}>Rechercher</span>
-        <span className="mono" style={{ fontSize: 12 }}>{isMac ? '⌘K' : 'Ctrl K'}</span>
+        <span className="mono" style={{ fontSize: 12 }}>{shortcutLabel()}</span>
       </button>
 
       <div className="flex flex-col" style={{ gap: 2 }}>
