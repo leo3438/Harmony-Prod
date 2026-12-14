@@ -15,7 +15,6 @@ Stratégie LLM :
 
 import json
 import logging
-import pickle
 import re
 from typing import Optional
 
@@ -109,7 +108,7 @@ def index_documents(docs: list) -> int:
     for doc, emb in zip(docs, embeddings):
         try:
             import numpy as np
-            emb_bytes = pickle.dumps(np.array(emb, dtype=np.float32)) if emb else None
+            emb_bytes = np.array(emb, dtype=np.float32).tobytes() if emb else None
         except Exception:
             emb_bytes = None
         db.save_kb_embedding(
@@ -184,7 +183,8 @@ def search(query: str, top_k: int = 5) -> list:
             continue
         try:
             import numpy as np
-            emb = pickle.loads(doc['embedding'])
+            # Octets bruts, jamais pickle : une base modifiée ne doit pas faire exécuter de code
+            emb = np.frombuffer(doc['embedding'], dtype=np.float32)
             sim = _cosine_similarity(q_vec, emb)
             scored.append({**doc, 'score': round(sim, 4)})
         except Exception:

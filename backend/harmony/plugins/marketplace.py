@@ -139,6 +139,15 @@ def _load_manifests() -> dict:
     return manifests
 
 
+MASK = '***'
+
+
+def masked_settings(manifest: dict, settings: dict) -> dict:
+    """Réglages à envoyer au navigateur : un champ secret n'en sort jamais, seulement « *** »."""
+    secret = {f['key'] for f in manifest.get('settings_schema', []) if f.get('type') == 'secret'}
+    return {k: (MASK if k in secret and v else v) for k, v in settings.items()}
+
+
 def list_plugins_with_state() -> list:
     """Retourne la liste des plugins avec leur état enabled/settings depuis DB."""
     manifests = _load_manifests()
@@ -164,7 +173,7 @@ def list_plugins_with_state() -> list:
         result.append({
             **manifest,
             'enabled': bool(state.get('enabled', False)),
-            'settings': state.get('settings', {}),
+            'settings': masked_settings(manifest, state.get('settings', {})),
             'available': available,
             'missing_deps': missing_deps,
         })

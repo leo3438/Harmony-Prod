@@ -4,7 +4,17 @@ Harmony — interface commune à tous les hyperviseurs/providers.
 """
 
 from abc import ABC, abstractmethod
+from urllib.parse import quote
 from typing import Any
+
+
+
+def path_part(value) -> str:
+    """Un identifiant placé dans une adresse d'API : « / », « ? » ou « .. » n'en sortent pas."""
+    text = str(value)
+    if text in ('', '.', '..'):
+        raise ValueError(f'Identifiant invalide : {text!r}')
+    return quote(text, safe='')
 
 
 class BaseHypervisorClient(ABC):

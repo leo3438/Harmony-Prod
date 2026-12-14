@@ -125,7 +125,9 @@ Maquette d'Arnaud : `~/Downloads/Harmony-maquette/` (ouvrir `index.html`).
 
 ## Étape 7 — Remise à plat avant la mise en ligne (demande du 14 décembre 2026)
 
-- [ ] 7.1 🔴 Audit de sécurité complet de l'appli
+- [x] 7.1 🔴 Audit de sécurité complet de l'appli (14 décembre 2026) : injection de commandes par le nom de machine (libvirt, Hyper-V, Docker, VMware), secrets des plugins renvoyés par la liste, codes 2FA réutilisables, durée de réponse qui trahissait les comptes, pickle dans la base de connaissances, adresse Zammad non vérifiée, en-têtes de sécurité absents. Test général : aucun secret ne sort par une route de lecture
+- [ ] 7.10 🟠 👤 À décider après l'audit : un compte en lecture seule lit les journaux et la liste des processus des nœuds, qui peuvent contenir des mots de passe ; le jeton de session est gardé dans le navigateur (localStorage), le mettre seulement en cookie demande une protection CSRF ; un admin exécute ce qu'il veut sur le serveur Harmony via Ansible (`connection: local`), à documenter
+- [ ] 7.11 🟡 Retirer les clés de chiffrement par défaut des anciennes versions (`_LEGACY_KEYS`), inutiles avec une base neuve (7.8)
 - [ ] 7.2 🟠 Retirer ce qui n'a pas de sens ou ne sert à rien (pages, code, dépendances)
 - [ ] 7.3 🟠 Ranger le dépôt : chaque fichier à sa place, conventions suivies, lisible pour quelqu'un qui reprend le projet
 - [ ] 7.4 🟠 Retirer les tests inutiles

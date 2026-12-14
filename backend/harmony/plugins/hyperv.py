@@ -13,6 +13,18 @@ from typing import Any
 from harmony import trust
 from harmony.plugins.base import BaseHypervisorClient
 
+# PowerShell lit aussi les apostrophes typographiques comme des guillemets simples
+_PS_QUOTES = "'\u2018\u2019\u201a\u201b"
+
+
+def ps_literal(value: Any) -> str:
+    """Chaîne PowerShell entre guillemets simples : rien n'y est interprété (pas de $(...))."""
+    text = str(value)
+    for q in _PS_QUOTES:
+        text = text.replace(q, q * 2)
+    return f"'{text}'"
+
+
 logger = logging.getLogger('harmony.plugin.hyperv')
 
 HTTP_PORT = 5985
@@ -179,11 +191,11 @@ class HyperVClient(BaseHypervisorClient):
         # vmid peut être un ID GUID ou un nom — on essaie les deux
         try:
             # Tenter par nom en priorité (plus lisible)
-            self._run_ps(f'{cmdlet} -Name "{vmid}" -ErrorAction Stop')
+            self._run_ps(f'{cmdlet} -Name {ps_literal(vmid)} -ErrorAction Stop')
             return {'status': 'ok', 'action': action, 'vmid': vmid}
         except RuntimeError:
             try:
-                self._run_ps(f'{cmdlet} -Id "{vmid}" -ErrorAction Stop')
+                self._run_ps(f'{cmdlet} -Id {ps_literal(vmid)} -ErrorAction Stop')
                 return {'status': 'ok', 'action': action, 'vmid': vmid}
             except Exception as e:
                 raise RuntimeError(f'Hyper-V vm_action {action} sur {vmid} échouée: {e}') from e
@@ -192,12 +204,12 @@ class HyperVClient(BaseHypervisorClient):
         """Retourne le statut d'une VM Hyper-V."""
         try:
             items = self._run_ps_json(
-                f'Get-VM -Name "{vmid}" | Select-Object State,CPUUsage,MemoryAssigned,MemoryStartup'
+                f'Get-VM -Name {ps_literal(vmid)} | Select-Object State,CPUUsage,MemoryAssigned,MemoryStartup'
             )
             if not items:
                 # Essayer par ID
                 items = self._run_ps_json(
-                    f'Get-VM -Id "{vmid}" | Select-Object State,CPUUsage,MemoryAssigned,MemoryStartup'
+                    f'Get-VM -Id {ps_literal(vmid)} | Select-Object State,CPUUsage,MemoryAssigned,MemoryStartup'
                 )
             if not items:
                 return {'status': 'unknown'}

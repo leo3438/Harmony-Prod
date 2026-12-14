@@ -163,3 +163,20 @@ def test_purge_runs_once(old_db):
         c.execute("UPDATE audit_log SET body_summary='temoin' WHERE path='/vide'")
     store.init(str(d))
     assert _summaries(d / 'harmony.db')['/vide'] == 'temoin'
+
+
+# ── Codes 2FA ────────────────────────────────────────────────────────────────
+
+def test_a_2fa_code_works_only_once(secured_app, user_with_2fa):
+    import pyotp
+    from harmony.auth import manager
+    code = pyotp.TOTP(TOTP).now()
+    assert manager.verify_totp(user_with_2fa, code)
+    assert not manager.verify_totp(user_with_2fa, code)
+
+
+def test_a_wrong_2fa_code_is_refused(secured_app, user_with_2fa):
+    import pyotp
+    from harmony.auth import manager
+    good = pyotp.TOTP(TOTP).now()
+    assert not manager.verify_totp(user_with_2fa, '000000' if good != '000000' else '111111')

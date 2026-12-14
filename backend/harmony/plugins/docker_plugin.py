@@ -11,7 +11,7 @@ import requests
 from typing import Any
 
 from harmony import trust
-from harmony.plugins.base import BaseHypervisorClient
+from harmony.plugins.base import BaseHypervisorClient, path_part
 
 logger = logging.getLogger('harmony.plugin.docker')
 
@@ -193,7 +193,7 @@ class DockerClient(BaseHypervisorClient):
         if not docker_action:
             raise ValueError(f'Action inconnue pour Docker: {action}')
         try:
-            self._post(f'/containers/{vmid}/{docker_action}')
+            self._post(f'/containers/{path_part(vmid)}/{docker_action}')
             return {'status': 'ok', 'action': action, 'vmid': vmid}
         except Exception as e:
             raise RuntimeError(f'Docker vm_action {action} sur {vmid} échouée: {e}') from e
@@ -215,7 +215,7 @@ class DockerClient(BaseHypervisorClient):
             mem_limit = 0
             cpu_pct = 0.0
             try:
-                stats = self._get(f'/containers/{vmid}/stats', params={'stream': 'false'})
+                stats = self._get(f'/containers/{path_part(vmid)}/stats', params={'stream': 'false'})
                 if isinstance(stats, dict):
                     mem_stats = stats.get('memory_stats', {})
                     mem_usage = mem_stats.get('usage', 0)

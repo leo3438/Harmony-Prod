@@ -78,14 +78,10 @@ def disable_plugin(plugin_id):
 def get_plugin_settings_route(plugin_id):
     try:
         from harmony.db import get_plugin_settings
-        settings = get_plugin_settings(plugin_id)
-        # Masquer les champs 'secret' dans la réponse
         plugin = marketplace.get_plugin(plugin_id)
-        if plugin:
-            for field in plugin.get('settings_schema', []):
-                if field.get('type') == 'secret' and field['key'] in settings:
-                    settings[field['key']] = '***'
-        return jsonify(settings)
+        if not plugin:
+            return jsonify({'error': 'Plugin inconnu'}), 404
+        return jsonify(marketplace.masked_settings(plugin, get_plugin_settings(plugin_id)))
     except Exception as e:
         logger.warning(f'get_plugin_settings {plugin_id}: {e}')
         return jsonify({}), 200

@@ -12,7 +12,7 @@ import urllib3
 from typing import Any
 
 from harmony import trust
-from harmony.plugins.base import BaseHypervisorClient
+from harmony.plugins.base import BaseHypervisorClient, path_part
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 logger = logging.getLogger('harmony.plugin.vmware')
@@ -187,7 +187,7 @@ class VMwareClient(BaseHypervisorClient):
         if not vsphere_action:
             raise ValueError(f'Action inconnue pour VMware: {action}')
         try:
-            self._post(f'/vcenter/vm/{vmid}/power', params={'action': vsphere_action})
+            self._post(f'/vcenter/vm/{path_part(vmid)}/power', params={'action': vsphere_action})
             return {'status': 'ok', 'action': action, 'vmid': vmid}
         except Exception as e:
             raise RuntimeError(f'vSphere vm_action {action} sur {vmid} échouée: {e}') from e
@@ -195,7 +195,7 @@ class VMwareClient(BaseHypervisorClient):
     def vm_status(self, node: str, vm_type: str, vmid: Any) -> dict:
         """Retourne le statut de la VM via /api/vcenter/vm/{id}/power."""
         try:
-            data = self._get(f'/vcenter/vm/{vmid}/power')
+            data = self._get(f'/vcenter/vm/{path_part(vmid)}/power')
             power = data.get('state', 'POWERED_OFF') if isinstance(data, dict) else 'POWERED_OFF'
             return {
                 'status': _POWER_MAP.get(power, power.lower()),

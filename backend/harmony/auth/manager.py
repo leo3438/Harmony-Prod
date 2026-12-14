@@ -9,6 +9,8 @@ l'accès au dashboard Harmony lui-même.
 import hashlib
 import logging
 import secrets
+import threading
+import time
 import uuid
 from datetime import datetime, timedelta, timezone
 
@@ -69,6 +71,9 @@ def _ask_ldap(username: str, password: str):
     return db.get_harmony_user(uid)
 
 
+_DUMMY_HASH = generate_password_hash(secrets.token_urlsafe(16))
+
+
 def find_user(username: str, password: str):
     """
     Compte correspondant à ces identifiants, sinon None. Un compte local passe
@@ -77,7 +82,11 @@ def find_user(username: str, password: str):
     user = db.get_harmony_user_by_username(username)
     if user and user['id'] not in db.ldap_user_ids():
         return user if check_password_hash(user['password_hash'], password) else None
-    return _ask_ldap(username, password)
+    found = _ask_ldap(username, password)
+    if not found and not user:
+        # Même durée qu'un mauvais mot de passe : le temps de réponse ne dit pas si le compte existe
+        check_password_hash(_DUMMY_HASH, password)
+    return found
 
 
 def authenticate(username: str, password: str):
@@ -142,6 +151,10 @@ def logout(token: str):
 
 # ── 2FA TOTP ──────────────────────────────────────────────────────────────────
 
+_last_totp_step: dict = {}
+_totp_lock = threading.Lock()
+
+
 def verify_totp(user_id: str, code: str) -> bool:
     """
     Vérifie un code TOTP 6 chiffres pour l'utilisateur.
@@ -154,7 +167,18 @@ def verify_totp(user_id: str, code: str) -> bool:
     if not secret:
         return False
     totp = pyotp.TOTP(secret)
-    return totp.verify(code, valid_window=1)
+    now = time.time()
+    for drift in (-1, 0, 1):  # horloge du téléphone un peu en avance ou en retard
+        moment = now + drift * totp.interval
+        if secrets.compare_digest(totp.at(moment), str(code)):
+            step = int(moment // totp.interval)
+            with _totp_lock:
+                # Un code ne sert qu'une fois : vu ou intercepté, il ne rouvre pas de session
+                if step <= _last_totp_step.get(user_id, -1):
+                    return False
+                _last_totp_step[user_id] = step
+            return True
+    return False
 
 
 def disable_totp(user_id: str) -> None:

@@ -7,6 +7,7 @@ Fonctionne avec n'importe quel hôte KVM accessible en SSH.
 """
 
 import io
+import shlex
 import logging
 from typing import Any, Optional
 
@@ -84,8 +85,9 @@ class LibvirtClient(BaseHypervisorClient):
         finally:
             ssh.close()
 
-    def _virsh(self, args: str) -> str:
-        """Exécute virsh {args} et retourne stdout. Lève RuntimeError si rc != 0."""
+    def _virsh(self, *args) -> str:
+        """Exécute virsh avec ces arguments (échappés un à un) et retourne stdout. RuntimeError si rc != 0."""
+        args = ' '.join(shlex.quote(str(a)) for a in args)
         rc, out, err = self._exec(f'virsh {args}')
         if rc != 0:
             raise RuntimeError(f'virsh {args} failed (rc={rc}): {err.strip()}')
@@ -98,7 +100,7 @@ class LibvirtClient(BaseHypervisorClient):
 
     def ping(self) -> tuple[bool, str]:
         try:
-            out = self._virsh('version --daemon')
+            out = self._virsh('version', '--daemon')
             # Extraire version
             for line in out.splitlines():
                 if 'Running against daemon' in line or 'Using library' in line:
@@ -115,7 +117,7 @@ class LibvirtClient(BaseHypervisorClient):
             mem_total = 0
             mem_free = 0
             try:
-                cpu_out = self._virsh('nodecpustats --percent')
+                cpu_out = self._virsh('nodecpustats', '--percent')
                 for line in cpu_out.splitlines():
                     if 'cpu_count' in line.lower():
                         parts = line.split(':')
@@ -154,7 +156,7 @@ class LibvirtClient(BaseHypervisorClient):
     def vms(self) -> list[dict]:
         """Liste les domaines libvirt via virsh list --all."""
         try:
-            out = self._virsh('list --all')
+            out = self._virsh('list', '--all')
             result = []
             lines = out.splitlines()
             # Sauter les 2 premières lignes (header + séparateur)
@@ -173,7 +175,7 @@ class LibvirtClient(BaseHypervisorClient):
                 maxmem = 0
                 vcpus = 0
                 try:
-                    info_out = self._virsh(f'dominfo {name}')
+                    info_out = self._virsh('dominfo', name)
                     for info_line in info_out.splitlines():
                         info_line = info_line.strip()
                         if info_line.lower().startswith('used memory'):
@@ -211,7 +213,7 @@ class LibvirtClient(BaseHypervisorClient):
         if not virsh_action:
             raise ValueError(f'Action inconnue pour libvirt: {action}')
         try:
-            out = self._virsh(f'{virsh_action} {vmid}')
+            out = self._virsh(virsh_action, vmid)
             return {'status': 'ok', 'action': action, 'vmid': vmid, 'output': out.strip()}
         except Exception as e:
             raise RuntimeError(f'libvirt vm_action {action} sur {vmid} échouée: {e}') from e
@@ -219,7 +221,7 @@ class LibvirtClient(BaseHypervisorClient):
     def vm_status(self, node: str, vm_type: str, vmid: Any) -> dict:
         """Retourne le statut d'un domaine via virsh domstate + domstats."""
         try:
-            state_out = self._virsh(f'domstate {vmid}')
+            state_out = self._virsh('domstate', vmid)
             state = state_out.strip().lower()
             normalized = _STATE_MAP.get(state, state)
             # Récupérer stats
@@ -227,7 +229,7 @@ class LibvirtClient(BaseHypervisorClient):
             maxmem = 0
             cpu = 0
             try:
-                stats_out = self._virsh(f'domstats --balloon {vmid}')
+                stats_out = self._virsh('domstats', '--balloon', vmid)
                 for line in stats_out.splitlines():
                     line = line.strip()
                     if 'balloon.current' in line:

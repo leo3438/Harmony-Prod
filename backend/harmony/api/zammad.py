@@ -4,6 +4,7 @@ import logging
 from flask import Blueprint, request, jsonify
 from harmony import db
 from harmony.api.errors import report_errors
+from harmony.api.event_webhooks import _valid_url
 from harmony.plugins.guard import require_plugin
 
 bp = Blueprint('zammad', __name__)
@@ -61,6 +62,9 @@ def save_config():
         existing = db.get_zammad_config()
         if data.get('token') == '***':
             data['token'] = existing.get('token', '')
+        # L'adresse sert aussi de lien dans la page : rien d'autre que http(s)
+        if data.get('url') and not _valid_url(data['url']):
+            return jsonify({'error': "Adresse de Zammad invalide : http:// ou https:// attendu"}), 400
         db.save_zammad_config(data)
         return jsonify({'ok': True})
     except Exception as e:

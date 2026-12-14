@@ -67,6 +67,14 @@ ASSET=$(curl -s -m 10 "$URL/" | grep -o '/assets/[^"]*\.js' | head -1)
 curl -s -m 10 -o /dev/null -D - "$URL$ASSET" | grep -qi '^cache-control:.*immutable' || fail 'cache des fichiers'
 expect 'ancien fichier absent' 404 "$URL/assets/ancien.js"
 echo 'ok : une mise à jour est vue tout de suite'
+for page in / "$ASSET" /api/health; do
+  HEADERS=$(curl -s -m 10 -o /dev/null -D - "$URL$page")
+  for h in "content-security-policy: default-src 'self'" 'x-frame-options: deny' 'x-content-type-options: nosniff' 'referrer-policy: same-origin'; do
+    echo "$HEADERS" | grep -qiF "$h" || fail "en-tête de sécurité absent sur $page : $h"
+  done
+  echo "$HEADERS" | grep -qi '^server: nginx/' && fail "version de nginx affichée sur $page"
+done
+echo 'ok : en-têtes de sécurité sur les pages, les fichiers et l API'
 expect 'santé de l API' 200 "$URL/api/health"
 expect 'métriques fermées sans connexion' 401 "$URL/metrics"
 expect 'API fermée sans connexion' 401 "$URL/api/clusters"
