@@ -9,6 +9,7 @@ import { useAppStore } from '../../store/appStore'
 import clsx from 'clsx'
 import { format, parseISO } from 'date-fns'
 import { fr } from 'date-fns/locale'
+import { Swap } from '../../components/ui/Swap'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -115,7 +116,7 @@ export default function Audit() {
           <button onClick={handleClear} disabled={clearing || entries.length === 0}
                   className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-red-400 hover:text-red-300 rounded-lg transition-colors"
                   style={{ backgroundColor: 'var(--hov)', border: '1px solid color-mix(in srgb, var(--err) 30%, transparent)' }}>
-            {clearing ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
+            <Swap>{clearing ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}</Swap>
             Vider
           </button>
         </div>
@@ -190,7 +191,7 @@ export default function Audit() {
                         </td>
                         <td className="px-4 py-2 text-gray-400 text-xs font-mono">{e.ip}</td>
                         <td className="px-4 py-2 text-gray-600">
-                          {isExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                          <Swap>{isExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}</Swap>
                         </td>
                       </tr>
                       {isExpanded && (

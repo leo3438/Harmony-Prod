@@ -16,6 +16,7 @@ import type { Schedule, ScheduleCreate, ScheduleAction, DayOfWeek } from '../../
 import clsx from 'clsx'
 import { format, parseISO } from 'date-fns'
 import { fr } from 'date-fns/locale'
+import { Swap } from '../ui/Swap'
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -228,7 +229,7 @@ function ScheduleForm({ target, clusters, onSave, onCancel }: FormProps) {
           disabled={!ready || saving}
           className="btn bp"
         >
-          {saving ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}
+          <Swap>{saving ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}</Swap>
           Créer la tâche
         </button>
         <button
@@ -474,7 +475,7 @@ export function SchedulePanel({ target }: { target?: ScheduleTarget }) {
                         : <Trash2 size={13} />
                       }
                     </button>
-                    {isExpanded ? <ChevronUp size={13} className="text-gray-500" /> : <ChevronDown size={13} className="text-gray-500" />}
+                    <Swap>{isExpanded ? <ChevronUp size={13} className="text-gray-500" /> : <ChevronDown size={13} className="text-gray-500" />}</Swap>
                   </div>
                 </div>
 

@@ -10,6 +10,7 @@ import { getClusterVms } from '../../api/clusters'
 import type { Vm } from '../../api/types'
 import { FirewallDrawer } from '../../components/vm/FirewallDrawer'
 import clsx from 'clsx'
+import { Swap } from '../../components/ui/Swap'
 
 const ACTION_COLOR: Record<string, string> = {
   ACCEPT: 'text-emerald-400 bg-emerald-900/20',
@@ -75,7 +76,7 @@ export default function Firewall() {
           <button onClick={() => load(clusterId)} disabled={loading}
                   className="p-1.5 rounded-lg text-gray-500 hover:text-gray-200"
                   style={{ border: '1px solid var(--line)', backgroundColor: 'var(--hov)' }}>
-            {loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
+            <Swap>{loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}</Swap>
           </button>
         </div>
       </div>

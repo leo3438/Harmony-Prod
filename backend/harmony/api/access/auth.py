@@ -138,11 +138,12 @@ def change_password():
     try:
         token = auth_mgr.change_password(user, current, new)
         throttle.succeed(ip, name)
+    # `field` : le champ à signaler dans le formulaire
     except auth_mgr.WrongPassword as e:
-        return jsonify({'error': str(e)}), 400
+        return jsonify({'error': str(e), 'field': 'current_password'}), 400
     except ValueError as e:
         throttle.forgive(ip, name)
-        return jsonify({'error': str(e)}), 400
+        return jsonify({'error': str(e), 'field': 'new_password'}), 400
     logger.info('[auth] Mot de passe changé : %s', user['username'])
     response = jsonify({'token': token, 'user': _safe_user(user)})
     set_session_cookie(response, token)

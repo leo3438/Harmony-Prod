@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router-dom'
 import { HypervisorBadge } from '../../components/ui/HypervisorBadge'
 import { TrustedServers } from '../../components/settings/TrustedServers'
 import { AUTH_ENABLED } from '../../store/authStore'
+import { Swap } from '../../components/ui/Swap'
 
 const INPUT_STYLE = { backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }
 
@@ -125,7 +126,7 @@ function SmtpSection() {
               onChange={e => setPassword(e.target.value)} placeholder="Laisser vide pour conserver" />
             <button type="button" onClick={() => setShowPw(p => !p)}
               className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300">
-              {showPw ? <EyeOff size={14} /> : <Eye size={14} />}
+              <Swap>{showPw ? <EyeOff size={14} /> : <Eye size={14} />}</Swap>
             </button>
           </div>
         </div>

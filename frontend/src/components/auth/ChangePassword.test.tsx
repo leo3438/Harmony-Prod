@@ -26,7 +26,7 @@ beforeEach(() => {
   api.defaults.adapter = async config => {
     posted.push({ url: config.url, data: JSON.parse(config.data) })
     const response = { status: 200, statusText: '', headers: {}, config, data: { token: 'new-token', user: USER } as any }
-    if (refusal) throw new AxiosError('', '', config, null, { ...response, status: 400, data: { error: refusal } })
+    if (refusal) throw new AxiosError('', '', config, null, { ...response, status: 400, data: { error: refusal, field: 'current_password' } })
     return response
   }
   host = document.createElement('div')
@@ -63,17 +63,20 @@ it('shows why it was refused, without logging out', async () => {
   fill('faux', 'nouveau-mot-de-passe', 'nouveau-mot-de-passe')
   await submit()
   expect(host.textContent).toContain('Mot de passe actuel incorrect')
+  expect(inputs().map(i => i.getAttribute('aria-invalid'))).toEqual(['true', 'false', 'false'])
   expect(host.textContent).not.toContain('Mot de passe changé')
   expect(useAuthStore.getState().token).toBe('old-token')
 })
 
 it.each([
-  ['', 'nouveau-mot-de-passe', 'nouveau-mot-de-passe'],
-  ['ancien', 'court', 'court'],
-  ['ancien', 'nouveau-mot-de-passe', 'autre-mot-de-passe'],
-])('waits for a complete form (%s, %s, %s)', async (...values) => {
+  [['', 'nouveau-mot-de-passe', 'nouveau-mot-de-passe'], 'Saisissez votre mot de passe actuel'],
+  [['ancien', 'court', 'court'], 'au moins 12 caractères'],
+  [['ancien', 'nouveau-mot-de-passe', 'autre-mot-de-passe'], 'Les deux nouveaux mots de passe sont différents'],
+])('says why an incomplete form is not sent (%s)', async (values, reason) => {
   fill(...values)
-  expect(button().disabled).toBe(true)
+  expect(button().disabled).toBe(false)
   await submit()
   expect(posted).toEqual([])
+  expect(host.textContent).toContain(reason)
+  expect(inputs().map(i => i.getAttribute('aria-invalid'))).toContain('true')
 })

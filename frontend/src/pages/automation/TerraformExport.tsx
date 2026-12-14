@@ -4,6 +4,7 @@ import { Code2, Copy, Download, RefreshCw } from '../../components/ui/icon'
 import { exportTerraform, getTerraformStats } from '../../api/automation/terraform'
 import { useAppStore } from '../../store/appStore'
 import { copyText } from '../../utils/clipboard'
+import { Swap } from '../../components/ui/Swap'
 
 export default function TerraformExport() {
   const addToast = useAppStore(s => s.addToast)
@@ -89,7 +90,7 @@ export default function TerraformExport() {
           className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white transition-colors disabled:opacity-50"
           style={{ backgroundColor: 'var(--acc)' }}
         >
-          {loading ? <RefreshCw size={14} className="animate-spin" /> : <Code2 size={14} />}
+          <Swap>{loading ? <RefreshCw size={14} className="animate-spin" /> : <Code2 size={14} />}</Swap>
           Générer
         </button>
       </div>

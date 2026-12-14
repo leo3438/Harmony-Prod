@@ -12,6 +12,7 @@ import {
 } from '../../api/nodes/maintenance'
 import type { MaintenanceSession } from '../../api/nodes/maintenance'
 import clsx from 'clsx'
+import { Swap } from '../../components/ui/Swap'
 
 function MigrationStatus({ status }: { status: string }) {
   if (status === 'migrated') return <span className="text-emerald-400 flex items-center gap-1"><CheckCircle size={12} /> Migré</span>
@@ -313,7 +314,7 @@ export default function NodeMaintenance() {
             <div className="flex gap-2 justify-end">
               <button onClick={() => setShowStartModal(false)} className="px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-gray-200 transition-colors" style={{ border: '1px solid var(--line)' }}>Annuler</button>
               <button onClick={handleStart} disabled={starting || startForm.target_nodes.length === 0} className="btn bp">
-                {starting ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
+                <Swap>{starting ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}</Swap>
                 Lancer la migration
               </button>
             </div>

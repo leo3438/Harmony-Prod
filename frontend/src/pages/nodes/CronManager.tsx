@@ -6,6 +6,7 @@ import { useFetch } from '../../hooks/useFetch'
 import { LoadError } from '../../components/ui/LoadError'
 import api from '../../api/client'
 import { errorMessage } from '../../api/errors'
+import { Swap } from '../../components/ui/Swap'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -61,7 +62,7 @@ function AddForm({ cluster, nodes, onDone }: { cluster: string; nodes: string[];
       </div>
       <div className="flex gap-2">
         <button onClick={save} disabled={saving || !node || !command.trim()} className="btn bp">
-          {saving ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />} Ajouter
+          <Swap>{saving ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}</Swap> Ajouter
         </button>
         <button onClick={onDone} className="text-sm text-gray-400 hover:text-gray-200 px-3">Annuler</button>
       </div>
@@ -115,7 +116,7 @@ export default function CronManager() {
             <Plus size={14} /> Nouvelle tâche
           </button>
           <button onClick={reload} className="px-3 py-2 rounded-lg bg-[var(--line)] text-gray-300 hover:bg-[var(--ctl)] transition-colors flex items-center gap-2 text-sm" disabled={loading}>
-            {loading ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}
+            <Swap>{loading ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}</Swap>
           </button>
         </div>
       </div>

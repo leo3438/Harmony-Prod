@@ -82,7 +82,7 @@
   .iconbtn:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; }
 
   /* Icône qui change (thème, copier, afficher le mot de passe) : arrivée en fondu et flou */
-  .ico:not(.animate-spin) { animation: icoIn .22s ease-out; }
+  .ico-swap:not(.animate-spin) { animation: icoIn .22s ease-out; }
   @keyframes icoIn { from { opacity: 0; filter: blur(3px); transform: scale(.85); } to { opacity: 1; filter: none; transform: none; } }
 
   /* Assistant en étapes (création de machine) */
@@ -113,6 +113,8 @@
   .field::placeholder, .field-area::placeholder { color: var(--faint); }
   .field:focus, .field-area:focus { outline: 2px solid var(--acc); outline-offset: -1px; }
   .field:disabled, .field-area:disabled { background: var(--dis); color: var(--mut); }
+  .field[aria-invalid="true"], .field-area[aria-invalid="true"] { border-color: var(--err); }
+  .field[aria-invalid="true"]:focus, .field-area[aria-invalid="true"]:focus { outline-color: var(--err); }
 
   /* Tableaux */
   .t { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }

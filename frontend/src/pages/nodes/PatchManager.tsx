@@ -6,6 +6,7 @@ import { useAppStore } from '../../store/appStore'
 import { errorMessage } from '../../api/errors'
 import { LoadError } from '../../components/ui/LoadError'
 import { Shield, RefreshCw, AlertTriangle, CheckCircle, Loader2 } from '../../components/ui/icon'
+import { Swap } from '../../components/ui/Swap'
 
 const CARD = { backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }
 
@@ -86,7 +87,7 @@ export default function PatchManager() {
                 <button onClick={() => handleScan(node.node)} disabled={scanning === node.node}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-harmony-400 hover:bg-harmony-900/20 transition-colors disabled:opacity-50"
                   style={{ border: '1px solid color-mix(in srgb, var(--acc) 30%, transparent)' }}>
-                  {scanning === node.node ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />}
+                  <Swap>{scanning === node.node ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />}</Swap>
                   Scanner
                 </button>
               </div>

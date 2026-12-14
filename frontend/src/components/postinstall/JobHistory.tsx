@@ -6,6 +6,7 @@ import type { PostInstallJob } from '../../api/automation/postinstall'
 import { errorMessage } from '../../api/errors'
 import { useAppStore } from '../../store/appStore'
 import { LoadError } from '../ui/LoadError'
+import { Swap } from '../ui/Swap'
 
 const STATUS: Record<string, [string, string]> = {
   success: ['réussi', 'text-emerald-300 bg-emerald-900/30'],
@@ -70,7 +71,7 @@ export function JobHistory() {
             return (
               <div key={j.id} style={{ borderBottom: '1px solid var(--line)' }}>
                 <button onClick={() => toggle(j.id)} className="w-full flex items-center gap-3 px-4 py-2 text-left text-xs hover:bg-white/5">
-                  {open === j.id ? <ChevronDown size={12} className="text-gray-500" /> : <ChevronRight size={12} className="text-gray-500" />}
+                  <Swap>{open === j.id ? <ChevronDown size={12} className="text-gray-500" /> : <ChevronRight size={12} className="text-gray-500" />}</Swap>
                   <span className="text-gray-400 w-36 flex-shrink-0">{when(j.started_at)}</span>
                   <span className="text-gray-200 flex-1 truncate">{j.script_name}</span>
                   <span className="text-gray-400">{clusterName(j.cluster_id)} · VM {j.vmid}</span>

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { FileDown, Loader2 } from './icon'
 import api from '../../api/client'
+import { Swap } from './Swap'
 
 interface Props {
   endpoint: string          // ex: '/sysadmin-report/pdf'
@@ -40,7 +41,7 @@ export function ExportPdfButton({ endpoint, params, filename = 'report.pdf', lab
       className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-colors disabled:opacity-50 ${className}`}
       style={{ border: '1px solid color-mix(in srgb, var(--acc) 30%, transparent)', color: 'var(--acc)' }}
     >
-      {loading ? <Loader2 size={13} className="animate-spin" /> : <FileDown size={13} />}
+      <Swap>{loading ? <Loader2 size={13} className="animate-spin" /> : <FileDown size={13} />}</Swap>
       {label}
     </button>
   )

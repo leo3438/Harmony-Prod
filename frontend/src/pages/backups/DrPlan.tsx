@@ -8,6 +8,7 @@ import type { DrPlan } from '../../api/nodes/sysadmin'
 import { useAppStore } from '../../store/appStore'
 import { Shield, Plus, Trash2, Edit2, Play, CheckCircle, Clock, AlertTriangle, Save } from '../../components/ui/icon'
 import { ExportPdfButton } from '../../components/ui/ExportPdfButton'
+import { Swap } from '../../components/ui/Swap'
 
 const CARD = { backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }
 const INPUT = { backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }
@@ -235,7 +236,7 @@ export default function DrPlan() {
                   <p className="text-xs text-gray-400">Résultat du contrôle</p>
                   {selected.test_details.map(d => (
                     <p key={d.vm} className="flex items-center gap-2 text-sm text-gray-200">
-                      {d.ok ? <CheckCircle size={13} className="text-emerald-400" /> : <AlertTriangle size={13} className="text-red-400" />}
+                      <Swap>{d.ok ? <CheckCircle size={13} className="text-emerald-400" /> : <AlertTriangle size={13} className="text-red-400" />}</Swap>
                       <span className="font-medium">{d.vm}</span>
                       <span className="text-gray-400">{d.message}</span>
                     </p>

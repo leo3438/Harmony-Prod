@@ -10,6 +10,7 @@ import { backendOrigin } from '../../utils/backend'
 import clsx from 'clsx'
 import { Link } from 'react-router-dom'
 import { copyText } from '../../utils/clipboard'
+import { Swap } from '../../components/ui/Swap'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -60,7 +61,7 @@ function Section({ title, children, defaultOpen = true }: {
         style={{ backgroundColor: 'var(--surf)' }}
       >
         <span className="text-sm font-semibold text-white">{title}</span>
-        {open ? <ChevronDown size={15} className="text-gray-500" /> : <ChevronRight size={15} className="text-gray-500" />}
+        <Swap>{open ? <ChevronDown size={15} className="text-gray-500" /> : <ChevronRight size={15} className="text-gray-500" />}</Swap>
       </button>
       {open && (
         <div className="px-5 py-4 space-y-4" style={{ backgroundColor: 'var(--bg)' }}>

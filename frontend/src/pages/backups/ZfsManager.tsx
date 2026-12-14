@@ -6,6 +6,7 @@ import { HardDrive, ChevronDown, ChevronRight } from '../../components/ui/icon'
 import { useAppStore } from '../../store/appStore'
 import type { ZfsPool } from '../../api/backups/zfs'
 import { fmtBytes } from '../../utils/format'
+import { Swap } from '../../components/ui/Swap'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -72,7 +73,7 @@ function PoolCard({ pool }: { pool: ZfsPool }) {
                 onClick={() => setExpanded(v => !v)}
                 className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-gray-300 transition-colors"
               >
-                {expanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+                <Swap>{expanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}</Swap>
                 {pool.vdevs.length} vdev{pool.vdevs.length > 1 ? 's' : ''}
               </button>
 

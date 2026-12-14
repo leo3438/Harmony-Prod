@@ -9,6 +9,7 @@ import { useFetch } from '../../hooks/useFetch'
 import { LoadError } from '../../components/ui/LoadError'
 import api from '../../api/client'
 import { errorMessage } from '../../api/errors'
+import { Swap } from '../../components/ui/Swap'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -103,7 +104,7 @@ export default function ProcessMonitor() {
           </div>
         </div>
         <button onClick={reload} className="btn bp" disabled={loading}>
-          {loading ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}
+          <Swap>{loading ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}</Swap>
           Rafraîchir
         </button>
       </div>
@@ -157,7 +158,7 @@ export default function ProcessMonitor() {
                 sortBy === s ? 'bg-harmony-500 text-on' : 'bg-[var(--line)] text-gray-300 hover:bg-[var(--ctl)]'
               }`}
             >
-              {s === 'cpu' ? <Cpu size={13} /> : <MemoryStick size={13} />}
+              <Swap>{s === 'cpu' ? <Cpu size={13} /> : <MemoryStick size={13} />}</Swap>
             </button>
           ))}
         </div>

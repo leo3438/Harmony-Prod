@@ -7,6 +7,7 @@ import { useAppStore } from '../../store/appStore'
 import { Plus, Trash2, Download, AlertTriangle, Wifi, WifiOff } from '../../components/ui/icon'
 import api from '../../api/client'
 import clsx from 'clsx'
+import { Swap } from '../../components/ui/Swap'
 
 interface PingStatus {
   alive: boolean
@@ -183,7 +184,7 @@ export default function IPAM() {
                       {entry.ip ? (
                         entry.ping ? (
                           <span className={clsx('flex items-center gap-1', entry.ping.alive ? 'text-emerald-400' : 'text-red-400')}>
-                            {entry.ping.alive ? <Wifi size={11} /> : <WifiOff size={11} />}
+                            <Swap>{entry.ping.alive ? <Wifi size={11} /> : <WifiOff size={11} />}</Swap>
                             {entry.ping.alive && entry.ping.latency_ms != null ? `${entry.ping.latency_ms}ms` : entry.ping.alive ? 'alive' : 'down'}
                           </span>
                         ) : (

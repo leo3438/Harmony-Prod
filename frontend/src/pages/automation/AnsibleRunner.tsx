@@ -7,6 +7,7 @@ import { listPlaybooks, savePlaybook, deletePlaybook, runPlaybook, listJobs } fr
 import type { Playbook, AnsibleJob } from '../../api/automation/ansible'
 import { useFetch } from '../../hooks/useFetch'
 import type { Credential } from '../../api/access/credentials'
+import { Swap } from '../../components/ui/Swap'
 
 export default function AnsibleRunner() {
   const addToast = useAppStore(s => s.addToast)
@@ -192,7 +193,7 @@ export default function AnsibleRunner() {
                     <span className="text-xs text-gray-500">{new Date(j.created_at).toLocaleString('fr-FR')}</span>
                     <button onClick={() => setExpandedJob(expandedJob === j.id ? null : j.id)}
                       className="p-1 text-gray-500 hover:text-gray-300 transition-colors">
-                      {expandedJob === j.id ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                      <Swap>{expandedJob === j.id ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</Swap>
                     </button>
                   </div>
                 </div>

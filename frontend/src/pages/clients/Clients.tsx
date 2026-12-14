@@ -16,6 +16,7 @@ import {
   getReportHistory, downloadReportUrl,
   type ReportConfig, type ReportHistory,
 } from '../../api/clients/clientReports'
+import { Swap } from '../../components/ui/Swap'
 
 const PRESET_COLORS = SERIES
 
@@ -531,7 +532,7 @@ export default function Clients() {
                           onClick={() => setShowCredPw(p => !p)}
                           className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300"
                         >
-                          {showCredPw ? <EyeOff size={13} /> : <Eye size={13} />}
+                          <Swap>{showCredPw ? <EyeOff size={13} /> : <Eye size={13} />}</Swap>
                         </button>
                       </div>
                     </div>
@@ -589,7 +590,7 @@ export default function Clients() {
                           className="p-1.5 rounded bg-gray-700 hover:bg-green-900/50 text-gray-400 hover:text-green-400 transition-colors disabled:opacity-50"
                           title="Générer maintenant"
                         >
-                          {runningReport === r.id ? <Clock size={13} className="animate-spin" /> : <Play size={13} />}
+                          <Swap>{runningReport === r.id ? <Clock size={13} className="animate-spin" /> : <Play size={13} />}</Swap>
                         </button>
                         <button aria-label="Modifier"
                           onClick={() => { setEditingReport(r); setShowReportForm(true) }}

@@ -8,6 +8,7 @@ import type { ZammadConfig, ZammadTicket } from '../../api/automation/zammad'
 import clsx from 'clsx'
 import { errorMessage } from '../../api/errors'
 import { LoadError } from '../../components/ui/LoadError'
+import { Swap } from '../../components/ui/Swap'
 
 const TICKET_STATE_COLORS: Record<string, string> = {
   open: 'text-red-300 bg-red-900/30',
@@ -107,7 +108,7 @@ export default function ZammadSettings() {
           </div>
           <div className="flex items-center gap-3">
             <button onClick={handleTest} disabled={testing || !config.url} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm text-blue-400 hover:bg-blue-900/20 transition-colors disabled:opacity-50" style={{ border: '1px solid color-mix(in srgb, var(--acc) 20%, transparent)' }}>
-              {testing ? <Loader2 size={14} className="animate-spin" /> : <MessageSquare size={14} />}
+              <Swap>{testing ? <Loader2 size={14} className="animate-spin" /> : <MessageSquare size={14} />}</Swap>
               Tester la connexion
             </button>
           </div>
@@ -149,7 +150,7 @@ export default function ZammadSettings() {
 
         <div className="flex justify-end">
           <button onClick={handleSave} disabled={saving} className="btn bp">
-            {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+            <Swap>{saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}</Swap>
             Sauvegarder
           </button>
         </div>

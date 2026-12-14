@@ -7,6 +7,7 @@ import { getVmTags, setVmTags } from '../../api/machines/tags'
 import type { Vm } from '../../api/types'
 import { useAppStore } from '../../store/appStore'
 import clsx from 'clsx'
+import { Swap } from '../ui/Swap'
 
 // Tag color palette (cycles)
 const TAG_COLORS = [
@@ -181,7 +182,7 @@ export function TagEditor({ vm, onClose, onSaved }: Props) {
             disabled={saving || !dirty}
             className="btn bp flex-1 justify-center"
           >
-            {saving ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}
+            <Swap>{saving ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}</Swap>
             Sauvegarder
           </button>
           <button onClick={onClose}

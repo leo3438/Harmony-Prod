@@ -6,6 +6,7 @@ import {
 import { useNodeChoice } from '../../hooks/useNodeChoice'
 import { useFetch } from '../../hooks/useFetch'
 import { LoadError } from '../../components/ui/LoadError'
+import { Swap } from '../../components/ui/Swap'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -51,7 +52,7 @@ export default function PackageInventory() {
           </div>
         </div>
         <button onClick={reload} className="btn bp" disabled={loading}>
-          {loading ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}
+          <Swap>{loading ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}</Swap>
           Actualiser
         </button>
       </div>

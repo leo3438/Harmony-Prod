@@ -2,6 +2,7 @@ import { NavLink } from 'react-router-dom'
 import { useAppStore } from '../../store/appStore'
 import type { Theme } from '../../hooks/useTheme'
 import { AlertsIcon, BackupsIcon, HomeIcon, Logo, MachinesIcon, MoonIcon, PagesIcon, SearchIcon, SunIcon } from './icons'
+import { Swap } from '../ui/Swap'
 
 const icoBtn = 'inline-flex items-center justify-center'
 const ico = { width: 44, height: 44, borderRadius: 4, color: 'var(--ink2)', background: 'none', border: 0, cursor: 'pointer' }
@@ -19,7 +20,7 @@ export function MobileHeader({ theme, onToggleTheme }: { theme: Theme; onToggleT
       </button>
       <button type="button" className={icoBtn} style={ico} onClick={onToggleTheme}
         aria-label={theme === 'dark' ? 'Thème clair' : 'Thème sombre'}>
-        {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+        <Swap>{theme === 'dark' ? <SunIcon /> : <MoonIcon />}</Swap>
       </button>
     </header>
   )

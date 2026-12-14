@@ -6,6 +6,7 @@ import { exportVmsYaml, importVmsYaml, checkVmsYaml, type ImportResult, type Imp
 import { isAxiosError } from 'axios'
 import { useAppStore } from '../../store/appStore'
 import { copyText } from '../../utils/clipboard'
+import { Swap } from '../../components/ui/Swap'
 
 const DEFAULT_TEMPLATE = `# Mémoire en Mo, disque en Go. vmid facultatif : un libre est choisi.
 vms:
@@ -158,7 +159,7 @@ export default function VmYaml() {
               className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white transition-colors disabled:opacity-50"
               style={{ backgroundColor: 'var(--acc)' }}
             >
-              {exporting ? <Download size={14} className="animate-bounce" /> : <Download size={14} />}
+              <Swap>{exporting ? <Download size={14} className="animate-bounce" /> : <Download size={14} />}</Swap>
               Exporter
             </button>
           </div>
@@ -247,7 +248,7 @@ export default function VmYaml() {
               {checked.plan.map((vm, i) => (
                 <div key={i} className="text-sm">
                   <div className={`flex items-center gap-2 ${vm.problems.length ? 'text-red-400' : 'text-green-400'}`}>
-                    {vm.problems.length ? <AlertCircle size={14} /> : <CheckCircle size={14} />}
+                    <Swap>{vm.problems.length ? <AlertCircle size={14} /> : <CheckCircle size={14} />}</Swap>
                     <span className="font-medium">{vm.name}</span>
                     <span className="text-gray-500">{vm.type === 'lxc' ? 'conteneur' : 'VM'}{vm.vmid ? ` ${vm.vmid}` : ''}{vm.node ? ` sur ${vm.node}` : ''}</span>
                   </div>

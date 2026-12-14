@@ -7,6 +7,7 @@ import {
 } from '../../api/monitoring/eventWebhooks'
 import type { EventWebhook } from '../../api/monitoring/eventWebhooks'
 import { useAppStore } from '../../store/appStore'
+import { Swap } from '../../components/ui/Swap'
 
 const ALL_EVENTS = [
   'vm.start', 'vm.stop', 'vm.shutdown', 'vm.reboot', 'vm.reset', 'vm.suspend', 'vm.resume',
@@ -239,7 +240,7 @@ export default function EventWebhooks() {
                     title={wh.enabled ? 'Désactiver' : 'Activer'}
                     className={`p-1.5 rounded transition-colors ${wh.enabled ? 'text-emerald-400 hover:text-emerald-300' : 'text-gray-600 hover:text-gray-400'}`}
                   >
-                    {wh.enabled ? <CheckCircle2 size={15} /> : <XCircle size={15} />}
+                    <Swap>{wh.enabled ? <CheckCircle2 size={15} /> : <XCircle size={15} />}</Swap>
                   </button>
                   <button
                     onClick={() => handleTest(wh.id)}

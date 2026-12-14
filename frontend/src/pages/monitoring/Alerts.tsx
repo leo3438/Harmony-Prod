@@ -16,6 +16,7 @@ import type { AlertRule, AlertEvent, AlertMetric, AlertSeverity, WebhookType } f
 import clsx from 'clsx'
 import { format, parseISO } from 'date-fns'
 import { fr } from 'date-fns/locale'
+import { Swap } from '../../components/ui/Swap'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -144,7 +145,7 @@ function RuleForm({ initial, clusters, onSave, onCancel }: RuleFormProps) {
       <div className="flex gap-2 pt-1">
         <button onClick={handleSubmit} disabled={!name || saving}
                 className="btn bp">
-          {saving ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}
+          <Swap>{saving ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}</Swap>
           {initial?.id ? 'Enregistrer' : 'Créer la règle'}
         </button>
         <button onClick={onCancel}
@@ -351,7 +352,7 @@ export default function Alerts() {
                       title="Acquitter"
                       className="flex-shrink-0 text-gray-500 hover:text-gray-300 p-1 rounded"
                     >
-                      {isAcking ? <Loader2 size={13} className="animate-spin" /> : <X size={13} />}
+                      <Swap>{isAcking ? <Loader2 size={13} className="animate-spin" /> : <X size={13} />}</Swap>
                     </button>
                   )}
                 </div>
@@ -446,7 +447,7 @@ export default function Alerts() {
                         title="Supprimer"
                         className="p-1 rounded text-red-500 hover:text-red-400"
                       >
-                        {isDeleting ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
+                        <Swap>{isDeleting ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}</Swap>
                       </button>
                     </div>
                   </div>

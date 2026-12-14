@@ -8,6 +8,7 @@ import { useAppStore } from '../../store/appStore'
 const MIN_LENGTH = 12
 
 const EMPTY = { current: '', next: '', confirm: '' }
+type Field = keyof typeof EMPTY
 const FIELDS = [
   { key: 'current', label: 'Mot de passe actuel', autoComplete: 'current-password' },
   { key: 'next', label: `Nouveau mot de passe (${MIN_LENGTH} caractères minimum)`, autoComplete: 'new-password' },
@@ -19,13 +20,24 @@ export function ChangePassword() {
   const [form, setForm] = useState(EMPTY)
   const [saving, setSaving] = useState(false)
   const addToast = useAppStore(s => s.addToast)
+  const [bad, setBad] = useState<Field | null>(null)
 
   const mismatch = form.confirm !== '' && form.next !== form.confirm
-  const ready = form.current && form.next.length >= MIN_LENGTH && form.next === form.confirm && !saving
+
+  /** The field to fix and why, or null when the form can be sent */
+  const problem = (): [Field, string] | null => {
+    if (!form.current) return ['current', 'Saisissez votre mot de passe actuel']
+    if (form.next.length < MIN_LENGTH) return ['next', `Le nouveau mot de passe doit faire au moins ${MIN_LENGTH} caractères`]
+    if (form.next !== form.confirm) return ['confirm', 'Les deux nouveaux mots de passe sont différents']
+    return null
+  }
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!ready) return
+    if (saving) return
+    const refused = problem()
+    if (refused) { setBad(refused[0]); addToast(refused[1], 'error'); return }
+    setBad(null)
     setSaving(true)
     try {
       const { token, user } = await changeMyPassword(form.current, form.next)
@@ -33,6 +45,8 @@ export function ChangePassword() {
       setForm(EMPTY)
       addToast('Mot de passe changé. Vos autres sessions ont été fermées.', 'success')
     } catch (err) {
+      const field = (err as { response?: { data?: { field?: string } } }).response?.data?.field
+      setBad(field === 'current_password' ? 'current' : field === 'new_password' ? 'next' : null)
       addToast(`Mot de passe non changé : ${errorMessage(err)}`, 'error')
     } finally {
       setSaving(false)
@@ -46,13 +60,13 @@ export function ChangePassword() {
         <label key={key} className="block text-sm" style={{ color: 'var(--ink2)' }}>{label}
           <input
             type="password" autoComplete={autoComplete} value={form[key]}
-            onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))}
+            onChange={e => { setForm(f => ({ ...f, [key]: e.target.value })); if (bad === key) setBad(null) }}
+            aria-invalid={bad === key || (key === 'confirm' && mismatch)}
             className="field block w-full mt-1.5"
           />
         </label>
       ))}
-      {mismatch && <p className="text-xs text-red-300">Les deux mots de passe sont différents.</p>}
-      <div><button type="submit" disabled={!ready} className="btn bp">{saving ? 'Changement…' : 'Changer le mot de passe'}</button></div>
+      <div><button type="submit" disabled={saving} className="btn bp">{saving ? 'Changement…' : 'Changer le mot de passe'}</button></div>
     </form>
   )
 }

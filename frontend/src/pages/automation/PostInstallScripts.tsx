@@ -10,6 +10,7 @@ import {
 import type { PostInstallScript } from '../../api/automation/postinstall'
 import clsx from 'clsx'
 import { JobHistory } from '../../components/postinstall/JobHistory'
+import { Swap } from '../../components/ui/Swap'
 
 export default function PostInstallScripts() {
   const addToast = useAppStore(s => s.addToast)
@@ -196,7 +197,7 @@ export default function PostInstallScripts() {
                   disabled={saving}
                   className="btn bp"
                 >
-                  {saving ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
+                  <Swap>{saving ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}</Swap>
                   Créer
                 </button>
               </div>

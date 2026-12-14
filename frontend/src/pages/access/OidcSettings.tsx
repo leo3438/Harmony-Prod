@@ -7,6 +7,7 @@ import { Key, Save, TestTube, ExternalLink, Eye, EyeOff, Copy } from '../../comp
 import { getOidcConfig, saveOidcConfig, testOidcConnection, type OidcConfig } from '../../api/access/oidcSettings'
 import { oidcRedirectUri } from '../../utils/backend'
 import { copyText } from '../../utils/clipboard'
+import { Swap } from '../../components/ui/Swap'
 
 const PROVIDERS = [
   { id: 'google',    label: 'Google',    color: '#4285F4', emoji: '🔵', discoveryUrl: 'https://accounts.google.com/.well-known/openid-configuration' },
@@ -168,7 +169,7 @@ export default function OidcSettings() {
               onClick={() => setShowSecret(v => !v)}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300"
             >
-              {showSecret ? <EyeOff size={14} /> : <Eye size={14} />}
+              <Swap>{showSecret ? <EyeOff size={14} /> : <Eye size={14} />}</Swap>
             </button>
           </div>
         </div>
@@ -259,7 +260,7 @@ export default function OidcSettings() {
           className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-50"
           style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)', color: 'var(--ink)' }}
         >
-          {testing ? <TestTube size={14} className="animate-pulse" /> : <TestTube size={14} />}
+          <Swap>{testing ? <TestTube size={14} className="animate-pulse" /> : <TestTube size={14} />}</Swap>
           Tester la connexion
         </button>
         <button

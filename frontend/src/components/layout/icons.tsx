@@ -3,8 +3,8 @@ import { Archive, Bell, Grid, Home, Moon, Search, Sun } from '../ui/icon'
 
 // Icônes du menu et de la barre du téléphone, en Papicons
 export const SearchIcon = ({ size = 16 }: { size?: number }) => <Search size={size} />
-export const MoonIcon = () => <Moon size={20} />
-export const SunIcon = () => <Sun size={20} />
+export const MoonIcon = ({ className }: { className?: string }) => <Moon size={20} className={className} />
+export const SunIcon = ({ className }: { className?: string }) => <Sun size={20} className={className} />
 export const HomeIcon = () => <Home size={22} />
 export const BackupsIcon = () => <Archive size={22} />
 export const AlertsIcon = () => <Bell size={22} />

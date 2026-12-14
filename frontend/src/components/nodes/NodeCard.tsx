@@ -6,6 +6,7 @@ import {
 import type { NodeDetail, NetworkIface, StoragePool } from '../../api/nodes/nodes'
 import { fmtBytes, fmtUptime } from '../../utils/format'
 import clsx from 'clsx'
+import { Swap } from '../ui/Swap'
 
 // ── Mini barre de progression ─────────────────────────────────────────────────
 
@@ -227,7 +228,7 @@ export function NodeCard({ node, status, detail, loading }: Props) {
                   <span>Stockage</span>
                   <span className="text-gray-600">({detail.storage.filter(p => p.active !== 0 && p.total).length})</span>
                 </div>
-                {showStorage ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                <Swap>{showStorage ? <ChevronUp size={12} /> : <ChevronDown size={12} />}</Swap>
               </button>
               {showStorage && <StorageSection pools={detail.storage} />}
             </div>
@@ -244,7 +245,7 @@ export function NodeCard({ node, status, detail, loading }: Props) {
                   <span>Réseau</span>
                   <span className="text-gray-600">({detail.network.length})</span>
                 </div>
-                {showNetwork ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                <Swap>{showNetwork ? <ChevronUp size={12} /> : <ChevronDown size={12} />}</Swap>
               </button>
               {showNetwork && <NetworkSection ifaces={detail.network} />}
             </div>

@@ -14,6 +14,7 @@ import {
   getPluginSettings, savePluginSettings
 } from '../../api/automation/plugins'
 import type { Plugin, PluginSettingsField } from '../../api/automation/plugins'
+import { Swap } from '../../components/ui/Swap'
 
 // ── Couleurs par catégorie ────────────────────────────────────────────────────
 const CATEGORY_COLORS: Record<string, string> = {
@@ -136,7 +137,7 @@ function SettingsModal({ plugin, onClose, onSaved }: SettingsModalProps) {
               onClick={() => setRevealed(r => ({ ...r, [field.key]: !r[field.key] }))}
               className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300"
             >
-              {show ? <EyeOff size={14} /> : <Eye size={14} />}
+              <Swap>{show ? <EyeOff size={14} /> : <Eye size={14} />}</Swap>
             </button>
           </div>
         </div>

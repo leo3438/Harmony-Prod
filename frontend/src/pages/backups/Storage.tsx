@@ -12,6 +12,7 @@ import type { StoragePool, StorageItem } from '../../api/backups/storage'
 import clsx from 'clsx'
 import { format, fromUnixTime } from 'date-fns'
 import { fr } from 'date-fns/locale'
+import { Swap } from '../../components/ui/Swap'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -147,7 +148,7 @@ function StorageCard({
           style={{ borderTop: '1px solid var(--line)' }}
         >
           <span>Parcourir le contenu</span>
-          {browsing ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+          <Swap>{browsing ? <ChevronUp size={12} /> : <ChevronDown size={12} />}</Swap>
         </button>
       )}
 

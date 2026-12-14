@@ -15,6 +15,7 @@ import {
 import type { PveUser, PveRole, PveAclEntry } from '../../api/access/users'
 import clsx from 'clsx'
 import { copyText } from '../../utils/clipboard'
+import { Swap } from '../../components/ui/Swap'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -183,7 +184,7 @@ export default function UsersPage() {
           <button onClick={() => load(clusterId)} disabled={loading}
                   className="p-1.5 rounded-lg text-gray-500 hover:text-gray-200"
                   style={{ border: '1px solid var(--line)', backgroundColor: 'var(--hov)' }}>
-            {loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
+            <Swap>{loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}</Swap>
           </button>
           <button onClick={() => setShowCreate(c => !c)}
                   className="btn bp">
@@ -222,7 +223,7 @@ export default function UsersPage() {
                      className={inputCls} />
               <button onClick={() => setShowPwd(p => !p)}
                       className="absolute right-2 top-7 text-gray-500 hover:text-gray-300">
-                {showPwd ? <EyeOff size={14} /> : <Eye size={14} />}
+                <Swap>{showPwd ? <EyeOff size={14} /> : <Eye size={14} />}</Swap>
               </button>
             </div>
             <div>
@@ -247,7 +248,7 @@ export default function UsersPage() {
               </button>
               <button onClick={handleCreate} disabled={creating}
                       className="btn bp">
-                {creating ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}
+                <Swap>{creating ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}</Swap>
                 Créer
               </button>
             </div>
@@ -298,7 +299,7 @@ export default function UsersPage() {
                      className={inputCls} />
               <button onClick={() => setShowPwd(p => !p)}
                       className="absolute right-2 top-2 text-gray-500">
-                {showPwd ? <EyeOff size={14} /> : <Eye size={14} />}
+                <Swap>{showPwd ? <EyeOff size={14} /> : <Eye size={14} />}</Swap>
               </button>
             </div>
             <div className="flex gap-2">
@@ -307,7 +308,7 @@ export default function UsersPage() {
                       style={{ border: '1px solid var(--line)' }}>Annuler</button>
               <button onClick={handleChangePwd} disabled={savingPwd || newPwd.length < 5}
                       className="btn bp flex-1 justify-center">
-                {savingPwd ? <Loader2 size={13} className="animate-spin" /> : <Lock size={13} />}
+                <Swap>{savingPwd ? <Loader2 size={13} className="animate-spin" /> : <Lock size={13} />}</Swap>
                 Modifier
               </button>
             </div>
@@ -358,7 +359,7 @@ export default function UsersPage() {
                           style={{ border: '1px solid var(--line)' }}>Annuler</button>
                   <button onClick={handleCreateToken} disabled={creatingTok || !tokenId}
                           className="btn bp flex-1 justify-center">
-                    {creatingTok ? <Loader2 size={13} className="animate-spin" /> : <Key size={13} />}
+                    <Swap>{creatingTok ? <Loader2 size={13} className="animate-spin" /> : <Key size={13} />}</Swap>
                     Créer
                   </button>
                 </div>
@@ -375,7 +376,7 @@ export default function UsersPage() {
             <Shield size={14} className="text-gray-500" />
             Permissions (ACL), {acl.length} entrée(s)
           </h2>
-          {aclOpen ? <ChevronDown size={14} className="text-gray-500" /> : <ChevronRight size={14} className="text-gray-500" />}
+          <Swap>{aclOpen ? <ChevronDown size={14} className="text-gray-500" /> : <ChevronRight size={14} className="text-gray-500" />}</Swap>
         </button>
         {aclOpen && (
           <div className="mt-4 overflow-x-auto">
@@ -490,7 +491,7 @@ function UserRow({ user, onDelete, onChangePwd, onAddToken, onDeleteToken }: {
           {(user.tokens?.length ?? 0) > 0 && (
             <button onClick={() => setOpen(o => !o)}
                     className="p-1.5 rounded text-gray-500 hover:text-gray-200 transition-colors">
-              {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+              <Swap>{open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}</Swap>
             </button>
           )}
         </div>

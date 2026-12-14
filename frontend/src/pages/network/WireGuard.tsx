@@ -11,6 +11,7 @@ import type { WgServer, WgPeer, WgPeerConfig } from '../../api/network/wireguard
 import { listCredentials } from '../../api/access/credentials'
 import type { Credential } from '../../api/access/credentials'
 import { copyText } from '../../utils/clipboard'
+import { Swap } from '../../components/ui/Swap'
 
 
 export default function WireGuard() {
@@ -208,7 +209,7 @@ export default function WireGuard() {
                       </button>
                     )}
                     <button onClick={() => handleToggle('start')} disabled={toggling} className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg text-emerald-400 hover:bg-emerald-900/20 transition-colors disabled:opacity-50" style={{ border: '1px solid color-mix(in srgb, var(--ok) 20%, transparent)' }}>
-                      {toggling ? <Loader2 size={12} className="animate-spin" /> : <Power size={12} />} Start
+                      <Swap>{toggling ? <Loader2 size={12} className="animate-spin" /> : <Power size={12} />}</Swap> Start
                     </button>
                     <button onClick={() => handleToggle('stop')} disabled={toggling} className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg text-red-400 hover:bg-red-900/20 transition-colors disabled:opacity-50" style={{ border: '1px solid color-mix(in srgb, var(--err) 20%, transparent)' }}>
                       <PowerOff size={12} /> Stop
@@ -260,7 +261,7 @@ export default function WireGuard() {
                 </div>
                 <div className="flex gap-2">
                   <button onClick={handleSetup} disabled={settingUp || !setupForm.ssh_host} className="btn bp">
-                    {settingUp ? <Loader2 size={14} className="animate-spin" /> : <Wifi size={14} />}
+                    <Swap>{settingUp ? <Loader2 size={14} className="animate-spin" /> : <Wifi size={14} />}</Swap>
                     {editing ? 'Appliquer' : 'Installer & Configurer'}
                   </button>
                   {editing && (
@@ -357,7 +358,7 @@ export default function WireGuard() {
                 <div className="flex gap-2 justify-end">
                   <button onClick={() => setShowAddPeer(false)} className="px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-gray-200 transition-colors" style={{ border: '1px solid var(--line)' }}>Annuler</button>
                   <button onClick={handleAddPeer} disabled={addingPeer || !peerForm.name} className="btn bp">
-                    {addingPeer ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
+                    <Swap>{addingPeer ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}</Swap>
                     Ajouter
                   </button>
                 </div>

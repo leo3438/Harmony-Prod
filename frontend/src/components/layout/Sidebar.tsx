@@ -7,6 +7,7 @@ import { ALL_PAGES_PAGE, MAIN_PAGES, SETTINGS_PAGE } from '../../navigation/page
 import type { Theme } from '../../hooks/useTheme'
 import { Logo, SearchIcon } from './icons'
 import { LogOut, Moon, Sun } from '../ui/icon'
+import { Swap } from '../ui/Swap'
 
 interface Props {
   alertCount: number
@@ -73,7 +74,7 @@ export function Sidebar({ alertCount, theme, onToggleTheme }: Props) {
           <button type="button" className="iconbtn" onClick={onToggleTheme}
             aria-label={theme === 'dark' ? 'Passer au thème clair' : 'Passer au thème sombre'}
             title={theme === 'dark' ? 'Thème clair' : 'Thème sombre'}>
-            {theme === 'dark' ? <Sun key="sun" size={18} /> : <Moon key="moon" size={18} />}
+            <Swap>{theme === 'dark' ? <Sun key="sun" size={18} /> : <Moon key="moon" size={18} />}</Swap>
           </button>
           {user && (
             <button type="button" className="iconbtn" onClick={handleLogout} aria-label="Se déconnecter" title="Se déconnecter">

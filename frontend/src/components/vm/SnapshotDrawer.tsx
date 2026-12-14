@@ -275,7 +275,7 @@ export function SnapshotDrawer({ vm, onClose }: Props) {
                   onChange={e => { setName(e.target.value); setNameError(false) }}
                   placeholder="ex: snap-avant-mise-a-jour"
                   className="field w-full"
-                  style={{ backgroundColor: 'var(--hov)', border: `1px solid ${nameError ? 'var(--err)' : 'var(--line)'}` }}
+                  aria-invalid={nameError}
                 />
               </div>
 

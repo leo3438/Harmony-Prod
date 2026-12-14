@@ -75,3 +75,8 @@ def test_passwords_stay_out_of_the_audit_log(anon, account):
         rows = c.execute('SELECT body_summary FROM audit_log WHERE path=?', (URL,)).fetchall()
     text = str([dict(r) for r in rows])
     assert rows and OLD not in text and NEW not in text
+
+
+def test_refusal_names_the_field_to_fix(anon, account):
+    assert change(anon, account, current='faux').get_json()['field'] == 'current_password'
+    assert change(anon, account, new='court').get_json()['field'] == 'new_password'

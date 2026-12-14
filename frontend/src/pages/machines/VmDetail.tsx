@@ -46,6 +46,7 @@ import type { PfSenseStatus, PfSenseInterface, PfSenseRule, PfSenseLease } from 
 import { searchKb } from '../../api/automation/knowledgeBase'
 import type { KbSearchResult } from '../../api/automation/knowledgeBase'
 import clsx from 'clsx'
+import { Swap } from '../../components/ui/Swap'
 
 // ── Health score (frontend) ──────────────────────────────────────────────────
 
@@ -711,7 +712,7 @@ export default function VmDetail() {
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-harmony-400 hover:bg-harmony-900/20 transition-colors disabled:opacity-50"
                   style={{ border: '1px solid color-mix(in srgb, var(--acc) 30%, transparent)' }}
                 >
-                  {discLoading ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
+                  <Swap>{discLoading ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}</Swap>
                   Re-scanner
                 </button>
               )}
@@ -744,7 +745,7 @@ export default function VmDetail() {
                   disabled={discLoading || !sshCredDisc.host}
                   className="btn bp"
                 >
-                  {discLoading ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />}
+                  <Swap>{discLoading ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />}</Swap>
                   Lancer le scan
                 </button>
               </div>
@@ -887,7 +888,7 @@ export default function VmDetail() {
                 disabled={piRunning || !piSelectedScript}
                 className="btn bp"
               >
-                {piRunning ? <Loader2 size={14} className="animate-spin" /> : <Terminal size={14} />}
+                <Swap>{piRunning ? <Loader2 size={14} className="animate-spin" /> : <Terminal size={14} />}</Swap>
                 Exécuter
               </button>
             </div>
@@ -1022,7 +1023,7 @@ export default function VmDetail() {
                   <div className="flex gap-2 justify-end">
                     <button onClick={() => setShowTicketModal(false)} className="px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-gray-200 transition-colors" style={{ border: '1px solid var(--line)' }}>Annuler</button>
                     <button onClick={handleCreateTicket} disabled={creatingTicket || !newTicketForm.title} className="btn bp">
-                      {creatingTicket ? <Loader2 size={14} className="animate-spin" /> : <MessageSquare size={14} />}
+                      <Swap>{creatingTicket ? <Loader2 size={14} className="animate-spin" /> : <MessageSquare size={14} />}</Swap>
                       Créer le ticket
                     </button>
                   </div>
@@ -1085,7 +1086,7 @@ export default function VmDetail() {
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-harmony-400 hover:bg-harmony-900/20 transition-colors"
                   style={{ border: '1px solid color-mix(in srgb, var(--acc) 30%, transparent)' }}
                 >
-                  {pfLoading ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
+                  <Swap>{pfLoading ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}</Swap>
                   Actualiser
                 </button>
               )}
@@ -1118,7 +1119,7 @@ export default function VmDetail() {
                   disabled={pfConnecting}
                   className="btn bp"
                 >
-                  {pfConnecting ? <Loader2 size={14} className="animate-spin" /> : <ShieldCheck size={14} />}
+                  <Swap>{pfConnecting ? <Loader2 size={14} className="animate-spin" /> : <ShieldCheck size={14} />}</Swap>
                   Connecter
                 </button>
               </div>
@@ -1337,7 +1338,7 @@ export default function VmDetail() {
                   }}
                   className="btn bp"
                 >
-                  {noteSending ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}
+                  <Swap>{noteSending ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}</Swap>
                   Ajouter
                 </button>
               </div>

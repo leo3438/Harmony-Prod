@@ -5,6 +5,7 @@ import { Header } from '../../components/layout/Header'
 import { Copy, ChevronDown, ChevronRight, Lock, Globe } from '../../components/ui/icon'
 import { backendOrigin } from '../../utils/backend'
 import { copyText } from '../../utils/clipboard'
+import { Swap } from '../../components/ui/Swap'
 
 const CARD = { backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }
 
@@ -92,7 +93,7 @@ function EndpointRow({ ep }: { ep: Endpoint }) {
           style={{ color, backgroundColor: `${tint(color, '20')}` }}>{ep.method}</span>
         <span className="text-sm font-mono text-gray-300 flex-1">{ep.path}</span>
         <span className="text-xs text-gray-500 hidden sm:block flex-1">{ep.desc}</span>
-        {open ? <ChevronDown size={14} className="text-gray-600" /> : <ChevronRight size={14} className="text-gray-600" />}
+        <Swap>{open ? <ChevronDown size={14} className="text-gray-600" /> : <ChevronRight size={14} className="text-gray-600" />}</Swap>
       </button>
       {open && (
         <div className="px-4 pb-4 space-y-3 text-xs">

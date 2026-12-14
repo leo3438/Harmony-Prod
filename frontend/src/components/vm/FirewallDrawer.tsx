@@ -14,6 +14,7 @@ import {
 import type { FirewallRule, FirewallOptions } from '../../api/network/firewall'
 import type { Vm } from '../../api/types'
 import clsx from 'clsx'
+import { Swap } from '../ui/Swap'
 
 const ACTION_COLOR: Record<string, string> = {
   ACCEPT: 'text-emerald-400 bg-emerald-900/20',
@@ -221,7 +222,7 @@ export function FirewallDrawer({ vm, onClose }: Props) {
                   onClick={() => setShowAdd(a => !a)}
                   className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-harmony-400 hover:bg-harmony-900/20 transition-colors"
                 >
-                  {showAdd ? <ChevronUp size={12} /> : <Plus size={12} />}
+                  <Swap>{showAdd ? <ChevronUp size={12} /> : <Plus size={12} />}</Swap>
                   {showAdd ? 'Annuler' : 'Ajouter règle'}
                 </button>
               </div>

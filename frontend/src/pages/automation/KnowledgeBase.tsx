@@ -13,6 +13,7 @@ import {
   listKbArticles, generateArticle, deleteKbArticle, markHelpful, getKbStats, testKbLlm,
 } from '../../api/automation/knowledgeBase'
 import type { KbConfig, KbSearchResult, KbArticle, KbStats, ChatMessage } from '../../api/automation/knowledgeBase'
+import { Swap } from '../../components/ui/Swap'
 
 // ── Styles constants ──────────────────────────────────────────────────────────
 const CARD = { backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }
@@ -253,7 +254,7 @@ export default function KnowledgeBase() {
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-violet-400 hover:bg-violet-900/20 transition-colors disabled:opacity-50"
             style={{ border: '1px solid color-mix(in srgb, var(--acc) 30%, transparent)' }}
           >
-            {syncing ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
+            <Swap>{syncing ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}</Swap>
             Synchroniser
           </button>
         </div>
@@ -297,7 +298,7 @@ export default function KnowledgeBase() {
                 disabled={searching || !query.trim()}
                 className="btn bp"
               >
-                {searching ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />}
+                <Swap>{searching ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />}</Swap>
                 Chercher
               </button>
             </div>
@@ -480,7 +481,7 @@ export default function KnowledgeBase() {
                 className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm text-violet-400 hover:bg-violet-900/20 transition-colors disabled:opacity-50"
                 style={{ border: '1px solid color-mix(in srgb, var(--acc) 30%, transparent)' }}
               >
-                {generating ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}
+                <Swap>{generating ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}</Swap>
                 Générer depuis ticket
               </button>
             </div>
@@ -639,7 +640,7 @@ export default function KnowledgeBase() {
                   disabled={testingLlm || !configLoaded}
                   className="flex items-center gap-1.5 text-sm text-violet-400 hover:text-violet-300 transition-colors disabled:opacity-50"
                 >
-                  {testingLlm ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
+                  <Swap>{testingLlm ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}</Swap>
                   Tester la connexion LLM
                 </button>
               )}
@@ -666,7 +667,7 @@ export default function KnowledgeBase() {
                 className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm text-violet-400 hover:bg-violet-900/20 transition-colors disabled:opacity-50"
                 style={{ border: '1px solid color-mix(in srgb, var(--acc) 30%, transparent)' }}
               >
-                {syncing ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
+                <Swap>{syncing ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}</Swap>
                 Synchroniser maintenant
               </button>
               <p className="text-xs text-gray-600">Seuls les tickets fermés/résolus sont indexés.</p>

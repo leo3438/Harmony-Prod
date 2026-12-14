@@ -5,6 +5,7 @@ import { Key, Plus, Eye, EyeOff, Trash2, Edit2, Loader2, Wifi } from '../../comp
 import { listCredentials, createCredential, updateCredential, deleteCredential, testCredential } from '../../api/access/credentials'
 import type { Credential } from '../../api/access/credentials'
 import { useAppStore } from '../../store/appStore'
+import { Swap } from '../../components/ui/Swap'
 
 const TYPE_LABELS: Record<string, string> = {
   ssh_password: 'SSH Password',
@@ -196,7 +197,7 @@ export default function CredentialVault() {
                       {revealed[c.id] ? c.secret : '••••••••••••'}
                     </span>
                     <button onClick={() => setRevealed(p => ({ ...p, [c.id]: !p[c.id] }))} className="text-gray-600 hover:text-gray-400 transition-colors">
-                      {revealed[c.id] ? <EyeOff size={13} /> : <Eye size={13} />}
+                      <Swap>{revealed[c.id] ? <EyeOff size={13} /> : <Eye size={13} />}</Swap>
                     </button>
                   </div>
 
@@ -219,7 +220,7 @@ export default function CredentialVault() {
                       className="flex items-center gap-1.5 text-xs px-2 py-1.5 rounded-lg text-blue-300 hover:bg-blue-900/20 transition-colors disabled:opacity-50"
                       style={{ border: '1px solid color-mix(in srgb, var(--acc) 20%, transparent)' }}
                     >
-                      {testing[c.id] ? <Loader2 size={11} className="animate-spin" /> : <Wifi size={11} />}
+                      <Swap>{testing[c.id] ? <Loader2 size={11} className="animate-spin" /> : <Wifi size={11} />}</Swap>
                       Tester
                     </button>
                     <button onClick={() => openEdit(c)} className="flex items-center gap-1.5 text-xs px-2 py-1.5 rounded-lg text-gray-400 hover:bg-white/5 transition-colors" style={{ border: '1px solid var(--line)' }}>
