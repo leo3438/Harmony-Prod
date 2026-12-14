@@ -7,6 +7,7 @@ import {
   FileText, Cpu, ArchiveRestore, ScrollText
 } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
+import { errorMessage } from '../../api/errors'
 import { getClusterVms } from '../../api/clusters'
 import { listSslCerts, listSshKeys, listRunbooks, listDrPlans } from '../../api/sysadmin'
 import type { Vm } from '../../api/types'
@@ -62,6 +63,8 @@ export function CommandPalette() {
   const [runbooks, setRunbooks] = useState<Runbook[]>([])
   const [drPlans, setDrPlans]   = useState<DrPlan[]>([])
   const [loading, setLoading]   = useState(false)
+  // What could not be read: its results are missing
+  const [unread, setUnread]     = useState<string[]>([])
   const [activeIdx, setActiveIdx] = useState(0)
   const inputRef  = useRef<HTMLInputElement>(null)
   const listRef   = useRef<HTMLDivElement>(null)
@@ -70,19 +73,23 @@ export function CommandPalette() {
 
   useEffect(() => {
     if (!commandPaletteOpen) return
-    setQuery(''); setActiveIdx(0); setLoading(true)
+    setQuery(''); setActiveIdx(0); setLoading(true); setUnread([])
+    const missed: string[] = []
+    const miss = (what: string) => (e: unknown) => { missed.push(`${what} : ${errorMessage(e)}`); throw e }
     Promise.allSettled([
-      Promise.all(clusters.map(c => getClusterVms(c.id).then(l => l.map(v => ({ ...v, cluster_id: c.id }))).catch(() => [] as Vm[]))).then(l => l.flat()),
-      listSslCerts(),
-      listSshKeys(),
-      listRunbooks(),
-      listDrPlans(),
+      Promise.all(clusters.map(c => getClusterVms(c.id).then(l => l.map(v => ({ ...v, cluster_id: c.id })))
+        .catch(e => { missed.push(`${c.name} : ${errorMessage(e)}`); return [] as Vm[] }))).then(l => l.flat()),
+      listSslCerts().catch(miss('Certificats SSL')),
+      listSshKeys().catch(miss('Clés SSH')),
+      listRunbooks().catch(miss('Runbooks')),
+      listDrPlans().catch(miss('Plans de reprise')),
     ]).then(([vmRes, sslRes, sshRes, rbRes, drRes]) => {
       if (vmRes.status  === 'fulfilled') setExtraVms(vmRes.value)
       if (sslRes.status === 'fulfilled') setCerts(sslRes.value)
       if (sshRes.status === 'fulfilled') setSshKeys(sshRes.value)
       if (rbRes.status  === 'fulfilled') setRunbooks(rbRes.value)
       if (drRes.status  === 'fulfilled') setDrPlans(drRes.value)
+      setUnread(missed)
     }).finally(() => setLoading(false))
   }, [commandPaletteOpen, clusters])
 
@@ -166,6 +173,11 @@ export function CommandPalette() {
 
         {/* Résultats */}
         <div ref={listRef} className="overflow-y-auto" style={{ maxHeight: '420px' }}>
+          {unread.length > 0 && (
+            <div role="alert" className="mx-3 mt-3 px-3 py-2 rounded-lg text-xs text-yellow-200 bg-yellow-900/20 border border-yellow-500/30">
+              Recherche incomplète, non lu : {unread.join(' ; ')}
+            </div>
+          )}
           {results.length === 0 && (
             <p className="text-center text-gray-500 text-sm py-10">Aucun résultat pour « {query} »</p>
           )}

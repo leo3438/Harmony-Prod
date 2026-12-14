@@ -703,7 +703,7 @@ class ProxmoxClient(BaseHypervisorClient):
     def create_vm(self, node: str, vmid: int, name: str,
                   memory: int, cores: int, disk_size,
                   storage: str, iso: str, bridge: str,
-                  cpu: str = 'kvm64', start_after: bool = False, vlan: int = None) -> str:
+                  cpu: str = 'kvm64', start_after: bool = False, vlan: int = None, tags: str = '') -> str:
         """Crée une VM QEMU. Renvoie l'UPID de la tâche."""
         data: Dict = {
             'vmid': vmid,
@@ -719,6 +719,8 @@ class ProxmoxClient(BaseHypervisorClient):
             # Le disque, vide, cède la place au CD ; une fois installé, il démarre
             'boot': 'order=scsi0;ide2',
         }
+        if tags:
+            data['tags'] = tags
         if start_after:
             data['start'] = 1  # Proxmox démarre lui-même, une fois la création finie
         return self._post(f'/nodes/{node}/qemu', data) or ''
@@ -727,7 +729,7 @@ class ProxmoxClient(BaseHypervisorClient):
                    memory: int, swap: int, disk,
                    storage: str, ostemplate: str, password: str,
                    bridge: str, start_after: bool = False, cores: int = 1,
-                   vlan: int = None, ip: str = 'dhcp', gateway: str = '') -> str:
+                   vlan: int = None, ip: str = 'dhcp', gateway: str = '', tags: str = '') -> str:
         """Crée un conteneur LXC non privilégié. Renvoie l'UPID de la tâche."""
         net0 = f'name=eth0,bridge={bridge},ip={ip}'
         if gateway:
@@ -746,6 +748,8 @@ class ProxmoxClient(BaseHypervisorClient):
             'unprivileged': 1,
             'net0': net0,
         }
+        if tags:
+            data['tags'] = tags
         if start_after:
             data['start'] = 1  # Proxmox démarre lui-même, une fois la création finie
         return self._post(f'/nodes/{node}/lxc', data) or ''

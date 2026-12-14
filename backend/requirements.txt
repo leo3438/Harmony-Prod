@@ -24,6 +24,9 @@ qrcode>=8.0
 # Connexion par annuaire LDAP / Active Directory
 ldap3>=2.9.1
 
+# Import / export YAML des VM
+pyyaml>=6.0.2
+
 # Plugins hyperviseurs optionnels
 # Hyper-V : WinRM pour exécuter PowerShell sur hôtes Windows
 pywinrm>=0.4.3

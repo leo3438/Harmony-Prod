@@ -3,17 +3,34 @@ import { LoadError } from '../components/ui/LoadError'
 import { errorMessage } from '../api/errors'
 import { useState } from 'react'
 import { FileCode, Copy, Download, Upload, Play, Check, AlertCircle, CheckCircle } from 'lucide-react'
-import { exportVmsYaml, importVmsYaml, type ImportResult } from '../api/vmYaml'
+import { exportVmsYaml, importVmsYaml, checkVmsYaml, type ImportResult, type ImportCheck } from '../api/vmYaml'
+import { isAxiosError } from 'axios'
 import { useAppStore } from '../store/appStore'
 
-const DEFAULT_TEMPLATE = `vms:
+const DEFAULT_TEMPLATE = `# Mémoire en Mo, disque en Go. vmid facultatif : un libre est choisi.
+vms:
   - name: ma-vm
     type: qemu
     node: nom-du-noeud
     cores: 2
     memory: 2048
     disk: 20
-    tags: prod`
+    storage: local-lvm
+    bridge: vmbr0
+    image: local:iso/debian-12.iso
+    tags: prod
+  # Un conteneur demande aussi un mot de passe root :
+  # - name: mon-ct
+  #   type: lxc
+  #   node: nom-du-noeud
+  #   cores: 1
+  #   memory: 512
+  #   disk: 8
+  #   storage: local-lvm
+  #   bridge: vmbr0
+  #   image: local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst
+  #   password: un-mot-de-passe
+  #   ip: dhcp`
 
 export default function VmYaml() {
   const clusters = useAppStore(s => s.clusters)
@@ -31,6 +48,24 @@ export default function VmYaml() {
   const [importContent, setImportContent] = useState(DEFAULT_TEMPLATE)
   const [importing, setImporting] = useState(false)
   const [importResult, setImportResult] = useState<ImportResult | null>(null)
+  const [checking, setChecking] = useState(false)
+  // The simulation holds for the text and cluster it was made on
+  const [check, setCheck] = useState<(ImportCheck & { content: string; clusterId: string }) | null>(null)
+  const checked = check && check.content === importContent && check.clusterId === clusterId ? check : null
+
+  const handleCheck = async () => {
+    if (!clusterId) return
+    setChecking(true)
+    setImportResult(null)
+    try {
+      setCheck({ ...(await checkVmsYaml(clusterId, importContent)), content: importContent, clusterId })
+    } catch (e) {
+      setCheck(null)
+      addToast(`Simulation impossible : ${errorMessage(e)}`, 'error')
+    } finally {
+      setChecking(false)
+    }
+  }
 
   const handleExport = async () => {
     if (!clusterId) return
@@ -68,8 +103,12 @@ export default function VmYaml() {
     setImportResult(null)
     try {
       setImportResult(await importVmsYaml(clusterId, importContent))
+      setCheck(null)
     } catch (e) {
-      addToast(`Import impossible : ${errorMessage(e)}`, 'error')
+      // Something changed on the cluster since the simulation: show what
+      const plan = isAxiosError(e) ? e.response?.data?.plan : undefined
+      if (plan) setCheck({ plan, ready: false, content: importContent, clusterId })
+      addToast(`Rien n'a été créé : ${errorMessage(e)}`, 'error')
     } finally {
       setImporting(false)
     }
@@ -187,46 +226,67 @@ export default function VmYaml() {
             />
           </div>
 
-          <div className="flex gap-3">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={handleCheck}
+              disabled={checking || !importContent || !clusterId}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-gray-200 transition-colors disabled:opacity-50"
+              style={{ backgroundColor: '#2a2a4a' }}
+            >
+              <Check size={14} className={checking ? 'animate-pulse' : ''} />
+              Simuler
+            </button>
             <button
               onClick={handleDeploy}
-              disabled={importing || !importContent || !clusterId}
+              disabled={importing || !checked?.ready}
               className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white transition-colors disabled:opacity-50"
               style={{ backgroundColor: '#0284c7' }}
             >
-              {importing ? <Play size={14} className="animate-pulse" /> : <Play size={14} />}
+              <Play size={14} className={importing ? 'animate-pulse' : ''} />
               Déployer
             </button>
+            <span className="text-xs text-gray-500">
+              {!checked ? 'Simuler d\'abord : rien n\'est créé tant que tout n\'est pas bon.'
+                : checked.ready ? `Prêt : ${checked.plan.length} machine(s) à créer.`
+                : 'À corriger avant de déployer.'}
+            </span>
           </div>
+
+          {/* Simulation */}
+          {checked && !importResult && (
+            <div className="rounded-xl space-y-3 p-4" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
+              <h3 className="text-sm font-medium text-gray-300">Simulation</h3>
+              {checked.plan.map((vm, i) => (
+                <div key={i} className="text-sm">
+                  <div className={`flex items-center gap-2 ${vm.problems.length ? 'text-red-400' : 'text-green-400'}`}>
+                    {vm.problems.length ? <AlertCircle size={14} /> : <CheckCircle size={14} />}
+                    <span className="font-medium">{vm.name}</span>
+                    <span className="text-gray-500">{vm.type === 'lxc' ? 'conteneur' : 'VM'}{vm.vmid ? ` ${vm.vmid}` : ''}{vm.node ? ` sur ${vm.node}` : ''}</span>
+                  </div>
+                  {vm.problems.map((p, j) => <p key={j} className="ml-6 text-xs text-red-300">{p}</p>)}
+                  {vm.warnings.map((w, j) => <p key={j} className="ml-6 text-xs text-yellow-300">{w}</p>)}
+                </div>
+              ))}
+            </div>
+          )}
 
           {/* Import results */}
           {importResult && (
             <div className="rounded-xl space-y-2 p-4" style={{ backgroundColor: '#16162a', border: '1px solid #2a2a4a' }}>
               <h3 className="text-sm font-medium text-gray-300 mb-3">Résultats :</h3>
-              {importResult.created.map((item, i) => (
-                <div key={i} className="flex items-center gap-2 text-sm text-green-400">
-                  <CheckCircle size={14} />
-                  <span className="font-medium">{item.name}</span>
-                  <span className="text-green-600">— créée (VMID {item.vmid}) sur {item.node}</span>
-                </div>
-              ))}
-              {importResult.skipped.map((item, i) => (
-                <div key={i} className="flex items-center gap-2 text-sm text-yellow-400">
-                  <AlertCircle size={14} />
-                  <span className="font-medium">{item.name}</span>
-                  <span className="text-yellow-600">— ignorée : {item.reason}</span>
-                </div>
-              ))}
-              {importResult.errors.map((item, i) => (
+              {importResult.results.map((item, i) => item.error ? (
                 <div key={i} className="flex items-center gap-2 text-sm text-red-400">
                   <AlertCircle size={14} />
                   <span className="font-medium">{item.name}</span>
-                  <span className="text-red-600">— erreur : {item.error}</span>
+                  <span className="text-red-600">— refusée par Proxmox : {item.error}</span>
+                </div>
+              ) : (
+                <div key={i} className="flex items-center gap-2 text-sm text-green-400">
+                  <CheckCircle size={14} />
+                  <span className="font-medium">{item.name}</span>
+                  <span className="text-green-600">— création lancée (VMID {item.vmid}) sur {item.node} : voir les tâches Proxmox</span>
                 </div>
               ))}
-              {importResult.created.length === 0 && importResult.errors.length === 0 && importResult.skipped.length === 0 && (
-                <p className="text-sm text-gray-500">Aucune VM à importer.</p>
-              )}
             </div>
           )}
         </div>

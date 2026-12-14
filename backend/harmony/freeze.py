@@ -19,6 +19,7 @@ logger = logging.getLogger('harmony.freeze')
 ALLOWED = frozenset({
     'backups.create_backup', 'config_drift.take_snapshot', 'discovery.run_discovery',
     'pfsense.connect_pfsense', 'vm_notes.post_note', 'vm_notes.delete_note',
+    'vm_yaml.check_yaml',  # simulation : ne crée rien
 })
 # Agissent sur des VM sans avoir /vms/ dans leur adresse
 ALSO_BLOCKED = frozenset({

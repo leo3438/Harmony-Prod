@@ -256,8 +256,9 @@ def test_ipam_matches_address_to_the_right_card(client, pve):
 
 
 def test_exports_list_the_real_machines(client, pve):
+    pve.vm_config = lambda node, kind, vmid: {'memory': 512}
     hcl = client.get(f'/api/clusters/{CID}/terraform/export').get_data(as_text=True)
-    assert 'proxmox_vm_qemu" "ma-vm"' in hcl and 'proxmox_lxc" "mon-ct"' in hcl and pve.host in hcl
+    assert 'proxmox_vm_qemu" "ma_vm_7"' in hcl and 'proxmox_lxc" "mon_ct_8"' in hcl and pve.host in hcl
     fleet = client.get(f'/api/clusters/{CID}/vms/export-yaml').get_data(as_text=True)
     assert 'ma-vm' in fleet and 'mon-ct' in fleet
     stats = client.get(f'/api/clusters/{CID}/terraform/stats').get_json()
