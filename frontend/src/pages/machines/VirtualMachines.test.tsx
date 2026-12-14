@@ -6,6 +6,7 @@ import api from '../../api/client'
 import { useAppStore } from '../../store/appStore'
 import { useAuthStore } from '../../store/authStore'
 import VirtualMachines, { upFor } from './VirtualMachines'
+import { ToastContainer } from '../../components/ui/ToastContainer'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
@@ -47,7 +48,7 @@ afterEach(() => {
   api.defaults.adapter = originalAdapter
 })
 
-const show = () => act(async () => root.render(<MemoryRouter><VirtualMachines /></MemoryRouter>))
+const show = () => act(async () => root.render(<MemoryRouter><VirtualMachines /><ToastContainer /></MemoryRouter>))
 const rows = () => [...host.querySelectorAll('tbody th')].map(th => th.textContent)
 const button = (text: string) => [...host.querySelectorAll('button')].find(b => b.textContent === text)!
 const typeFilter = async (text: string) => {

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { changeMyPassword } from '../../api/access/auth'
 import { errorMessage } from '../../api/errors'
 import { useAuthStore } from '../../store/authStore'
+import { useAppStore } from '../../store/appStore'
 
 // Same rule as the backend (harmony/settings.py), which has the last word
 const MIN_LENGTH = 12
@@ -17,8 +18,7 @@ export function ChangePassword() {
   const setAuth = useAuthStore(s => s.setAuth)
   const [form, setForm] = useState(EMPTY)
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
-  const [changed, setChanged] = useState(false)
+  const addToast = useAppStore(s => s.addToast)
 
   const mismatch = form.confirm !== '' && form.next !== form.confirm
   const ready = form.current && form.next.length >= MIN_LENGTH && form.next === form.confirm && !saving
@@ -27,14 +27,13 @@ export function ChangePassword() {
     e.preventDefault()
     if (!ready) return
     setSaving(true)
-    setError('')
     try {
       const { token, user } = await changeMyPassword(form.current, form.next)
       setAuth(token, user)
       setForm(EMPTY)
-      setChanged(true)
+      addToast('Mot de passe changé. Vos autres sessions ont été fermées.', 'success')
     } catch (err) {
-      setError(errorMessage(err))
+      addToast(`Mot de passe non changé : ${errorMessage(err)}`, 'error')
     } finally {
       setSaving(false)
     }
@@ -47,14 +46,12 @@ export function ChangePassword() {
         <label key={key} className="block text-sm" style={{ color: 'var(--ink2)' }}>{label}
           <input
             type="password" autoComplete={autoComplete} value={form[key]}
-            onChange={e => { setForm(f => ({ ...f, [key]: e.target.value })); setChanged(false) }}
+            onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))}
             className="field block w-full mt-1.5"
           />
         </label>
       ))}
       {mismatch && <p className="text-xs text-red-300">Les deux mots de passe sont différents.</p>}
-      {error && <p className="text-sm text-red-300" role="alert">{error}</p>}
-      {changed && <p className="text-sm text-emerald-400" role="status">Mot de passe changé. Vos autres sessions ont été fermées.</p>}
       <div><button type="submit" disabled={!ready} className="btn bp">{saving ? 'Changement…' : 'Changer le mot de passe'}</button></div>
     </form>
   )

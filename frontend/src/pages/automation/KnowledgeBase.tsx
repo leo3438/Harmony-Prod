@@ -5,7 +5,7 @@ import { useState, useEffect, useRef } from 'react'
 import {
   BookOpen, Search, MessageSquare, FileText, Settings2,
   Sparkles, RefreshCw, Loader2, Trash2, ThumbsUp, Eye,
-  ChevronDown, ChevronUp, Plus, X, AlertCircle, CheckCircle2,
+  ChevronDown, ChevronUp, Plus, AlertCircle,
 } from '../../components/ui/icon'
 import clsx from 'clsx'
 import {
@@ -72,8 +72,6 @@ export default function KnowledgeBase() {
   })
   const [configSaving, setConfigSaving] = useState(false)
   const [testingLlm, setTestingLlm] = useState(false)
-  const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null)
-  const [configSaved, setConfigSaved] = useState(false)
 
   // ── Load stats + config on mount ──────────────────────────────────────────────
   useEffect(() => {
@@ -198,16 +196,17 @@ export default function KnowledgeBase() {
   }
 
   // ── Config ─────────────────────────────────────────────────────────────────
-  const handleSaveConfig = async () => {
+  /** Returns false when saving failed; `quiet` skips the success toast */
+  const handleSaveConfig = async (quiet = false) => {
     setConfigSaving(true)
-    setConfigSaved(false)
     try {
       await saveKbConfig(config)
-      setConfigSaved(true)
-      setTimeout(() => setConfigSaved(false), 3000)
+      if (!quiet) addToast('Configuration enregistrée', 'success')
       await loadStats()
+      return true
     } catch (e) {
       addToast(`Configuration non enregistrée : ${errorMessage(e)}`, 'error')
+      return false
     } finally {
       setConfigSaving(false)
     }
@@ -215,13 +214,12 @@ export default function KnowledgeBase() {
 
   const handleTestLlm = async () => {
     setTestingLlm(true)
-    setTestResult(null)
-    await handleSaveConfig()
     try {
+      if (!await handleSaveConfig(true)) return
       const res = await testKbLlm()
-      setTestResult({ success: res.success, message: res.message })
-    } catch {
-      setTestResult({ success: false, message: 'Erreur de connexion' })
+      addToast(res.message, res.success ? 'success' : 'error')
+    } catch (e) {
+      addToast(`Test impossible : ${errorMessage(e)}`, 'error')
     } finally {
       setTestingLlm(false)
     }
@@ -646,24 +644,6 @@ export default function KnowledgeBase() {
                 </button>
               )}
 
-              {testResult && (
-                <div className={clsx(
-                  'flex items-start gap-2 rounded-lg p-3 text-xs',
-                  testResult.success
-                    ? 'text-emerald-300'
-                    : 'text-red-300'
-                )}
-                  style={{
-                    backgroundColor: testResult.success
-                      ? 'color-mix(in srgb, var(--ok) 8%, transparent)'
-                      : 'color-mix(in srgb, var(--err) 8%, transparent)',
-                    border: `1px solid ${testResult.success ? 'color-mix(in srgb, var(--ok) 20%, transparent)' : 'color-mix(in srgb, var(--err) 20%, transparent)'}`,
-                  }}
-                >
-                  {testResult.success ? <CheckCircle2 size={13} /> : <X size={13} />}
-                  {testResult.message}
-                </div>
-              )}
             </div>
 
             <div className="rounded-xl p-5 space-y-3" style={CARD}>
@@ -693,12 +673,12 @@ export default function KnowledgeBase() {
             </div>
 
             <button
-              onClick={handleSaveConfig}
+              onClick={() => handleSaveConfig()}
               disabled={configSaving || !configLoaded}
               className="btn bp w-full justify-center"
             >
               {configSaving ? <Loader2 size={14} className="animate-spin" /> : null}
-              {configSaved ? 'Configuration sauvegardée !' : 'Sauvegarder'}
+              Enregistrer
             </button>
           </div>
         )}

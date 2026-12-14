@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest'
 import api from '../../api/client'
 import { useAuthStore } from '../../store/authStore'
 import Login from './Login'
+import { ToastContainer } from '../../components/ui/ToastContainer'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
@@ -41,7 +42,7 @@ afterEach(() => {
 // StrictMode runs effects twice, as in development
 const show = (hash = '') => act(async () => {
   window.history.replaceState(null, '', `/login${hash}`)
-  root.render(<StrictMode><MemoryRouter initialEntries={['/login']}><Routes>
+  root.render(<StrictMode><ToastContainer /><MemoryRouter initialEntries={['/login']}><Routes>
     <Route path="/login" element={<Login />} /><Route path="/" element={<>home</>} />
   </Routes></MemoryRouter></StrictMode>)
 })

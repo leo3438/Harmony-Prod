@@ -1,7 +1,7 @@
 import { LoadError } from '../../components/ui/LoadError'
 import { errorMessage } from '../../api/errors'
 import { useState, useEffect } from 'react'
-import { Key, Plus, Eye, EyeOff, Trash2, Edit2, Loader2, CheckCircle, XCircle, Wifi } from '../../components/ui/icon'
+import { Key, Plus, Eye, EyeOff, Trash2, Edit2, Loader2, Wifi } from '../../components/ui/icon'
 import { listCredentials, createCredential, updateCredential, deleteCredential, testCredential } from '../../api/access/credentials'
 import type { Credential } from '../../api/access/credentials'
 import { useAppStore } from '../../store/appStore'
@@ -37,7 +37,6 @@ export default function CredentialVault() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [revealed, setRevealed] = useState<Record<string, boolean>>({})
-  const [testResults, setTestResults] = useState<Record<string, { success: boolean; message: string; latency_ms?: number }>>({})
   const [testing, setTesting] = useState<Record<string, boolean>>({})
 
   const load = async () => {
@@ -103,7 +102,10 @@ export default function CredentialVault() {
     setTesting(prev => ({ ...prev, [id]: true }))
     try {
       const result = await testCredential(id)
-      setTestResults(prev => ({ ...prev, [id]: result }))
+      if (result.success) addToast(`Connexion réussie (${result.latency_ms ?? 0} ms)`, 'success')
+      else addToast(`Connexion impossible : ${result.message}`, 'error')
+    } catch (e) {
+      addToast(`Test impossible : ${errorMessage(e)}`, 'error')
     } finally {
       setTesting(prev => ({ ...prev, [id]: false }))
     }
@@ -174,7 +176,6 @@ export default function CredentialVault() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {creds.map(c => {
-              const testR = testResults[c.id]
               return (
                 <div key={c.id} className="rounded-xl p-5 space-y-3 flex flex-col" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                   <div className="flex items-start justify-between gap-2">
@@ -183,12 +184,6 @@ export default function CredentialVault() {
                         <span className={`text-[10px] px-1.5 py-0.5 rounded border ${TYPE_COLORS[c.type] ?? TYPE_COLORS.custom}`}>
                           {TYPE_LABELS[c.type] ?? c.type}
                         </span>
-                        {testR && (
-                          <span className={`text-[10px] px-1.5 py-0.5 rounded flex items-center gap-1 ${testR.success ? 'text-emerald-300 bg-emerald-900/30' : 'text-red-300 bg-red-900/30'}`}>
-                            {testR.success ? <CheckCircle size={9} /> : <XCircle size={9} />}
-                            {testR.success ? `OK ${testR.latency_ms ?? 0}ms` : 'Échec'}
-                          </span>
-                        )}
                       </div>
                       <h3 className="text-sm font-semibold text-white truncate">{c.name}</h3>
                       {c.host && <p className="text-xs text-gray-500 font-mono">{c.host}:{c.port}</p>}

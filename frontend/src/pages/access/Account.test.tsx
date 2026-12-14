@@ -3,9 +3,11 @@ import { createRoot, type Root } from 'react-dom/client'
 import { AxiosError } from 'axios'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it } from 'vitest'
+import { useAppStore } from '../../store/appStore'
 import api from '../../api/client'
 import { useAuthStore } from '../../store/authStore'
 import Account from './Account'
+import { ToastContainer } from '../../components/ui/ToastContainer'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
@@ -18,6 +20,7 @@ const USER = { id: '1', username: 'arnaud', role: 'admin' as const, created_at: 
 
 beforeEach(() => {
   sent = []
+  useAppStore.setState({ toasts: [] })
   useAuthStore.setState({ token: 't', user: USER })
   api.defaults.adapter = async config => {
     if (config.method === 'patch') sent.push(JSON.parse(config.data))
@@ -36,7 +39,7 @@ afterEach(() => {
   api.defaults.adapter = originalAdapter
 })
 
-const show = () => act(async () => root.render(<MemoryRouter><Account /></MemoryRouter>))
+const show = () => act(async () => root.render(<MemoryRouter><Account /><ToastContainer /></MemoryRouter>))
 const input = (label: string) => [...host.querySelectorAll('label')].find(l => l.textContent?.startsWith(label))!.querySelector('input')!
 const fill = (el: HTMLInputElement, value: string) => act(async () => {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(el, value)
@@ -54,7 +57,7 @@ it('saves the name, display name and e-mail, and keeps the session', async () =>
   expect(sent).toEqual([{ username: 'arnaud.r', display_name: '', email: 'a@exemple.fr' }])
   expect(useAuthStore.getState().user?.username).toBe('arnaud.r')
   expect(useAuthStore.getState().token).toBe('t')
-  expect(host.textContent).toContain('Enregistré.')
+  expect(host.textContent).toContain('Profil enregistré')
 })
 
 it('shows why the server refuses', async () => {
@@ -62,7 +65,7 @@ it('shows why the server refuses', async () => {
   await show()
   await fill(input('Nom de compte'), 'admin')
   await act(async () => save().click())
-  expect(host.querySelector('[role=alert]')?.textContent).toContain('déjà pris')
+  expect(host.textContent).toContain('Profil non enregistré : Le nom « admin » est déjà pris')
   expect(useAuthStore.getState().user?.username).toBe('arnaud')
 })
 

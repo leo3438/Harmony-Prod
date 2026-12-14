@@ -2,43 +2,30 @@ import { LoadError } from '../../components/ui/LoadError'
 import { errorMessage } from '../../api/errors'
 import { useState, useEffect, useRef } from 'react'
 import {
-  Activity, Copy, CheckCheck, RefreshCw, ChevronDown, ChevronRight,
+  Activity, Copy, RefreshCw, ChevronDown, ChevronRight,
   ExternalLink, Info, Loader2
 } from '../../components/ui/icon'
 import api from '../../api/client'
 import { backendOrigin } from '../../utils/backend'
 import clsx from 'clsx'
 import { Link } from 'react-router-dom'
+import { copyText } from '../../utils/clipboard'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function useCopy() {
-  const [copied, setCopied] = useState(false)
-  const copy = (text: string) => {
-    navigator.clipboard.writeText(text).then(() => {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1800)
-    })
-  }
-  return { copied, copy }
-}
-
 function CopyBtn({ text, small }: { text: string; small?: boolean }) {
-  const { copied, copy } = useCopy()
   return (
     <button
-      onClick={() => copy(text)}
+      onClick={() => copyText(text)}
       title="Copier"
       className={clsx(
         'flex items-center gap-1 rounded transition-colors',
         small ? 'p-1 text-xs' : 'px-2 py-1 text-xs',
-        copied
-          ? 'text-emerald-400 bg-emerald-900/20'
-          : 'text-gray-400 hover:text-gray-200 hover:bg-[var(--hov)]'
+        'text-gray-400 hover:text-gray-200 hover:bg-[var(--hov)]'
       )}
     >
-      {copied ? <CheckCheck size={12} /> : <Copy size={12} />}
-      {!small && (copied ? 'Copié !' : 'Copier')}
+      <Copy size={12} />
+      {!small && 'Copier'}
     </button>
   )
 }

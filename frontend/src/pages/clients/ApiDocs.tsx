@@ -2,8 +2,9 @@ import { tint } from '../../theme/colors'
 import { Link } from 'react-router-dom'
 import { useState } from 'react'
 import { Header } from '../../components/layout/Header'
-import { Copy, CheckCircle, ChevronDown, ChevronRight, Lock, Globe } from '../../components/ui/icon'
+import { Copy, ChevronDown, ChevronRight, Lock, Globe } from '../../components/ui/icon'
 import { backendOrigin } from '../../utils/backend'
+import { copyText } from '../../utils/clipboard'
 
 const CARD = { backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }
 
@@ -77,13 +78,10 @@ const TAGS = [...new Set(ENDPOINTS.map(e => e.tag))]
 
 function EndpointRow({ ep }: { ep: Endpoint }) {
   const [open, setOpen] = useState(false)
-  const [copied, setCopied] = useState(false)
   const color = METHOD_COLOR[ep.method] ?? 'var(--mut)'
 
   const copy = (text: string) => {
-    navigator.clipboard.writeText(text)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 1500)
+    copyText(text)
   }
 
   return (
@@ -124,7 +122,7 @@ function EndpointRow({ ep }: { ep: Endpoint }) {
                   {ep.body}
                 </pre>
                 <button onClick={() => copy(ep.body!)} className="absolute top-2 right-2 text-gray-600 hover:text-gray-300">
-                  {copied ? <CheckCircle size={12} className="text-emerald-400" /> : <Copy size={12} />}
+                  <Copy size={12} />
                 </button>
               </div>
             </div>

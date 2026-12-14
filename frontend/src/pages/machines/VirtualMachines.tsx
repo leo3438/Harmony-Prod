@@ -54,7 +54,7 @@ const snapName = (d = new Date()) =>
   `groupe-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`
 
 export default function VirtualMachines() {
-  const { clusters, selectedCluster, setSelectedCluster } = useAppStore()
+  const { clusters, selectedCluster, setSelectedCluster, addToast } = useAppStore()
   const user = useAuthStore(s => s.user)
   const acts = canChange(user)
 
@@ -67,7 +67,6 @@ export default function VirtualMachines() {
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [asking, setAsking] = useState<GroupAction | null>(null)
   const [running, setRunning] = useState(false)
-  const [outcome, setOutcome] = useState<{ ok: string; failed: string[] } | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -134,10 +133,8 @@ export default function VirtualMachines() {
     }))
     setRunning(false)
     setPicked(new Set())
-    setOutcome({
-      ok: ok ? `${GROUP[action].done} pour ${ok} ${ok > 1 ? 'machines' : 'machine'}${action === 'snapshot' ? ` (« ${name} »)` : ''}.` : '',
-      failed,
-    })
+    if (ok) addToast(`${GROUP[action].done} pour ${ok} ${ok > 1 ? 'machines' : 'machine'}${action === 'snapshot' ? ` (« ${name} »)` : ''}. L'état se met à jour dans quelques secondes.`, 'success')
+    failed.forEach(f => addToast(`Non fait pour ${f}`, 'error'))
     setTimeout(load, 3000)
   }
 
@@ -205,13 +202,6 @@ export default function VirtualMachines() {
             </div>
           )}
         </div>
-
-        {outcome && (
-          <div role="status" className="in flex flex-col" style={{ gap: 4, fontSize: 14 }}>
-            {outcome.ok && <span style={{ color: 'var(--ok)' }}>{outcome.ok} L'état se met à jour dans quelques secondes.</span>}
-            {outcome.failed.map(f => <span key={f} style={{ color: 'var(--err)' }}>Non fait pour {f}</span>)}
-          </div>
-        )}
 
         {loading && vms.length === 0 ? (
           <p style={{ margin: 0, fontSize: 14, color: 'var(--mut)' }}><span className="spin" aria-hidden="true" /> Lecture des machines…</p>

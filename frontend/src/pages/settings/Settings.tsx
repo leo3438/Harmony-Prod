@@ -58,7 +58,7 @@ function SmtpSection() {
   const [saving, setSaving]     = useState(false)
   const [testing, setTesting]   = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [msg, setMsg]           = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
+  const addToast = useAppStore(s => s.addToast)
 
   useEffect(() => {
     getSmtpConfig().then(cfg => {
@@ -71,25 +71,24 @@ function SmtpSection() {
   }, [])
 
   const handleSave = async () => {
-    setSaving(true); setMsg(null)
+    setSaving(true)
     try {
       await saveSmtpConfig({ host, port, username, password: password || undefined, from_addr: fromAddr, use_tls: useTls })
       setPassword('')
-      setMsg({ type: 'ok', text: 'Configuration SMTP sauvegardée.' })
+      addToast('Configuration SMTP enregistrée', 'success')
     } catch (e) {
-      setMsg({ type: 'err', text: `Configuration non sauvegardée : ${errorMessage(e)}` })
+      addToast(`Configuration SMTP non enregistrée : ${errorMessage(e)}`, 'error')
     } finally { setSaving(false) }
   }
 
   const handleTest = async () => {
     if (!testEmail) return
-    setTesting(true); setMsg(null)
+    setTesting(true)
     try {
       await testSmtp(testEmail)
-      setMsg({ type: 'ok', text: `Email de test envoyé à ${testEmail}.` })
-    } catch (e: unknown) {
-      const err = e as { response?: { data?: { error?: string } } }
-      setMsg({ type: 'err', text: err?.response?.data?.error || 'Envoi échoué.' })
+      addToast(`E-mail de test envoyé à ${testEmail}`, 'success')
+    } catch (e) {
+      addToast(`E-mail de test non envoyé : ${errorMessage(e)}`, 'error')
     } finally { setTesting(false) }
   }
 
@@ -161,9 +160,6 @@ function SmtpSection() {
         </div>
       </div>
 
-      {msg && (
-        <p className={`text-sm ${msg.type === 'ok' ? 'text-green-400' : 'text-red-400'}`}>{msg.text}</p>
-      )}
     </section>
   )
 }

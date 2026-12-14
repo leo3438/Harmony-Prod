@@ -2,9 +2,11 @@ import { act } from 'react'
 import { AxiosError } from 'axios'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it } from 'vitest'
+import { useAppStore } from '../../store/appStore'
 import api from '../../api/client'
 import { useAuthStore } from '../../store/authStore'
 import { ChangePassword } from './ChangePassword'
+import { ToastContainer } from '../ui/ToastContainer'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
@@ -17,6 +19,7 @@ let posted: any[]
 let refusal: string | null
 
 beforeEach(() => {
+  useAppStore.setState({ toasts: [] })
   useAuthStore.getState().setAuth('old-token', USER)
   posted = []
   refusal = null
@@ -28,7 +31,7 @@ beforeEach(() => {
   }
   host = document.createElement('div')
   root = createRoot(host)
-  act(() => root.render(<ChangePassword />))
+  act(() => root.render(<><ChangePassword /><ToastContainer /></>))
 })
 afterEach(() => {
   act(() => root.unmount())

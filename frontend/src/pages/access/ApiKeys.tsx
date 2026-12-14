@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { CheckCircle, Copy, Key, Plus, Trash2 } from '../../components/ui/icon'
+import { Copy, Key, Plus, Trash2 } from '../../components/ui/icon'
 import api from '../../api/client'
 import { errorMessage } from '../../api/errors'
 import { Header } from '../../components/layout/Header'
 import { LoadError } from '../../components/ui/LoadError'
 import { useFetch } from '../../hooks/useFetch'
 import { useAppStore } from '../../store/appStore'
+import { copyText } from '../../utils/clipboard'
 
 interface ApiKey {
   id: string
@@ -30,7 +31,6 @@ export default function ApiKeys() {
   const [form, setForm] = useState<typeof NEW_KEY | null>(null)
   const [saving, setSaving] = useState(false)
   const [secret, setSecret] = useState<string | null>(null)
-  const [copied, setCopied] = useState(false)
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -41,7 +41,6 @@ export default function ApiKeys() {
         name: form.name, role: form.role, days: form.days ? Number(form.days) : null,
       })
       setSecret(key.key_secret)
-      setCopied(false)
       setForm(null)
       reload()
     } catch (err) {
@@ -62,14 +61,7 @@ export default function ApiKeys() {
     reload()
   }
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(secret!)
-      setCopied(true)
-    } catch {
-      addToast('Copie impossible, sélectionnez la clé à la main', 'error')
-    }
-  }
+  const copy = () => copyText(secret!, 'Clé copiée', 'Copie impossible, sélectionnez la clé à la main')
 
   return (
     <div className="flex flex-col h-full">
@@ -83,7 +75,7 @@ export default function ApiKeys() {
             <div className="flex items-center gap-2 rounded-lg p-3" style={FIELD_STYLE}>
               <code className="text-xs font-mono text-emerald-300 flex-1 break-all">{secret}</code>
               <button onClick={copy} className="flex items-center gap-1 text-xs text-emerald-400">
-                {copied ? <CheckCircle size={12} /> : <Copy size={12} />} {copied ? 'Copié' : 'Copier'}
+                <Copy size={12} /> Copier
               </button>
             </div>
             <p className="text-xs text-gray-400">À envoyer dans l'en-tête <code>Authorization: Bearer {'<clé>'}</code></p>

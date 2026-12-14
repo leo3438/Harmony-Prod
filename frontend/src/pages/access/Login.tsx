@@ -6,6 +6,7 @@ import { login } from '../../api/access/auth'
 import { getOidcStatus, oidcLoginUrl, openOidcSession } from '../../api/access/oidcSettings'
 import { errorMessage } from '../../api/errors'
 import { useAuthStore } from '../../store/authStore'
+import { useAppStore } from '../../store/appStore'
 
 const SSO_ERRORS: Record<string, string> = {
   unavailable: "Le SSO n'est pas disponible",
@@ -28,7 +29,7 @@ export default function Login() {
   const [password, setPassword] = useState('')
   const [showPw,   setShowPw]   = useState(false)
   const [loading,  setLoading]  = useState(false)
-  const [error,    setError]    = useState<string | null>(null)
+  const addToast = useAppStore(s => s.addToast)
 
   // Étape 2FA
   const [totpRequired, setTotpRequired] = useState(false)
@@ -54,7 +55,7 @@ export default function Login() {
     // Read once: neither a reload nor a second run of this effect starts it again
     window.history.replaceState(window.history.state, '', window.location.pathname)
     if (refused) {
-      setError(SSO_ERRORS[refused] ?? 'Connexion SSO impossible')
+      addToast(SSO_ERRORS[refused] ?? 'Connexion SSO impossible', 'error')
       return
     }
     openOidcSession()
@@ -62,14 +63,13 @@ export default function Login() {
         setAuth(resp.token, resp.user)
         navigate('/', { replace: true })
       })
-      .catch(e => setError(errorMessage(e)))
+      .catch(e => addToast(errorMessage(e), 'error'))
   }, [navigate, setAuth])
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (!username || !password) return
     setLoading(true)
-    setError(null)
     try {
       const resp = await login(username, password)
       setAuth(resp.token, resp.user)
@@ -87,9 +87,8 @@ export default function Login() {
         // On ne peut pas avoir le token ici car le login n'est pas complet côté backend
         // On garde juste les credentials pour renvoyer avec le code TOTP
         setTotpRequired(true)
-        setError(null)
       } else {
-        setError(errorMessage(err))
+        addToast(errorMessage(err), 'error')
       }
     } finally {
       setLoading(false)
@@ -100,14 +99,13 @@ export default function Login() {
     e.preventDefault()
     if (!totpCode || totpCode.length < 6) return
     setTotpLoading(true)
-    setError(null)
     try {
       // Ré-envoyer le login avec le code TOTP inclus
       const resp = await login(username, password, totpCode)
       setAuth(resp.token, resp.user)
       navigate(from, { replace: true })
     } catch (err) {
-      setError(errorMessage(err))
+      addToast(errorMessage(err), 'error')
     } finally {
       setTotpLoading(false)
     }
@@ -151,12 +149,6 @@ export default function Login() {
                 />
               </div>
 
-              {error && (
-                <p className="text-sm text-red-400 flex items-center gap-1.5">
-                  <Lock size={12} /> {error}
-                </p>
-              )}
-
               <button
                 type="submit"
                 disabled={totpLoading || totpCode.length < 6}
@@ -168,7 +160,7 @@ export default function Login() {
 
               <button
                 type="button"
-                onClick={() => { setTotpRequired(false); setTotpCode(''); setError(null) }}
+                onClick={() => { setTotpRequired(false); setTotpCode('') }}
                 className="w-full text-xs text-gray-500 hover:text-gray-300 transition-colors py-1"
               >
                 ← Retour à la connexion
@@ -232,12 +224,6 @@ export default function Login() {
                 </button>
               </div>
             </div>
-
-            {error && (
-              <p className="text-sm text-red-400 flex items-center gap-1.5">
-                <Lock size={12} /> {error}
-              </p>
-            )}
 
             <button
               type="submit"

@@ -1,18 +1,17 @@
-import { LoadError } from '../../components/ui/LoadError'
 import { errorMessage } from '../../api/errors'
 import { useEffect, useState } from 'react'
-import { Code2, Copy, Download, RefreshCw, Check } from '../../components/ui/icon'
+import { Code2, Copy, Download, RefreshCw } from '../../components/ui/icon'
 import { exportTerraform, getTerraformStats } from '../../api/automation/terraform'
 import { useAppStore } from '../../store/appStore'
+import { copyText } from '../../utils/clipboard'
 
 export default function TerraformExport() {
+  const addToast = useAppStore(s => s.addToast)
   const clusters = useAppStore(s => s.clusters)
   const [clusterId, setClusterId] = useState('')
   const [hcl, setHcl] = useState('')
   const [stats, setStats] = useState<{ vm_count: number; lxc_count: number; nodes: string[] } | null>(null)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [copied, setCopied] = useState(false)
 
   useEffect(() => {
     if (clusters.length > 0 && !clusterId) {
@@ -25,7 +24,6 @@ export default function TerraformExport() {
     setLoading(true)
     setHcl('')
     setStats(null)
-    setError(null)
     try {
       const [content, s] = await Promise.all([
         exportTerraform(clusterId, 'hcl'),
@@ -34,7 +32,7 @@ export default function TerraformExport() {
       setHcl(content)
       setStats(s)
     } catch (e) {
-      setError(errorMessage(e))
+      addToast(`Export impossible : ${errorMessage(e)}`, 'error')
     } finally {
       setLoading(false)
     }
@@ -42,9 +40,7 @@ export default function TerraformExport() {
 
   const handleCopy = async () => {
     if (!hcl) return
-    await navigator.clipboard.writeText(hcl).catch(() => {})
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+    await copyText(hcl)
   }
 
   const handleDownload = () => {
@@ -98,8 +94,6 @@ export default function TerraformExport() {
         </button>
       </div>
 
-      <LoadError message={error} />
-
       {stats && (
         <div className="flex gap-4 flex-wrap">
           {[
@@ -143,8 +137,8 @@ export default function TerraformExport() {
               disabled={!hcl}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-gray-400 hover:text-gray-200 hover:bg-white/10 transition-colors disabled:opacity-40"
             >
-              {copied ? <Check size={13} className="text-green-400" /> : <Copy size={13} />}
-              {copied ? 'Copié !' : 'Copier'}
+              <Copy size={13} />
+              Copier
             </button>
             <button
               onClick={handleDownload}

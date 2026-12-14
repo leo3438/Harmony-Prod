@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react'
-import { Copy, CheckCircle } from '../../components/ui/icon'
+import { Copy } from '../../components/ui/icon'
 import { getTotpSetup, confirmTotp, disableTotp } from '../../api/access/auth'
 import type { TotpSetupData } from '../../api/access/auth'
 import { LoadError } from '../../components/ui/LoadError'
 import { errorMessage } from '../../api/errors'
 import { useAppStore } from '../../store/appStore'
+import { copyText } from '../../utils/clipboard'
 
 function PasswordField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
@@ -31,7 +32,6 @@ export default function TotpSetup() {
   const [confirmLoading, setConfirmLoading] = useState(false)
   const [password, setPassword]         = useState('')
   const [loadError, setLoadError]       = useState<string | null>(null)
-  const [copied, setCopied]             = useState(false)
   const [disableLoading, setDisableLoading] = useState(false)
 
   // Vérifier l'état 2FA au chargement
@@ -91,15 +91,7 @@ export default function TotpSetup() {
     }
   }
 
-  const handleCopy = async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    } catch {
-      /* ignore */
-    }
-  }
+  const handleCopy = (text: string) => copyText(text, 'Clé copiée')
 
   return (
     <section className="flex flex-col" style={{ gap: 12 }} aria-labelledby="totp-title">
@@ -127,7 +119,7 @@ export default function TotpSetup() {
               <code className="mono" style={{ fontSize: 13, wordBreak: 'break-all' }}>{setupData.secret}</code>
               <button type="button" className="btn" onClick={() => handleCopy(setupData.secret)} aria-label="Copier la clé"
                 style={{ height: 30, padding: '0 8px' }}>
-                {copied ? <CheckCircle key="ok" size={16} /> : <Copy key="copy" size={16} />}
+                <Copy key="copy" size={16} />
               </button>
             </div>
             <label className="block text-sm" style={{ color: 'var(--ink2)' }}>

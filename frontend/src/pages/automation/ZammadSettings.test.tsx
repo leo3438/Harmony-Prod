@@ -37,3 +37,16 @@ it('does not show unreadable tickets as no ticket', async () => {
   expect(host.textContent).toContain('Lecture impossible : Zammad : HTTP 401 : token invalide')
   expect(host.textContent).not.toContain('Aucun ticket ouvert')
 })
+
+it('gives the result of the connection test in a toast', async () => {
+  api.defaults.adapter = async config => {
+    const data = config.url === '/zammad/test' ? { success: false, message: 'HTTP 401 : token invalide' }
+      : config.url === '/zammad/tickets' ? [] : { url: 'https://z', enabled: true }
+    return { status: 200, statusText: '', data, headers: {}, config }
+  }
+  await act(async () => root.render(<MemoryRouter><ZammadSettings /></MemoryRouter>))
+  const test = [...host.querySelectorAll('button')].find(b => b.textContent?.includes('Tester la connexion'))!
+  await act(async () => test.click())
+  expect(useAppStore.getState().toasts.map(t => `${t.type} ${t.message}`)).toEqual(['error HTTP 401 : token invalide'])
+  expect(host.textContent).not.toContain('token invalide')
+})

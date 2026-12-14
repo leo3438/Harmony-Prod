@@ -168,21 +168,20 @@ it('does not open an unreadable runbook, which saving would empty', async () => 
   await click([...host.querySelectorAll('button')].find(b => b.textContent?.includes('mon-runbook')))
   await click([...host.querySelectorAll('button')].find(b => b.textContent?.includes('Modifier') || b.getAttribute('aria-label') === 'Modifier'))
   expectOnlyErrors()
-  expect(button('Sauvegarder')).toBeUndefined()
+  expect(button('Enregistrer')).toBeUndefined()
 })
 
 it('does not offer to overwrite SSO settings it could not read', async () => {
   await show(OidcSettings)
   expect(text()).toContain('Refusé par Proxmox')
-  expect(button('Sauvegarder')).toBeUndefined()
+  expect(button('Enregistrer')).toBeUndefined()
 })
 
 it('reports SSO settings that were not saved', async () => {
   replies['get /auth/oidc/config'] = { enabled: 0, provider_name: 'custom', client_id: '', client_secret: '', discovery_url: '', redirect_uri: '', button_label: '' }
   await show(OidcSettings)
-  await click(button('Sauvegarder'))
+  await click(button('Enregistrer'))
   expectOnlyErrors()
-  expect(text()).not.toContain('Sauvegardé !')
 })
 
 it('does not call a firewall disabled when it cannot be read', async () => {

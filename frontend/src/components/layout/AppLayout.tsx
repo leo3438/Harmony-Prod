@@ -5,7 +5,6 @@ import { Sidebar } from './Sidebar'
 import { MobileHeader, MobileTabs } from './MobileBars'
 import { useTheme } from '../../hooks/useTheme'
 import { useAlertCount } from '../../hooks/useAlertCount'
-import { ToastContainer } from '../ui/ToastContainer'
 import { CommandPalette } from '../ui/CommandPalette'
 import { OnboardingWizard } from '../onboarding/OnboardingWizard'
 import { useAppStore } from '../../store/appStore'
@@ -44,7 +43,6 @@ export function AppLayout() {
         </main>
         <MobileTabs alertCount={alertCount} />
       </div>
-      <ToastContainer />
       <CommandPalette />
       {showOnboarding && <OnboardingWizard onClose={() => setShowOnboarding(false)} />}
     </div>

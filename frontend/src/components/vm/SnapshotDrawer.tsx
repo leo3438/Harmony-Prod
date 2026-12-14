@@ -37,7 +37,7 @@ export function SnapshotDrawer({ vm, onClose }: Props) {
   const [desc, setDesc]         = useState('')
   const [vmstate, setVmstate]   = useState(false)
   const [creating, setCreating] = useState(false)
-  const [nameError, setNameError] = useState('')
+  const [nameError, setNameError] = useState(false)
 
   // Action en cours (rollback / delete) par snapname
   const [error, setError] = useState<string | null>(null)
@@ -60,10 +60,11 @@ export function SnapshotDrawer({ vm, onClose }: Props) {
 
   const handleCreate = async () => {
     if (!SNAP_NAME_RE.test(name)) {
-      setNameError('Lettres, chiffres, - _ uniquement (max 40 caractères)')
+      setNameError(true)
+      addToast('Nom du snapshot : lettres, chiffres, - et _ uniquement, 40 caractères au plus', 'error')
       return
     }
-    setNameError('')
+    setNameError(false)
     setCreating(true)
     try {
       await createSnapshot(vm.cluster_id, vm.type as 'qemu' | 'lxc', vm.vmid, {
@@ -271,14 +272,11 @@ export function SnapshotDrawer({ vm, onClose }: Props) {
                 </label>
                 <input
                   value={name}
-                  onChange={e => { setName(e.target.value); setNameError('') }}
+                  onChange={e => { setName(e.target.value); setNameError(false) }}
                   placeholder="ex: snap-avant-mise-a-jour"
                   className="field w-full"
                   style={{ backgroundColor: 'var(--hov)', border: `1px solid ${nameError ? 'var(--err)' : 'var(--line)'}` }}
                 />
-                {nameError && (
-                  <p className="text-xs text-red-400 mt-1">{nameError}</p>
-                )}
               </div>
 
               <div>

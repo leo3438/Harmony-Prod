@@ -4,7 +4,7 @@ import { errorMessage } from '../../api/errors'
 import { useState, useEffect } from 'react'
 import {
   Users, RefreshCw, Loader2, Plus, Trash2, Key, Eye, EyeOff,
-  CheckCircle2, XCircle, Copy, CheckCheck, ChevronDown, ChevronRight,
+  CheckCircle2, XCircle, Copy, ChevronDown, ChevronRight,
   Shield, Lock
 } from '../../components/ui/icon'
 import { useAppStore } from '../../store/appStore'
@@ -14,17 +14,17 @@ import {
 } from '../../api/access/users'
 import type { PveUser, PveRole, PveAclEntry } from '../../api/access/users'
 import clsx from 'clsx'
+import { copyText } from '../../utils/clipboard'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function CopyBtn({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false)
   const copy = () => {
-    navigator.clipboard.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1800) })
+    copyText(text)
   }
   return (
     <button onClick={copy} className="p-1 rounded text-gray-500 hover:text-gray-200 transition-colors">
-      {copied ? <CheckCheck size={12} className="text-emerald-400" /> : <Copy size={12} />}
+      <Copy size={12} />
     </button>
   )
 }

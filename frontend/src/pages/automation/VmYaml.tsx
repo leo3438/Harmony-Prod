@@ -1,11 +1,11 @@
 import { useClusterChoice } from '../../hooks/useNodeChoice'
-import { LoadError } from '../../components/ui/LoadError'
 import { errorMessage } from '../../api/errors'
 import { useState } from 'react'
 import { FileCode, Copy, Download, Upload, Play, Check, AlertCircle, CheckCircle } from '../../components/ui/icon'
 import { exportVmsYaml, importVmsYaml, checkVmsYaml, type ImportResult, type ImportCheck } from '../../api/automation/vmYaml'
 import { isAxiosError } from 'axios'
 import { useAppStore } from '../../store/appStore'
+import { copyText } from '../../utils/clipboard'
 
 const DEFAULT_TEMPLATE = `# Mémoire en Mo, disque en Go. vmid facultatif : un libre est choisi.
 vms:
@@ -40,9 +40,7 @@ export default function VmYaml() {
 
   // Export state
   const [exportContent, setExportContent] = useState('')
-  const [error, setError] = useState<string | null>(null)
   const [exporting, setExporting] = useState(false)
-  const [exportCopied, setExportCopied] = useState(false)
 
   // Import state
   const [importContent, setImportContent] = useState(DEFAULT_TEMPLATE)
@@ -71,20 +69,17 @@ export default function VmYaml() {
     if (!clusterId) return
     setExporting(true)
     setExportContent('')
-    setError(null)
     try {
       setExportContent(await exportVmsYaml(clusterId))
     } catch (e) {
-      setError(errorMessage(e))
+      addToast(`Export impossible : ${errorMessage(e)}`, 'error')
     } finally {
       setExporting(false)
     }
   }
 
   const handleCopyExport = async () => {
-    await navigator.clipboard.writeText(exportContent).catch(() => {})
-    setExportCopied(true)
-    setTimeout(() => setExportCopied(false), 2000)
+    await copyText(exportContent)
   }
 
   const handleDownloadExport = () => {
@@ -167,7 +162,6 @@ export default function VmYaml() {
               Exporter
             </button>
           </div>
-          <LoadError message={error} />
           <div className="rounded-xl overflow-hidden" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
             <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: '1px solid var(--line)' }}>
               <span className="text-xs text-gray-500 font-mono">fleet.yaml</span>
@@ -177,8 +171,8 @@ export default function VmYaml() {
                   disabled={!exportContent}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-gray-400 hover:text-gray-200 hover:bg-white/10 transition-colors disabled:opacity-40"
                 >
-                  {exportCopied ? <Check size={13} className="text-green-400" /> : <Copy size={13} />}
-                  {exportCopied ? 'Copié !' : 'Copier'}
+                  <Copy size={13} />
+                  Copier
                 </button>
                 <button
                   onClick={handleDownloadExport}

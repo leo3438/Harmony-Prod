@@ -135,7 +135,6 @@ function ClusterForm({ id }: { id?: string }) {
   const setClusters = useAppStore(s => s.setClusters)
   const [form, setForm] = useState<FormState>(INITIAL_STATE)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
   const [loadError, setLoadError] = useState<string | null>(null)
   const [ready, setReady] = useState(!id)
   const [saved, setSaved] = useState<string[]>([])
@@ -171,11 +170,10 @@ function ClusterForm({ id }: { id?: string }) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!form.name.trim()) { setError('Le nom du cluster est requis.'); return }
-    if (!form.host.trim() && form.type !== 'aws') { setError('L\'hôte est requis.'); return }
+    if (!form.name.trim()) { addToast('Le nom du cluster est requis', 'error'); return }
+    if (!form.host.trim() && form.type !== 'aws') { addToast('L\'hôte est requis', 'error'); return }
 
     setLoading(true)
-    setError('')
 
     const withToken = form.type === 'proxmox' && form.auth === 'token'
     const payload: AddClusterPayload = {
@@ -199,7 +197,7 @@ function ClusterForm({ id }: { id?: string }) {
       if (id) await updateCluster(id, payload)
       else await addCluster(payload)
     } catch (e) {
-      setError(`Hyperviseur non ${id ? 'modifié' : 'ajouté'} : ${errorMessage(e)}`)
+      addToast(`Hyperviseur non ${id ? 'modifié' : 'ajouté'} : ${errorMessage(e)}`, 'error')
       setLoading(false)
       return
     }
@@ -390,12 +388,6 @@ function ClusterForm({ id }: { id?: string }) {
               </div>
             </div>
           </section>
-
-          {error && (
-            <div className="rounded-lg px-4 py-2 text-sm text-red-400" style={{ backgroundColor: 'var(--errT)', border: '1px solid color-mix(in srgb, var(--err) 27%, transparent)' }}>
-              {error}
-            </div>
-          )}
 
           <div className="flex gap-3">
             <button

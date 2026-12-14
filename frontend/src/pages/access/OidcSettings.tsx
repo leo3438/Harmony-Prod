@@ -3,9 +3,10 @@ import { useAppStore } from '../../store/appStore'
 import { LoadError } from '../../components/ui/LoadError'
 import { errorMessage } from '../../api/errors'
 import { useEffect, useState } from 'react'
-import { Key, Save, TestTube, ExternalLink, Check, AlertCircle, Eye, EyeOff, Copy } from '../../components/ui/icon'
+import { Key, Save, TestTube, ExternalLink, Eye, EyeOff, Copy } from '../../components/ui/icon'
 import { getOidcConfig, saveOidcConfig, testOidcConnection, type OidcConfig } from '../../api/access/oidcSettings'
 import { oidcRedirectUri } from '../../utils/backend'
+import { copyText } from '../../utils/clipboard'
 
 const PROVIDERS = [
   { id: 'google',    label: 'Google',    color: '#4285F4', emoji: '🔵', discoveryUrl: 'https://accounts.google.com/.well-known/openid-configuration' },
@@ -28,10 +29,7 @@ export default function OidcSettings() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [testing, setTesting] = useState(false)
-  const [testResult, setTestResult] = useState<{ success: boolean; issuer?: string; error?: string } | null>(null)
-  const [saveOk, setSaveOk] = useState(false)
   const [showSecret, setShowSecret] = useState(false)
-  const [uriCopied, setUriCopied] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const addToast = useAppStore(s => s.addToast)
 
@@ -55,10 +53,9 @@ export default function OidcSettings() {
     setSaving(true)
     try {
       await saveOidcConfig(cfg)
-      setSaveOk(true)
-      setTimeout(() => setSaveOk(false), 2500)
+      addToast('Configuration SSO enregistrée', 'success')
     } catch (e) {
-      addToast(`Configuration non sauvegardée : ${errorMessage(e)}`, 'error')
+      addToast(`Configuration SSO non enregistrée : ${errorMessage(e)}`, 'error')
     } finally {
       setSaving(false)
     }
@@ -66,16 +63,14 @@ export default function OidcSettings() {
 
   const handleTest = async () => {
     setTesting(true)
-    setTestResult(null)
     const result = await testOidcConnection(cfg.discovery_url)
-    setTestResult(result)
     setTesting(false)
+    if (result.success) addToast(`Connexion réussie. Émetteur : ${result.issuer}`, 'success')
+    else addToast(`Connexion impossible : ${result.error}`, 'error')
   }
 
   const handleCopyUri = async () => {
-    await navigator.clipboard.writeText(cfg.redirect_uri).catch(() => {})
-    setUriCopied(true)
-    setTimeout(() => setUriCopied(false), 2000)
+    await copyText(cfg.redirect_uri)
   }
 
   const activeProvider = PROVIDERS.find(p => p.id === cfg.provider_name) || PROVIDERS[PROVIDERS.length - 1]
@@ -206,7 +201,7 @@ export default function OidcSettings() {
               onClick={handleCopyUri}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300"
             >
-              {uriCopied ? <Check size={14} className="text-green-400" /> : <Copy size={14} />}
+              <Copy size={14} />
             </button>
           </div>
           <p className="text-xs text-gray-600 mt-1">À enregistrer dans votre provider OIDC</p>
@@ -238,24 +233,6 @@ export default function OidcSettings() {
           />
         </div>
       </div>
-
-      {testResult && (
-        <div
-          className={`rounded-xl p-4 flex items-start gap-2 text-sm ${testResult.success ? 'text-green-400' : 'text-red-400'}`}
-          style={{
-            backgroundColor: testResult.success ? 'color-mix(in srgb, var(--ok) 8%, transparent)' : 'color-mix(in srgb, var(--err) 8%, transparent)',
-            border: `1px solid ${testResult.success ? 'color-mix(in srgb, var(--ok) 30%, transparent)' : 'color-mix(in srgb, var(--err) 30%, transparent)'}`,
-          }}
-        >
-          {testResult.success ? <Check size={16} className="flex-shrink-0 mt-0.5" /> : <AlertCircle size={16} className="flex-shrink-0 mt-0.5" />}
-          <div>
-            {testResult.success
-              ? <><span className="font-medium">Connexion réussie.</span> Émetteur : {testResult.issuer}</>
-              : <><span className="font-medium">Erreur :</span> {testResult.error}</>
-            }
-          </div>
-        </div>
-      )}
 
       <div className="rounded-xl p-5 space-y-3" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
         <h2 className="text-sm font-semibold text-gray-300">Aperçu bouton SSO</h2>
@@ -291,8 +268,8 @@ export default function OidcSettings() {
           className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white transition-colors disabled:opacity-50"
           style={{ backgroundColor: 'var(--acc)' }}
         >
-          {saveOk ? <Check size={14} className="text-green-300" /> : <Save size={14} />}
-          {saveOk ? 'Sauvegardé !' : saving ? 'Sauvegarde...' : 'Sauvegarder'}
+          <Save size={14} />
+          {saving ? 'Enregistrement…' : 'Enregistrer'}
         </button>
       </div>
     </div>

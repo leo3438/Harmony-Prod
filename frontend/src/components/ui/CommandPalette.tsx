@@ -184,7 +184,6 @@ export function CommandPalette() {
         <div className="flex flex-wrap" style={{ gap: '6px 18px', padding: '12px 16px', borderTop: '1px solid var(--line)', background: 'var(--bg)', fontSize: 13, color: 'var(--mut)' }}>
           <span><span className="k">↑</span> <span className="k">↓</span> pour choisir</span>
           <span><span className="k">Entrée</span> pour ouvrir</span>
-          <span className="hidden sm:block" style={{ flexGrow: 1, textAlign: 'right' }}>Toutes les pages d'Harmony sont ici, même hors du menu.</span>
         </div>
       </div>
     </div>,

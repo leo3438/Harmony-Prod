@@ -122,6 +122,7 @@ Maquette d'Arnaud : `~/Downloads/Harmony-maquette/` (ouvrir `index.html`).
 - [ ] 6.7 🟡 👤 Écrans non dessinés : nœuds, sauvegardes, alertes, réglages, connexion
 - [ ] 6.8 🟡 Relire les textes des autres pages : mots anglais restants (Backup, Logs, Peer, Endpoint…), majuscules à l'anglaise (« Historique des Backups »), icônes et cartes arrondies de l'ancien style, choix d'un nœud et onglets encore à passer au sélecteur animé (Services systemd, Tâches cron, Processus, Paquets, SDN, Ansible, Capacité, Kubernetes)
 - [x] 6.9 🟠 Retours du 14 décembre 2026 : sélecteurs animés en couleur principale, pas de cadre autour d'un contenu seul (listes vides, tableaux), suivi d'étapes de la création de machine, thème en simple icône, icônes Papicons, retrait de « Celles qui ne sont pas dans le menu », vrai profil (nom, e-mail, mot de passe), transitions d'icônes en fondu et flou, effet élastique en bout de liste, cartes à plat dans les cartes
+- [x] 6.10 🟡 Messages après une action (enregistrer, tester, copier, erreur) en toasts, y compris sur la page de connexion ; phrase « même hors du menu » retirée de la recherche
 
 ## Étape 7 — Remise à plat avant la mise en ligne (demande du 14 décembre 2026)
 

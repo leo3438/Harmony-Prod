@@ -92,7 +92,7 @@ it('stays on the form and says why the cluster was refused', async () => {
   refuse = 'Connexion impossible : invalid token'
   await start()
   await click("Ajouter l'hyperviseur")
-  expect(host.textContent).toContain('invalid token')
+  expect(toasts()).toContain('error Hyperviseur non ajouté : Connexion impossible : invalid token')
   expect(field('Nom du cluster')!.value).toBe('Prod')
   expect(toasts()).not.toContain('success')
 })
@@ -123,7 +123,7 @@ it('edits a cluster, keeping the secret that was not retyped', async () => {
   await fill('Nom du cluster', 'Prod 2')
   refuse = 'Connexion impossible'
   await click('Enregistrer')
-  expect(host.textContent).toContain('non modifié : Connexion impossible')
+  expect(toasts()).toContain('non modifié : Connexion impossible')
   refuse = null
   await click('Enregistrer')
   expect(sent[1][0]).toBe('put /clusters/c1')

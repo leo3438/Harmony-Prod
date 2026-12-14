@@ -6,6 +6,7 @@ import { listSshKeys, createSshKey, deleteSshKey } from '../../api/nodes/sysadmi
 import type { SshKey } from '../../api/nodes/sysadmin'
 import { useAppStore } from '../../store/appStore'
 import { Key, Plus, Trash2, Copy, Search } from '../../components/ui/icon'
+import { copyText } from '../../utils/clipboard'
 
 const CARD = { backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }
 const INPUT = { backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }
@@ -46,7 +47,7 @@ export default function SshKeyInventory() {
     }
   }
 
-  const copy = (text: string) => { navigator.clipboard.writeText(text); addToast('Copié !', 'info') }
+  const copy = (text: string) => copyText(text)
 
   const filtered = keys.filter(k =>
     k.name.toLowerCase().includes(search.toLowerCase()) ||

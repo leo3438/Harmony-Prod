@@ -7,6 +7,7 @@ import {
   ChevronRight, Code2, Layers, Wrench, BarChart2, Users,
   Copy, CheckCircle, FileText, Zap, Terminal, Activity
 } from '../../components/ui/icon'
+import { copyText } from '../../utils/clipboard'
 
 const CARD  = { backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }
 
@@ -36,18 +37,15 @@ function P({ children }: { children: React.ReactNode }) {
 }
 
 function CodeBlock({ code, lang = '' }: { code: string; lang?: string }) {
-  const [copied, setCopied] = useState(false)
   const copy = () => {
-    navigator.clipboard.writeText(code)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 1500)
+    copyText(code)
   }
   return (
     <div className="relative rounded-xl overflow-hidden mb-4" style={{ backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }}>
       <div className="flex items-center justify-between px-4 py-2 border-b" style={{ borderColor: 'var(--line)', backgroundColor: 'var(--side)' }}>
         <span className="text-[10px] text-gray-600 font-mono uppercase tracking-wider">{lang || 'code'}</span>
         <button onClick={copy} className="text-gray-600 hover:text-gray-300 transition-colors">
-          {copied ? <CheckCircle size={13} className="text-emerald-400" /> : <Copy size={13} />}
+          <Copy size={13} />
         </button>
       </div>
       <pre className="px-4 py-3 text-xs text-gray-300 font-mono overflow-x-auto leading-relaxed whitespace-pre">{code.trim()}</pre>

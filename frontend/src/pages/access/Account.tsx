@@ -3,6 +3,7 @@ import { updateMe } from '../../api/access/auth'
 import { errorMessage } from '../../api/errors'
 import { ChangePassword } from '../../components/auth/ChangePassword'
 import { useAuthStore } from '../../store/authStore'
+import { useAppStore } from '../../store/appStore'
 import TwoFactor from './TotpSetup'
 
 const ROLE = { admin: 'Administrateur', viewer: 'Lecture seule', client: 'Client' } as const
@@ -13,7 +14,7 @@ function Identity() {
     username: user?.username ?? '', display_name: user?.display_name ?? '', email: user?.email ?? '',
   })
   const [saving, setSaving] = useState(false)
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
+  const addToast = useAppStore(s => s.addToast)
   if (!user || !token) return null
 
   const changed = form.username !== user.username || form.display_name !== (user.display_name ?? '')
@@ -22,13 +23,12 @@ function Identity() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setSaving(true)
-    setMessage(null)
     try {
       const fresh = await updateMe(form)
       setAuth(token, { ...user, ...fresh })
-      setMessage({ ok: true, text: 'Enregistré.' })
+      addToast('Profil enregistré', 'success')
     } catch (err) {
-      setMessage({ ok: false, text: errorMessage(err) })
+      addToast(`Profil non enregistré : ${errorMessage(err)}`, 'error')
     } finally {
       setSaving(false)
     }
@@ -36,7 +36,6 @@ function Identity() {
 
   const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm(f => ({ ...f, [key]: e.target.value }))
-    setMessage(null)
   }
 
   return (
@@ -62,11 +61,6 @@ function Identity() {
         <input className="field block w-full mt-1.5" type="email" value={form.email} onChange={set('email')}
           placeholder="nom@exemple.fr" autoComplete="email" />
       </label>
-      {message && (
-        <p role={message.ok ? 'status' : 'alert'} style={{ color: message.ok ? 'var(--ok)' : 'var(--err)', fontSize: 14 }}>
-          {message.text}
-        </p>
-      )}
       <div><button type="submit" className="btn bp" disabled={!changed || saving}>{saving ? 'Enregistrement…' : 'Enregistrer'}</button></div>
     </form>
   )

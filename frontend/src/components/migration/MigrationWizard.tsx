@@ -31,7 +31,7 @@ interface Props {
 }
 
 export function MigrationWizard({ initialVm }: Props) {
-  const { clusters } = useAppStore()
+  const { clusters, addToast } = useAppStore()
   const [step, setStep] = useState<Step>('source')
   const [form, setForm] = useState<Form>({
     src_cluster: initialVm?.cluster_id ?? '',
@@ -54,7 +54,6 @@ export function MigrationWizard({ initialVm }: Props) {
   const [preflightLoading, setPreflightLoading] = useState(false)
   const [jobId, setJobId] = useState<string | null>(null)
   const [job, setJob] = useState<MigrationJob | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const [optionsError, setOptionsError] = useState<string | null>(null)
 
   const set = (patch: Partial<Form>) => setForm(f => ({ ...f, ...patch }))
@@ -96,7 +95,6 @@ export function MigrationWizard({ initialVm }: Props) {
     if (!form.vmid || !form.src_cluster || !form.dst_cluster || !form.dst_node || !form.dst_storage) return
     setPreflightLoading(true)
     setPreflightResult(null)
-    setError(null)
     try {
       const result = await preflight({
         src_cluster: form.src_cluster,
@@ -112,7 +110,7 @@ export function MigrationWizard({ initialVm }: Props) {
       // Always the latest: an earlier check may have been for another cluster
       set({ dst_vmid: result.suggested_dst_vmid ?? null })
     } catch (e) {
-      setError(`Vérification impossible : ${errorMessage(e)}`)
+      addToast(`Vérification impossible : ${errorMessage(e)}`, 'error')
     } finally {
       setPreflightLoading(false)
     }
@@ -120,7 +118,6 @@ export function MigrationWizard({ initialVm }: Props) {
 
   const launch = async () => {
     if (!form.vmid || !form.dst_bridge) return
-    setError(null)
     try {
       const res = await startMigration({
         src_cluster: form.src_cluster,
@@ -139,8 +136,8 @@ export function MigrationWizard({ initialVm }: Props) {
       setJobId(res.job_id)
       setJob({ job_id: res.job_id, status: 'pending', message: 'En attente…', progress: 0, created_at: new Date().toISOString() })
       setStep('running')
-    } catch (e: unknown) {
-      setError(errorMessage(e))
+    } catch (e) {
+      addToast(`Migration non lancée : ${errorMessage(e)}`, 'error')
     }
   }
 
@@ -172,7 +169,6 @@ export function MigrationWizard({ initialVm }: Props) {
           result={preflightResult} loading={preflightLoading}
           onBack={() => setStep('options')}
           onLaunch={launch}
-          error={error}
         />
       )}
       {step === 'running' && job && (
@@ -390,9 +386,9 @@ function StepOptions({ form, set, onBack, onNext }: {
   )
 }
 
-function StepPreflight({ result, loading, onBack, onLaunch, error }: {
+function StepPreflight({ result, loading, onBack, onLaunch }: {
   result: PreflightResult | null; loading: boolean
-  onBack: () => void; onLaunch: () => void; error: string | null
+  onBack: () => void; onLaunch: () => void
 }) {
   const CHECK_LABELS: Record<string, string> = {
     source_cluster:           'Cluster source accessible',
@@ -435,11 +431,6 @@ function StepPreflight({ result, loading, onBack, onLaunch, error }: {
         </div>
       )}
 
-      {error && (
-        <div className="bg-red-900/30 border border-red-800 rounded-lg p-3 text-sm text-red-300">
-          {error}
-        </div>
-      )}
 
       <div className="flex justify-between">
         <button onClick={onBack} className="btn">

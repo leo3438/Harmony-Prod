@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { AppLayout } from './components/layout/AppLayout'
 import { AuthGuard } from './components/auth/AuthGuard'
+import { ToastContainer } from './components/ui/ToastContainer'
 import Account from './pages/access/Account'
 import Accounts from './pages/access/Accounts'
 import ApiKeys from './pages/access/ApiKeys'
@@ -190,6 +191,7 @@ export default function App() {
           <Route path="/change-log"        element={<ChangeLog />} />
         </Route>
       </Routes>
+      <ToastContainer />
     </BrowserRouter>
   )
 }

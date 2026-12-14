@@ -10,6 +10,7 @@ import {
 import type { WgServer, WgPeer, WgPeerConfig } from '../../api/network/wireguard'
 import { listCredentials } from '../../api/access/credentials'
 import type { Credential } from '../../api/access/credentials'
+import { copyText } from '../../utils/clipboard'
 
 
 export default function WireGuard() {
@@ -330,7 +331,7 @@ export default function WireGuard() {
                   </div>
                 )}
                 <div className="flex gap-2">
-                  <button onClick={() => navigator.clipboard.writeText(newPeerConfig.config)} className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg text-gray-300 hover:text-white transition-colors" style={{ border: '1px solid var(--line)' }}>
+                  <button onClick={() => copyText(newPeerConfig.config, 'Configuration copiée')} className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg text-gray-300 hover:text-white transition-colors" style={{ border: '1px solid var(--line)' }}>
                     <Copy size={12} /> Copier
                   </button>
                   <button onClick={() => {

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { MessageSquare, Save, CheckCircle, XCircle, Loader2, ExternalLink } from '../../components/ui/icon'
+import { MessageSquare, Save, Loader2, ExternalLink } from '../../components/ui/icon'
 import { useAppStore } from '../../store/appStore'
 import {
   getZammadConfig, saveZammadConfig, testZammad, listTickets,
@@ -25,7 +25,6 @@ export default function ZammadSettings() {
   const [token, setToken] = useState('')
   const [saving, setSaving] = useState(false)
   const [testing, setTesting] = useState(false)
-  const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null)
   const [tickets, setTickets] = useState<ZammadTicket[]>([])
   const [ticketsLoading, setTicketsLoading] = useState(false)
   const [ticketsError, setTicketsError] = useState<string | null>(null)
@@ -53,9 +52,9 @@ export default function ZammadSettings() {
     setSaving(true)
     try {
       await saveZammadConfig({ ...config, token: token || '***' })
-      addToast('Configuration Zammad sauvegardée', 'success')
-    } catch {
-      addToast('Erreur lors de la sauvegarde', 'error')
+      addToast('Configuration Zammad enregistrée', 'success')
+    } catch (e) {
+      addToast(`Configuration Zammad non enregistrée : ${errorMessage(e)}`, 'error')
     } finally {
       setSaving(false)
     }
@@ -63,10 +62,11 @@ export default function ZammadSettings() {
 
   const handleTest = async () => {
     setTesting(true)
-    setTestResult(null)
     try {
       const result = await testZammad()
-      setTestResult(result)
+      addToast(result.message, result.success ? 'success' : 'error')
+    } catch (e) {
+      addToast(`Test impossible : ${errorMessage(e)}`, 'error')
     } finally {
       setTesting(false)
     }
@@ -110,12 +110,6 @@ export default function ZammadSettings() {
               {testing ? <Loader2 size={14} className="animate-spin" /> : <MessageSquare size={14} />}
               Tester la connexion
             </button>
-            {testResult && (
-              <span className={clsx('flex items-center gap-1.5 text-xs', testResult.success ? 'text-emerald-400' : 'text-red-400')}>
-                {testResult.success ? <CheckCircle size={13} /> : <XCircle size={13} />}
-                {testResult.message}
-              </span>
-            )}
           </div>
         </div>
 
