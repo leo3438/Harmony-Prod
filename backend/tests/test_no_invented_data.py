@@ -174,13 +174,11 @@ def test_locked_accounts(client, pve, ssh_out):
     assert users['root']['sudo'] and not users['bob']['sudo']
 
 
-def test_crons_are_read_only(client, pve, ssh_out):
+def test_crons_come_from_the_nodes(client, pve, ssh_out):
     calls = ssh_out('root\t0 3 * * * /bin/x\n---SPLIT---\n')
     crons = client.get(f'/api/crons/{CID}').get_json()
     assert [(c['node'], c['command']) for c in crons] == [('n1', '/bin/x')]
     assert [node for _, node in calls] == ['n1']  # n2 est éteint
-    assert client.post(f'/api/crons/{CID}', json={}).status_code == 405
-    assert client.delete(f'/api/crons/{CID}/x').status_code in (404, 405)
 
 
 # ── Proxmox ─────────────────────────────────────────────────────────────────

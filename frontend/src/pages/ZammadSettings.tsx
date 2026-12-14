@@ -6,6 +6,8 @@ import {
 } from '../api/zammad'
 import type { ZammadConfig, ZammadTicket } from '../api/zammad'
 import clsx from 'clsx'
+import { errorMessage } from '../api/errors'
+import { LoadError } from '../components/ui/LoadError'
 
 const TICKET_STATE_COLORS: Record<string, string> = {
   open: 'text-red-300 bg-red-900/30',
@@ -26,6 +28,7 @@ export default function ZammadSettings() {
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null)
   const [tickets, setTickets] = useState<ZammadTicket[]>([])
   const [ticketsLoading, setTicketsLoading] = useState(false)
+  const [ticketsError, setTicketsError] = useState<string | null>(null)
 
   useEffect(() => {
     getZammadConfig().then(setConfig).catch(() => addToast('Impossible de charger la configuration', 'error'))
@@ -37,8 +40,10 @@ export default function ZammadSettings() {
     try {
       const t = await listTickets()
       setTickets(t)
-    } catch {
+      setTicketsError(null)
+    } catch (e) {
       setTickets([])
+      setTicketsError(errorMessage(e))
     } finally {
       setTicketsLoading(false)
     }
@@ -168,6 +173,8 @@ export default function ZammadSettings() {
             <div className="flex items-center justify-center py-8 gap-2 text-gray-500">
               <Loader2 size={16} className="animate-spin" />
             </div>
+          ) : ticketsError ? (
+            <LoadError message={ticketsError} />
           ) : tickets.length === 0 ? (
             <p className="text-sm text-gray-600 text-center py-8">Aucun ticket ouvert</p>
           ) : (

@@ -122,14 +122,16 @@ def evaluate_once():
                         # Intégration Zammad
                         try:
                             zc = db.get_zammad_client()
+                            if not db.get_zammad_config().get('auto_alert'):  # case décochée dans les réglages
+                                zc = None
                             if zc:
                                 zc.create_ticket(
                                     title=f"[Harmony] Alerte : {rule.get('name', 'Alerte')} — {node}",
                                     body=f"Cluster: {cluster_id}\nNœud: {node}\nValeur: {round(value,2)}\nSeuil: {threshold}\nHorodatage: {datetime.utcnow().isoformat()}",
                                     tags=['harmony', f'node-{node}']
                                 )
-                        except Exception:
-                            pass
+                        except Exception as e:
+                            logger.warning(f'[evaluator] ticket Zammad non créé : {e}')
                     else:
                         # Mettre à jour la valeur courante
                         active_event['value'] = round(value, 2)

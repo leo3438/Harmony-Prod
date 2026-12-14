@@ -14,6 +14,8 @@ import { CalendarClock, Terminal as TerminalIcon, Server, AlertTriangle, Cpu, Me
 import { listEvents } from '../api/alerts'
 import type { AlertEvent } from '../api/alerts'
 import { listTickets } from '../api/zammad'
+import { isAxiosError } from 'axios'
+import { errorMessage } from '../api/errors'
 import type { ZammadTicket } from '../api/zammad'
 import { getClusterHealth } from '../api/healthScore'
 import type { ClusterHealth } from '../api/healthScore'
@@ -29,13 +31,17 @@ export default function Dashboard() {
   const [cpuSeries, setCpuSeries] = useState<MetricPoint[]>([])
   const [memSeries, setMemSeries] = useState<MetricPoint[]>([])
   const [netinSeries, setNetinSeries] = useState<MetricPoint[]>([])
-  const [zammadTickets, setZammadTickets] = useState<ZammadTicket[]>([])
+  // null: Zammad not set up, the widget is hidden
+  const [zammadTickets, setZammadTickets] = useState<ZammadTicket[] | null>(null)
+  const [ticketsError, setTicketsError] = useState<string | null>(null)
   const [alerts, setAlerts] = useState<AlertEvent[] | null>([])
   const [clusterHealth, setClusterHealth] = useState<ClusterHealth | null>(null)
 
   useEffect(() => {
     listEvents('active').then(setAlerts).catch(() => setAlerts(null))
-    listTickets().then(t => setZammadTickets(t)).catch(() => {})
+    listTickets().then(setZammadTickets).catch(e => {
+      if (!isAxiosError(e) || e.response?.status !== 503) setTicketsError(errorMessage(e))
+    })
   }, [])
 
   const activeCluster = selectedCluster ?? clusters[0]?.id
@@ -228,19 +234,22 @@ export default function Dashboard() {
             </div>
 
             {/* Tickets Zammad */}
+            {(zammadTickets || ticketsError) && (
             <div className="card space-y-2">
               <div className="flex items-center gap-2 mb-1">
                 <MessageSquare size={14} className="text-blue-400" />
                 <span className="text-xs font-semibold text-white">Tickets ouverts</span>
               </div>
-              {zammadTickets.slice(0, 5).map(t => (
+              {ticketsError && <p className="text-xs text-red-400">Tickets illisibles : {ticketsError}</p>}
+              {zammadTickets?.slice(0, 5).map(t => (
                 <div key={t.id} className="flex items-center justify-between">
                   <span className="text-xs text-gray-400 truncate flex-1">#{t.number} {t.title}</span>
                   <span className={`text-[10px] px-1.5 py-0.5 rounded ml-2 ${t.state === 'open' ? 'bg-red-900/40 text-red-300' : 'bg-gray-800 text-gray-500'}`}>{t.state}</span>
                 </div>
               ))}
-              {zammadTickets.length === 0 && <p className="text-xs text-gray-600">Aucun ticket ouvert</p>}
+              {zammadTickets?.length === 0 && <p className="text-xs text-gray-600">Aucun ticket ouvert</p>}
             </div>
+            )}
           </div>
         </section>
       </div>

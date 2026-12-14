@@ -3,22 +3,42 @@
 import logging
 from flask import Blueprint, request, jsonify
 from harmony import db
+from harmony.api.errors import report_errors
 from harmony.plugins.guard import require_plugin
 
 bp = Blueprint('zammad', __name__)
+report_errors(bp)
 logger = logging.getLogger('harmony.api.zammad')
 PLUGIN_ID = 'plugin-zammad'
 
-def _format_ticket(t: dict) -> dict:
+def _format_ticket(client, t: dict) -> dict:
+    state = t.get('state')
     return {
         'id': t.get('id', 0),
         'number': str(t.get('number', '')),
         'title': t.get('title', ''),
-        'state': t.get('state_id', t.get('state', 'open')),
+        # Avec expand, Zammad donne le nom de l'état ; sinon on ne l'invente pas
+        'state': state if isinstance(state, str) else 'inconnu',
         'created_at': t.get('created_at', ''),
         'updated_at': t.get('updated_at', ''),
-        'url': t.get('url', ''),
+        'url': client.ticket_url(t['id']) if t.get('id') else '',
     }
+
+
+def _client():
+    client = db.get_zammad_client()
+    if not client:
+        raise NotConfigured("Zammad n'est pas configuré (URL, token, et case « activé »)")
+    return client
+
+
+class NotConfigured(Exception):
+    status = 503
+
+
+@bp.errorhandler(NotConfigured)
+def _not_configured(e):
+    return jsonify({'error': str(e)}), 503
 
 
 @bp.route('/api/zammad/config', methods=['GET'])
@@ -64,54 +84,36 @@ def test_connection():
 @bp.route('/api/zammad/tickets', methods=['GET'])
 @require_plugin(PLUGIN_ID)
 def list_tickets():
-    try:
-        client = db.get_zammad_client()
-        if not client:
-            return jsonify({'error': "Zammad n'est pas configuré"}), 503
-        tickets = client.list_tickets()
-        return jsonify([_format_ticket(t) for t in tickets])
-    except Exception as e:
-        return jsonify({'error': str(e)}), 502
+    client = _client()
+    return jsonify([_format_ticket(client, t) for t in client.list_tickets()])
 
 
 @bp.route('/api/zammad/tickets/vm/<int:vmid>', methods=['GET'])
 @require_plugin(PLUGIN_ID)
 def vm_tickets(vmid):
-    try:
-        client = db.get_zammad_client()
-        if not client:
-            return jsonify({'error': "Zammad n'est pas configuré"}), 503
-        tickets = client.search_tickets_by_tag(f'vm-{vmid}')
-        return jsonify([_format_ticket(t) for t in tickets])
-    except Exception as e:
-        return jsonify({'error': str(e)}), 502
+    client = _client()
+    return jsonify([_format_ticket(client, t) for t in client.search_tickets_by_tag(f'vm-{vmid}')])
 
 
 @bp.route('/api/zammad/tickets', methods=['POST'])
 @require_plugin(PLUGIN_ID)
 def create_ticket():
-    try:
-        data = request.get_json() or {}
-        title = data.get('title', 'Ticket Harmony')
-        body = data.get('body', '')
-        vm_id = data.get('vm_id')
-
-        tags = ['harmony']
-        if vm_id:
-            tags.append(f'vm-{vm_id}')
-
-        client = db.get_zammad_client()
-        if not client:
-            return jsonify({'error': "Zammad n'est pas configuré"}), 503
-
-        cfg = db.get_zammad_config()
-        result = client.create_ticket(
-            title=title, body=body,
-            group=cfg.get('group_name', 'Users'),
-            customer_email=cfg.get('customer_email', 'harmony@local'),
-            tags=tags,
-        )
-        return jsonify({'id': result['id'], 'number': str(result['number']), 'title': title,
-                        'state': 'open', 'url': result['url']}), 201
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
+    data = request.get_json(silent=True) or {}
+    title = data.get('title') or 'Ticket Harmony'
+    body = data.get('body') or ''
+    if not isinstance(title, str) or not isinstance(body, str) or len(title) > 250:
+        return jsonify({'error': 'Titre ou texte invalide'}), 400
+    vm_id = data.get('vm_id')
+    tags = ['harmony']
+    if isinstance(vm_id, int) and not isinstance(vm_id, bool):
+        tags.append(f'vm-{vm_id}')
+    client = _client()
+    cfg = db.get_zammad_config()
+    result = client.create_ticket(
+        title=title, body=body,
+        group=cfg.get('group_name') or 'Users',
+        customer_email=cfg.get('customer_email') or 'harmony@local',
+        tags=tags,
+    )
+    return jsonify({'id': result['id'], 'number': result['number'], 'title': title,
+                    'state': 'new', 'url': result['url'], 'created_at': '', 'updated_at': ''}), 201

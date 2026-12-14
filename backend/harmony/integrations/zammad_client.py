@@ -5,6 +5,20 @@ import logging
 
 logger = logging.getLogger('harmony.zammad')
 
+# Tickets Harmony pas encore réglés (nouveaux, ouverts, en attente)
+OPEN_HARMONY = 'tags:harmony AND NOT state.name:(closed OR merged OR removed)'
+
+
+def _raise_for(r):
+    """Erreur lisible, avec ce que Zammad reproche."""
+    if r.status_code < 400:
+        return
+    try:
+        why = r.json().get('error_human') or r.json().get('error')
+    except ValueError:
+        why = None
+    raise RuntimeError(f'Zammad : HTTP {r.status_code}' + (f' : {why}' if why else ''))
+
 
 class ZammadClient:
     def __init__(self, url: str, token: str, verify_ssl: bool = True):
@@ -24,45 +38,35 @@ class ZammadClient:
 
     def create_ticket(self, title: str, body: str, group: str = 'Users',
                       customer_email: str = 'harmony@local', tags: list = None) -> dict:
-        """Crée un ticket et retourne {id, number, url}."""
+        """Crée un ticket et retourne {id, number, url}. Lève une erreur si Zammad refuse."""
         payload = {
             'title': title,
             'group': group,
-            'customer': customer_email,
+            # « guess: » : Zammad crée le client s'il n'existe pas encore
+            'customer_id': f'guess:{customer_email}',
             'article': {'subject': title, 'body': body, 'type': 'note', 'internal': False},
         }
-        try:
-            r = requests.post(f'{self.base}/api/v1/tickets', json=payload, headers=self.headers, verify=self.verify, timeout=10)
-            r.raise_for_status()
-            ticket = r.json()
-            if tags:
-                try:
-                    for tag in tags:
-                        requests.post(f'{self.base}/api/v1/tags/add',
-                            json={'object': 'Ticket', 'o_id': ticket['id'], 'item': tag},
-                            headers=self.headers, verify=self.verify, timeout=5)
-                except Exception:
-                    pass
-            return {'id': ticket['id'], 'number': ticket.get('number', ''), 'url': f"{self.base}/#ticket/zoom/{ticket['id']}"}
-        except Exception as e:
-            logger.warning(f'[zammad] create_ticket failed: {e}')
-            return {'id': 0, 'number': '0', 'url': ''}
+        if tags:
+            payload['tags'] = ','.join(tags)
+        r = requests.post(f'{self.base}/api/v1/tickets', json=payload, headers=self.headers,
+                          verify=self.verify, timeout=10)
+        _raise_for(r)
+        ticket = r.json()
+        return {'id': ticket['id'], 'number': str(ticket.get('number', '')),
+                'url': self.ticket_url(ticket['id'])}
 
-    def list_tickets(self, query: str = 'tag:harmony state.name:open', limit: int = 20) -> list:
-        """Liste les tickets ouverts Harmony."""
-        try:
-            r = requests.get(f'{self.base}/api/v1/tickets/search',
-                params={'query': query, 'limit': limit},
-                headers=self.headers, verify=self.verify, timeout=10)
-            if r.status_code != 200:
-                return []
-            data = r.json()
-            tickets = data.get('tickets_full', data.get('tickets', []))
-            if isinstance(tickets, list) and tickets and isinstance(tickets[0], int):
-                return []
-            return tickets
-        except Exception:
-            return []
+    def ticket_url(self, ticket_id) -> str:
+        return f'{self.base}/#ticket/zoom/{ticket_id}'
+
+    def list_tickets(self, query: str = OPEN_HARMONY, limit: int = 20) -> list:
+        """Tickets trouvés, en entier. Lève une erreur si Zammad ne répond pas."""
+        found = self._get('tickets/search', query=query, limit=limit, expand='true')
+        # Sans expand, Zammad ne donne que des identifiants : on ne s'en contente pas
+        if isinstance(found, dict):
+            found = found.get('tickets_full') or found.get('tickets') or []
+        if not isinstance(found, list) or any(not isinstance(t, dict) for t in found):
+            raise RuntimeError('Réponse de Zammad illisible')
+        return found
 
     def add_note(self, ticket_id: int, body: str, internal: bool = True) -> bool:
         try:
@@ -82,15 +86,15 @@ class ZammadClient:
             return False
 
     def search_tickets_by_tag(self, tag: str, limit: int = 50) -> list:
-        """Cherche les tickets par tag."""
-        return self.list_tickets(query=f'tag:{tag}', limit=limit)
+        """Tickets portant ce tag, ouverts ou fermés."""
+        return self.list_tickets(query=f'tags:{tag}', limit=limit)
 
     # Les lectures ci-dessous remontent leurs erreurs
 
     def _get(self, path: str, **params):
         r = requests.get(f'{self.base}/api/v1/{path}', params=params,
                          headers=self.headers, verify=self.verify, timeout=10)
-        r.raise_for_status()
+        _raise_for(r)
         return r.json()
 
     def closed_tickets(self, limit: int = 100) -> list:

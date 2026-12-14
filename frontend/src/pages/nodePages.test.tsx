@@ -127,3 +127,35 @@ it('the VM log waits for a VMID, then shows its error', async () => {
   expect(host.querySelector('[role=alert]')?.textContent).toContain('SSH refusé')
   expect(host.textContent).not.toMatch(INVENTED)
 })
+
+const CRONS = [
+  { id: 'a1', node: 'n1', user: 'root', schedule: '0 3 * * *', command: '/bin/save', editable: true },
+  { id: 'b2', node: 'n1', user: 'root', schedule: '0 1 * * *', command: '/bin/sys', editable: false }]
+
+it('changes and deletes a cron task of an account, not of /etc/crontab', async () => {
+  server((_url, config) => config.method === 'get' ? CRONS : {})
+  await show(<CronManager />)
+  expect(host.querySelectorAll('button[title=Modifier]')).toHaveLength(1)
+  expect(host.textContent).toContain('/etc/crontab')
+  await click('Modifier')
+  const input = host.querySelector('input[aria-label=Horaire]') as HTMLInputElement
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '30 2 * * *')
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await click('Enregistrer')
+  const put = calls.find(c => c.method === 'put')!
+  expect(put.url).toBe('/crons/c1/n1/root/a1')
+  expect(JSON.parse(put.data)).toEqual({ schedule: '30 2 * * *', command: '/bin/save' })
+  await click('Supprimer')
+  await click('Oui')
+  expect(calls.find(c => c.method === 'delete')!.url).toBe('/crons/c1/n1/root/a1')
+})
+
+it('shows why a cron task was not changed', async () => {
+  server((_url, config) => config.method === 'get' ? CRONS : undefined)
+  await show(<CronManager />)
+  await click('Supprimer')
+  await click('Oui')
+  expect(useAppStore.getState().toasts.map(t => t.message)).toContain('Tâche non supprimée : SSH refusé')
+})

@@ -55,6 +55,8 @@ def _do_migrations(session_id: str, cluster_id: str, node: str, vm_list: list, t
     # Ticket Zammad
     try:
         zc = db.get_zammad_client()
+        if not db.get_zammad_config().get('auto_maintenance'):  # case décochée dans les réglages
+            zc = None
         if zc:
             sess = db.get_maintenance_session(session_id)
             reason = sess.get('reason', '') if sess else ''
@@ -64,8 +66,8 @@ def _do_migrations(session_id: str, cluster_id: str, node: str, vm_list: list, t
                      f"{sum(m['status'] == 'migrated' for m in migrations)}/{len(migrations)}",
                 tags=['harmony', f'node-{node}', 'maintenance']
             )
-    except Exception:
-        pass
+    except Exception as e:
+        logger.warning(f'[maintenance] ticket Zammad non créé : {e}')
 
 
 @bp.route('/api/clusters/<cluster_id>/nodes/<node>/maintenance', methods=['GET'])
