@@ -122,7 +122,7 @@ export default function ChangeLog() {
 
   return (
     <div className="flex-1 overflow-auto">
-      <Header title="Change Log" subtitle="Journal des changements d'infrastructure" />
+      <Header title="Journal des changements" subtitle="Journal des changements d'infrastructure" />
 
       <div className="px-4 md:px-6 pt-4 pb-16 space-y-6">
         <LoadError message={error} />

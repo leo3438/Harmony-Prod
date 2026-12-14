@@ -6,6 +6,7 @@ import { listCredentials, createCredential, updateCredential, deleteCredential, 
 import type { Credential } from '../../api/access/credentials'
 import { useAppStore } from '../../store/appStore'
 import { Swap } from '../../components/ui/Swap'
+import { Header } from '../../components/layout/Header'
 
 const TYPE_LABELS: Record<string, string> = {
   ssh_password: 'SSH Password',
@@ -150,19 +151,14 @@ export default function CredentialVault() {
   }
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 flex flex-col h-full bg-[var(--bg)]">
-      <div className="flex-shrink-0 px-6 py-5 flex items-center justify-between" style={{ borderBottom: '1px solid var(--line)' }}>
-        <div className="flex items-center gap-3">
-          <Key size={20} className="text-harmony-400" />
-          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Coffre-fort de credentials</h1>
-          <span className="text-xs text-gray-500 bg-[var(--hov)] px-2 py-0.5 rounded-full">{creds.length} entrées</span>
-        </div>
-        <button onClick={openCreate} className="btn bp">
+    <div className="flex flex-col h-full">
+      <Header title="Coffre des identifiants" actions={<>
+<span className="text-xs text-gray-500 bg-[var(--hov)] px-2 py-0.5 rounded-full">{creds.length} entrées</span>
+<button onClick={openCreate} className="btn bp">
           <Plus size={14} /> Ajouter
         </button>
-      </div>
-
-      <div className="flex-1 overflow-auto p-6">
+</>} clusterPicker={false} />
+<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto">
         <LoadError message={error} />
         {loading ? (
           <div className="flex items-center justify-center py-20 gap-2 text-gray-500">
@@ -171,8 +167,8 @@ export default function CredentialVault() {
         ) : creds.length === 0 ? (
           <div className="text-center py-20">
             <Key size={40} className="text-gray-600 mx-auto mb-4" />
-            <p className="text-gray-400 mb-2">Aucun credential enregistré</p>
-            <button onClick={openCreate} className="btn bp mt-2"><Plus size={14} /> Ajouter un credential</button>
+            <p className="text-gray-400 mb-2">Aucun identifiant enregistré</p>
+            <button onClick={openCreate} className="btn bp mt-2"><Plus size={14} /> Ajouter un identifiant</button>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -274,6 +270,6 @@ export default function CredentialVault() {
           </div>
         </div>
       )}
-    </div>
+</div>
   )
 }

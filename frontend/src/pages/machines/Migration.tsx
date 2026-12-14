@@ -32,7 +32,7 @@ export default function Migration() {
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="Migration inter-serveur" />
+      <Header title="Migration entre clusters" />
 
       <div className="flex-1 overflow-auto">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 p-6">

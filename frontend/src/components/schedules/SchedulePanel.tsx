@@ -4,7 +4,7 @@ import { LoadError } from '../ui/LoadError'
 import { errorMessage } from '../../api/errors'
 import { useState, useEffect, useCallback } from 'react'
 import {
-  CalendarClock, Plus, Trash2, ToggleLeft, ToggleRight,
+  Plus, Trash2, ToggleLeft, ToggleRight,
   Play, Loader2, RefreshCw, ChevronDown, ChevronUp
 } from '../ui/icon'
 import { useAppStore } from '../../store/appStore'
@@ -17,6 +17,7 @@ import clsx from 'clsx'
 import { format, parseISO } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { Swap } from '../ui/Swap'
+import { Header } from '../layout/Header'
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -366,29 +367,19 @@ export function SchedulePanel({ target }: { target?: ScheduleTarget }) {
 
   const enabledCount = schedules.filter(s => s.enabled).length
 
-  return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-semibold text-white flex items-center gap-2">
-            <CalendarClock size={20} className="text-harmony-400" />
-            Planificateur
-          </h1>
-          <p className="text-sm text-gray-500 mt-0.5">
-            {enabledCount} tâche{enabledCount !== 1 ? 's' : ''} active{enabledCount !== 1 ? 's' : ''}
-            {' '}· {schedules.length} au total
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button onClick={load} className="p-1.5 rounded-lg text-gray-400 hover:text-gray-200 hover:bg-[var(--hov)]">
-            <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
-          </button>
-          <button onClick={() => setShowForm(true)}
-                  className="btn bp">
-            <Plus size={14} /> Nouvelle tâche
-          </button>
-        </div>
-      </div>
+  const buttons = (
+    <>
+      <button onClick={load} className="btn" disabled={loading}>
+        <Swap>{loading ? <span key="l" className="spin" aria-hidden="true" /> : <RefreshCw key="r" size={14} />}</Swap> Actualiser
+      </button>
+      <button onClick={() => setShowForm(true)} className="btn bp">
+        <Plus size={14} /> Nouvelle tâche
+      </button>
+    </>
+  )
+  const summary = <>{enabledCount} tâche{enabledCount !== 1 ? 's' : ''} active{enabledCount !== 1 ? 's' : ''} · {schedules.length} au total</>
+  const body = (
+    <>
 
       {!target && (
       <div className="card">
@@ -502,6 +493,23 @@ export function SchedulePanel({ target }: { target?: ScheduleTarget }) {
           })
         )}
       </div>
+    </>
+  )
+
+  if (target) return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm" style={{ color: 'var(--mut)' }}>{summary}</p>
+        <div className="flex items-center gap-2">{buttons}</div>
+      </div>
+      {body}
+    </div>
+  )
+
+  return (
+    <div className="flex flex-col h-full">
+      <Header title="Planificateur" subtitle={summary} actions={buttons} />
+      <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">{body}</div>
     </div>
   )
 }

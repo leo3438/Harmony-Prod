@@ -9,6 +9,7 @@ import {
 import { getTimeline } from '../../api/backups/timeline'
 import type { TimelineEvent } from '../../api/backups/timeline'
 import { formatDistanceToNow, parseISO, isToday, isYesterday, differenceInDays } from '../../utils/dateHelpers'
+import { Header } from '../../components/layout/Header'
 
 type Filter = 'all' | 'alert' | 'vm_action' | 'maintenance' | 'migration'
 type Period = '24h' | '7d' | '30d'
@@ -84,13 +85,9 @@ export default function EventTimeline() {
   const groups   = groupByDate(visible)
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 flex flex-col h-full">
-      <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: '1px solid var(--line)' }}>
-        <div className="flex items-center gap-3">
-          <Clock size={20} className="text-harmony-400" />
-          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Timeline des événements</h1>
-        </div>
-        <button
+    <div className="flex flex-col h-full">
+      <Header title="Chronologie des événements" actions={<>
+<button
           onClick={load}
           disabled={loading}
           className="flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors"
@@ -98,9 +95,9 @@ export default function EventTimeline() {
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
           Actualiser
         </button>
-      </div>
-
-      <div className="flex flex-wrap gap-2 px-6 py-3" style={{ borderBottom: '1px solid var(--line)' }}>
+</>} clusterPicker={false} />
+<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto">
+<div className="flex flex-wrap gap-2 px-6 py-3" style={{ borderBottom: '1px solid var(--line)' }}>
         <div className="flex gap-1">
           {(['all', 'alert', 'vm_action', 'maintenance', 'migration'] as Filter[]).map(f => (
             <button
@@ -237,6 +234,7 @@ export default function EventTimeline() {
           </div>
         )}
       </div>
-    </div>
+</div>
+</div>
   )
 }

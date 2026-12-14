@@ -4,6 +4,7 @@ import { errorMessage } from '../../api/errors'
 import { useEffect, useState } from 'react'
 import { Ban, Plus, Trash2, AlertTriangle, Lock, Clock } from '../../components/ui/icon'
 import { listFreezes, createFreeze, deleteFreeze, getActiveFreeze, type ChangeFreeze as ChangeFreezeItem } from '../../api/access/changeFreeze'
+import { Header } from '../../components/layout/Header'
 
 function freezeStatus(freeze: ChangeFreezeItem): 'past' | 'active' | 'future' {
   const now = new Date().toISOString().slice(0, 16)
@@ -93,27 +94,18 @@ export default function ChangeFreezeePage() {
   }
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6" style={{ backgroundColor: 'var(--bg)', minHeight: '100vh' }}>
-      <div className="flex items-start justify-between">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Ban size={22} className="text-red-400" />
-            <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Gels des changements (Change Freeze)</h1>
-          </div>
-          <p className="text-sm text-gray-500">
-            Définissez des périodes pendant lesquelles les actions sur l'infra sont restreintes
-          </p>
-        </div>
-        <button
+    <div className="flex flex-col h-full">
+      <Header title="Gel des changements" subtitle="Définissez des périodes pendant lesquelles les actions sur l'infra sont restreintes" actions={<>
+<button
           onClick={() => setShowModal(true)}
           className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white transition-colors"
           style={{ backgroundColor: 'var(--acc)' }}
         >
           <Plus size={15} /> Nouveau gel
         </button>
-      </div>
-
-      <LoadError message={error} />
+</>} clusterPicker={false} />
+<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
+<LoadError message={error} />
 
       {activeFreeze && (
         <div
@@ -296,6 +288,7 @@ export default function ChangeFreezeePage() {
           </div>
         </div>
       )}
-    </div>
+</div>
+</div>
   )
 }

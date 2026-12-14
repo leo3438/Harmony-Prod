@@ -3,7 +3,7 @@ import { LoadError } from '../../components/ui/LoadError'
 import { errorMessage } from '../../api/errors'
 import { useState, useEffect, useRef } from 'react'
 import {
-  BookOpen, Search, MessageSquare, FileText, Settings2,
+  Search, MessageSquare, FileText, Settings2,
   Sparkles, RefreshCw, Loader2, Trash2, ThumbsUp, Eye,
   ChevronDown, ChevronUp, Plus, AlertCircle,
 } from '../../components/ui/icon'
@@ -14,10 +14,10 @@ import {
 } from '../../api/automation/knowledgeBase'
 import type { KbConfig, KbSearchResult, KbArticle, KbStats, ChatMessage } from '../../api/automation/knowledgeBase'
 import { Swap } from '../../components/ui/Swap'
+import { Header } from '../../components/layout/Header'
 
 // ── Styles constants ──────────────────────────────────────────────────────────
 const CARD = { backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }
-const BG   = 'var(--bg)'
 
 // ── Score bar component ───────────────────────────────────────────────────────
 function ScoreBar({ score }: { score: number }) {
@@ -235,20 +235,15 @@ export default function KnowledgeBase() {
   ] as const
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 flex flex-col h-full" style={{ backgroundColor: BG }}>
-      <div className="flex-shrink-0 px-6 pt-5 pb-0" style={{ borderBottom: '1px solid var(--line)' }}>
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-3">
-            <BookOpen size={20} className="text-violet-400" />
-            <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Base de connaissances</h1>
-            {stats && (
+    <div className="flex flex-col h-full">
+      <Header title="Base de connaissances" actions={<>
+{stats && (
               <span className="text-xs px-2 py-0.5 rounded-full text-violet-300"
                 style={{ backgroundColor: 'color-mix(in srgb, var(--acc) 15%, transparent)', border: '1px solid color-mix(in srgb, var(--acc) 30%, transparent)' }}>
                 {stats.tickets_indexed} tickets indexés
               </span>
             )}
-          </div>
-          <button
+<button
             onClick={handleSync}
             disabled={syncing}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-violet-400 hover:bg-violet-900/20 transition-colors disabled:opacity-50"
@@ -257,9 +252,7 @@ export default function KnowledgeBase() {
             <Swap>{syncing ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}</Swap>
             Synchroniser
           </button>
-        </div>
-
-        <div className="flex gap-0 overflow-x-auto">
+<div className="flex gap-0 overflow-x-auto">
           {TABS.map(tab => (
             <button
               key={tab.id}
@@ -276,9 +269,8 @@ export default function KnowledgeBase() {
             </button>
           ))}
         </div>
-      </div>
-
-      <div className="flex-1 overflow-auto p-6">
+</>} clusterPicker={false} />
+<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto">
         <LoadError message={error} />
 
         {/* ─────────────────── SEARCH TAB ─────────────────── */}
@@ -685,6 +677,6 @@ export default function KnowledgeBase() {
         )}
 
       </div>
-    </div>
+</div>
   )
 }

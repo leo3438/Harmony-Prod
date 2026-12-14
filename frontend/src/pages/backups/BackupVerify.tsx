@@ -76,7 +76,7 @@ export default function BackupVerify() {
 
   return (
     <div className="flex-1 overflow-auto">
-      <Header title="Vérification Sauvegardes" subtitle="Intégrité des archives de sauvegarde" onRefresh={load} loading={loading} />
+      <Header title="Vérifier les sauvegardes" subtitle="Intégrité des archives de sauvegarde" onRefresh={load} loading={loading} />
 
       <div className="px-4 md:px-6 pt-4 pb-16 space-y-6">
         <p className="text-xs text-gray-500">

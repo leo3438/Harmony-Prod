@@ -32,7 +32,7 @@ export default function PortScanner() {
 
   return (
     <div className="flex-1 overflow-auto">
-      <Header title="Port Scanner" />
+      <Header title="Ports ouverts" />
 
       <div className="px-4 md:px-6 pt-4 pb-16 space-y-6">
         {/* Node selector + scan button */}

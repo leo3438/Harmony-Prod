@@ -183,7 +183,7 @@ export function TagEditor({ vm, onClose, onSaved }: Props) {
             className="btn bp flex-1 justify-center"
           >
             <Swap>{saving ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}</Swap>
-            Sauvegarder
+            Enregistrer
           </button>
           <button onClick={onClose}
                   className="px-4 py-2 text-sm text-gray-400 hover:text-gray-200 rounded-lg transition-colors"

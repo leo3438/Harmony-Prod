@@ -182,7 +182,7 @@ export function CloudInitDrawer({ vm, onClose }: Props) {
             className="btn bp flex-1 justify-center"
           >
             <Save size={14} />
-            Sauvegarder
+            Enregistrer
           </button>
         </div>
       </div>

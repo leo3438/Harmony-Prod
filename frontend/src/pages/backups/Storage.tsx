@@ -13,6 +13,7 @@ import clsx from 'clsx'
 import { format, fromUnixTime } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { Swap } from '../../components/ui/Swap'
+import { Header } from '../../components/layout/Header'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -271,18 +272,9 @@ export default function Storage() {
   )
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>
-            Stockage
-          </h1>
-          <p className="text-sm text-gray-500 mt-0.5">
-            {activeStorages.length} pool{activeStorages.length > 1 ? 's' : ''} actif{activeStorages.length > 1 ? 's' : ''}
-            {nodes.length > 0 && <span> · {nodes.length} nœud{nodes.length > 1 ? 's' : ''}</span>}
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
+    <div className="flex flex-col h-full">
+      <Header title="Stockage" subtitle={<>{activeStorages.length} pool{activeStorages.length > 1 ? 's' : ''} actif{activeStorages.length > 1 ? 's' : ''} {nodes.length > 0 && <span> · {nodes.length} nœud{nodes.length > 1 ? 's' : ''}</span>}</>} actions={<>
+<div className="flex items-center gap-3">
           {clusters.length > 1 && (
             <select
               value={clusterId}
@@ -299,9 +291,9 @@ export default function Storage() {
             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
           </button>
         </div>
-      </div>
-
-      <LoadError message={error} />
+</>} clusterPicker={false} />
+<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
+<LoadError message={error} />
 
       {!loading && totalCapacity > 0 && (
         <div className="grid grid-cols-3 gap-4">
@@ -370,6 +362,7 @@ export default function Storage() {
           ))}
         </div>
       )}
-    </div>
+</div>
+</div>
   )
 }

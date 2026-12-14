@@ -156,14 +156,9 @@ export default function ApiDocs() {
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="API Docs" loading={false} onRefresh={() => {}} />
+      <Header title="Documentation de l'API" clusterPicker={false}
+        subtitle={<>Adresse de base : <code className="font-mono">{backendOrigin()}</code></>} />
       <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold text-white">Documentation API</h1>
-          <p className="text-sm text-gray-400 mt-0.5">
-            API REST Harmony · Base URL : <code className="text-harmony-300 font-mono">{backendOrigin()}</code>
-          </p>
-        </div>
 
         <div className="rounded-xl p-5 space-y-3" style={CARD}>
           <div className="flex items-center gap-2">

@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react'
 import { Plus, Trash2, RefreshCw } from '../../components/ui/icon'
 import { useAppStore } from '../../store/appStore'
 import { getSdnZones, getSdnVnets, createVnet, deleteVnet } from '../../api/network/sdn'
+import { Header } from '../../components/layout/Header'
 
 interface VnetForm { vnet: string; zone: string; tag: string }
 
@@ -61,13 +62,9 @@ export default function SdnManager() {
   const inputCls = "field w-full"
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>SDN Manager</h1>
-          <p className="text-sm text-gray-400 mt-1">Gestion des zones et VNets SDN Proxmox</p>
-        </div>
-        <div className="flex gap-3">
+    <div className="flex flex-col h-full">
+      <Header title="Réseau et VLAN" subtitle="Gestion des zones et VNets SDN Proxmox" actions={<>
+<div className="flex gap-3">
           <select value={clusterId} onChange={e => setClusterId(e.target.value)} className={selectCls}>
             {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
@@ -75,9 +72,9 @@ export default function SdnManager() {
             <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
           </button>
         </div>
-      </div>
-
-      <LoadError message={error} />
+</>} clusterPicker={false} />
+<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
+<LoadError message={error} />
 
       <div className="flex gap-1 p-1 rounded-lg w-fit" style={{ backgroundColor: 'var(--side)' }}>
         {(['zones', 'vnets'] as const).map(t => (
@@ -190,6 +187,7 @@ export default function SdnManager() {
           </div>
         </div>
       )}
-    </div>
+</div>
+</div>
   )
 }

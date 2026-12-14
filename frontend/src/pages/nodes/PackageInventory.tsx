@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import {
-  Package, Server, Search, RefreshCw, Loader2,
+  Server, Search, RefreshCw, Loader2,
   ArrowUpCircle, ShieldAlert
 } from '../../components/ui/icon'
 import { useNodeChoice } from '../../hooks/useNodeChoice'
 import { useFetch } from '../../hooks/useFetch'
 import { LoadError } from '../../components/ui/LoadError'
 import { Swap } from '../../components/ui/Swap'
+import { Header } from '../../components/layout/Header'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -40,24 +41,15 @@ export default function PackageInventory() {
   const securityUpgrades = packages.filter(p => p.security && p.upgrade !== null).length
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-harmony-500/20 flex items-center justify-center">
-            <Package size={18} className="text-harmony-400" />
-          </div>
-          <div>
-            <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Inventaire Packages</h1>
-            <p className="text-xs text-gray-400">{cluster} · {node}</p>
-          </div>
-        </div>
-        <button onClick={reload} className="btn bp" disabled={loading}>
+    <div className="flex flex-col h-full">
+      <Header title="Paquets installés" subtitle={<>{cluster} · {node}</>} actions={<>
+<button onClick={reload} className="btn bp" disabled={loading}>
           <Swap>{loading ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}</Swap>
           Actualiser
         </button>
-      </div>
-
-      <div className="flex gap-2">
+</>} clusterPicker={false} />
+<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
+<div className="flex gap-2">
         {nodes.map(n => (
           <button
             key={n}
@@ -76,14 +68,14 @@ export default function PackageInventory() {
       <div className="grid grid-cols-3 gap-4">
         <div className="card p-4 border border-[var(--line)]">
           <div className="text-2xl font-bold text-white">{packages.length}</div>
-          <div className="text-xs text-gray-400 mt-1">Packages installés</div>
+          <div className="text-xs text-gray-400 mt-1">Paquets installés</div>
         </div>
         <div className="card p-4 border border-[var(--line)]">
           <div className="flex items-center gap-2">
             <ArrowUpCircle size={18} className="text-orange-400" />
             <div className="text-2xl font-bold text-orange-400">{totalUpgrades}</div>
           </div>
-          <div className="text-xs text-gray-400 mt-1">Upgrades disponibles</div>
+          <div className="text-xs text-gray-400 mt-1">Mises à jour disponibles</div>
         </div>
         <div className="card p-4 border border-[var(--line)]">
           <div className="flex items-center gap-2">
@@ -101,7 +93,7 @@ export default function PackageInventory() {
             type="text"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="Rechercher un package ou une section…"
+            placeholder="Rechercher un paquet ou une section…"
             className="field w-full pl-9 pr-3"
           />
         </div>
@@ -112,7 +104,7 @@ export default function PackageInventory() {
           >
             <span className={`absolute top-0.5 w-4 h-4 bg-paper rounded-full shadow transition-all ${showUpgradesOnly ? 'left-5' : 'left-0.5'}`} />
           </div>
-          <span className="text-sm text-gray-300 whitespace-nowrap">Upgrades seulement</span>
+          <span className="text-sm text-gray-300 whitespace-nowrap">Mises à jour seulement</span>
         </label>
       </div>
 
@@ -125,7 +117,7 @@ export default function PackageInventory() {
                 <th className="text-left px-4 py-3">Version</th>
                 <th className="text-left px-4 py-3">Arch</th>
                 <th className="text-left px-4 py-3">Section</th>
-                <th className="text-left px-4 py-3">Upgrade</th>
+                <th className="text-left px-4 py-3">Mise à jour</th>
               </tr>
             </thead>
             <tbody>
@@ -161,6 +153,7 @@ export default function PackageInventory() {
           <div className="text-center py-10 text-gray-500 text-sm">Aucun package trouvé.</div>
         )}
       </div>
-    </div>
+</div>
+</div>
   )
 }

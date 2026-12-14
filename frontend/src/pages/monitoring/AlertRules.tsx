@@ -83,15 +83,8 @@ export default function AlertRules() {
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="Règles d'alerte" loading={loading} onRefresh={load} />
-      <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
-        <LoadError message={error} />
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-white">Règles d'alerte</h1>
-            <p className="text-sm text-gray-400 mt-0.5">{rules.length} règle{rules.length > 1 ? 's' : ''} · seuils CPU / RAM / disque</p>
-          </div>
-          <div className="flex items-center gap-2">
+      <Header title="Règles d'alerte" loading={loading} onRefresh={load} subtitle={<>{rules.length} règle{rules.length > 1 ? 's' : ''} · seuils CPU / RAM / disque</>} actions={<>
+<div className="flex items-center gap-2">
             <button onClick={runEval} disabled={evaluating}
               className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm text-emerald-400 hover:bg-emerald-900/20 transition-colors disabled:opacity-50"
               style={{ border: '1px solid color-mix(in srgb, var(--ok) 30%, transparent)' }}>
@@ -101,7 +94,10 @@ export default function AlertRules() {
               <Plus size={15} /> Nouvelle règle
             </button>
           </div>
-        </div>
+</>} />
+      <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
+        <LoadError message={error} />
+        
 
         {triggered !== null && (
           <div className="rounded-xl p-4" style={CARD}>

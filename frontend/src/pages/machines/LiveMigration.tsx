@@ -8,6 +8,7 @@ import { Zap, CheckCircle2, AlertTriangle } from '../../components/ui/icon'
 import { useAppStore } from '../../store/appStore'
 import { checkMigration, startMigration } from '../../api/machines/liveMigration'
 import type { MigrationCheck } from '../../api/machines/liveMigration'
+import { Header } from '../../components/layout/Header'
 
 export default function LiveMigration() {
   const { clusters } = useAppStore()
@@ -68,15 +69,10 @@ export default function LiveMigration() {
   }
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Migration Live</h1>
-          <p className="text-sm text-gray-400 mt-1">Migrez vos VMs entre nœuds sans interruption</p>
-        </div>
-      </div>
-
-      <LoadError message={vmsError ?? nodesError} />
+    <div className="flex flex-col h-full">
+      <Header title="Migration à chaud" subtitle="Migrez vos VMs entre nœuds sans interruption" clusterPicker={false} />
+<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
+<LoadError message={vmsError ?? nodesError} />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="card space-y-4">
@@ -182,6 +178,7 @@ export default function LiveMigration() {
           )}
         </div>
       </div>
-    </div>
+</div>
+</div>
   )
 }

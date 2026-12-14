@@ -10,6 +10,7 @@ import { LoadError } from '../../components/ui/LoadError'
 import api from '../../api/client'
 import { errorMessage } from '../../api/errors'
 import { Swap } from '../../components/ui/Swap'
+import { Header } from '../../components/layout/Header'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -92,24 +93,15 @@ export default function ProcessMonitor() {
   const top3 = [...processes].sort((a, b) => b.cpu - a.cpu).slice(0, 3)
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-harmony-500/20 flex items-center justify-center">
-            <Cpu size={18} className="text-harmony-400" />
-          </div>
-          <div>
-            <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Process Monitor</h1>
-            <p className="text-xs text-gray-400">Actualisation auto toutes les 5s · {cluster} · {node}</p>
-          </div>
-        </div>
-        <button onClick={reload} className="btn bp" disabled={loading}>
+    <div className="flex flex-col h-full">
+      <Header title="Processus" subtitle={<>Actualisation auto toutes les 5s · {cluster} · {node}</>} actions={<>
+<button onClick={reload} className="btn bp" disabled={loading}>
           <Swap>{loading ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}</Swap>
           Rafraîchir
         </button>
-      </div>
-
-      <div className="flex gap-2">
+</>} clusterPicker={false} />
+<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
+<div className="flex gap-2">
         {nodes.map(n => (
           <button
             key={n}
@@ -176,7 +168,7 @@ export default function ProcessMonitor() {
                 <th className="text-left px-4 py-3">MEM%</th>
                 <th className="text-left px-4 py-3">État</th>
                 <th className="text-left px-4 py-3">Commande</th>
-                <th className="text-right px-4 py-3">Kill</th>
+                <th className="text-right px-4 py-3">Arrêter</th>
               </tr>
             </thead>
             <tbody>
@@ -223,12 +215,13 @@ export default function ProcessMonitor() {
                 <X size={14} />Annuler
               </button>
               <button onClick={() => killProcess(killTarget)} className="btn bd">
-                <Skull size={14} />Kill
+                <Skull size={14} />Arrêter
               </button>
             </div>
           </div>
         </div>
       )}
-    </div>
+</div>
+</div>
   )
 }

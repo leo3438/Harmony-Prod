@@ -5,6 +5,7 @@ import { exportTerraform, getTerraformStats } from '../../api/automation/terrafo
 import { useAppStore } from '../../store/appStore'
 import { copyText } from '../../utils/clipboard'
 import { Swap } from '../../components/ui/Swap'
+import { Header } from '../../components/layout/Header'
 
 export default function TerraformExport() {
   const addToast = useAppStore(s => s.addToast)
@@ -56,18 +57,10 @@ export default function TerraformExport() {
   }
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6" style={{ backgroundColor: 'var(--bg)', minHeight: '100vh' }}>
-      <div>
-        <div className="flex items-center gap-2 mb-1">
-          <Code2 size={22} className="text-purple-400" />
-          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Export Terraform HCL</h1>
-        </div>
-        <p className="text-sm text-gray-500">
-          Exportez votre infrastructure Proxmox en fichiers Terraform pour IaC
-        </p>
-      </div>
-
-      <div
+    <div className="flex flex-col h-full">
+      <Header title="Export Terraform" subtitle="Exportez votre infrastructure Proxmox en fichiers Terraform pour IaC" clusterPicker={false} />
+      <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
+<div
         className="rounded-xl p-4 flex items-center gap-4 flex-wrap"
         style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}
       >
@@ -192,6 +185,7 @@ export default function TerraformExport() {
           </ul>
         </div>
       </div>
+</div>
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Server, RefreshCw, Loader2, CalendarClock, Plus, Pencil, Trash2, Check, X } from '../../components/ui/icon'
+import { Server, RefreshCw, Loader2, Plus, Pencil, Trash2, Check, X } from '../../components/ui/icon'
 import { useAppStore } from '../../store/appStore'
 import { useNodeOf } from '../../hooks/useNodeChoice'
 import { useFetch } from '../../hooks/useFetch'
@@ -7,6 +7,7 @@ import { LoadError } from '../../components/ui/LoadError'
 import api from '../../api/client'
 import { errorMessage } from '../../api/errors'
 import { Swap } from '../../components/ui/Swap'
+import { Header } from '../../components/layout/Header'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -100,18 +101,9 @@ export default function CronManager() {
   }
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-harmony-500/20 flex items-center justify-center">
-            <CalendarClock size={18} className="text-harmony-400" />
-          </div>
-          <div>
-            <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Tâches planifiées (cron)</h1>
-            <p className="text-xs text-gray-400">{crons.length} tâche(s) planifiée(s) sur les nœuds</p>
-          </div>
-        </div>
-        <div className="flex gap-2">
+    <div className="flex flex-col h-full">
+      <Header title="Tâches cron" subtitle={<>{crons.length} tâche(s) planifiée(s) sur les nœuds</>} actions={<>
+<div className="flex gap-2">
           <button onClick={() => setAdding(true)} disabled={nodes.length < 2} className="btn bp">
             <Plus size={14} /> Nouvelle tâche
           </button>
@@ -119,9 +111,9 @@ export default function CronManager() {
             <Swap>{loading ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}</Swap>
           </button>
         </div>
-      </div>
-
-      <div className="flex gap-2">
+</>} clusterPicker={false} />
+<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
+<div className="flex gap-2">
         {nodes.map(n => (
           <button
             key={n}
@@ -201,6 +193,7 @@ export default function CronManager() {
           <div className="text-center py-10 text-gray-500 text-sm">Aucune tâche planifiée.</div>
         )}
       </div>
-    </div>
+</div>
+</div>
   )
 }

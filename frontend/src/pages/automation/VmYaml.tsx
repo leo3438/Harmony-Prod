@@ -1,12 +1,13 @@
 import { useClusterChoice } from '../../hooks/useNodeChoice'
 import { errorMessage } from '../../api/errors'
 import { useState } from 'react'
-import { FileCode, Copy, Download, Upload, Play, Check, AlertCircle, CheckCircle } from '../../components/ui/icon'
+import { Copy, Download, Upload, Play, Check, AlertCircle, CheckCircle } from '../../components/ui/icon'
 import { exportVmsYaml, importVmsYaml, checkVmsYaml, type ImportResult, type ImportCheck } from '../../api/automation/vmYaml'
 import { isAxiosError } from 'axios'
 import { useAppStore } from '../../store/appStore'
 import { copyText } from '../../utils/clipboard'
 import { Swap } from '../../components/ui/Swap'
+import { Header } from '../../components/layout/Header'
 
 const DEFAULT_TEMPLATE = `# Mémoire en Mo, disque en Go. vmid facultatif : un libre est choisi.
 vms:
@@ -124,18 +125,10 @@ export default function VmYaml() {
   )
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6" style={{ backgroundColor: 'var(--bg)', minHeight: '100vh' }}>
-      <div>
-        <div className="flex items-center gap-2 mb-1">
-          <FileCode size={22} className="text-cyan-400" />
-          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Import / Export YAML</h1>
-        </div>
-        <p className="text-sm text-gray-500">
-          Définissez vos VMs en YAML pour un déploiement reproductible
-        </p>
-      </div>
-
-      <div className="flex gap-1" style={{ borderBottom: '1px solid var(--line)' }}>
+    <div className="flex flex-col h-full">
+      <Header title="Machines en YAML" subtitle="Définissez vos VMs en YAML pour un déploiement reproductible" clusterPicker={false} />
+<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
+<div className="flex gap-1" style={{ borderBottom: '1px solid var(--line)' }}>
         {(['export', 'import'] as const).map(t => (
           <button
             key={t}
@@ -279,6 +272,7 @@ export default function VmYaml() {
           )}
         </div>
       )}
-    </div>
+</div>
+</div>
   )
 }

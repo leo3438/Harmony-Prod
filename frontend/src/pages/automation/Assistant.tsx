@@ -3,6 +3,7 @@ import { Bot, Send, Trash2, Zap } from '../../components/ui/icon'
 import { chatAssistant, getAssistantContext } from '../../api/automation/assistant'
 import type { ChatMessage, AssistantContext } from '../../api/automation/assistant'
 import { errorMessage } from '../../api/errors'
+import { Header } from '../../components/layout/Header'
 
 const CARD = { backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }
 const INPUT_STYLE = { backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }
@@ -78,18 +79,16 @@ export default function Assistant() {
   }
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 flex flex-col h-full" style={{ backgroundColor: 'var(--bg)' }}>
-      <div className="flex items-center gap-3 px-6 py-4" style={{ borderBottom: '1px solid var(--line)' }}>
-        <Bot size={20} className="text-harmony-400" />
-        <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Assistant IA</h1>
-        <span
+    <div className="flex flex-col h-full">
+      <Header title="Assistant" actions={<>
+<span
           className="ml-2 px-2 py-0.5 rounded-full text-xs font-medium"
           style={{ backgroundColor: 'var(--hov)', color: 'var(--acc)', border: '1px solid var(--line)' }}
         >
           <Zap size={10} className="inline mr-1" />
           {providerLabel()}
         </span>
-        <button
+<button
           onClick={clearConversation}
           className="ml-auto flex items-center gap-1.5 text-xs text-gray-500 hover:text-red-400 transition-colors"
           title="Effacer la conversation"
@@ -97,9 +96,8 @@ export default function Assistant() {
           <Trash2 size={14} />
           <span className="hidden sm:inline">Effacer</span>
         </button>
-      </div>
-
-      <div className="flex flex-1 overflow-hidden">
+</>} clusterPicker={false} />
+<div className="px-4 md:px-6 pt-4 pb-16 flex flex-1 overflow-hidden">
         {/* Left panel — Quick prompts */}
         <div
           className="hidden md:flex flex-col w-1/3 p-4 gap-3 overflow-y-auto"
@@ -222,6 +220,6 @@ export default function Assistant() {
           </div>
         </div>
       </div>
-    </div>
+</div>
   )
 }

@@ -16,6 +16,7 @@ import type { PveUser, PveRole, PveAclEntry } from '../../api/access/users'
 import clsx from 'clsx'
 import { copyText } from '../../utils/clipboard'
 import { Swap } from '../../components/ui/Swap'
+import { Header } from '../../components/layout/Header'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -142,7 +143,7 @@ export default function UsersPage() {
       const res = await createToken(clusterId, tokenTarget, tokenId, { comment: tokenComment })
       const full = `${tokenTarget}!${tokenId}=${(res as any)?.value ?? res}`
       setTokenResult({ full })
-      addToast('Token créé ✓', 'success')
+      addToast('Jeton créé', 'success')
       load(clusterId)
     } catch (e: unknown) {
       addToast(errorMessage(e), 'error')
@@ -164,19 +165,10 @@ export default function UsersPage() {
   const inputCls = 'field w-full'
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
+    <div className="flex flex-col h-full">
 
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-indigo-500/20 flex items-center justify-center">
-            <Users size={18} className="text-indigo-400" />
-          </div>
-          <div>
-            <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Utilisateurs</h1>
-            <p className="text-sm text-gray-500">Utilisateurs, tokens API et permissions</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
+      <Header title="Comptes Proxmox" subtitle="Utilisateurs, tokens API et permissions" actions={<>
+<div className="flex items-center gap-2">
           <select value={clusterId} onChange={e => setClusterId(e.target.value)}
                   className="field">
             {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -191,9 +183,9 @@ export default function UsersPage() {
             <Plus size={13} /> Créer
           </button>
         </div>
-      </div>
-
-      <LoadError message={error} />
+</>} clusterPicker={false} />
+<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
+<LoadError message={error} />
 
       {showCreate && (
         <div className="card space-y-3">
@@ -423,7 +415,8 @@ export default function UsersPage() {
           ))}
         </div>
       </div>
-    </div>
+</div>
+</div>
   )
 }
 

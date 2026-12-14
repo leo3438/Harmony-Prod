@@ -135,6 +135,7 @@ Maquette d'Arnaud : `~/Downloads/Harmony-maquette/` (ouvrir `index.html`).
 - [x] 7.4 🟠 Retirer les tests inutiles
 - [x] 7.5 🟡 Retirer les commentaires trop longs ou qui n'apportent rien
 - [ ] 7.6 🟠 Refaire la documentation : README et documents d'architecture
-- [ ] 7.7 🟠 Revue de chaque page : rendu, ergonomie, manques, ordre des éléments
+- [x] 7.7 🟠 Revue de chaque page : rendu, ergonomie, manques, ordre des éléments
+- [ ] 7.13 🟡 Suites de la revue des pages : la page « Documentation technique » donne des chiffres et des choix techniques faux (à refaire avec la 7.6), la chronologie montre les requêtes brutes (`POST /api/auth/login`), la topologie affiche deux fois son erreur en dev, les onglets de Migration entre hyperviseurs et de Machines en YAML ne sont pas au style des sélecteurs
 - [ ] 7.8 🟠 Repartir d'une base de données neuve et tout tester proprement
 - [ ] 7.9 🟠 Documentation et préparation pour publier sur Coolify (VPS d'Arnaud)

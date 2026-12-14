@@ -85,14 +85,14 @@ export default function Runbooks() {
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="Runbooks" loading={loading} onRefresh={load} />
-      <div className="flex flex-col md:flex-row flex-1 overflow-hidden">
+      <Header title="Procédures" loading={loading} onRefresh={load} />
+      <div className="flex flex-col md:flex-row flex-1 overflow-hidden mx-4 md:mx-6 mt-4 mb-6 border rounded" style={{ borderColor: 'var(--line)' }}>
         <aside className="w-full md:w-72 flex-shrink-0 flex flex-col border-b md:border-b-0 md:border-r" style={{ backgroundColor: 'var(--side)', borderColor: 'var(--line)' }}>
           <div className="p-3 space-y-2 border-b" style={{ borderColor: 'var(--line)' }}>
             <button onClick={openNew} className="btn bp w-full justify-center">
               <Plus size={14} /> Nouveau runbook
             </button>
-            <ExportPdfButton endpoint="/sysadmin-report/pdf" filename="rapport_runbooks.pdf" label="Export PDF" className="w-full justify-center text-xs py-1.5" />
+            <ExportPdfButton endpoint="/sysadmin-report/pdf" filename="rapport_runbooks.pdf" label="Exporter en PDF" className="w-full justify-center text-xs py-1.5" />
             <div className="relative">
               <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
               <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher…"
@@ -129,7 +129,7 @@ export default function Runbooks() {
                   <button onClick={() => setEditing(false)}
                     className="px-3 py-1.5 rounded-lg text-sm text-gray-400 hover:text-gray-200" style={INPUT}>Annuler</button>
                   <button onClick={save} className="btn bp">
-                    <Save size={13} /> Sauvegarder
+                    <Save size={13} /> Enregistrer
                   </button>
                 </div>
               </div>
@@ -179,7 +179,7 @@ export default function Runbooks() {
                       </span>
                     ))}
                   </div>
-                  <h1 className="text-xl font-bold text-white">{selected.title}</h1>
+                  <h2 className="text-xl font-bold text-white">{selected.title}</h2>
                   {selected.description && <p className="text-sm text-gray-400 mt-1">{selected.description}</p>}
                 </div>
                 <div className="flex gap-2 flex-shrink-0">

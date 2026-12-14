@@ -49,14 +49,9 @@ export default function PatchManager() {
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="Patch Manager" loading={loading} onRefresh={load} />
+      <Header title="Mises à jour des nœuds" loading={loading} onRefresh={load} subtitle="État des mises à jour par nœud" />
       <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-white">Patch Manager</h1>
-            <p className="text-sm text-gray-400 mt-0.5">État des mises à jour par nœud</p>
-          </div>
-        </div>
+        
 
         <LoadError message={error} />
 

@@ -5,10 +5,11 @@ import { useClusterChoice, useNodeOf } from '../../hooks/useNodeChoice'
 import { LoadError } from '../../components/ui/LoadError'
 import { errorMessage } from '../../api/errors'
 import { useState, useEffect } from 'react'
-import { Globe, RefreshCw, Wifi, WifiOff } from '../../components/ui/icon'
+import { RefreshCw, Wifi, WifiOff } from '../../components/ui/icon'
 import { useAppStore } from '../../store/appStore'
 import { listNodeNetworks, listVmNetworks } from '../../api/network/networks'
 import type { NodeNetworkIface, VmNetIface } from '../../api/network/networks'
+import { Header } from '../../components/layout/Header'
 
 const INPUT = { backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }
 
@@ -67,13 +68,9 @@ export default function NetworkManager() {
   }
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 flex flex-col h-full">
-      <div className="flex items-center gap-3 px-6 py-4" style={{ borderBottom: '1px solid var(--line)' }}>
-        <Globe size={20} style={{ color: 'var(--acc)' }} />
-        <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Gestionnaire Réseau</h1>
-      </div>
-
-      <div className="flex-1 overflow-auto p-6 space-y-6">
+    <div className="flex flex-col h-full">
+      <Header title="Interfaces réseau des nœuds" clusterPicker={false} />
+<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
         <div className="flex gap-4 flex-wrap">
           <div>
             <label className="block text-xs text-gray-400 mb-1">Cluster</label>
@@ -181,6 +178,6 @@ export default function NetworkManager() {
           )}
         </section>
       </div>
-    </div>
+</div>
   )
 }

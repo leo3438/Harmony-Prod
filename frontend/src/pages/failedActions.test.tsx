@@ -237,7 +237,7 @@ it('availability: machines that are always off do not count in the average', asy
   const row = { cluster_id: 'c1', vm_name: 'web', downtime_min: 0, incidents: 0, last_down: null, measured_min: 300, always_down: false }
   replies['get /sla'] = [{ ...row, vmid: 1, uptime_pct: 99.5 }, { ...row, vmid: 2, vm_name: 'eteinte', uptime_pct: 0, downtime_min: 300, always_down: true }]
   await show(SlaOverview)
-  expect(host.textContent).toContain('Uptime moyen99.50%')
+  expect(host.textContent).toContain('Disponibilité moyenne99.50%')
   expect(host.textContent).toContain('toujours arrêtée')
   expect(host.textContent).toContain('Mon cluster')
   expect(host.textContent).toContain('5 h')

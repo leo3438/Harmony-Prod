@@ -47,29 +47,24 @@ export default function SlaOverview() {
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="SLA & Uptime" loading={loading} onRefresh={load} />
-      <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
-        <LoadError message={error} />
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-white">SLA & Disponibilité</h1>
-            <p className="text-sm text-gray-400 mt-0.5">Part du temps où chaque VM tournait, mesurée chaque minute. Un arrêt voulu compte aussi.
-              Quand Harmony ou le cluster ne répond pas, rien n'est compté.</p>
-          </div>
-          <select value={days} onChange={e => setDays(Number(e.target.value))}
+      <Header title="Disponibilité" loading={loading} onRefresh={load} subtitle="Part du temps où chaque VM tournait, mesurée chaque minute. Un arrêt voulu compte aussi. Quand Harmony ou le cluster ne répond pas, rien n'est compté." actions={<>
+<select value={days} onChange={e => setDays(Number(e.target.value))}
             className="field">
             <option value={7}>7 jours</option>
             <option value={30}>30 jours</option>
             <option value={90}>90 jours</option>
           </select>
-        </div>
+</>} />
+      <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
+        <LoadError message={error} />
+        
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {[
-            { label: 'Uptime moyen', value: avgUptime === null ? '' : `${avgUptime.toFixed(2)}%`, icon: Activity, color: 'var(--ok)' },
+            { label: 'Disponibilité moyenne', value: avgUptime === null ? '' : `${avgUptime.toFixed(2)}%`, icon: Activity, color: 'var(--ok)' },
             { label: 'VMs à 99,9 % ou plus', value: error ? '' : String(perfect.length), icon: CheckCircle, color: 'var(--ok)' },
             { label: 'VMs sous 99 %', value: error ? '' : String(critical.length), icon: AlertTriangle, color: 'var(--err)' },
-            { label: 'Total VMs', value: error ? '' : String(data.length), icon: TrendingDown, color: 'var(--acc)' },
+            { label: 'Total machines', value: error ? '' : String(data.length), icon: TrendingDown, color: 'var(--acc)' },
           ].map(({ label, value, icon: Icon, color }) => (
             <div key={label} className="rounded-xl p-4" style={CARD}>
               <div className="flex items-center gap-2 mb-2">

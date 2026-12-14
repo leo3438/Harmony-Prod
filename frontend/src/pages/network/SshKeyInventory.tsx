@@ -57,18 +57,14 @@ export default function SshKeyInventory() {
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="Clés SSH" loading={loading} onRefresh={load} />
-      <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
-        <LoadError message={error} />
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-white">Inventaire Clés SSH</h1>
-            <p className="text-sm text-gray-400 mt-0.5">{keys.length} clé{keys.length > 1 ? 's' : ''} enregistrée{keys.length > 1 ? 's' : ''}</p>
-          </div>
-          <button onClick={() => { setForm(EMPTY); setModal(true) }} className="btn bp">
+      <Header title="Clés SSH" loading={loading} onRefresh={load} subtitle={<>{keys.length} clé{keys.length > 1 ? 's' : ''} enregistrée{keys.length > 1 ? 's' : ''}</>} actions={<>
+<button onClick={() => { setForm(EMPTY); setModal(true) }} className="btn bp">
             <Plus size={15} /> Ajouter
           </button>
-        </div>
+</>} />
+      <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
+        <LoadError message={error} />
+        
 
         <div className="relative">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />

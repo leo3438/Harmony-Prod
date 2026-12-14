@@ -4,7 +4,7 @@ import { useNodeOf } from '../../hooks/useNodeChoice'
 import { LoadError } from '../../components/ui/LoadError'
 import { errorMessage } from '../../api/errors'
 import { useState, useEffect, useRef } from 'react'
-import { Wrench, Play, Square, Loader2, CheckCircle, XCircle, Clock, ChevronRight } from '../../components/ui/icon'
+import { Play, Square, Loader2, CheckCircle, XCircle, Clock, ChevronRight } from '../../components/ui/icon'
 import { useAppStore } from '../../store/appStore'
 import {
   getMaintenanceStatus, startMaintenance, getMaintenanceProgress,
@@ -13,6 +13,7 @@ import {
 import type { MaintenanceSession } from '../../api/nodes/maintenance'
 import clsx from 'clsx'
 import { Swap } from '../../components/ui/Swap'
+import { Header } from '../../components/layout/Header'
 
 function MigrationStatus({ status }: { status: string }) {
   if (status === 'migrated') return <span className="text-emerald-400 flex items-center gap-1"><CheckCircle size={12} /> Migré</span>
@@ -129,15 +130,9 @@ export default function NodeMaintenance() {
   const inputCls = 'field w-full'
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 flex flex-col h-full bg-[var(--bg)]">
-      <div className="flex-shrink-0 px-6 py-5 flex items-center justify-between" style={{ borderBottom: '1px solid var(--line)' }}>
-        <div className="flex items-center gap-3">
-          <Wrench size={20} className="text-orange-400" />
-          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Mode maintenance nœud</h1>
-        </div>
-      </div>
-
-      <div className="flex-1 overflow-auto p-6 space-y-6">
+    <div className="flex flex-col h-full">
+      <Header title="Maintenance des nœuds" clusterPicker={false} />
+<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
         <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
           <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Sélection</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -321,6 +316,6 @@ export default function NodeMaintenance() {
           </div>
         </div>
       )}
-    </div>
+</div>
   )
 }

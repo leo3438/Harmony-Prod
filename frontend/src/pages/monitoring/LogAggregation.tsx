@@ -77,18 +77,14 @@ export default function LogAggregation() {
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="Log Aggregation" loading={loading} onRefresh={load} />
-      <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-hidden flex flex-col gap-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-white">Agrégation de Logs</h1>
-            <p className="text-sm text-gray-400 mt-0.5">{filtered.length} entrées · mise à jour toutes les 10s</p>
-          </div>
-          <button onClick={exportLogs} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm text-harmony-400 hover:bg-harmony-900/20 transition-colors"
+      <Header title="Journaux des machines" loading={loading} onRefresh={load} subtitle={<>{filtered.length} entrées · mise à jour toutes les 10s</>} actions={<>
+<button onClick={exportLogs} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm text-harmony-400 hover:bg-harmony-900/20 transition-colors"
             style={{ border: '1px solid color-mix(in srgb, var(--acc) 30%, transparent)' }}>
             <Download size={13} /> Exporter
           </button>
-        </div>
+</>} />
+      <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-hidden flex flex-col gap-4">
+        
 
         <div className="flex items-center gap-3 flex-wrap">
           <div className="relative">
@@ -114,7 +110,7 @@ export default function LogAggregation() {
           </select>
           <label className="flex items-center gap-2 text-xs text-gray-400 cursor-pointer ml-auto">
             <input type="checkbox" checked={autoScroll} onChange={e => setAutoScroll(e.target.checked)} />
-            Auto-scroll
+            Défilement auto
           </label>
         </div>
 

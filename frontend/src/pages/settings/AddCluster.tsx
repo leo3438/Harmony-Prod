@@ -8,7 +8,8 @@ import { addCluster, getClusters, getClusterSettings, updateCluster } from '../.
 import { LoadError } from '../../components/ui/LoadError'
 import { HypervisorBadge } from '../../components/ui/HypervisorBadge'
 import { useAppStore } from '../../store/appStore'
-import { Server, Cloud, Container, Box, Cpu, MonitorPlay, Globe } from '../../components/ui/icon'
+import { Server, Cloud, Container, Box, Cpu, MonitorPlay } from '../../components/ui/icon'
+import { Header } from '../../components/layout/Header'
 
 const INPUT_STYLE = { backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }
 
@@ -212,16 +213,12 @@ function ClusterForm({ id }: { id?: string }) {
     navigate('/settings')
   }
 
-  const color = HYPERVISOR_COLORS[form.type]
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 flex flex-col h-full">
-      <div className="flex items-center gap-3 px-6 py-4" style={{ borderBottom: '1px solid var(--line)' }}>
-        <Globe size={18} style={{ color }} />
-        <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>{id ? 'Modifier un hyperviseur' : 'Ajouter un hyperviseur'}</h1>
-      </div>
+    <div className="flex flex-col h-full">
+      <Header title={id ? 'Modifier un hyperviseur' : 'Ajouter un hyperviseur'} clusterPicker={false} />
 
-      <div className="flex-1 overflow-auto p-6">
+      <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto">
         <LoadError message={loadError} />
         {ready && <form onSubmit={handleSubmit} className="space-y-6">
 

@@ -7,6 +7,7 @@ import { useAppStore } from '../../store/appStore'
 import type { ZfsPool } from '../../api/backups/zfs'
 import { fmtBytes } from '../../utils/format'
 import { Swap } from '../../components/ui/Swap'
+import { Header } from '../../components/layout/Header'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -119,13 +120,9 @@ export default function ZfsManager() {
   const pools = data ?? []
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 flex flex-col h-full">
-      <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: '1px solid var(--line)' }}>
-        <div className="flex items-center gap-3">
-          <HardDrive size={20} className="text-harmony-400" />
-          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>ZFS Manager</h1>
-        </div>
-        <div className="flex gap-3">
+    <div className="flex flex-col h-full">
+      <Header title="ZFS" actions={<>
+<div className="flex gap-3">
           <select
             value={clusterId}
             onChange={e => setClusterId(e.target.value)}
@@ -141,9 +138,8 @@ export default function ZfsManager() {
             {nodes.map(n => <option key={n} value={n}>{n}</option>)}
           </select>
         </div>
-      </div>
-
-      <div className="flex-1 overflow-auto p-6">
+</>} clusterPicker={false} />
+<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto">
         {loading ? (
           <div className="animate-pulse space-y-4">
             {[1,2,3].map(i => <div key={i} className="card h-32" style={{ backgroundColor: 'var(--hov)' }} />)}
@@ -156,6 +152,6 @@ export default function ZfsManager() {
           </div>
         )}
       </div>
-    </div>
+</div>
   )
 }

@@ -131,7 +131,7 @@ export default function ClientPortal() {
           <>
             <div className="grid grid-cols-3 gap-4 mb-8">
               <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
-                <p className="text-xs text-gray-400 uppercase tracking-wide mb-1">Total VMs</p>
+                <p className="text-xs text-gray-400 uppercase tracking-wide mb-1">Total machines</p>
                 <p className="text-3xl font-bold text-white">{vms.length}</p>
               </div>
               <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">

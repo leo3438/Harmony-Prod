@@ -69,22 +69,18 @@ export default function SslCerts() {
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="Certificats SSL" loading={loading} onRefresh={load} />
-      <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
-        <LoadError message={error} />
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-white">Certificats SSL</h1>
-            <p className="text-sm text-gray-400 mt-0.5">{certs.length} certificat{certs.length > 1 ? 's' : ''} suivi{certs.length > 1 ? 's' : ''}</p>
-          </div>
-          <div className="flex items-center gap-2">
+      <Header title="Certificats SSL" loading={loading} onRefresh={load} subtitle={<>{certs.length} certificat{certs.length > 1 ? 's' : ''} suivi{certs.length > 1 ? 's' : ''}</>} actions={<>
+<div className="flex items-center gap-2">
             <ExportPdfButton endpoint="/sysadmin-report/pdf" filename="rapport_ssl.pdf" label="PDF" />
             <button onClick={() => { setEditing(EMPTY); setModal(true) }}
               className="btn bp">
               <Plus size={15} /> Ajouter
             </button>
           </div>
-        </div>
+</>} />
+      <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
+        <LoadError message={error} />
+        
 
         <div className="grid grid-cols-3 gap-4">
           <div className="rounded-xl p-4" style={CARD}>
@@ -118,7 +114,7 @@ export default function SslCerts() {
                 {cert.vm_name && <p>VM : <span className="text-gray-200">{cert.vm_name}</span></p>}
                 {cert.issuer && <p>Émetteur : <span className="text-gray-200">{cert.issuer}</span></p>}
                 <p>Expire le : <span className="text-gray-200">{new Date(cert.expires_at).toLocaleDateString('fr-FR')}</span></p>
-                {cert.auto_renew && <p className="text-emerald-400">✓ Renouvellement auto</p>}
+                {cert.auto_renew && <p className="text-emerald-400">Renouvellement auto</p>}
               </div>
               <div className="flex gap-2 pt-1">
                 <button onClick={() => { setEditing(cert); setModal(true) }}
@@ -174,7 +170,7 @@ export default function SslCerts() {
               Renouvellement automatique
             </label>
             <div className="flex gap-3 pt-2">
-              <button onClick={save} className="btn bp flex-1">Sauvegarder</button>
+              <button onClick={save} className="btn bp flex-1">Enregistrer</button>
               <button onClick={() => setModal(false)}
                 className="flex-1 px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-gray-200 transition-colors"
                 style={INPUT}>Annuler</button>

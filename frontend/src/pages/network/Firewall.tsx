@@ -2,7 +2,7 @@ import { useClusterChoice } from '../../hooks/useNodeChoice'
 import { LoadError } from '../../components/ui/LoadError'
 import { errorMessage } from '../../api/errors'
 import { useState, useEffect } from 'react'
-import { Shield, RefreshCw, Loader2, ChevronRight, Server, Monitor } from '../../components/ui/icon'
+import { RefreshCw, Loader2, ChevronRight, Server, Monitor } from '../../components/ui/icon'
 import { useAppStore } from '../../store/appStore'
 import { listClusterRules, listVmRules, getVmFwOptions } from '../../api/network/firewall'
 import type { FirewallRule } from '../../api/network/firewall'
@@ -11,6 +11,7 @@ import type { Vm } from '../../api/types'
 import { FirewallDrawer } from '../../components/vm/FirewallDrawer'
 import clsx from 'clsx'
 import { Swap } from '../../components/ui/Swap'
+import { Header } from '../../components/layout/Header'
 
 const ACTION_COLOR: Record<string, string> = {
   ACCEPT: 'text-emerald-400 bg-emerald-900/20',
@@ -56,19 +57,10 @@ export default function Firewall() {
   useEffect(() => { if (clusterId) load(clusterId) }, [clusterId])
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
+    <div className="flex flex-col h-full">
 
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-red-500/20 flex items-center justify-center">
-            <Shield size={18} className="text-red-400" />
-          </div>
-          <div>
-            <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Firewall</h1>
-            <p className="text-sm text-gray-500">Règles de pare-feu par VM / cluster</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
+      <Header title="Pare-feu" subtitle="Règles de pare-feu par VM / cluster" actions={<>
+<div className="flex items-center gap-2">
           <select value={clusterId} onChange={e => setClusterId(e.target.value)}
                   className="field">
             {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -79,9 +71,9 @@ export default function Firewall() {
             <Swap>{loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}</Swap>
           </button>
         </div>
-      </div>
-
-      <LoadError message={error} />
+</>} clusterPicker={false} />
+<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
+<LoadError message={error} />
 
       <div className="card">
         <div className="flex items-center gap-2 mb-4">
@@ -123,7 +115,8 @@ export default function Firewall() {
       </div>
 
       {fwVm && <FirewallDrawer vm={fwVm} onClose={() => setFwVm(null)} />}
-    </div>
+</div>
+</div>
   )
 }
 

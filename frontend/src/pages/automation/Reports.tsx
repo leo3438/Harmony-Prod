@@ -7,6 +7,7 @@ import { errorMessage } from '../../api/errors'
 import { useState } from 'react'
 import { Download, RefreshCw } from '../../components/ui/icon'
 import { useAppStore } from '../../store/appStore'
+import { Header } from '../../components/layout/Header'
 
 type Row = Record<string, string | number>
 
@@ -52,13 +53,9 @@ export default function Reports() {
       : ['cluster_name', 'vmid', 'name', 'node', 'cpu', 'mem', 'uptime']
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Rapports</h1>
-          <p className="text-sm text-gray-400 mt-1">Export et aperçu des données de votre infrastructure</p>
-        </div>
-        <div className="flex gap-3">
+    <div className="flex flex-col h-full">
+      <Header title="Rapports" subtitle="Export et aperçu des données de votre infrastructure" actions={<>
+<div className="flex gap-3">
           <button onClick={handleDownloadCsv}
             className="btn bp">
             <Download size={14} />
@@ -70,9 +67,9 @@ export default function Reports() {
             Actualiser
           </button>
         </div>
-      </div>
-
-      <div className="flex flex-wrap gap-3">
+</>} clusterPicker={false} />
+<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
+<div className="flex flex-wrap gap-3">
         <select value={clusterId} onChange={e => setClusterId(e.target.value)} className={selectCls}>
           {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
@@ -118,6 +115,7 @@ export default function Reports() {
           </table>
         </div>
       </div>
-    </div>
+</div>
+</div>
   )
 }

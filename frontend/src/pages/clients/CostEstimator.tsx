@@ -108,7 +108,7 @@ export default function CostEstimator() {
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="Estimation des coûts" onRefresh={loadCosts} loading={loading} />
+      <Header title="Coûts" onRefresh={loadCosts} loading={loading} />
       <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
 
         <LoadError message={configError ?? error} />

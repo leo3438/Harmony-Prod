@@ -16,6 +16,7 @@ import {
 } from '../../api/machines/crossmigration'
 import type { CrossMigrationJob, MigrationStep, StepStatus, CreateMigrationPayload } from '../../api/machines/crossmigration'
 import { Swap } from '../../components/ui/Swap'
+import { Header } from '../../components/layout/Header'
 
 // ─── Step labels ──────────────────────────────────────────────────────────────
 
@@ -669,18 +670,12 @@ export default function CrossMigration() {
   }
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 flex flex-col h-full space-y-4" style={{ color: 'var(--ink)' }}>
-      <div className="flex items-center gap-3">
-        <Shuffle size={22} className="text-harmony-400" />
-        <div>
-          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Migration inter-hyperviseur</h1>
-          <p className="text-xs text-gray-500">VMware, KVM, XCP-ng → Proxmox et inversement</p>
-        </div>
-      </div>
-
-      <div className="flex gap-1 p-1 rounded-lg w-fit" style={{ backgroundColor: 'var(--bg)' }}>
+    <div className="flex flex-col h-full">
+      <Header title="Migration entre hyperviseurs" subtitle="VMware, KVM, XCP-ng → Proxmox et inversement" clusterPicker={false} />
+<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-4">
+<div className="flex gap-1 p-1 rounded-lg w-fit" style={{ backgroundColor: 'var(--bg)' }}>
         {[
-          { id: 'new' as const, label: 'Nouveau job' },
+          { id: 'new' as const, label: 'Nouvelle migration' },
           { id: 'jobs' as const, label: `Jobs (${jobs.length})` },
         ].map(t => (
           <button
@@ -779,6 +774,7 @@ export default function CrossMigration() {
           </div>
         )}
       </div>
-    </div>
+</div>
+</div>
   )
 }

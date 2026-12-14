@@ -127,7 +127,7 @@ export function DiskDrawer({ vm, onClose }: Props) {
                   </button>
                 </div>
                 <p className="text-[10px] text-gray-600">
-                  ⚠ L'agrandissement est irréversible. La taille ne peut qu'augmenter.
+                  L'agrandissement est irréversible. La taille ne peut qu'augmenter.
                 </p>
               </div>
             ))

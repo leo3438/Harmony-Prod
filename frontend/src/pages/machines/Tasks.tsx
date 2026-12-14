@@ -13,6 +13,7 @@ import type { PveTask, TaskLogLine, TaskStatus } from '../../api/machines/tasks'
 import { format, fromUnixTime } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import clsx from 'clsx'
+import { Header } from '../../components/layout/Header'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -282,19 +283,9 @@ export default function Tasks() {
   const runningCount = tasks.filter(t => taskStatusKind(t) === 'running').length
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-5">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>
-            Logs &amp; Tâches
-          </h1>
-          <p className="text-sm text-gray-500 mt-0.5">
-            {runningCount > 0 && <span className="text-harmony-400">{runningCount} en cours · </span>}
-            {errorCount > 0 && <span className="text-red-400">{errorCount} en erreur · </span>}
-            {tasks.length} tâches
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
+    <div className="flex flex-col h-full">
+      <Header title="Tâches Proxmox" subtitle={<>{runningCount > 0 && <span className="text-harmony-400">{runningCount} en cours · </span>} {errorCount > 0 && <span className="text-red-400">{errorCount} en erreur · </span>} {tasks.length} tâches</>} actions={<>
+<div className="flex items-center gap-2">
           {clusters.length > 1 && (
             <select value={clusterId} onChange={e => setClusterId(e.target.value)}
                     className="field">
@@ -310,9 +301,9 @@ export default function Tasks() {
             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
           </button>
         </div>
-      </div>
-
-      <LoadError message={error} />
+</>} clusterPicker={false} />
+<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-5">
+<LoadError message={error} />
 
       {selectedTask && (
         <LogViewer
@@ -398,6 +389,7 @@ export default function Tasks() {
           </div>
         )}
       </div>
-    </div>
+</div>
+</div>
   )
 }

@@ -1,13 +1,14 @@
 import { LoadError } from '../../components/ui/LoadError'
 import { errorMessage } from '../../api/errors'
 import { useState, useEffect } from 'react'
-import { Bell, Plus, Trash2, PlayCircle, CheckCircle2, XCircle } from '../../components/ui/icon'
+import { Plus, Trash2, PlayCircle, CheckCircle2, XCircle } from '../../components/ui/icon'
 import {
   listEventWebhooks, createEventWebhook, deleteEventWebhook, testEventWebhook, toggleEventWebhook,
 } from '../../api/monitoring/eventWebhooks'
 import type { EventWebhook } from '../../api/monitoring/eventWebhooks'
 import { useAppStore } from '../../store/appStore'
 import { Swap } from '../../components/ui/Swap'
+import { Header } from '../../components/layout/Header'
 
 const ALL_EVENTS = [
   'vm.start', 'vm.stop', 'vm.shutdown', 'vm.reboot', 'vm.reset', 'vm.suspend', 'vm.resume',
@@ -124,22 +125,17 @@ export default function EventWebhooks() {
   const inputCls = "field w-full"
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 flex flex-col h-full">
-      <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: '1px solid var(--line)' }}>
-        <div className="flex items-center gap-3">
-          <Bell size={20} className="text-harmony-400" />
-          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Webhooks Événements</h1>
-        </div>
-        <button
+    <div className="flex flex-col h-full">
+      <Header title="Webhooks" actions={<>
+<button
           onClick={() => setShowForm(v => !v)}
           className="btn bp"
         >
           <Plus size={16} />
           Nouveau webhook
         </button>
-      </div>
-
-      <div className="flex-1 overflow-auto p-6 space-y-6">
+</>} clusterPicker={false} />
+<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
         <LoadError message={error} />
         {showForm && (
           <div className="card space-y-4">
@@ -263,6 +259,6 @@ export default function EventWebhooks() {
           </div>
         )}
       </div>
-    </div>
+</div>
   )
 }

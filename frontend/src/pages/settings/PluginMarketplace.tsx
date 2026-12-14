@@ -15,6 +15,7 @@ import {
 } from '../../api/automation/plugins'
 import type { Plugin, PluginSettingsField } from '../../api/automation/plugins'
 import { Swap } from '../../components/ui/Swap'
+import { Header } from '../../components/layout/Header'
 
 // ── Couleurs par catégorie ────────────────────────────────────────────────────
 const CATEGORY_COLORS: Record<string, string> = {
@@ -251,24 +252,18 @@ export default function PluginMarketplace() {
   const enabledCount = plugins.filter(p => p.enabled).length
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Plugin Marketplace</h1>
-          <p className="text-sm text-gray-400 mt-1">
-            {plugins.length} plugins installés · {enabledCount} actifs
-          </p>
-        </div>
-        <button
+    <div className="flex flex-col h-full">
+      <Header title="Plugins" subtitle={<>{plugins.length} plugins installés · {enabledCount} actifs</>} actions={<>
+<button
           onClick={fetchPlugins}
           className="p-2 rounded-lg text-gray-400 hover:text-gray-200 hover:bg-white/5 transition-colors"
           title="Rafraîchir"
         >
           <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
         </button>
-      </div>
-
-      <LoadError message={error} />
+</>} clusterPicker={false} />
+<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
+<LoadError message={error} />
 
       <div className="flex flex-wrap gap-2">
         <button
@@ -379,6 +374,7 @@ export default function PluginMarketplace() {
           onSaved={() => fetchPlugins()}
         />
       )}
-    </div>
+</div>
+</div>
   )
 }

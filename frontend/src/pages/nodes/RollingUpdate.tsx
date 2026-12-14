@@ -115,7 +115,7 @@ export default function RollingUpdate() {
     const count = session.vms.filter(v => v.status !== 'pending' && v.status !== 'processing').length
     return (
       <div className="flex flex-col h-full">
-        <Header title="Mise à jour en chaîne" subtitle={ACTIONS[session.action]} />
+        <Header title="Mise à jour nœud par nœud" subtitle={ACTIONS[session.action]} />
         <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-y-auto space-y-4">
           <div className="flex items-center gap-3">
             <span className="text-sm font-medium" style={{ color: s.color }}>{s.label}</span>
@@ -148,7 +148,7 @@ export default function RollingUpdate() {
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="Mise à jour en chaîne" subtitle="La première erreur arrête la suite" />
+      <Header title="Mise à jour nœud par nœud" subtitle="La première erreur arrête la suite" />
       <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-y-auto">
         <div className="space-y-4">
           <select value={clusterId} onChange={e => setClusterId(e.target.value)} className="field w-full" aria-label="Cluster">

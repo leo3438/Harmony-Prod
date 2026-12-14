@@ -10,6 +10,7 @@ import clsx from 'clsx'
 import { format, parseISO } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { Swap } from '../../components/ui/Swap'
+import { Header } from '../../components/layout/Header'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -97,18 +98,9 @@ export default function Audit() {
   const methods = ['ALL', ...Array.from(new Set(entries.map(e => e.method)))]
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>
-            Journal d'audit
-          </h1>
-          <p className="text-sm text-gray-500 mt-0.5">
-            {filtered.length} entrée{filtered.length !== 1 ? 's' : ''}
-            {search || methodFilter !== 'ALL' ? ` (filtrées sur ${entries.length})` : ''}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
+    <div className="flex flex-col h-full">
+      <Header title="Journal d'audit" subtitle={<>{filtered.length} entrée{filtered.length !== 1 ? 's' : ''} {search || methodFilter !== 'ALL' ? ` (filtrées sur ${entries.length})` : ''}</>} actions={<>
+<div className="flex items-center gap-2">
           <button onClick={load}
                   className="p-1.5 rounded-lg text-gray-400 hover:text-gray-200 hover:bg-[var(--hov)]">
             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
@@ -120,9 +112,9 @@ export default function Audit() {
             Vider
           </button>
         </div>
-      </div>
-
-      <div className="flex items-center gap-3 flex-wrap">
+</>} clusterPicker={false} />
+<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
+<div className="flex items-center gap-3 flex-wrap">
         <div className="relative flex-1 min-w-48">
           <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" />
           <input
@@ -187,7 +179,7 @@ export default function Audit() {
                           <StatusBadge status={e.status} />
                         </td>
                         <td className="px-4 py-2 text-gray-400 text-xs font-mono">
-                          {['SSH', 'VNC'].includes(e.method) ? '' : `${e.duration_ms}ms`}
+                          {['SSH', 'VNC'].includes(e.method) || e.duration_ms == null ? '' : `${e.duration_ms} ms`}
                         </td>
                         <td className="px-4 py-2 text-gray-400 text-xs font-mono">{e.ip}</td>
                         <td className="px-4 py-2 text-gray-600">
@@ -214,6 +206,7 @@ export default function Audit() {
           </div>
         )}
       </div>
-    </div>
+</div>
+</div>
   )
 }

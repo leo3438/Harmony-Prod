@@ -4,6 +4,7 @@ import { useAppStore } from '../../store/appStore'
 import { fetchNodes, fetchNodeDetail } from '../../api/nodes/nodes'
 import type { NodeDetail } from '../../api/nodes/nodes'
 import { NodeCard } from '../../components/nodes/NodeCard'
+import { Header } from '../../components/layout/Header'
 
 // ── Page principale ────────────────────────────────────────────────────────────
 
@@ -64,20 +65,9 @@ export default function Nodes() {
   const offlineCount = nodes.filter(n => n.status !== 'online').length
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>
-            Nœuds
-          </h1>
-          <p className="text-sm text-gray-500 mt-0.5">
-            {onlineCount} en ligne
-            {offlineCount > 0 && (
-              <span className="text-red-400 ml-1">· {offlineCount} hors ligne</span>
-            )}
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
+    <div className="flex flex-col h-full">
+      <Header title="Nœuds" subtitle={<>{onlineCount} en ligne {offlineCount > 0 && ( <span className="text-red-400 ml-1">· {offlineCount} hors ligne</span> )}</>} actions={<>
+<div className="flex items-center gap-3">
           {clusters.length > 1 && (
             <select
               value={clusterId}
@@ -100,9 +90,9 @@ export default function Nodes() {
             </span>
           </button>
         </div>
-      </div>
-
-      {/* Tabs clusters (si 1 seul, on affiche juste le nom) */}
+</>} clusterPicker={false} />
+<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
+{/* Tabs clusters (si 1 seul, on affiche juste le nom) */}
       {clusters.length === 1 && (
         <div className="flex items-center gap-2">
           <span className="text-xs text-gray-500">Cluster :</span>
@@ -138,6 +128,7 @@ export default function Nodes() {
           ))}
         </div>
       )}
-    </div>
+</div>
+</div>
   )
 }

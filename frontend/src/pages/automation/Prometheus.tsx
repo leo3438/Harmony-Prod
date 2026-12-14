@@ -11,6 +11,7 @@ import clsx from 'clsx'
 import { Link } from 'react-router-dom'
 import { copyText } from '../../utils/clipboard'
 import { Swap } from '../../components/ui/Swap'
+import { Header } from '../../components/layout/Header'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -152,21 +153,15 @@ scrape_configs:
   ]
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
+    <div className="flex flex-col h-full">
 
-      <div className="flex items-center gap-3">
-        <div className="w-9 h-9 rounded-lg bg-orange-500/20 flex items-center justify-center">
+      <Header title="Prometheus" subtitle={<>Adresse <span className="font-mono text-gray-400">/metrics</span> compatible Prometheus 0.0.4, scrapable par Prometheus ou Grafana Agent</>} actions={<>
+<div className="w-9 h-9 rounded-lg bg-orange-500/20 flex items-center justify-center">
           <Activity size={18} className="text-orange-400" />
         </div>
-        <div>
-          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Export Prometheus</h1>
-          <p className="text-sm text-gray-500 mt-0.5">
-            Endpoint <span className="font-mono text-gray-400">/metrics</span> compatible Prometheus 0.0.4, scrapable par Prometheus ou Grafana Agent
-          </p>
-        </div>
-      </div>
-
-      <Section title="Endpoint">
+</>} clusterPicker={false} />
+<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
+<Section title="Endpoint">
         <div className="flex items-center gap-2 p-3 rounded-lg" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
           <span className="text-xs font-mono text-harmony-300 flex-1 truncate">{metricsUrl}</span>
           <CopyBtn text={metricsUrl} />
@@ -293,7 +288,7 @@ scrape_configs:
           </div>
         )}
       </Section>
-
-    </div>
+</div>
+</div>
   )
 }

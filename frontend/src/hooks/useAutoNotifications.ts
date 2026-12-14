@@ -36,22 +36,22 @@ export function useAutoNotifications() {
       const expired  = sslRes.value.filter(c => daysUntil(c.expires_at) < 0)
       const critical = sslRes.value.filter(c => { const d = daysUntil(c.expires_at); return d >= 0 && d < 14 })
       const soon     = sslRes.value.filter(c => { const d = daysUntil(c.expires_at); return d >= 14 && d < 30 })
-      if (expired.length)  addToast(`🔴 ${expired.length} certificat${expired.length > 1 ? 's' : ''} SSL expiré${expired.length > 1 ? 's' : ''} !`, 'error')
-      else if (critical.length) addToast(`🟠 ${critical.length} cert SSL expire dans moins de 14 jours`, 'warning')
-      else if (soon.length) addToast(`🟡 ${soon.length} cert SSL expire dans moins de 30 jours`, 'info')
+      if (expired.length)  addToast(`${expired.length} certificat${expired.length > 1 ? 's' : ''} SSL expiré${expired.length > 1 ? 's' : ''}`, 'error')
+      else if (critical.length) addToast(`${critical.length} certificat${critical.length > 1 ? 's' : ''} SSL expire${critical.length > 1 ? 'nt' : ''} dans moins de 14 jours`, 'warning')
+      else if (soon.length) addToast(`${soon.length} certificat${soon.length > 1 ? 's' : ''} SSL expire${soon.length > 1 ? 'nt' : ''} dans moins de 30 jours`, 'info')
     }
 
     // Mises à jour
     if (patchRes.status === 'fulfilled') {
       const nodes = patchRes.value.nodes ?? []
       const count = nodes.reduce((s, n) => s + n.packages.length, 0)
-      if (count > 0) addToast(`🛡 ${count} mise${count > 1 ? 's' : ''} à jour à installer sur les nœuds`, 'info')
+      if (count > 0) addToast(`${count} mise${count > 1 ? 's' : ''} à jour à installer sur les nœuds`, 'info')
     }
 
     // SLA
     if (slaRes.status === 'fulfilled') {
       const low = slaRes.value.filter(d => d.uptime_pct < 99)
-      if (low.length) addToast(`📉 ${low.length} VM${low.length > 1 ? 's' : ''} sous 99% de SLA (7j)`, 'warning')
+      if (low.length) addToast(`${low.length} machine${low.length > 1 ? 's' : ''} sous 99 % de disponibilité sur 7 jours`, 'warning')
     }
   }
 

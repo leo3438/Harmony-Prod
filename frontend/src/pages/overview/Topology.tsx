@@ -31,9 +31,9 @@ export default function Topology() {
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="Topologie réseau" onRefresh={load} loading={loading} />
+      <Header title="Topologie" onRefresh={load} loading={loading} />
 
-      <div className="px-4 md:px-6 pt-4 pb-16 flex items-center gap-4 border-b border-gray-800 text-xs text-gray-400 flex-wrap">
+      <div className="px-4 md:px-6 py-3 flex items-center gap-4 border-b border-gray-800 text-xs text-gray-400 flex-wrap">
         {[
           { color: 'bg-proxmox-500', label: 'Cluster' },
           { color: 'bg-blue-500',    label: 'Nœud' },

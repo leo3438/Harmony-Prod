@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import {
-  Activity, Play, Square, RotateCw, Server, CheckCircle2,
+  Play, Square, RotateCw, Server, CheckCircle2,
   XCircle, AlertCircle, Loader2, RefreshCw
 } from '../../components/ui/icon'
 import { useAppStore } from '../../store/appStore'
@@ -10,6 +10,7 @@ import { LoadError } from '../../components/ui/LoadError'
 import api from '../../api/client'
 import { errorMessage } from '../../api/errors'
 import { Swap } from '../../components/ui/Swap'
+import { Header } from '../../components/layout/Header'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -60,24 +61,15 @@ export default function SystemdServices() {
   const failed   = services.filter(s => s.status === 'failed').length
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-harmony-500/20 flex items-center justify-center">
-            <Activity size={18} className="text-harmony-400" />
-          </div>
-          <div>
-            <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Services systemd</h1>
-            <p className="text-xs text-gray-400">{cluster} · {node}</p>
-          </div>
-        </div>
-        <button onClick={reload} className="btn bp" disabled={loading}>
+    <div className="flex flex-col h-full">
+      <Header title="Services systemd" subtitle={<>{cluster} · {node}</>} actions={<>
+<button onClick={reload} className="btn bp" disabled={loading}>
           <Swap>{loading ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}</Swap>
           Actualiser
         </button>
-      </div>
-
-      <div className="flex gap-2">
+</>} clusterPicker={false} />
+<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
+<div className="flex gap-2">
         {nodes.map(n => (
           <button
             key={n}
@@ -177,6 +169,7 @@ export default function SystemdServices() {
           <div className="text-center py-10 text-gray-500 text-sm">Aucun service pour ce filtre.</div>
         )}
       </div>
-    </div>
+</div>
+</div>
   )
 }

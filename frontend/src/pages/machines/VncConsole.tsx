@@ -6,6 +6,7 @@ import { consoleUrl } from '../../components/vm/VncScreen'
 import { useFetch } from '../../hooks/useFetch'
 import { useClusterChoice } from '../../hooks/useNodeChoice'
 import { useAppStore } from '../../store/appStore'
+import { Header } from '../../components/layout/Header'
 
 const FIELD = 'field w-full'
 
@@ -19,11 +20,9 @@ export default function VncConsole() {
   const vm = vms.find(v => v.vmid === chosen) ?? vms[0]
 
   return (
-    <div className="p-6 space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-white">Console VNC</h1>
-        <p className="text-sm text-gray-400 mt-1">L'écran des VM et conteneurs, dans un nouvel onglet</p>
-      </div>
+    <div className="flex flex-col h-full">
+      <Header title="Console VNC" subtitle="L'écran des VM et conteneurs, dans un nouvel onglet" clusterPicker={false} />
+      <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
       <LoadError message={error} />
       <div className="max-w-lg card space-y-4">
         <label className="block text-xs text-gray-500">Cluster
@@ -42,6 +41,7 @@ export default function VncConsole() {
             <MonitorPlay size={16} /> Ouvrir la console
           </a>
         ) : data && <p className="text-sm text-gray-500">Aucune VM démarrée sur ce cluster.</p>}
+      </div>
       </div>
     </div>
   )

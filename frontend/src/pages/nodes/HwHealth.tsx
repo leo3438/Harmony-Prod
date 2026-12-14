@@ -38,7 +38,7 @@ function SmartStatus({ disk }: { disk: SmartDisk }) {
         <span>{disk.size}</span>
         <span className="font-mono">{disk.temperature}°C</span>
         <span className={ok ? 'text-emerald-400' : 'text-red-400'}>
-          {ok ? '✓ PASSED' : '✗ FAILED'}
+          {ok ? 'SMART OK' : 'SMART en échec'}
         </span>
         {disk.reallocated_sectors > 0 && (
           <span className="text-orange-400 flex items-center gap-1">
@@ -71,20 +71,15 @@ export default function HwHealth() {
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="HW Health" loading={loading} onRefresh={load} />
+      <Header title="Santé du matériel" loading={loading} onRefresh={load} subtitle="Températures & SMART par nœud" />
       <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-white">Santé Matérielle</h1>
-            <p className="text-sm text-gray-400 mt-0.5">Températures & SMART par nœud</p>
-          </div>
-        </div>
+        
 
         <LoadError message={error} />
 
         <div className="grid grid-cols-3 gap-4">
           <div className="rounded-xl p-4" style={CARD}>
-            <div className="flex items-center gap-2 mb-1"><AlertTriangle size={14} className="text-red-400" /><span className="text-xs text-gray-400">Disques SMART KO</span></div>
+            <div className="flex items-center gap-2 mb-1"><AlertTriangle size={14} className="text-red-400" /><span className="text-xs text-gray-400">Disques SMART en échec</span></div>
             <p className="text-2xl font-bold text-red-400">{criticalDisks.length}</p>
           </div>
           <div className="rounded-xl p-4" style={CARD}>

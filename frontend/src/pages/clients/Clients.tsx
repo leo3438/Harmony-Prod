@@ -618,7 +618,7 @@ export default function Clients() {
                       <div key={h.id} className="flex items-center justify-between text-xs text-gray-500">
                         <span>{new Date(h.generated_at).toLocaleString('fr-FR')}</span>
                         <div className="flex items-center gap-2">
-                          {h.sent_email && <span className="text-green-500">✉ envoyé</span>}
+                          {h.sent_email && <span className="text-green-500">envoyé par e-mail</span>}
                           <a
                             href={downloadReportUrl(h.id)}
                             target="_blank"

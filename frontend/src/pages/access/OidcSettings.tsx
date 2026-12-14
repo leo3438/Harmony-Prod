@@ -1,19 +1,20 @@
-import { tint } from '../../theme/colors'
 import { useAppStore } from '../../store/appStore'
 import { LoadError } from '../../components/ui/LoadError'
 import { errorMessage } from '../../api/errors'
 import { useEffect, useState } from 'react'
-import { Key, Save, TestTube, ExternalLink, Eye, EyeOff, Copy } from '../../components/ui/icon'
+import { Save, TestTube, ExternalLink, Eye, EyeOff, Copy } from '../../components/ui/icon'
 import { getOidcConfig, saveOidcConfig, testOidcConnection, type OidcConfig } from '../../api/access/oidcSettings'
 import { oidcRedirectUri } from '../../utils/backend'
 import { copyText } from '../../utils/clipboard'
 import { Swap } from '../../components/ui/Swap'
+import { Header } from '../../components/layout/Header'
+import { Segmented } from '../../components/ui/Segmented'
 
 const PROVIDERS = [
-  { id: 'google',    label: 'Google',    color: '#4285F4', emoji: '🔵', discoveryUrl: 'https://accounts.google.com/.well-known/openid-configuration' },
-  { id: 'keycloak',  label: 'Keycloak',  color: '#d75e21', emoji: '🔑', discoveryUrl: '' },
-  { id: 'authentik', label: 'Authentik', color: '#fd4b2d', emoji: '✳️', discoveryUrl: '' },
-  { id: 'custom',    label: 'Custom',    color: 'var(--acc)', emoji: '⚙️', discoveryUrl: '' },
+  { id: 'google',    label: 'Google',    color: '#4285F4', discoveryUrl: 'https://accounts.google.com/.well-known/openid-configuration' },
+  { id: 'keycloak',  label: 'Keycloak',  color: '#d75e21', discoveryUrl: '' },
+  { id: 'authentik', label: 'Authentik', color: '#fd4b2d', discoveryUrl: '' },
+  { id: 'custom',    label: 'Autre',    color: 'var(--acc)', discoveryUrl: '' },
 ]
 
 export default function OidcSettings() {
@@ -74,7 +75,6 @@ export default function OidcSettings() {
     await copyText(cfg.redirect_uri)
   }
 
-  const activeProvider = PROVIDERS.find(p => p.id === cfg.provider_name) || PROVIDERS[PROVIDERS.length - 1]
 
   if (loading) {
     return (
@@ -88,18 +88,10 @@ export default function OidcSettings() {
   if (error) return <div className="p-6"><LoadError message={error} /></div>
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6" style={{ backgroundColor: 'var(--bg)', minHeight: '100vh' }}>
-      <div>
-        <div className="flex items-center gap-2 mb-1">
-          <Key size={22} className="text-purple-400" />
-          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>SSO / OpenID Connect</h1>
-        </div>
-        <p className="text-sm text-gray-500">
-          Configurez l'authentification SSO via OpenID Connect
-        </p>
-      </div>
-
-      <div
+    <div className="flex flex-col h-full">
+      <Header title="Connexion par SSO" subtitle="Configurez l'authentification SSO via OpenID Connect" clusterPicker={false} />
+      <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
+<div
         className="rounded-xl p-4 flex items-center justify-between"
         style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}
       >
@@ -116,28 +108,9 @@ export default function OidcSettings() {
       </div>
 
       <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
-        <h2 className="text-sm font-semibold text-gray-300">Provider</h2>
-        <div className="grid grid-cols-4 gap-2">
-          {PROVIDERS.map(p => (
-            <button
-              key={p.id}
-              onClick={() => selectProvider(p.id)}
-              className={`flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl text-xs font-medium transition-all ${
-                cfg.provider_name === p.id
-                  ? 'ring-2 text-white'
-                  : 'text-gray-400 hover:text-gray-200 hover:bg-white/5'
-              }`}
-              style={{
-                backgroundColor: cfg.provider_name === p.id ? `${tint(p.color, '20')}` : undefined,
-                border: cfg.provider_name === p.id ? `1px solid ${tint(p.color, '60')}` : '1px solid transparent',
-                ...(cfg.provider_name === p.id ? { boxShadow: `0 0 0 2px ${tint(p.color, '40')}` } : {}),
-              }}
-            >
-              <span className="text-xl">{p.emoji}</span>
-              <span>{p.label}</span>
-            </button>
-          ))}
-        </div>
+        <h2 className="text-sm font-semibold text-gray-300">Fournisseur</h2>
+        <Segmented label="Fournisseur" value={(cfg.provider_name || 'custom')} onChange={selectProvider}
+          options={PROVIDERS.map(p => ({ value: p.id, label: p.label }))} />
       </div>
 
       <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
@@ -155,7 +128,7 @@ export default function OidcSettings() {
         </div>
 
         <div>
-          <label className="block text-xs text-gray-400 mb-1.5">Client Secret</label>
+          <label className="block text-xs text-gray-400 mb-1.5">Secret client</label>
           <div className="relative">
             <input
               type={showSecret ? 'text' : 'password'}
@@ -175,7 +148,7 @@ export default function OidcSettings() {
         </div>
 
         <div>
-          <label className="block text-xs text-gray-400 mb-1.5">Discovery URL (.well-known)</label>
+          <label className="block text-xs text-gray-400 mb-1.5">Adresse de découverte (.well-known)</label>
           <input
             type="url"
             value={cfg.discovery_url}
@@ -189,7 +162,7 @@ export default function OidcSettings() {
         </div>
 
         <div>
-          <label className="block text-xs text-gray-400 mb-1.5">Redirect URI (lecture seule)</label>
+          <label className="block text-xs text-gray-400 mb-1.5">Adresse de retour (lecture seule)</label>
           <div className="relative">
             <input
               type="text"
@@ -247,7 +220,6 @@ export default function OidcSettings() {
           style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)', color: 'var(--ink)' }}
           disabled
         >
-          <span>{activeProvider.emoji}</span>
           <ExternalLink size={14} />
           {cfg.button_label || 'Se connecter avec SSO'}
         </button>
@@ -273,6 +245,7 @@ export default function OidcSettings() {
           {saving ? 'Enregistrement…' : 'Enregistrer'}
         </button>
       </div>
+</div>
     </div>
   )
 }

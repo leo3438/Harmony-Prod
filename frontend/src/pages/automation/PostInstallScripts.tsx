@@ -69,7 +69,7 @@ export default function PostInstallScripts() {
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="Scripts post-install" onRefresh={() => { loadScripts() }} loading={loading} />
+      <Header title="Scripts post-installation" onRefresh={() => { loadScripts() }} loading={loading} />
       <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
         <LoadError message={error} />
 

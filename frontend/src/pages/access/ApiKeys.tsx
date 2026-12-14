@@ -65,7 +65,7 @@ export default function ApiKeys() {
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="Clés d'API" subtitle="Pour que vos scripts utilisent Harmony" onRefresh={reload} loading={loading} />
+      <Header title="Clés API" subtitle="Pour que vos scripts utilisent Harmony" onRefresh={reload} loading={loading} />
       <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-4">
         <LoadError message={error} />
 

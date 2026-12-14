@@ -12,6 +12,7 @@ import { listCredentials } from '../../api/access/credentials'
 import type { Credential } from '../../api/access/credentials'
 import { copyText } from '../../utils/clipboard'
 import { Swap } from '../../components/ui/Swap'
+import { Header } from '../../components/layout/Header'
 
 
 export default function WireGuard() {
@@ -152,13 +153,9 @@ export default function WireGuard() {
   const inputCls = 'field w-full'
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 flex flex-col h-full bg-[var(--bg)]">
-      <div className="flex-shrink-0 px-6 py-5 flex items-center gap-3" style={{ borderBottom: '1px solid var(--line)' }}>
-        <Wifi size={20} className="text-blue-400" />
-        <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>WireGuard VPN</h1>
-      </div>
-
-      <div className="flex-1 overflow-auto p-6 space-y-6">
+    <div className="flex flex-col h-full">
+      <Header title="WireGuard" clusterPicker={false} />
+<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
         <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -367,6 +364,6 @@ export default function WireGuard() {
           </div>
         </div>
       )}
-    </div>
+</div>
   )
 }

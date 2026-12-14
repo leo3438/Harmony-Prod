@@ -17,6 +17,7 @@ import clsx from 'clsx'
 import { format, parseISO } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { Swap } from '../../components/ui/Swap'
+import { Header } from '../../components/layout/Header'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -263,29 +264,17 @@ export default function Alerts() {
   // ── Rendu ─────────────────────────────────────────────────────────────────────
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>
-            Alertes
-          </h1>
-          <p className="text-sm text-gray-500 mt-0.5">
-            {activeEvents.length > 0
-              ? <span className="text-red-400">{activeEvents.length} alerte{activeEvents.length > 1 ? 's' : ''} active{activeEvents.length > 1 ? 's' : ''}</span>
-              : !error && <span className="text-emerald-400">Aucune alerte active</span>
-            }
-            {' '}· {rules.length} règle{rules.length > 1 ? 's' : ''}
-          </p>
-        </div>
-        <button
+    <div className="flex flex-col h-full">
+      <Header title="Alertes" subtitle={<>{activeEvents.length > 0 ? <span className="text-red-400">{activeEvents.length} alerte{activeEvents.length > 1 ? 's' : ''} active{activeEvents.length > 1 ? 's' : ''}</span> : !error && <span className="text-emerald-400">Aucune alerte active</span> } {' '}· {rules.length} règle{rules.length > 1 ? 's' : ''}</>} actions={<>
+<button
           onClick={load}
           className="p-1.5 rounded-lg text-gray-400 hover:text-gray-200 hover:bg-[var(--hov)]"
         >
           <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
         </button>
-      </div>
-
-      <LoadError message={error} />
+</>} clusterPicker={false} />
+<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
+<LoadError message={error} />
 
       {/* Alertes actives / historique */}
       <div className="card space-y-4">
@@ -469,6 +458,7 @@ export default function Alerts() {
           </div>
         )}
       </div>
-    </div>
+</div>
+</div>
   )
 }

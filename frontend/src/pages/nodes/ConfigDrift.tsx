@@ -138,8 +138,8 @@ export default function ConfigDrift() {
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="Config Drift" loading={loading} onRefresh={load} />
-      <div className="flex flex-col md:flex-row flex-1 overflow-hidden">
+      <Header title="Écarts de configuration" loading={loading} onRefresh={load} />
+      <div className="flex flex-col md:flex-row flex-1 overflow-hidden mx-4 md:mx-6 mt-4 mb-6 border rounded" style={{ borderColor: 'var(--line)' }}>
         <aside className="w-full md:w-72 flex-shrink-0 flex flex-col border-b md:border-b-0 md:border-r" style={{ backgroundColor: 'var(--side)', borderColor: 'var(--line)' }}>
           <div className="p-3 space-y-2 border-b" style={{ borderColor: 'var(--line)' }}>
             <button onClick={takeSnapshot} disabled={snapping}
@@ -201,7 +201,7 @@ export default function ConfigDrift() {
             <div className="p-6 space-y-4">
               <div className="flex items-center gap-3">
                 <Columns size={18} className="text-harmony-400" />
-                <h1 className="text-xl font-bold text-white">Comparaison de snapshots</h1>
+                <h2 className="text-xl font-bold text-white">Comparaison de snapshots</h2>
               </div>
               <SnapCompare a={compareA} b={compareB} />
             </div>
@@ -224,7 +224,7 @@ export default function ConfigDrift() {
             <div className="p-6 space-y-6">
               <div className="flex items-start justify-between">
                 <div>
-                  <h1 className="text-xl font-bold text-white">{selected.vm_name}</h1>
+                  <h2 className="text-xl font-bold text-white">{selected.vm_name}</h2>
                   <p className="text-sm text-gray-400 mt-1">
                     #{selected.vmid} · {selected.cluster_id} · {new Date(selected.taken_at).toLocaleString('fr-FR')}
                   </p>

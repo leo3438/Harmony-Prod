@@ -96,7 +96,7 @@ export default function RestoreWizard() {
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="Restauration" loading={loading} onRefresh={task.phase === 'idle' ? load : undefined} />
+      <Header title="Restaurer une sauvegarde" loading={loading} onRefresh={task.phase === 'idle' ? load : undefined} />
       <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto">
         <div className="space-y-4">
           {task.phase !== 'idle' ? (

@@ -10,6 +10,7 @@ import { HypervisorBadge } from '../../components/ui/HypervisorBadge'
 import { TrustedServers } from '../../components/settings/TrustedServers'
 import { AUTH_ENABLED } from '../../store/authStore'
 import { Swap } from '../../components/ui/Swap'
+import { Header } from '../../components/layout/Header'
 
 const INPUT_STYLE = { backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }
 
@@ -183,10 +184,9 @@ export default function Settings() {
   }
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 flex flex-col h-full">
-      <h1 className="text-[22px] md:text-[26px] font-semibold" style={{ margin: 0, color: 'var(--ink)' }}>Réglages</h1>
-
-      <div className="flex-1 pt-6 grid gap-6 items-start xl:grid-cols-2">
+    <div className="flex flex-col h-full">
+      <Header title="Réglages" clusterPicker={false} />
+<div className="px-4 md:px-6 pt-4 pb-16 flex-1 grid gap-6 items-start xl:grid-cols-2">
         <section className="card space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="font-semibold text-white">Hyperviseurs</h2>
@@ -247,6 +247,6 @@ export default function Settings() {
 
         <TwoFASection />
       </div>
-    </div>
+</div>
   )
 }

@@ -85,7 +85,7 @@ export default function LogViewer() {
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="Journal live" onRefresh={fetchLogs} loading={loading} />
+      <Header title="Journal en direct" onRefresh={fetchLogs} loading={loading} />
       <div className="px-4 md:px-6 pt-4 pb-4 flex-1 overflow-hidden flex flex-col gap-4">
 
         <div className="flex gap-3 flex-wrap items-center">
@@ -118,7 +118,7 @@ export default function LogViewer() {
           <div className="flex gap-2 ml-auto">
             {!polling ? (
               <button onClick={startPolling} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-emerald-400 hover:bg-emerald-900/20 transition-colors" style={{ border: '1px solid color-mix(in srgb, var(--ok) 30%, transparent)' }}>
-                <Play size={12} /> Polling
+                <Play size={12} /> Suivi auto
               </button>
             ) : (
               <button onClick={stopPolling} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-yellow-400 hover:bg-yellow-900/20 transition-colors" style={{ border: '1px solid color-mix(in srgb, var(--warn) 30%, transparent)' }}>
@@ -126,7 +126,7 @@ export default function LogViewer() {
               </button>
             )}
             <button onClick={() => setLogs([])} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-red-400 hover:bg-red-900/20 transition-colors" style={{ border: '1px solid color-mix(in srgb, var(--err) 20%, transparent)' }}>
-              <Trash2 size={12} /> Clear
+              <Trash2 size={12} /> Effacer
             </button>
           </div>
         </div>
@@ -160,7 +160,7 @@ export default function LogViewer() {
               onChange={e => setAutoScroll(e.target.checked)}
               className="accent-harmony-500"
             />
-            Auto-scroll
+            Défilement auto
           </label>
           <span className="text-xs text-gray-600">{filteredLogs.length} ligne(s) affichée(s)</span>
           {polling && <span className="text-xs text-emerald-400 animate-pulse">● Live polling toutes les 3s</span>}

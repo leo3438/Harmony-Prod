@@ -101,11 +101,11 @@ export function SshTerminal() {
       <div className="flex-shrink-0 p-2" style={{ borderBottom: '1px solid var(--line)', backgroundColor: 'var(--side)' }}>
         {status === 'off' ? (
           <form onSubmit={connect} className="flex flex-wrap gap-2" autoComplete="off">
-            <input value={host} onChange={e => setHost(e.target.value.trim())} placeholder="Hôte ou IP" aria-label="Hôte" list={hostsId} className={`${FIELD} flex-1`} />
+            <input value={host} onChange={e => setHost(e.target.value.trim())} placeholder="Hôte ou IP" aria-label="Hôte" list={hostsId} className={`${FIELD} flex-1 min-w-[8rem]`} />
             <datalist id={hostsId}>{clusters.map(c => <option key={c.id} value={c.host}>{c.name}</option>)}</datalist>
             <input value={port} onChange={e => setPort(e.target.value.trim())} aria-label="Port" className={`${FIELD} w-20`} />
             <input value={username} onChange={e => setUsername(e.target.value.trim())} placeholder="Utilisateur" aria-label="Utilisateur" className={`${FIELD} w-28`} />
-            <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Mot de passe" aria-label="Mot de passe" autoComplete="off" className={`${FIELD} flex-1`} />
+            <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Mot de passe" aria-label="Mot de passe" autoComplete="off" className={`${FIELD} flex-1 min-w-[8rem]`} />
             <button type="submit" disabled={!host || !username || !/^\d+$/.test(port)} className="btn bp">Connecter</button>
           </form>
         ) : (

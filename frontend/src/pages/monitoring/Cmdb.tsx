@@ -128,7 +128,7 @@ export default function Cmdb() {
 
   return (
     <div className="flex-1 overflow-auto">
-      <Header title="CMDB" subtitle="Inventaire des machines" />
+      <Header title="Fiches des équipements" subtitle="Inventaire des machines" />
 
       {error && <div className="px-6 pt-6"><LoadError message={error} /></div>}
       <div className="px-4 md:px-6 pt-4 pb-16 flex gap-4 h-[calc(100vh-120px)]">

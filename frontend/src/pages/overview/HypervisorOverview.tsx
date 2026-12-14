@@ -3,6 +3,7 @@ import { Plus, Server, Box, Cpu, Wifi, WifiOff } from '../../components/ui/icon'
 import type { HypervisorType } from '../../api/types'
 import { HypervisorBadge } from '../../components/ui/HypervisorBadge'
 import { useAppStore } from '../../store/appStore'
+import { Header } from '../../components/layout/Header'
 
 interface ClusterInfo {
   id: string
@@ -70,18 +71,16 @@ export default function HypervisorOverview() {
   const connected     = allClusters.filter(c => c.status === 'connected').length
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 flex flex-col h-full">
-      <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: '1px solid var(--line)' }}>
-        <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Vue d'ensemble multi-hyperviseur</h1>
-        <button
+    <div className="flex flex-col h-full">
+      <Header title="Tous les hyperviseurs" actions={<>
+<button
           onClick={() => navigate('/add-cluster')}
           className="btn bp"
         >
           <Plus size={14} /> Ajouter un hyperviseur
         </button>
-      </div>
-
-      <div className="flex-1 overflow-auto p-6 space-y-6">
+</>} clusterPicker={false} />
+<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
@@ -157,6 +156,6 @@ export default function HypervisorOverview() {
         })}
 
       </div>
-    </div>
+</div>
   )
 }

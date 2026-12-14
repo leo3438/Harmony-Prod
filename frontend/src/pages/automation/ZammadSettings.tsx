@@ -9,6 +9,7 @@ import clsx from 'clsx'
 import { errorMessage } from '../../api/errors'
 import { LoadError } from '../../components/ui/LoadError'
 import { Swap } from '../../components/ui/Swap'
+import { Header } from '../../components/layout/Header'
 
 const TICKET_STATE_COLORS: Record<string, string> = {
   open: 'text-red-300 bg-red-900/30',
@@ -76,13 +77,9 @@ export default function ZammadSettings() {
   const inputCls = 'field w-full'
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 flex flex-col h-full bg-[var(--bg)]">
-      <div className="flex-shrink-0 px-6 py-5 flex items-center gap-3" style={{ borderBottom: '1px solid var(--line)' }}>
-        <MessageSquare size={20} className="text-blue-400" />
-        <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Intégration Zammad</h1>
-      </div>
-
-      <div className="flex-1 overflow-auto p-6 space-y-6">
+    <div className="flex flex-col h-full">
+      <Header title="Zammad" clusterPicker={false} />
+<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
         <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-white">Connexion Zammad</h2>
@@ -102,7 +99,7 @@ export default function ZammadSettings() {
               <input className={inputCls} value={config.url} onChange={e => setConfig(p => ({ ...p, url: e.target.value }))} placeholder="https://helpdesk.example.com" />
             </div>
             <div className="sm:col-span-2">
-              <label className="text-xs text-gray-400 block mb-1">Token API</label>
+              <label className="text-xs text-gray-400 block mb-1">Jeton d'API</label>
               <input type="password" className={inputCls} value={token} onChange={e => setToken(e.target.value)} placeholder="Nouveau token (laisser vide pour garder l'actuel)" />
             </div>
           </div>
@@ -142,7 +139,7 @@ export default function ZammadSettings() {
               <input className={inputCls} value={config.group_name} onChange={e => setConfig(p => ({ ...p, group_name: e.target.value }))} placeholder="Users" />
             </div>
             <div>
-              <label className="text-xs text-gray-400 block mb-1">Email client par défaut</label>
+              <label className="text-xs text-gray-400 block mb-1">E-mail client par défaut</label>
               <input className={inputCls} value={config.customer_email} onChange={e => setConfig(p => ({ ...p, customer_email: e.target.value }))} placeholder="harmony@local" />
             </div>
           </div>
@@ -151,7 +148,7 @@ export default function ZammadSettings() {
         <div className="flex justify-end">
           <button onClick={handleSave} disabled={saving} className="btn bp">
             <Swap>{saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}</Swap>
-            Sauvegarder
+            Enregistrer
           </button>
         </div>
 
@@ -204,6 +201,6 @@ export default function ZammadSettings() {
           )}
         </div>
       </div>
-    </div>
+</div>
   )
 }

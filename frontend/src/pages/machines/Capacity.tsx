@@ -8,6 +8,7 @@ import {
 } from 'recharts'
 import { useAppStore } from '../../store/appStore'
 import type { NodeCapacity, TrendData } from '../../api/nodes/capacity'
+import { Header } from '../../components/layout/Header'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -111,13 +112,9 @@ export default function Capacity() {
     node ? `/clusters/${clusterId}/capacity?node=${encodeURIComponent(node)}&timeframe=${timeframe}` : null)
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 flex flex-col h-full">
-      <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: '1px solid var(--line)' }}>
-        <div className="flex items-center gap-3">
-          <TrendingUp size={20} className="text-harmony-400" />
-          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Capacity Planning</h1>
-        </div>
-        <div className="flex gap-3">
+    <div className="flex flex-col h-full">
+      <Header title="Capacité" actions={<>
+<div className="flex gap-3">
           <select
             value={clusterId}
             onChange={e => setClusterId(e.target.value)}
@@ -148,9 +145,8 @@ export default function Capacity() {
             ))}
           </div>
         </div>
-      </div>
-
-      <div className="flex-1 overflow-auto p-6">
+</>} clusterPicker={false} />
+<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto">
         <LoadError message={nodesError ?? error} />
         {loading ? (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -166,6 +162,6 @@ export default function Capacity() {
           </div>
         )}
       </div>
-    </div>
+</div>
   )
 }

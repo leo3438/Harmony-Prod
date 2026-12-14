@@ -8,7 +8,7 @@ export default function MultiTerminal() {
   const [count, setCount] = useState(2)
   return (
     <div className="flex flex-col h-full">
-      <Header title="Terminal multi-fenêtres" />
+      <Header title="Plusieurs terminaux" />
       <div className="px-4 md:px-6 pt-4 pb-2 flex items-center gap-2 text-xs text-gray-400">
         Fenêtres
         {LAYOUTS.map(n => (

@@ -8,6 +8,7 @@ import { errorMessage } from '../../api/errors'
 import { LoadError } from '../../components/ui/LoadError'
 import { UnreadableStorages } from '../../components/backups/UnreadableStorages'
 import type { BackupFile } from '../../api/backups/backupHistory'
+import { Header } from '../../components/layout/Header'
 
 function formatSize(bytes: number): string {
   if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(1)} GB`
@@ -64,19 +65,15 @@ export default function BackupHistory() {
   const selectCls = "field"
 
   return (
-    <div className="px-4 pt-5 pb-16 md:px-6 md:pt-8 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-[22px] md:text-[26px] font-semibold flex items-center gap-2" style={{ margin: 0, color: 'var(--ink)' }}>Sauvegardes</h1>
-          <p className="text-sm text-gray-400 mt-1">Consultez et restaurez les sauvegardes Proxmox</p>
-        </div>
-        <button onClick={load} className="btn bp">
+    <div className="flex flex-col h-full">
+      <Header title="Sauvegardes" subtitle="Consultez et restaurez les sauvegardes Proxmox" actions={<>
+<button onClick={load} className="btn bp">
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
           Actualiser
         </button>
-      </div>
-
-      <div className="flex flex-wrap gap-3">
+</>} clusterPicker={false} />
+<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
+<div className="flex flex-wrap gap-3">
         <select value={clusterId} onChange={e => setClusterId(e.target.value)} className={selectCls}>
           {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
@@ -132,7 +129,7 @@ export default function BackupHistory() {
           </tbody>
         </table>
       </div>
-
-    </div>
+</div>
+</div>
   )
 }

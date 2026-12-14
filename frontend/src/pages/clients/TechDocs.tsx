@@ -351,14 +351,13 @@ Authorization: Bearer <token>`} />
       />
       <H3>Chiffrement</H3>
       {[
-        { label: 'Credentials Proxmox', tech: 'AES-256 via Fernet (cryptography)', icon: '🔐' },
-        { label: 'Mots de passe users', tech: 'bcrypt via werkzeug.security', icon: '🔒' },
-        { label: '2FA TOTP', tech: 'RFC 6238 via pyotp (Google Authenticator)', icon: '📱' },
-        { label: 'Clés API', tech: 'SHA-256 hash stocké en base', icon: '🔑' },
-        { label: 'Sessions', tech: 'JWT Bearer token (FLASK_SECRET_KEY)', icon: '🎫' },
-      ].map(({ label, tech, icon }) => (
+        { label: 'Credentials Proxmox', tech: 'AES-256 via Fernet (cryptography)' },
+        { label: 'Mots de passe users', tech: 'bcrypt via werkzeug.security' },
+        { label: '2FA TOTP', tech: 'RFC 6238 via pyotp (Google Authenticator)' },
+        { label: 'Clés API', tech: 'SHA-256 hash stocké en base' },
+        { label: 'Sessions', tech: 'JWT Bearer token (FLASK_SECRET_KEY)' },
+      ].map(({ label, tech }) => (
         <div key={label} className="flex items-start gap-3 mb-2 px-3 py-2 rounded-lg" style={{ backgroundColor: 'var(--bg)' }}>
-          <span className="text-base">{icon}</span>
           <div>
             <span className="text-xs font-semibold text-white">{label}</span>
             <span className="text-xs text-gray-500"> : {tech}</span>
@@ -440,7 +439,7 @@ GET  /api/sysadmin-report/pdf        # → application/pdf`} />
 ${backendOrigin().replace(/^http/, 'ws')}/api/terminal/ssh                                  # Terminal SSH
 ${backendOrigin().replace(/^http/, 'ws')}/api/clusters/<cluster>/vms/<type>/<vmid>/vncws    # Console VNC`} />
       <div className="rounded-xl p-4" style={{ backgroundColor: 'color-mix(in srgb, var(--acc) 6%, transparent)', border: '1px solid color-mix(in srgb, var(--acc) 19%, transparent)' }}>
-        <p className="text-xs text-harmony-300">💡 Documentation complète avec exemples interactifs disponible sur <strong>/api-docs</strong></p>
+        <p className="text-xs text-harmony-300">Documentation complète avec exemples interactifs disponible sur <strong>/api-docs</strong></p>
       </div>
     </div>
   )
@@ -518,7 +517,7 @@ export default function TechDocs() {
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="Documentation Technique" loading={false} onRefresh={() => {}} />
+      <Header title="Documentation technique" loading={false} onRefresh={() => {}} />
       <div className="flex flex-1 overflow-hidden">
         <aside className="w-52 flex-shrink-0 flex flex-col border-r py-4 px-2 space-y-0.5"
           style={{ backgroundColor: 'var(--side)', borderColor: 'var(--line)' }}>

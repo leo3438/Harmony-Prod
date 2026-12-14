@@ -9,12 +9,13 @@ export default defineConfig({
   server: {
     port: 3000,
     proxy: {
-      '/api': {
+      // `^/api/` et non `/api` : sinon /api-docs et /api-keys partent au serveur
+      '^/api/': {
         // Port 5000 pris par AirPlay sur macOS : HARMONY_BACKEND_URL=http://127.0.0.1:5050
         target: backend,
         ws: true,
       },
-      '/ws': {
+      '^/ws/': {
         target: backend,
         ws: true,
       },
