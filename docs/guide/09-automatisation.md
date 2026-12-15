@@ -1,5 +1,7 @@
 # Automatisation et plugins
 
+Les tâches répétitives peuvent être planifiées ou décrites dans un fichier, et des plugins ajoutent des fonctions optionnelles.
+
 ## Tâches planifiées
 
 Une tâche planifiée lance une action sur une machine, à heure fixe, certains jours de la semaine.

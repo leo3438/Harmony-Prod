@@ -1,0 +1,17 @@
+{
+  "name": "harmony-website",
+  "private": true,
+  "type": "module",
+  "description": "Site de présentation d'Harmony et documentation en ligne, générés en pages statiques.",
+  "scripts": {
+    "build": "node build.mjs",
+    "preview": "node build.mjs --preview && node preview.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "marked": "^16.0.0",
+    "mermaid": "^11.17.2"
+  }
+}

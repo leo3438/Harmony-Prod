@@ -1,5 +1,7 @@
 # Présentation
 
+Harmony est une interface web libre pour gérer plusieurs clusters Proxmox VE depuis un seul écran. Elle s'installe chez vous et n'a besoin d'aucun service en ligne pour fonctionner.
+
 ## Ce que fait Harmony
 
 Proxmox VE a sa propre interface, mais elle montre un cluster à la fois. Harmony réunit tous vos

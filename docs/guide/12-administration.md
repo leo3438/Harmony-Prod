@@ -1,5 +1,7 @@
 # Administration
 
+Ce chapitre s'adresse à la personne qui a installé Harmony : réglages, sauvegarde de la base, mise à jour et changement de clé.
+
 ## Réglages
 
 La page **Réglages** (admins seulement) regroupe :

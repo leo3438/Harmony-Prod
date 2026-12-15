@@ -1,5 +1,7 @@
 # Premiers pas
 
+Une fois Harmony lancé, il reste à se connecter et à lui donner accès à un premier cluster. Cela prend une dizaine de minutes.
+
 ## 1. Se connecter
 
 Ouvrir Harmony et se connecter avec `admin` et le mot de passe de `HARMONY_ADMIN_PASSWORD`.

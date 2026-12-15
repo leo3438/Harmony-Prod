@@ -1,5 +1,7 @@
 # Alertes et suivi
 
+Harmony surveille les nœuds en continu et prévient quand un seuil est dépassé. D'autres pages gardent la trace de ce qui s'est passé.
+
 ## Les alertes
 
 Une **règle d'alerte** surveille un nœud : processeur, mémoire, disque ou swap, au-dessus d'un

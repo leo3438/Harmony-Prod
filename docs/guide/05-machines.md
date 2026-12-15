@@ -1,5 +1,7 @@
 # Machines
 
+Les machines virtuelles (VM) et les conteneurs (LXC) de tous les clusters se gèrent depuis les mêmes pages.
+
 ## La liste des machines
 
 La page **Machines** montre toutes les VM (QEMU) et tous les conteneurs (LXC) de tous les

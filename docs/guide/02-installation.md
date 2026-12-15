@@ -1,5 +1,7 @@
 # Installation
 
+Harmony s'installe avec Docker sur une machine de votre réseau. Comptez quelques minutes pour la première construction.
+
 ## Ce qu'il faut
 
 - Une machine Linux qui reste allumée, sur le même réseau que vos serveurs Proxmox :

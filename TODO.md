@@ -149,8 +149,10 @@ Harmony est un projet d'école. Le code devient public, l'appli tourne en local 
 et un site en ligne présente le projet avec sa documentation.
 
 - [x] 8.1 🟠 Guide d'utilisation complet, en Markdown dans `docs/guide/` : installation, premiers pas (jeton d'API Proxmox et ses droits, premier cluster), chaque partie de l'appli, comptes et rôles, sauvegarde, mise à jour, dépannage. Il sert de base à la maquette du site et à la doc en ligne
-- [ ] 8.2 🟠 👤 Maquette de la landing page et de la doc en ligne (Arnaud, à partir de 8.1)
-- [ ] 8.3 🟠 Site en ligne, dans ce dépôt : la landing page dans `website/` (domaine principal, par exemple harmony.fr) et la documentation générée depuis `docs/guide/` dans `docs-site/` (sous-domaine docs.), deux sites statiques déployés séparément sur le VPS d'Arnaud. Choisir et acheter le nom de domaine (👤)
+- [x] 8.2 🟠 👤 Maquette de la landing page et de la doc en ligne (Arnaud, à partir de 8.1)
+- [x] 8.3 🟠 Site dans `website/` : landing (domaine principal) et documentation générée depuis `docs/guide/` (sous-domaine docs.), deux sites statiques, avec référencement (sitemap, Open Graph, données structurées), mentions légales et aucun service tiers
+- [ ] 8.8 🟠 👤 Mettre le site en ligne sur le VPS (OVH) : choisir et acheter le nom de domaine, construire et copier le site, configurer nginx (voir `website/README.md`)
+- [ ] 8.9 🟡 Quand des versions de Proxmox VE auront été essayées (5.9), les indiquer dans `testedProxmox` de `website/site.config.mjs` : la landing affiche alors « Essayé avec Proxmox VE … » au lieu de « Pour Proxmox VE »
 - [ ] 8.4 🟠 Images Docker publiées automatiquement sur ghcr.io à chaque version : l'installation se fait sans construire l'appli
 - [ ] 8.5 🟡 Numéros de version et notes de mise à jour (`CHANGELOG.md`, versions taguées dans Git)
 - [ ] 8.6 🔴 👤 Avant de rendre le dépôt public : faire 0.6 et 0.7 (mots de passe dans l'historique Git), et vérifier qu'aucun autre secret n'y reste

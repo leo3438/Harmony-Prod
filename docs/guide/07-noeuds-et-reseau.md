@@ -1,5 +1,7 @@
 # Nœuds et réseau
 
+Les nœuds sont les serveurs physiques des clusters. Harmony suit leur santé et aide à les entretenir sans couper les machines.
+
 ## Les nœuds
 
 La page **Nœuds** montre chaque serveur Proxmox : en ligne ou non, et sa charge (processeur,

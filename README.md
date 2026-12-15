@@ -70,9 +70,15 @@ d'Harmony antérieure au schéma actuel est refusée au démarrage : supprimer c
 cd backend && .venv/bin/python -m pytest     # backend (pytest)
 cd frontend && npm test                      # frontend (Vitest)
 scripts/test-docker.sh                       # images Docker, de bout en bout
+cd website && npm test                       # site de présentation et documentation en ligne
 ```
 
 Toute fonction arrive avec ses tests. Aucun test ne touche un vrai serveur Proxmox.
+
+### Site de présentation
+
+Le dossier `website/` construit la landing et la documentation en ligne à partir de
+`docs/guide/`. Voir [website/README.md](website/README.md).
 
 ### Commits
 

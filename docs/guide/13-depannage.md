@@ -1,5 +1,7 @@
 # Dépannage
 
+Les messages d'erreur d'Harmony disent ce qui bloque. Voici les plus courants, avec ce qu'il faut faire.
+
 ## Au démarrage
 
 `docker compose logs backend` donne la raison. Les messages qui commencent par **Démarrage

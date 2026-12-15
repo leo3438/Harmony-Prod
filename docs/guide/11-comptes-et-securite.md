@@ -1,5 +1,7 @@
 # Comptes et sécurité
 
+Chaque personne a son propre compte, avec un rôle qui fixe ce qu'elle peut voir et faire.
+
 ## Les rôles
 
 Chaque compte Harmony a un rôle :

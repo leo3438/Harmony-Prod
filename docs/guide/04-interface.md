@@ -1,5 +1,7 @@
 # Se repérer dans l'interface
 
+Toutes les pages d'Harmony suivent la même organisation : le menu à gauche, la recherche en haut, le contenu au centre.
+
 ## Le menu
 
 Le menu de gauche montre les pages dont on se sert tous les jours :

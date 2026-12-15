@@ -1,0 +1,122 @@
+<header class="lhead">
+<div class="wrap">
+<a class="brand" href="/"><img src="/logo.svg" alt="">Harmony</a>
+<a class="top" href="#fonctions">Fonctions</a>
+<a class="top" href="#installer">Installer</a>
+<a class="top" href="{{DOCS_URL}}/">Documentation</a>
+<a class="top" href="{{REPO_URL}}">GitHub</a>
+{{THEME_BUTTON}}
+</div>
+</header>
+
+<main>
+<section class="wrap hero">
+<h1>Tous vos clusters Proxmox sur un seul écran.</h1>
+<p class="lead">Harmony réunit vos machines, vos sauvegardes et vos alertes dans une interface web que vous installez chez vous. Gratuit, open source, sans compte à créer nulle part.</p>
+<div class="actions">
+<a class="btn bp" href="{{DOCS_URL}}/installation/">Lire le guide d'installation</a>
+<div class="code"><span class="mut">$</span><span>git clone {{REPO_URL}}.git</span><button class="copy" data-copy="git clone {{REPO_URL}}.git" aria-label="Copier la commande">Copier</button></div>
+</div>
+<p class="small">Licence MIT. {{SUPPORT_LINE}}</p>
+</section>
+
+<div class="shot-wrap">
+<div class="shot-frame">
+<img class="only-light" src="/shots/overview-light.webp" width="1280" height="800" alt="La vue d'ensemble d'Harmony : les alertes à traiter, l'état de chaque cluster et l'activité récente">
+<img class="only-dark" src="/shots/overview-dark.webp" width="1280" height="800" alt="La vue d'ensemble d'Harmony : les alertes à traiter, l'état de chaque cluster et l'activité récente">
+</div>
+</div>
+
+<section id="fonctions" class="band">
+<div class="wrap stack">
+<div class="intro wide">
+<h2>Ce que Proxmox ne fait pas seul</h2>
+<p>L'interface de Proxmox montre un cluster à la fois. Harmony les montre tous, et ajoute le suivi qui manque quand on en gère plusieurs.</p>
+</div>
+
+<div class="feature">
+<div class="text">
+<h3>Les sauvegardes sont relues, pas seulement lancées</h3>
+<p>Une archive jamais relue peut être corrompue sans que personne le sache. Harmony la relit en entier sur le nœud et contrôle ses sommes de vérification. Le calendrier montre d'un coup d'œil les jours sans sauvegarde.</p>
+</div>
+<div class="panel">
+<div class="row"><span class="mono">vzdump-104</span><span class="grow mut">web-01, pbs-01, 2,1 Go</span><span class="ok b">ok</span></div>
+<div class="row"><span class="mono">vzdump-110</span><span class="grow mut">pg-main, local, 38 Go</span><span class="err b">corrompue</span></div>
+<div class="row"><span class="mono">vzdump-101</span><span class="grow mut">gitea, nas-01, 4,6 Go</span><span class="warn b">échec du contrôle</span></div>
+</div>
+</div>
+
+<div class="feature">
+<div class="text">
+<h3>Prévenu là où vous êtes</h3>
+<p>Une règle, un seuil, une durée. Quand un nœud dépasse la limite, l'alerte part par e-mail, Telegram ou Slack. Les événements des machines peuvent aussi partir vers un webhook.</p>
+</div>
+<div class="panel rule">
+<div class="b">Processeur élevé sur un nœud</div>
+<div class="line">Si <span class="chip">processeur</span> dépasse <span class="chip">90&nbsp;%</span> pendant <span class="chip">5 min</span></div>
+<div class="line">Prévenir par <span class="chip on">Telegram</span><span class="chip on">e-mail</span></div>
+</div>
+</div>
+
+<div class="feature">
+<div class="text">
+<h3>Chacun voit ce qui le concerne</h3>
+<p>Trois rôles : admin, lecture seule et client. Un client ne voit que les machines qui lui sont attribuées. Double authentification, connexion par LDAP ou SSO, et un journal d'audit de chaque action.</p>
+</div>
+<div class="panel">
+<div class="row"><span class="grow b">admin</span><span class="mut">Admin</span><span class="ok">2FA activée</span></div>
+<div class="row"><span class="grow b">support</span><span class="mut">Lecture seule</span><span class="ok">2FA activée</span></div>
+<div class="row"><span class="grow b">atelier-durand</span><span class="mut">Client, 3 machines</span><span class="mut">SSO</span></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap split center">
+<div class="text">
+<h2>Installé chez vous, pas chez nous</h2>
+<p>Harmony tourne sur une machine de votre réseau : un petit serveur, une VM, un conteneur LXC ou un Raspberry Pi. Il parle à vos serveurs par l'API de Proxmox, et par SSH pour quelques pages. Chaque installation est indépendante et ne voit que les clusters qu'on y ajoute.</p>
+</div>
+<div class="diagram-scroll">
+<div class="diagram" role="img" aria-label="Le navigateur se connecte à Harmony, qui parle à chaque cluster Proxmox par son API sur le port 8006">
+<div class="box">Navigateur</div>
+<div class="wire"></div>
+<div class="box me"><b>Harmony</b><small>sur votre réseau</small></div>
+<div class="wires"><div><span>API, 8006</span></div><div><span>API, 8006</span></div></div>
+<div class="targets"><div class="box">Cluster Proxmox 1</div><div class="box">Cluster Proxmox 2</div></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap split">
+<div class="text">
+<h2>Ce qu'Harmony ne fait pas</h2>
+<p>Pour que vous sachiez à quoi vous attendre avant d'installer.</p>
+</div>
+<ul class="limits">
+<li><strong>Il ne remplace pas Proxmox.</strong> <span>Installer un nœud ou créer un cluster se fait toujours dans l'interface de Proxmox.</span></li>
+<li><strong>Il n'invente pas de données.</strong> <span>Si un cluster ne répond pas, la page le dit, au lieu d'afficher une liste vide ou des chiffres faux.</span></li>
+<li><strong>Il ne fait pas de HTTPS lui-même.</strong> <span>Pour l'ouvrir hors de chez vous, passez par un VPN comme Tailscale ou WireGuard, ou mettez un proxy HTTPS devant.</span></li>
+<li><strong>Il fait moins avec les autres hyperviseurs.</strong> <span>VMware, Hyper-V, XCP-ng, KVM, Docker et AWS EC2 sont lus, avec moins de fonctions que Proxmox.</span></li>
+</ul>
+</div>
+</section>
+
+<section id="installer" class="band">
+<div class="wrap stack" style="gap: 40px">
+<div class="intro">
+<h2>Installer en trois commandes</h2>
+<p>Il faut une machine Linux allumée en permanence, Docker avec le plugin compose, et environ 2 Go de mémoire libre le temps de la première construction.</p>
+</div>
+<ol class="steps">
+<li><span class="n">1</span><div class="body"><div class="title">Récupérer le projet</div><div class="code"><span>git clone {{REPO_URL}}.git harmony &amp;&amp; cd harmony</span><button class="copy" data-copy="git clone {{REPO_URL}}.git harmony &amp;&amp; cd harmony">Copier</button></div></div></li>
+<li><span class="n">2</span><div class="body"><div class="title">Créer le fichier de réglages, puis y mettre une clé et le mot de passe admin</div><div class="code"><span>cp .env.example .env &amp;&amp; openssl rand -hex 32</span><button class="copy" data-copy="cp .env.example .env &amp;&amp; openssl rand -hex 32">Copier</button></div><p class="small">Gardez la clé ailleurs que sur le serveur : sans elle, les identifiants enregistrés sont perdus.</p></div></li>
+<li><span class="n">3</span><div class="body"><div class="title">Lancer Harmony, puis ouvrir le port 3000</div><div class="code"><span>docker compose up -d --build</span><button class="copy" data-copy="docker compose up -d --build">Copier</button></div></div></li>
+</ol>
+<div class="actions" style="display: flex; flex-wrap: wrap; gap: 12px"><a class="btn bp" href="{{DOCS_URL}}/installation/">Guide d'installation complet</a><a class="btn" href="{{REPO_URL}}">Voir le code sur GitHub</a></div>
+</div>
+</section>
+</main>
