@@ -5,7 +5,7 @@ export default {
   // L'aperçu local (`npm run preview`) les remplace par localhost.
   siteUrl: process.env.SITE_URL || 'https://harmony-prox.fr',
   docsUrl: process.env.DOCS_URL || 'https://docs.harmony-prox.fr',
-  repoUrl: 'https://github.com/leo3438/armony-final',
+  repoUrl: 'https://github.com/leo3438/Harmony-Prod',
   branch: 'main',
 
   // Versions de Proxmox VE réellement essayées. Vide tant qu'aucun essai n'a été fait (TODO 5.9).
