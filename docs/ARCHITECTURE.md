@@ -127,7 +127,7 @@ Lancées par `create_app()`, chacune dans son thread :
 
 | Module | Rythme | Rôle |
 |---|---|---|
-| `alerts/evaluator.py` | 1 min | compare les métriques aux règles d'alerte |
+| `alerts/evaluator.py` | 1 min | compare les métriques aux règles d'alerte, ouvre et ferme les alertes, prévient les canaux de notification |
 | `scheduler/runner.py` | 1 min | lance les actions planifiées et suit leur tâche Proxmox |
 | `availability.py` | 1 min | note si chaque machine tourne, pour le calcul de disponibilité |
 | `reports/scheduler.py` | 1 h | envoie les rapports clients prévus |

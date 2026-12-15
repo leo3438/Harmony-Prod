@@ -30,8 +30,8 @@ CASES = {
     'kb_config': (lambda: store.save_kb_config({'claude_api_key': S}), store.get_kb_config),
     'oidc_config': (lambda: store.save_oidc_config({'client_secret': S}), store.get_oidc_config),
     'smtp_config': (lambda: store.save_smtp_config({'password': S}), store.get_smtp_config),
-    'notification_channels': (lambda: store.save_notification_channel({'id': 'n', 'type': 't', 'config': S}),
-                              lambda: store.get_notification_channel('n')),
+    'notification_channels': (lambda: store.save_notification_channel({'id': 'n', 'type': 't', 'config': {'cle': S}}),
+                              lambda: {'config': store.get_notification_channel('n')['config']['cle']}),
     'alert_rules': (lambda: store.save_alert_rule({'id': 'r', 'name': 'n', 'cluster_id': 'c', 'metric': 'cpu',
                                                    'threshold': 1, 'webhook_url': S}),
                     lambda: store.load_alert_rules('c')[0]),
@@ -75,7 +75,7 @@ def assert_all_readable():
 def put_in_clear(base):
     with sqlite3.connect(base) as c:
         for table, columns in crypto.SEALED_COLUMNS.items():
-            value = '{"cle": "%s"}' % S if table == 'plugin_registry' else S
+            value = '{"cle": "%s"}' % S if table in ('plugin_registry', 'notification_channels') else S
             for column in columns:
                 c.execute(f'UPDATE {table} SET {column}=?', (value,))
 
@@ -94,7 +94,7 @@ def test_secrets_are_readable_by_harmony_only(base):
 def test_lists_give_readable_values():
     write_all()
     assert store.load_k8s_clusters()[0]['token'] == store.load_k8s_clusters('c')[0]['kubeconfig'] == S
-    assert store.load_notification_channels()[0]['config'] == S
+    assert store.load_notification_channels()[0]['config'] == {'cle': S}
     assert store.load_event_webhooks()[0]['url'] == S
     assert store.load_alert_rules()[0]['webhook_url'] == S
     assert store.get_plugin_state('p')['settings'] == {'cle': S}

@@ -137,7 +137,7 @@ Maquette d'Arnaud : `~/Downloads/Harmony-maquette/` (ouvrir `index.html`).
 - [x] 7.6 🟠 Refaire la documentation : README et documents d'architecture
 - [x] 7.7 🟠 Revue de chaque page : rendu, ergonomie, manques, ordre des éléments
 - [x] 7.14 🟠 Pages d'erreur : page introuvable, accès réservé aux admins (au lieu d'un renvoi silencieux à l'accueil), page qui plante
-- [ ] 7.15 🟠 Envoyer les alertes aux canaux de notification (e-mail, Telegram, Slack de la page Notifications) : aujourd'hui ils se configurent et se testent, mais l'évaluateur d'alertes ne s'en sert pas (seuls le webhook de la règle, les webhooks d'événements et Zammad reçoivent les alertes)
+- [x] 7.15 🟠 Envoyer les alertes aux canaux de notification (e-mail, Telegram, Slack de la page Notifications) : aujourd'hui ils se configurent et se testent, mais l'évaluateur d'alertes ne s'en sert pas (seuls le webhook de la règle, les webhooks d'événements et Zammad reçoivent les alertes)
 - [ ] 7.16 🟡 Deux systèmes de règles d'alerte coexistent : « Alertes » (nœuds, vérifiées chaque minute) et « Règles d'alerte » (machines, vérifiées seulement à la demande). Les fusionner, ou faire surveiller aussi les machines en continu
 - [ ] 7.13 🟡 Suites de la revue des pages : la chronologie montre les requêtes brutes (`POST /api/auth/login`), la topologie affiche deux fois son erreur en dev, les onglets de Migration entre hyperviseurs et de Machines en YAML ne sont pas au style des sélecteurs
 - [x] 7.8 🟠 Repartir d'une base de données neuve et tout tester proprement (schéma unique dans `backend/harmony/db/schema.sql`, anciennes bases refusées avec un message clair, migrations héritées retirées)
@@ -150,7 +150,7 @@ et un site en ligne présente le projet avec sa documentation.
 
 - [x] 8.1 🟠 Guide d'utilisation complet, en Markdown dans `docs/guide/` : installation, premiers pas (jeton d'API Proxmox et ses droits, premier cluster), chaque partie de l'appli, comptes et rôles, sauvegarde, mise à jour, dépannage. Il sert de base à la maquette du site et à la doc en ligne
 - [ ] 8.2 🟠 👤 Maquette de la landing page et de la doc en ligne (Arnaud, à partir de 8.1)
-- [ ] 8.3 🟠 Site en ligne : landing page et documentation générée depuis `docs/guide/` (une seule source pour la doc), site statique mis en ligne sur le VPS d'Arnaud
+- [ ] 8.3 🟠 Site en ligne, dans ce dépôt : la landing page dans `website/` (domaine principal, par exemple harmony.fr) et la documentation générée depuis `docs/guide/` dans `docs-site/` (sous-domaine docs.), deux sites statiques déployés séparément sur le VPS d'Arnaud. Choisir et acheter le nom de domaine (👤)
 - [ ] 8.4 🟠 Images Docker publiées automatiquement sur ghcr.io à chaque version : l'installation se fait sans construire l'appli
 - [ ] 8.5 🟡 Numéros de version et notes de mise à jour (`CHANGELOG.md`, versions taguées dans Git)
 - [ ] 8.6 🔴 👤 Avant de rendre le dépôt public : faire 0.6 et 0.7 (mots de passe dans l'historique Git), et vérifier qu'aucun autre secret n'y reste

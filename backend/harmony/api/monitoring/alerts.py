@@ -27,26 +27,34 @@ def list_rules():
     return jsonify({'rules': rules})
 
 
+MAX_DURATION = 24 * 60  # minutes
+
+
+def _rule_from_body(body: dict, rule_id: str, created_at: str) -> dict:
+    return {
+        'id':               rule_id,
+        'name':             body['name'].strip(),
+        'cluster_id':       body['cluster_id'].strip(),
+        'node':             (body.get('node') or '').strip() or None,
+        'metric':           body['metric'],
+        'threshold':        float(body['threshold']),
+        'severity':         body.get('severity') or 'warning',
+        'webhook_url':      (body.get('webhook_url') or '').strip() or None,
+        'webhook_type':     body.get('webhook_type') or 'generic',
+        'enabled':          bool(body.get('enabled', True)),
+        'created_at':       created_at,
+        'duration_minutes': int(body.get('duration_minutes') or 0),
+        'channel_ids':      list(dict.fromkeys(body.get('channel_ids') or [])),
+    }
+
+
 @bp.route('/rules', methods=['POST'])
 def create_rule():
     body = request.get_json(silent=True) or {}
     errors = _validate_rule_body(body)
     if errors:
         return jsonify({'error': errors}), 400
-
-    rule = {
-        'id':           str(uuid.uuid4()),
-        'name':         body['name'].strip(),
-        'cluster_id':   body['cluster_id'].strip(),
-        'node':         body.get('node', '').strip() or None,
-        'metric':       body['metric'],
-        'threshold':    float(body['threshold']),
-        'severity':     body.get('severity', 'warning'),
-        'webhook_url':  body.get('webhook_url', '').strip() or None,
-        'webhook_type': body.get('webhook_type', 'generic'),
-        'enabled':      True,
-        'created_at':   _utcnow(),
-    }
+    rule = _rule_from_body(body, str(uuid.uuid4()), _utcnow())
     db.save_alert_rule(rule)
     logger.info(f'Règle créée: {rule["name"]} ({rule["id"]})')
     return jsonify({'rule': rule}), 201
@@ -58,20 +66,10 @@ def update_rule(rule_id):
     errors = _validate_rule_body(body)
     if errors:
         return jsonify({'error': errors}), 400
-
-    rule = {
-        'id':           rule_id,
-        'name':         body['name'].strip(),
-        'cluster_id':   body['cluster_id'].strip(),
-        'node':         body.get('node', '').strip() or None,
-        'metric':       body['metric'],
-        'threshold':    float(body['threshold']),
-        'severity':     body.get('severity', 'warning'),
-        'webhook_url':  body.get('webhook_url', '').strip() or None,
-        'webhook_type': body.get('webhook_type', 'generic'),
-        'enabled':      bool(body.get('enabled', True)),
-        'created_at':   _utcnow(),
-    }
+    old = next((r for r in db.load_alert_rules() if r['id'] == rule_id), None)
+    if not old:
+        return jsonify({'error': 'Règle introuvable'}), 404
+    rule = _rule_from_body(body, rule_id, old['created_at'])
     db.save_alert_rule(rule)
     return jsonify({'rule': rule})
 
@@ -137,6 +135,15 @@ def _validate_rule_body(body: dict) -> str:
             raise ValueError
     except (ValueError, TypeError):
         return '"threshold" doit être un nombre entre 1 et 100'
+    duration = body.get('duration_minutes', 0)
+    if isinstance(duration, bool) or not isinstance(duration, int) or not 0 <= duration <= MAX_DURATION:
+        return f'"duration_minutes" doit être un nombre entier de minutes, entre 0 et {MAX_DURATION}'
+    channels = body.get('channel_ids', [])
+    if not isinstance(channels, list) or not all(isinstance(c, str) for c in channels):
+        return '"channel_ids" doit être une liste'
+    known = {c['id'] for c in db.load_notification_channels()}
+    if unknown := [c for c in channels if c not in known]:
+        return f'Canal de notification inconnu : {", ".join(unknown)}'
     if body.get('severity') and body['severity'] not in VALID_SEVERITY:
         return f'"severity" invalide (valeurs: {", ".join(VALID_SEVERITY)})'
     if body.get('webhook_type') and body['webhook_type'] not in VALID_HOOK_TYPE:

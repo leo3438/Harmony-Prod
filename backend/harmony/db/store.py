@@ -44,7 +44,11 @@ APPLICATION_ID = 0x48524D59  # 'HRMY'
 # Changements du schéma après sa première version, dans l'ordre. La base passe
 # de la version n à n + 1 en exécutant MIGRATIONS[n - 1]. Pour en ajouter un :
 # modifier schema.sql (pour les bases neuves) ET ajouter ici le SQL qui y mène.
-MIGRATIONS: List[str] = []
+MIGRATIONS: List[str] = [
+    # 2 : durée et canaux de notification des règles d'alerte
+    '''ALTER TABLE alert_rules ADD COLUMN duration_minutes INTEGER NOT NULL DEFAULT 0;
+       ALTER TABLE alert_rules ADD COLUMN channel_ids TEXT NOT NULL DEFAULT '[]';''',
+]
 SCHEMA_VERSION = 1 + len(MIGRATIONS)
 
 
@@ -169,14 +173,15 @@ def save_alert_rule(rule: Dict):
         c.execute('''
             INSERT INTO alert_rules
               (id, name, cluster_id, node, metric, threshold, severity,
-               webhook_url, webhook_type, enabled, created_at)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?)
+               webhook_url, webhook_type, enabled, created_at, duration_minutes, channel_ids)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
             ON CONFLICT(id) DO UPDATE SET
               name=excluded.name, cluster_id=excluded.cluster_id,
               node=excluded.node, metric=excluded.metric,
               threshold=excluded.threshold, severity=excluded.severity,
               webhook_url=excluded.webhook_url, webhook_type=excluded.webhook_type,
-              enabled=excluded.enabled
+              enabled=excluded.enabled, duration_minutes=excluded.duration_minutes,
+              channel_ids=excluded.channel_ids
         ''', (
             rule['id'], rule['name'], rule['cluster_id'],
             rule.get('node'), rule['metric'], float(rule['threshold']),
@@ -184,6 +189,8 @@ def save_alert_rule(rule: Dict):
             crypto.seal(rule.get('webhook_url')), rule.get('webhook_type', 'generic'),
             int(rule.get('enabled', True)),
             rule.get('created_at', 'now'),
+            int(rule.get('duration_minutes') or 0),
+            json.dumps(list(rule.get('channel_ids') or [])),
         ))
         c.commit()
 
@@ -197,7 +204,10 @@ def load_alert_rules(cluster_id: str = None) -> List[Dict]:
             ).fetchall()
         else:
             rows = c.execute('SELECT * FROM alert_rules ORDER BY created_at').fetchall()
-    return [crypto.unseal_row('alert_rules', r) for r in rows]
+    rules = [crypto.unseal_row('alert_rules', r) for r in rows]
+    for rule in rules:
+        rule['channel_ids'] = json.loads(rule['channel_ids'] or '[]')
+    return rules
 
 
 def delete_alert_rule(rule_id: str):
@@ -753,7 +763,7 @@ def save_notification_channel(channel: Dict):
               type=excluded.type, config=excluded.config, enabled=excluded.enabled
         ''', (
             channel['id'], channel['type'],
-            crypto.seal(channel.get('config', '{}')),
+            crypto.seal(json.dumps(channel.get('config') or {})),
             int(channel.get('enabled', True)),
         ))
         c.commit()
@@ -763,14 +773,20 @@ def load_notification_channels() -> List[Dict]:
     """Retourne tous les canaux de notification."""
     with _lock, _conn() as c:
         rows = c.execute('SELECT * FROM notification_channels ORDER BY created_at').fetchall()
-    return [crypto.unseal_row('notification_channels', r) for r in rows]
+    return [_channel(r) for r in rows]
+
+
+def _channel(row) -> Dict:
+    channel = crypto.unseal_row('notification_channels', row)
+    channel['config'] = json.loads(channel['config'] or '{}')
+    return channel
 
 
 def get_notification_channel(channel_id: str) -> Optional[Dict]:
     """Retourne un canal par ID."""
     with _lock, _conn() as c:
         r = c.execute('SELECT * FROM notification_channels WHERE id=?', (channel_id,)).fetchone()
-    return crypto.unseal_row('notification_channels', r) if r else None
+    return _channel(r) if r else None
 
 
 def delete_notification_channel(channel_id: str):

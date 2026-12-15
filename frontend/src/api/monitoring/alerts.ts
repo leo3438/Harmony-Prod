@@ -17,6 +17,25 @@ export interface AlertRule {
   webhook_type: WebhookType
   enabled:      number        // 0 | 1
   created_at:   string
+  duration_minutes: number    // seuil dépassé depuis au moins ce temps
+  channel_ids:  string[]      // canaux de notification prévenus
+}
+
+export interface NotificationChannel {
+  id:      string
+  type:    'email' | 'telegram' | 'slack'
+  config:  Record<string, string>
+  enabled: number
+}
+
+export const listChannels = (): Promise<NotificationChannel[]> =>
+  api.get<{ channels: NotificationChannel[] }>('/notifications/channels').then(r => r.data.channels)
+
+/** Nom lisible d'un canal : son type et son destinataire. */
+export function channelLabel(c: NotificationChannel): string {
+  const kind = { email: 'E-mail', telegram: 'Telegram', slack: 'Slack' }[c.type]
+  const to = c.type === 'email' ? c.config.to : c.type === 'telegram' ? c.config.chat_id : ''
+  return to ? `${kind} (${to})` : kind
 }
 
 export interface AlertEvent {
@@ -46,7 +65,7 @@ export const listRules = (clusterId?: string): Promise<AlertRule[]> =>
 export const createRule = (payload: CreateRulePayload): Promise<AlertRule> =>
   api.post<{ rule: AlertRule }>('/alerts/rules', payload).then(r => r.data.rule)
 
-export const updateRule = (id: string, payload: CreateRulePayload & { enabled?: number }): Promise<AlertRule> =>
+export const updateRule = (id: string, payload: CreateRulePayload & { enabled?: boolean }): Promise<AlertRule> =>
   api.put<{ rule: AlertRule }>(`/alerts/rules/${id}`, payload).then(r => r.data.rule)
 
 export const deleteRule = (id: string): Promise<void> =>

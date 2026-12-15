@@ -67,7 +67,7 @@ export default function NotificationSettings() {
     setTestingId(id)
     try {
       await api.post(`/notifications/channels/${id}/test`)
-      addToast('Message test envoyé avec succès', 'success')
+      addToast('Message de test envoyé', 'success')
     } catch (e) {
       addToast(`Échec du test : ${errorMessage(e)}`, 'error')
     } finally {
@@ -121,7 +121,7 @@ export default function NotificationSettings() {
         {/* Header + Add button */}
         <div className="flex items-center justify-between">
           <p className="text-sm text-gray-400">
-            Configurez des canaux de notification pour recevoir des alertes Harmony.
+            Ajoutez un canal ici, puis choisissez-le dans les règles de la page Alertes.
           </p>
           <button
             onClick={() => setShowForm(true)}

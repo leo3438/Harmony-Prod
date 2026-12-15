@@ -1,8 +1,13 @@
 """
 Évaluateur d'alertes (thread de fond).
 
-Vérifie toutes les INTERVAL secondes les métriques des noeuds
-pour chaque règle active, déclenche ou résout les alertes.
+Vérifie toutes les INTERVAL secondes les métriques des nœuds pour chaque règle
+active. Une alerte s'ouvre quand le seuil est dépassé depuis la durée de la
+règle, et se ferme quand la valeur repasse sous le seuil. À l'ouverture et à la
+fermeture, les canaux de notification de la règle sont prévenus.
+
+Le début d'un dépassement est gardé en mémoire : après un redémarrage, la durée
+repart de zéro.
 """
 
 import uuid
@@ -15,9 +20,16 @@ from harmony import db
 from harmony.events import emitter
 from harmony.proxmox import manager as mgr
 from harmony.alerts.notifier import send_webhook
+from harmony.notification import sender
 
 logger = logging.getLogger('harmony.alerts.evaluator')
 INTERVAL = 60   # secondes entre deux évaluations
+
+METRIC_NAMES = {'cpu': 'Le processeur', 'mem': 'La mémoire', 'disk': 'Le disque', 'swap': 'Le swap'}
+
+# (règle, nœud) -> début du dépassement, en secondes de _clock
+_exceeded_since: dict[tuple[str, str], float] = {}
+_clock = time.monotonic
 
 
 def _utcnow() -> str:
@@ -93,8 +105,11 @@ def evaluate_once():
                 threshold = float(rule['threshold'])
                 active_event = db.get_active_event_for_rule_node(rule['id'], node)
 
+                key = (rule['id'], node)
                 if value >= threshold:
-                    if not active_event:
+                    since = _exceeded_since.setdefault(key, _clock())
+                    long_enough = _clock() - since >= int(rule.get('duration_minutes') or 0) * 60
+                    if not active_event and long_enough:
                         # Déclencher l'alerte
                         event = {
                             'id':         str(uuid.uuid4()),
@@ -118,6 +133,7 @@ def evaluate_once():
                         )
                         if rule.get('webhook_url'):
                             send_webhook(rule['webhook_url'], rule.get('webhook_type', 'generic'), event)
+                        notify(rule, event)
                         # Intégration Zammad
                         try:
                             zc = db.get_zammad_client()
@@ -131,11 +147,12 @@ def evaluate_once():
                                 )
                         except Exception as e:
                             logger.warning(f'[evaluator] ticket Zammad non créé : {e}')
-                    else:
+                    elif active_event:
                         # Mettre à jour la valeur courante
                         active_event['value'] = round(value, 2)
                         db.save_alert_event(active_event)
                 else:
+                    _exceeded_since.pop(key, None)
                     if active_event:
                         # Résoudre l'alerte
                         active_event['status']      = 'resolved'
@@ -149,6 +166,48 @@ def evaluate_once():
                         )
                         if rule.get('webhook_url'):
                             send_webhook(rule['webhook_url'], rule.get('webhook_type', 'generic'), active_event)
+                        notify(rule, active_event)
+
+
+def _number(value: float) -> str:
+    return f'{value:.0f}' if float(value).is_integer() else f'{value:.1f}'.replace('.', ',')
+
+
+def message(rule: dict, event: dict) -> tuple[str, str]:
+    """Sujet et texte d'une notification, à l'ouverture ou à la fermeture de l'alerte."""
+    what = METRIC_NAMES.get(event['metric'], event['metric'])
+    where = f"du nœud {event['node']}"
+    try:
+        cluster = (db.get_cluster(event['cluster_id']) or {}).get('name') or event['cluster_id']
+    except Exception:
+        cluster = event['cluster_id']
+    value, threshold = _number(event['value']), _number(event['threshold'])
+    if event['status'] == 'resolved':
+        subject = f"[Harmony] Résolu : {rule['name']} ({event['node']})"
+        first = f'{what} {where} (cluster {cluster}) est revenu à {value} %, sous le seuil de {threshold} %.'
+    else:
+        level = 'critique' if event['severity'] == 'critical' else 'avertissement'
+        subject = f"[Harmony] Alerte {level} : {rule['name']} ({event['node']})"
+        duration = int(rule.get('duration_minutes') or 0)
+        during = f', depuis au moins {duration} min' if duration else ''
+        first = f'{what} {where} (cluster {cluster}) est à {value} %, au-dessus du seuil de {threshold} %{during}.'
+    when = datetime.now().strftime('%d/%m/%Y %H:%M')
+    return subject, f"{first}\n\nRègle : {rule['name']}\nHeure : {when}"
+
+
+def notify(rule: dict, event: dict):
+    """Prévient les canaux de la règle. Un canal en échec n'empêche pas les autres."""
+    channel_ids = rule.get('channel_ids') or []
+    if not channel_ids:
+        return
+    subject, body = message(rule, event)
+    for channel in db.load_notification_channels():
+        if channel['id'] not in channel_ids or not channel.get('enabled', 1):
+            continue
+        try:
+            sender.dispatch(channel, subject, body)
+        except Exception as e:
+            logger.warning('[evaluator] notification %s non envoyée : %s', channel['type'], e)
 
 
 def _loop():

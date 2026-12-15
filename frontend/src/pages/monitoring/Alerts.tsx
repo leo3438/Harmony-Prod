@@ -10,9 +10,14 @@ import {
 import { useAppStore } from '../../store/appStore'
 import {
   listRules, createRule, updateRule, deleteRule, toggleRule,
-  listEvents, acknowledgeEvent,
+  listEvents, acknowledgeEvent, listChannels, channelLabel,
 } from '../../api/monitoring/alerts'
-import type { AlertRule, AlertEvent, AlertMetric, AlertSeverity, WebhookType } from '../../api/monitoring/alerts'
+import type {
+  AlertRule, AlertEvent, AlertMetric, AlertSeverity, WebhookType, NotificationChannel,
+} from '../../api/monitoring/alerts'
+import { Link } from 'react-router-dom'
+import { useAuthStore } from '../../store/authStore'
+import { canChange } from '../../store/roles'
 import clsx from 'clsx'
 import { format, parseISO } from 'date-fns'
 import { fr } from 'date-fns/locale'
@@ -31,6 +36,8 @@ const METRIC_LABEL: Record<AlertMetric, string> = {
   cpu: 'CPU', mem: 'RAM', disk: 'Disque', swap: 'Swap',
 }
 
+const DURATIONS = [0, 1, 5, 10, 15, 30, 60]
+
 function fmtDate(s: string) {
   try { return format(parseISO(s), 'dd MMM HH:mm', { locale: fr }) }
   catch { return s }
@@ -44,7 +51,7 @@ function SeverityBadge({ s }: { s: AlertSeverity }) {
         ? 'bg-red-900/50 text-red-300'
         : 'bg-yellow-900/50 text-yellow-300'
     )}>
-      {s === 'critical' ? 'critique' : 'warning'}
+      {s === 'critical' ? 'critique' : 'avertissement'}
     </span>
   )
 }
@@ -54,11 +61,12 @@ function SeverityBadge({ s }: { s: AlertSeverity }) {
 interface RuleFormProps {
   initial?: Partial<AlertRule>
   clusters: { id: string; name: string }[]
+  channels: NotificationChannel[]
   onSave: (data: any) => Promise<void>
   onCancel: () => void
 }
 
-function RuleForm({ initial, clusters, onSave, onCancel }: RuleFormProps) {
+function RuleForm({ initial, clusters, channels, onSave, onCancel }: RuleFormProps) {
   const [name,        setName]        = useState(initial?.name ?? '')
   const [clusterId,   setClusterId]   = useState(initial?.cluster_id ?? clusters[0]?.id ?? '')
   const [node,        setNode]        = useState(initial?.node ?? '')
@@ -67,7 +75,12 @@ function RuleForm({ initial, clusters, onSave, onCancel }: RuleFormProps) {
   const [severity,    setSeverity]    = useState<AlertSeverity>(initial?.severity ?? 'warning')
   const [webhookUrl,  setWebhookUrl]  = useState(initial?.webhook_url ?? '')
   const [webhookType, setWebhookType] = useState<WebhookType>(initial?.webhook_type ?? 'generic')
+  const [duration,    setDuration]    = useState(initial?.duration_minutes ?? 0)
+  const [channelIds,  setChannelIds]  = useState<string[]>(initial?.channel_ids ?? [])
   const [saving, setSaving] = useState(false)
+
+  const toggleChannel = (id: string) =>
+    setChannelIds(ids => ids.includes(id) ? ids.filter(i => i !== id) : [...ids, id])
 
   const handleSubmit = async () => {
     setSaving(true)
@@ -76,6 +89,8 @@ function RuleForm({ initial, clusters, onSave, onCancel }: RuleFormProps) {
         name, cluster_id: clusterId, node: node.trim() || null,
         metric, threshold: parseFloat(threshold), severity,
         webhook_url: webhookUrl.trim() || null, webhook_type: webhookType,
+        duration_minutes: duration, channel_ids: channelIds,
+        ...(initial?.id ? { enabled: Boolean(initial.enabled) } : {}),
       })
     } finally {
       setSaving(false)
@@ -105,7 +120,7 @@ function RuleForm({ initial, clusters, onSave, onCancel }: RuleFormProps) {
                  placeholder="Nom du nœud" className={inputCls} />
         </div>
         <div>
-          <label className="block text-xs text-gray-400 mb-1">Metrique</label>
+          <label className="block text-xs text-gray-400 mb-1">Métrique</label>
           <select value={metric} onChange={e => setMetric(e.target.value as AlertMetric)}
                   className={inputCls}>
             <option value="cpu">CPU (%)</option>
@@ -121,18 +136,46 @@ function RuleForm({ initial, clusters, onSave, onCancel }: RuleFormProps) {
                  className={inputCls} />
         </div>
         <div>
-          <label className="block text-xs text-gray-400 mb-1">Severite</label>
+          <label className="block text-xs text-gray-400 mb-1">Pendant</label>
+          <select value={duration} onChange={e => setDuration(Number(e.target.value))}
+                  aria-label="Pendant" className={inputCls}>
+            {DURATIONS.map(d => (
+              <option key={d} value={d}>{d ? `au moins ${d} min` : 'dès le dépassement'}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="block text-xs text-gray-400 mb-1">Sévérité</label>
           <select value={severity} onChange={e => setSeverity(e.target.value as AlertSeverity)}
                   className={inputCls}>
-            <option value="warning">Warning</option>
+            <option value="warning">Avertissement</option>
             <option value="critical">Critique</option>
           </select>
         </div>
+        <fieldset className="col-span-2">
+          <legend className="block text-xs text-gray-400 mb-1">Prévenir par</legend>
+          {channels.length === 0 ? (
+            <p className="text-xs text-gray-500">
+              Aucun canal configuré. <Link to="/notifications" className="text-harmony-400 hover:underline">
+              Ajouter un e-mail, Telegram ou Slack</Link>
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-x-4 gap-y-1">
+              {channels.map(c => (
+                <label key={c.id} className="flex items-center gap-1.5 text-sm text-gray-300">
+                  <input type="checkbox" checked={channelIds.includes(c.id)} onChange={() => toggleChannel(c.id)} />
+                  {channelLabel(c)}
+                  {!c.enabled && <span className="text-xs text-gray-500">(désactivé)</span>}
+                </label>
+              ))}
+            </div>
+          )}
+        </fieldset>
         <div>
           <label className="block text-xs text-gray-400 mb-1">Type webhook</label>
           <select value={webhookType} onChange={e => setWebhookType(e.target.value as WebhookType)}
                   className={inputCls}>
-            <option value="generic">Generic JSON</option>
+            <option value="generic">JSON générique</option>
             <option value="slack">Slack</option>
             <option value="discord">Discord</option>
           </select>
@@ -163,8 +206,10 @@ function RuleForm({ initial, clusters, onSave, onCancel }: RuleFormProps) {
 
 export default function Alerts() {
   const { clusters, addToast } = useAppStore(s => ({ clusters: s.clusters, addToast: s.addToast }))
+  const admin = canChange(useAuthStore(s => s.user))
 
   const [rules,        setRules]        = useState<AlertRule[]>([])
+  const [channels,     setChannels]     = useState<NotificationChannel[]>([])
   const [events,       setEvents]       = useState<AlertEvent[]>([])
   const [loading,      setLoading]      = useState(true)
   const [showForm,     setShowForm]     = useState(false)
@@ -177,12 +222,14 @@ export default function Alerts() {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const [r, e] = await Promise.all([
+      const [r, e, c] = await Promise.all([
         listRules(),
         listEvents(),
+        admin ? listChannels() : Promise.resolve([]),  // canaux réservés aux admins
       ])
       setRules(r)
       setEvents(e)
+      setChannels(c)
       setError(null)
     } catch (e) {
       setRules([])
@@ -191,7 +238,7 @@ export default function Alerts() {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [admin])
 
   useEffect(() => { load() }, [load])
 
@@ -366,7 +413,7 @@ export default function Alerts() {
         {showForm && (
           <div className="rounded-lg p-4" style={{ backgroundColor: 'var(--hov)', border: '1px solid var(--line)' }}>
             <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Nouvelle règle</h3>
-            <RuleForm clusters={clusters} onSave={handleCreateRule} onCancel={() => setShowForm(false)} />
+            <RuleForm clusters={clusters} channels={channels} onSave={handleCreateRule} onCancel={() => setShowForm(false)} />
           </div>
         )}
 
@@ -402,11 +449,15 @@ export default function Alerts() {
                         <span className="flex items-center gap-1 text-xs text-gray-500">
                           {METRIC_ICON[rule.metric]}
                           {METRIC_LABEL[rule.metric]} &gt; {rule.threshold}%
+                          {rule.duration_minutes > 0 && ` pendant ${rule.duration_minutes} min`}
                         </span>
                       </div>
                       <p className="text-xs text-gray-500 mt-0.5">
                         {rule.cluster_id}
                         {rule.node && <span> · {rule.node}</span>}
+                        {rule.channel_ids.length > 0 && (
+                          <span> · {channels.filter(c => rule.channel_ids.includes(c.id)).map(channelLabel).join(', ')}</span>
+                        )}
                         {rule.webhook_url && (
                           <span className="ml-1 text-harmony-500">· webhook {rule.webhook_type}</span>
                         )}
@@ -415,7 +466,7 @@ export default function Alerts() {
                     <div className="flex items-center gap-1 flex-shrink-0">
                       <button
                         onClick={() => handleToggle(rule)}
-                        title={rule.enabled ? 'Desactiver' : 'Activer'}
+                        title={rule.enabled ? 'Désactiver' : 'Activer'}
                         className="p-1 rounded text-gray-500 hover:text-gray-200"
                       >
                         {rule.enabled
@@ -447,6 +498,7 @@ export default function Alerts() {
                       <RuleForm
                         initial={rule}
                         clusters={clusters}
+                        channels={channels}
                         onSave={handleUpdateRule}
                         onCancel={() => setEditRule(null)}
                       />

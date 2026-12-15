@@ -1,106 +1,81 @@
 """
-NotificationSender.
+Envoi des notifications : e-mail (SMTP), Telegram, Slack.
 
-Envoie des notifications via Email (SMTP), Telegram, ou Slack.
+Chaque envoi lève NotificationError avec une raison lisible en cas d'échec. La raison
+ne contient jamais le jeton Telegram ni l'adresse du webhook Slack : ce sont des secrets.
 """
 
 import logging
 import smtplib
-import json
 from email.mime.text import MIMEText
-from email.mime.multipart import MIMEMultipart
+
+import requests
 
 from harmony import trust
 
-try:
-    import requests as _requests
-    HAS_REQUESTS = True
-except ImportError:
-    HAS_REQUESTS = False
-
 logger = logging.getLogger('harmony.notification.sender')
+TIMEOUT = 10
 
 
-class NotificationSender:
-
-    def send_email(self, to: str, subject: str, body: str, smtp_cfg: dict) -> bool:
-        """Envoie un email via SMTP."""
-        try:
-            host = smtp_cfg.get('host', 'localhost')
-            port = int(smtp_cfg.get('port', 587))
-            username = smtp_cfg.get('username', '')
-            password = smtp_cfg.get('password', '')
-            from_addr = smtp_cfg.get('from', username)
-            use_tls = smtp_cfg.get('tls', True)
-
-            msg = MIMEMultipart()
-            msg['From'] = from_addr
-            msg['To'] = to
-            msg['Subject'] = subject
-            msg.attach(MIMEText(body, 'plain', 'utf-8'))
-
-            with smtplib.SMTP(host, port, timeout=10) as server:
-                if use_tls:
-                    server.starttls(context=trust.verified_context())
-                if username and password:
-                    server.login(username, password)
-                server.sendmail(from_addr, [to], msg.as_string())
-
-            logger.info(f'[notifications] Email envoyé à {to}')
-            return True
-        except Exception as e:
-            logger.warning(f'[notifications] Échec email: {e}')
-            return False
-
-    def send_telegram(self, bot_token: str, chat_id: str, message: str) -> bool:
-        """Envoie un message Telegram via Bot API."""
-        if not HAS_REQUESTS:
-            logger.warning('[notifications] requests non installé — impossible d\'envoyer Telegram')
-            return False
-        try:
-            url = f'https://api.telegram.org/bot{bot_token}/sendMessage'
-            resp = _requests.post(url, json={'chat_id': chat_id, 'text': message}, timeout=10)
-            resp.raise_for_status()
-            logger.info(f'[notifications] Telegram envoyé à {chat_id}')
-            return True
-        except Exception as e:
-            logger.warning(f'[notifications] Échec Telegram: {e}')
-            return False
-
-    def send_slack(self, webhook_url: str, message: str) -> bool:
-        """Envoie un message Slack via Incoming Webhook."""
-        if not HAS_REQUESTS:
-            logger.warning('[notifications] requests non installé — impossible d\'envoyer Slack')
-            return False
-        try:
-            resp = _requests.post(webhook_url, json={'text': message}, timeout=10)
-            resp.raise_for_status()
-            logger.info('[notifications] Slack message envoyé')
-            return True
-        except Exception as e:
-            logger.warning(f'[notifications] Échec Slack: {e}')
-            return False
-
-    def dispatch(self, channel: dict, subject: str, body: str) -> bool:
-        """Dispatch vers le bon canal selon le type."""
-        ch_type = channel.get('type', '')
-        config = channel.get('config', {})
-        if not channel.get('enabled', True):
-            return False
-
-        if ch_type == 'email':
-            to = config.get('to', '')
-            return self.send_email(to, subject, body, config)
-        elif ch_type == 'telegram':
-            bot_token = config.get('bot_token', '')
-            chat_id = config.get('chat_id', '')
-            return self.send_telegram(bot_token, chat_id, f'*{subject}*\n{body}')
-        elif ch_type == 'slack':
-            webhook_url = config.get('webhook_url', '')
-            return self.send_slack(webhook_url, f'*{subject}*\n{body}')
-        else:
-            logger.warning(f'[notifications] Type inconnu: {ch_type}')
-            return False
+class NotificationError(Exception):
+    pass
 
 
-sender = NotificationSender()
+def _post(service: str, url: str, payload: dict):
+    try:
+        resp = requests.post(url, json=payload, timeout=TIMEOUT)
+    except requests.Timeout:
+        raise NotificationError(f'{service} : pas de réponse en {TIMEOUT} s') from None
+    except requests.RequestException:
+        raise NotificationError(f'{service} : service injoignable') from None
+    if not resp.ok:
+        raise NotificationError(f'{service} : HTTP {resp.status_code}')
+
+
+def send_email(config: dict, subject: str, body: str):
+    to = (config.get('to') or '').strip()
+    if not to:
+        raise NotificationError('E-mail : destinataire manquant')
+    username, password = config.get('username', ''), config.get('password', '')
+    sender = config.get('from') or username
+    msg = MIMEText(body, 'plain', 'utf-8')
+    msg['From'], msg['To'], msg['Subject'] = sender, to, subject
+    try:
+        with smtplib.SMTP(config.get('host') or 'localhost', int(config.get('port') or 587),
+                          timeout=TIMEOUT) as server:
+            if config.get('tls', True):
+                server.starttls(context=trust.verified_context())
+            if username and password:
+                server.login(username, password)
+            server.sendmail(sender, [to], msg.as_string())
+    except smtplib.SMTPAuthenticationError:
+        raise NotificationError('E-mail : identifiant ou mot de passe SMTP refusé') from None
+    except (smtplib.SMTPException, OSError) as e:
+        raise NotificationError(f'E-mail : {e}') from None
+
+
+def send_telegram(config: dict, subject: str, body: str):
+    token, chat_id = config.get('bot_token', ''), config.get('chat_id', '')
+    if not token or not chat_id:
+        raise NotificationError('Telegram : jeton du bot ou chat ID manquant')
+    _post('Telegram', f'https://api.telegram.org/bot{token}/sendMessage',
+          {'chat_id': chat_id, 'text': f'{subject}\n\n{body}'})
+
+
+def send_slack(config: dict, subject: str, body: str):
+    url = config.get('webhook_url', '')
+    if not url.startswith('https://'):
+        raise NotificationError('Slack : adresse du webhook manquante ou invalide')
+    _post('Slack', url, {'text': f'*{subject}*\n{body}'})
+
+
+SENDERS = {'email': send_email, 'telegram': send_telegram, 'slack': send_slack}
+
+
+def dispatch(channel: dict, subject: str, body: str):
+    """Envoie sur un canal ; lève NotificationError si le message n'est pas parti."""
+    send = SENDERS.get(channel.get('type', ''))
+    if not send:
+        raise NotificationError(f"Type de canal inconnu : {channel.get('type')}")
+    send(channel.get('config') or {}, subject, body)
+    logger.info('[notifications] message envoyé (%s)', channel['type'])

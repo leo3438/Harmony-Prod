@@ -24,7 +24,9 @@ CREATE TABLE alert_rules (
     webhook_url  TEXT,
     webhook_type TEXT DEFAULT 'generic',                     -- generic | slack | discord
     enabled      INTEGER DEFAULT 1,
-    created_at   TEXT DEFAULT (datetime('now'))
+    created_at   TEXT DEFAULT (datetime('now')),
+    duration_minutes INTEGER NOT NULL DEFAULT 0,             -- seuil dépassé depuis au moins ce temps
+    channel_ids  TEXT NOT NULL DEFAULT '[]'                  -- JSON : canaux de notification prévenus
 );
 
 CREATE TABLE alert_events (

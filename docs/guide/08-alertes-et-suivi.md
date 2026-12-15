@@ -3,28 +3,43 @@
 ## Les alertes
 
 Une **règle d'alerte** surveille un nœud : processeur, mémoire, disque ou swap, au-dessus d'un
-seuil en pourcentage. Harmony vérifie toutes les règles **chaque minute**. Quand un seuil est
-dépassé, une alerte s'ouvre ; elle se ferme seule quand la valeur repasse sous le seuil.
+seuil en pourcentage. Harmony vérifie toutes les règles **chaque minute**. Quand le seuil est
+dépassé depuis la durée choisie, une alerte s'ouvre ; elle se ferme seule quand la valeur
+repasse sous le seuil.
 
 Page **Alertes** :
 
 - **Actives** : les alertes en cours. Leur nombre s'affiche aussi dans le menu.
 - **Historique** : les alertes déjà résolues.
-- **Nouvelle règle** : nom, cluster, nœud (vide : tous les nœuds), métrique, seuil, gravité
-  (avertissement ou critique).
+- **Nouvelle règle** : nom, cluster, nœud (vide : tous les nœuds), métrique, seuil, durée,
+  gravité (avertissement ou critique) et canaux à prévenir.
+
+La **durée** évite les fausses alertes : avec « au moins 5 min », un pic de processeur de
+quelques secondes ne déclenche rien. Il faut que le seuil reste dépassé à chaque vérification
+pendant 5 minutes. Si la valeur repasse sous le seuil entre-temps, l'attente repart de zéro.
+Après un redémarrage d'Harmony, elle repart aussi de zéro.
 
 ### Être prévenu
 
-Aujourd'hui, une alerte peut partir de trois façons :
+Une alerte peut partir de quatre façons :
 
+- **Les canaux de notification** : un e-mail, une conversation Telegram ou un salon Slack.
+  On les ajoute une fois dans la page **Notifications**, où le bouton de test envoie un vrai
+  message, puis on les coche dans chaque règle (**Prévenir par**). Ils reçoivent un message à
+  l'ouverture de l'alerte et un autre à sa fermeture, par exemple :
+
+  > [Harmony] Alerte critique : CPU haut (pve1)
+  >
+  > Le processeur du nœud pve1 (cluster maison) est à 95 %, au-dessus du seuil de 90 %, depuis
+  > au moins 5 min.
+
+  Si un canal ne répond pas, les autres sont quand même prévenus. La raison de l'échec est
+  écrite dans le journal du serveur.
 - **Le webhook de la règle** : une adresse à remplir dans la règle elle-même. Harmony y envoie
   l'alerte à son ouverture et à sa fermeture, au format Slack, Discord ou générique (JSON).
 - **Les webhooks d'événements** (page **Webhooks**) : une adresse qui reçoit les événements
   choisis, dont `alert.fired` (alerte ouverte) et `alert.resolved` (alerte résolue).
 - **Un ticket Zammad**, si le plugin Zammad est activé avec l'option « Ticket sur alerte ».
-
-⚠️ Les **canaux de notification** (page **Notifications** : e-mail, Telegram, Slack) se
-configurent et se testent, mais ne reçoivent pas encore les alertes. C'est noté dans `TODO.md`.
 
 ### Les règles à la demande
 
