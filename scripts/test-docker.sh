@@ -195,8 +195,10 @@ echo '--- Mise à jour du backend seul'
 dc rm -sf backend >/dev/null 2>&1
 docker run -d --rm --name harmony-test-ip --network harmony-test_harmony-net nginx:alpine >/dev/null
 dc up -d --no-deps --wait backend || fail 'redémarrage du backend'
-curl -sf -o /dev/null --retry 15 --retry-delay 1 --retry-all-errors "$URL/api/health" ||
+curl -sf -o /dev/null --retry 15 --retry-delay 1 --retry-all-errors "$URL/api/health" || {
+  dc exec -T frontend sh -c 'time nslookup backend 127.0.0.11' 2>&1 || true
   fail 'nginx ne retrouve pas le backend'
+}
 echo 'ok : nginx suit le backend'
 
 echo 'Tout est bon.'
