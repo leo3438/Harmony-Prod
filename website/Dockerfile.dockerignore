@@ -1,0 +1,7 @@
+# Contexte de build : la racine du dépôt. On n'envoie que ce que le site utilise.
+*
+!docs/guide
+!frontend/public/icons/icon.svg
+!website
+website/node_modules
+website/dist

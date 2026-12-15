@@ -23,7 +23,7 @@ dans `docs/guide/README.md`, sinon le build s'arrête.
 | `src/og.html`, `src/og.png` | image affichée quand on partage un lien du site |
 | `src/shots/` | captures de l'appli montrées sur la landing, en thème clair et sombre |
 | `preview.mjs` | aperçu local |
-| `deploy/` | exemple de configuration nginx pour le VPS |
+| `Dockerfile`, `nginx/` | image qui construit le site et sert les deux domaines (Coolify) |
 | `build.test.mjs` | tests |
 
 ## Essayer en local
@@ -35,7 +35,7 @@ npm run preview
 ```
 
 La landing s'ouvre sur http://localhost:4321 et la documentation sur http://localhost:4322.
-L'aperçu applique la même politique de sécurité (CSP) que l'exemple nginx.
+L'aperçu applique la même politique de sécurité (CSP) que le nginx du conteneur.
 
 Tests : `npm test`.
 
@@ -58,26 +58,41 @@ adresse et son téléphone. Les éditeurs, l'adresse de contact et l'hébergeur 
 `site.config.mjs`. Les variables `LEGAL_CONTACT`, `LEGAL_HOST_NAME`, `LEGAL_HOST_ADDRESS` et
 `LEGAL_HOST_PHONE` remplacent ces valeurs au moment du build.
 
-### 2. Copier sur le VPS
+### 2. Déployer avec Coolify
+
+Le `Dockerfile` construit le site puis le sert avec nginx, sur le port 8080. nginx choisit le site
+d'après le domaine demandé : `harmony-prox.fr` pour la landing, `docs.harmony-prox.fr` pour la
+documentation, et `www.harmony-prox.fr` redirige vers `harmony-prox.fr`. Le HTTPS est fourni par
+le proxy de Coolify.
+
+Dans Coolify, créer une ressource depuis le dépôt GitHub, branche `main`, avec :
+
+| Réglage | Valeur |
+|---|---|
+| Build Pack | Dockerfile |
+| Base Directory | `/` |
+| Dockerfile Location | `/website/Dockerfile` |
+| Ports Exposes | `8080` |
+| Domains | `https://harmony-prox.fr,https://www.harmony-prox.fr,https://docs.harmony-prox.fr` |
+
+Le site est reconstruit à chaque déploiement : une modification du guide arrive sur la
+documentation au déploiement suivant.
+
+Pour essayer l'image en local :
 
 ```bash
-rsync -a --delete dist/landing/ vps:/var/www/harmony/landing/
-rsync -a --delete dist/docs/ vps:/var/www/harmony/docs/
+docker build -f website/Dockerfile -t harmony-site .
+docker run --rm -p 8089:8080 harmony-site
+curl -H "Host: docs.harmony-prox.fr" http://127.0.0.1:8089/
 ```
 
-### 3. Configurer nginx
+### 3. DNS
 
-Dans `deploy/` :
-
-- `nginx.conf` : les deux sites, à mettre dans `/etc/nginx/sites-available/` ;
-- `harmony-site.conf` : les réglages communs (HTTPS, en-têtes de sécurité, cache, page 404), à
-  mettre dans `/etc/nginx/snippets/`.
-
-Les deux noms de domaine doivent pointer vers l'adresse IP du VPS (enregistrements DNS `A` et
-`AAAA`). Les certificats s'obtiennent avec `certbot --nginx -d harmony-prox.fr -d docs.harmony-prox.fr`.
-
-Si le VPS passe par Coolify plutôt que par nginx, il suffit d'y créer deux sites statiques qui
-servent `dist/landing` et `dist/docs`, et de reprendre les en-têtes de `harmony-site.conf`.
+Les trois noms doivent pointer vers l'adresse IP du VPS : un enregistrement `A` pour le domaine
+lui-même (sous-domaine vide), et un pour `docs` et `www`, ou un enregistrement `*` qui les couvre.
+Chez OVH, un domaine neuf a déjà un `A` vers la page d'attente (`213.186.33.5`) et un `TXT` sur
+`www` : les remplacer, sinon le `*` ne s'applique pas. Ajouter des enregistrements `AAAA` seulement
+si le VPS a une adresse IPv6. Coolify obtient les certificats HTTPS une fois les DNS en place.
 
 ### 4. Vérifier
 

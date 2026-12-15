@@ -131,9 +131,9 @@ test('le JavaScript du site est valide', () => {
   execFileSync('node', ['--check', join(ROOT, 'src', 'site.js')])
 })
 
-test("l'exemple nginx autorise le script du thème, et lui seul", () => {
+test("le nginx du conteneur autorise le script du thème, et lui seul", () => {
   const hash = createHash('sha256').update(THEME_SCRIPT).digest('base64')
-  const conf = readFileSync(join(ROOT, 'deploy', 'harmony-site.conf'), 'utf8')
+  const conf = readFileSync(join(ROOT, 'nginx', 'headers.conf'), 'utf8')
   assert.match(conf, new RegExp(`script-src 'self' 'sha256-${hash.replace(/[+/]/g, '\\$&')}'`))
   build(PROD)
   for (const file of [...pages(DOCS), ...pages(LANDING)]) {
@@ -164,4 +164,13 @@ test('la landing montre une vraie capture, et le thème se change en haut de cha
   for (const file of [...pages(DOCS), ...pages(LANDING)]) {
     assert.match(html(file).split('</header>')[0], /data-theme-toggle/, file)
   }
+})
+
+test('le nginx du conteneur sert chaque site sur son domaine', () => {
+  const conf = readFileSync(join(ROOT, 'nginx', 'site.conf'), 'utf8')
+  const host = u => new URL(u).host
+  const PROD_URLS = { site: 'https://harmony-prox.fr', docs: 'https://docs.harmony-prox.fr' }
+  assert.match(conf, new RegExp(`server_name ${host(PROD_URLS.site)};\\s*root /usr/share/nginx/landing;`))
+  assert.match(conf, /server_name www.harmony-prox.fr;\s*return 301 https:\/\/harmony-prox.fr\$request_uri;/)
+  assert.match(conf, new RegExp(`server_name ${host(PROD_URLS.docs)};\\s*root /usr/share/nginx/docs;`))
 })
