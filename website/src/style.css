@@ -182,3 +182,26 @@ a { color: var(--acc); } a:hover { color: var(--acc2); }
 .chapters a { font-weight: 500; text-decoration: none; }
 .chapters span { display: block; color: var(--ink2); font-size: 15px; }
 @media (max-width: 760px) { .side, .onpage { display: none !important; } .mnav { display: block; } }
+
+/* Téléphone */
+.copy { flex-shrink: 0; white-space: nowrap; }
+@media (hover: none) { .search kbd { display: none; } }
+@media (max-width: 600px) {
+  .wrap { padding: 64px 20px; }
+  .lhead .wrap { padding: 12px 20px; min-height: 60px; gap: 12px 16px; }
+  .lhead .top { font-size: 14px; }
+  .lhead .top[href^="#"] { display: none; }
+  .code { overflow-wrap: normal; padding-left: 14px; gap: 10px; font-size: 13px; }
+  .code > span:not(.mut) { flex: 1 1 auto; min-width: 0; padding: 14px 0; white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .dhead .bar { padding: 12px 16px; gap: 12px 16px; }
+  .dhead .what { display: none; }
+  .dhead .search { order: 1; flex-basis: 100%; max-width: none; }
+  .diagram { min-width: 0; flex-direction: column; align-items: stretch; }
+  .diagram .box { text-align: center; }
+  .diagram .wire { flex: 0 0 28px; width: 1px; align-self: center; }
+  .diagram .wires { flex: 0 0 44px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; justify-items: center; }
+  .diagram .wires div { width: 1px; height: 44px; }
+  .diagram .wires span { left: 8px; top: 14px; }
+  .diagram .targets { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+}
+@media (max-width: 370px) { .lhead .top[href*="github.com"] { display: none; } }
