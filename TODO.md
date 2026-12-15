@@ -105,7 +105,7 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [ ] 5.11 🟡 ESLint : 44 avertissements « react-hooks/exhaustive-deps » (des `useEffect` qui ne listent pas toutes leurs dépendances), à revoir page par page
 - [x] 5.3 🟠 Intégration continue : GitHub Actions lance le backend (Python 3.11 et 3.14), le frontend, le site et le test Docker à chaque push et pull request
 - [ ] 5.4 🟠 Valider sur un vrai Proxmox de test
-- [ ] 5.10 🟡 Tests instables : `test_terminal.py::test_bad_credentials_message` échoue parfois au nettoyage du WebSocket (« Bad file descriptor »), et `test_console.py::test_nothing_is_sent_to_an_impostor` a levé une fois une OSError ; vus le 14 décembre 2026. Même erreur le 15 décembre sur `test_password_is_never_logged`
+- [x] 5.10 🟡 Tests instables : `test_terminal.py::test_bad_credentials_message` échoue parfois au nettoyage du WebSocket (« Bad file descriptor »), et `test_console.py::test_nothing_is_sent_to_an_impostor` a levé une fois une OSError ; vus le 14 décembre 2026. Même erreur le 15 décembre sur `test_password_is_never_logged`. Cause : une course dans simple_websocket au nettoyage des tests (le serveur ferme pendant que le test ferme) ; le code d'Harmony la gérait déjà, les tests la gèrent maintenant aussi (`close_websocket` dans `conftest.py`)
 - [ ] 5.7 🟠 Liste des tests à faire à la main pour vérifier toute l'appli (demande d'Arnaud, 14 décembre 2026)
 - [ ] 5.8 🟠 Environnement de test sans matériel : docker-compose avec les services annexes (LDAP, Zammad, SSH…) et un Proxmox (une VM, pas un conteneur), pour mener la 5.4 et la 5.7
 - [ ] 5.9 🟠 Tests avec un Proxmox installé sur le PC Windows d'Arnaud (pas de mise en ligne d'Harmony : décision du 14 décembre 2026)

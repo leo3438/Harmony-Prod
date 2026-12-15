@@ -140,3 +140,21 @@ def secured_app(tmp_path_factory):
 @pytest.fixture()
 def anon(secured_app):
     return secured_app.test_client(use_cookies=False)
+
+
+def close_websocket(ws):
+    """Ferme un client WebSocket de test, même si le serveur l'a déjà fermé.
+
+    Quand le serveur ferme, le fil de lecture de simple_websocket ferme le socket
+    de son côté. S'il le fait entre le test « encore connecté ? » de close() et
+    l'envoi de la trame de fermeture, close() écrit sur un socket fermé :
+    OSError « Bad file descriptor ». S'il a déjà répondu à la fermeture du
+    serveur, wsproto refuse une seconde trame (LocalProtocolError). La connexion
+    est finie dans tous les cas.
+    """
+    from simple_websocket import ConnectionClosed
+    from wsproto.utilities import LocalProtocolError
+    try:
+        ws.close()
+    except (ConnectionClosed, OSError, LocalProtocolError):
+        pass

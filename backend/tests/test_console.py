@@ -14,6 +14,7 @@ from flask_sock import Sock
 from simple_websocket import Client, ConnectionClosed
 from werkzeug.serving import make_server
 
+from conftest import close_websocket
 from harmony import db
 from harmony.api.machines import console
 from harmony.proxmox import manager as mgr
@@ -82,10 +83,7 @@ def open_console(client):  # `client` prépare la base
         return ws, json.loads(ws.receive(timeout=10))
     yield connect
     for ws in opened:
-        try:
-            ws.close()
-        except ConnectionClosed:
-            pass
+        close_websocket(ws)
     server.shutdown()
 
 

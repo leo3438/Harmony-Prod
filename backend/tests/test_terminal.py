@@ -11,6 +11,7 @@ from flask import Flask
 from simple_websocket import Client, ConnectionClosed
 from werkzeug.serving import make_server
 
+from conftest import close_websocket
 from harmony import db
 from harmony.api.nodes import terminal
 
@@ -99,10 +100,7 @@ def ws_open(client):  # `client` prépare la base
         return ws
     yield connect
     for ws in opened:
-        try:
-            ws.close()
-        except ConnectionClosed:
-            pass
+        close_websocket(ws)
     server.shutdown()
 
 
@@ -247,3 +245,27 @@ def test_audit_log_notes_the_refusal(ws_open, ssh):
     login(ws_open(), ssh, password='faux', username='root\ud800')
     (method, path, status), = audit()
     assert (method, status) == ('SSH', 502) and path.endswith(f"@127.0.0.1:{ssh['port']}")
+
+
+
+def test_closing_after_the_server_closed_does_not_fail(ws_open, ssh):
+    """5.10 : le serveur a fermé, mais close() croit encore la connexion ouverte."""
+    ws = ws_open()
+    login(ws, ssh)
+    ws.send(json.dumps({'type': 'input', 'data': 'exit'}))
+    ws.thread.join(10)            # le fil de lecture a vu la fermeture et fermé le socket
+    assert not ws.thread.is_alive() and ws.sock.fileno() == -1
+    ws.connected = True           # l'instant de la course : close() ne l'a pas encore vu
+    with pytest.raises(Exception):
+        ws.close()                # ce que faisait le nettoyage des tests
+    ws.connected = True
+    close_websocket(ws)
+
+
+@pytest.mark.parametrize('error', [OSError(9, 'Bad file descriptor'), BrokenPipeError()])
+def test_closing_on_a_socket_already_closed_does_not_fail(error):
+    """Seconde forme de la course : la trame est prête, le socket vient d'être fermé."""
+    class Ws:
+        def close(self):
+            raise error
+    close_websocket(Ws())
