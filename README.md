@@ -6,7 +6,7 @@ fonctions, à VMware vSphere, KVM/libvirt, XCP-ng, Hyper-V, Docker et AWS EC2.
 
 - Backend : Python 3.11+, Flask, SQLite
 - Frontend : React 18, TypeScript, Vite, Tailwind CSS
-- Licence MIT
+- Licence MIT, voir [LICENSE](LICENSE)
 
 Pour installer et utiliser Harmony, lire le [guide d'utilisation](docs/guide/README.md). Pour
 comprendre le code avant de le modifier, lire [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
