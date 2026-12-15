@@ -47,7 +47,7 @@ it('deploys only after a good simulation of the same text', async () => {
   replies[CHECK] = { ready: true, plan: [{ name: 'api', type: 'qemu', node: 'n1', vmid: 102, problems: [], warnings: [] }] }
   replies[IMPORT] = { results: [{ name: 'api', vmid: 102, node: 'n1', upid: 'UPID:x' }] }
   await act(async () => root.render(<MemoryRouter><VmYaml /></MemoryRouter>))
-  await click('Import')
+  await click('Importer')
   expect(button('Déployer').disabled).toBe(true)
   await click('Simuler')
   expect(sent).not.toContain(IMPORT)
@@ -63,7 +63,7 @@ it('deploys only after a good simulation of the same text', async () => {
 it('shows what blocks the import', async () => {
   replies[CHECK] = { ready: false, plan: [{ name: 'api', type: 'qemu', node: 'n1', vmid: 102, problems: ['Pont réseau vmbr9 absent de n1'], warnings: [] }] }
   await act(async () => root.render(<MemoryRouter><VmYaml /></MemoryRouter>))
-  await click('Import')
+  await click('Importer')
   await click('Simuler')
   expect(host.textContent).toContain('Pont réseau vmbr9 absent de n1')
   expect(button('Déployer').disabled).toBe(true)

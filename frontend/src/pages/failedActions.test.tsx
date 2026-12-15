@@ -145,7 +145,7 @@ it('shows real figures in reports', async () => {
 
 it('offers no dry run, which used to deploy for real', async () => {
   await show(VmYaml)
-  await click(button('Import'))
+  await click(button('Importer'))
   expect(text()).not.toMatch(/dry-run/i)
 })
 

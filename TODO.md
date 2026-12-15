@@ -140,7 +140,7 @@ Maquette d'Arnaud : `~/Downloads/Harmony-maquette/` (ouvrir `index.html`).
 - [x] 7.14 🟠 Pages d'erreur : page introuvable, accès réservé aux admins (au lieu d'un renvoi silencieux à l'accueil), page qui plante
 - [x] 7.15 🟠 Envoyer les alertes aux canaux de notification (e-mail, Telegram, Slack de la page Notifications) : aujourd'hui ils se configurent et se testent, mais l'évaluateur d'alertes ne s'en sert pas (seuls le webhook de la règle, les webhooks d'événements et Zammad reçoivent les alertes)
 - [ ] 7.16 🟡 Deux systèmes de règles d'alerte coexistent : « Alertes » (nœuds, vérifiées chaque minute) et « Règles d'alerte » (machines, vérifiées seulement à la demande). Les fusionner, ou faire surveiller aussi les machines en continu
-- [ ] 7.13 🟡 Suites de la revue des pages : la chronologie montre les requêtes brutes (`POST /api/auth/login`), la topologie affiche deux fois son erreur en dev, les onglets de Migration entre hyperviseurs et de Machines en YAML ne sont pas au style des sélecteurs
+- [x] 7.13 🟡 Suites de la revue des pages : la chronologie montre les requêtes brutes (`POST /api/auth/login`), la topologie affiche deux fois son erreur en dev, les onglets de Migration entre hyperviseurs et de Machines en YAML ne sont pas au style des sélecteurs
 - [x] 7.8 🟠 Repartir d'une base de données neuve et tout tester proprement (schéma unique dans `backend/harmony/db/schema.sql`, anciennes bases refusées avec un message clair, migrations héritées retirées)
 - [x] 7.9 🟠 ~~Mise en ligne sur Coolify~~ abandonnée le 14 décembre 2026 : Harmony tourne en local, seul le site de présentation sera en ligne (8.3). Reste la commande `manage.py backup`
 

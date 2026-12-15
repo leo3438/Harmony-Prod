@@ -8,6 +8,7 @@ import { useAppStore } from '../../store/appStore'
 import { copyText } from '../../utils/clipboard'
 import { Swap } from '../../components/ui/Swap'
 import { Header } from '../../components/layout/Header'
+import { Segmented } from '../../components/ui/Segmented'
 
 const DEFAULT_TEMPLATE = `# Mémoire en Mo, disque en Go. vmid facultatif : un libre est choisi.
 vms:
@@ -128,19 +129,10 @@ export default function VmYaml() {
     <div className="flex flex-col h-full">
       <Header title="Machines en YAML" subtitle="Définissez vos VMs en YAML pour un déploiement reproductible" clusterPicker={false} />
 <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
-<div className="flex gap-1" style={{ borderBottom: '1px solid var(--line)' }}>
-        {(['export', 'import'] as const).map(t => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            className={`px-5 py-2.5 text-sm font-medium transition-colors capitalize ${
-              tab === t ? 'text-cyan-400 border-b-2 border-cyan-400' : 'text-gray-500 hover:text-gray-300'
-            }`}
-          >
-            {t === 'export' ? 'Export' : 'Import'}
-          </button>
-        ))}
-      </div>
+<Segmented label="Sens" value={tab} onChange={setTab} options={[
+        { value: 'export', label: 'Exporter' },
+        { value: 'import', label: 'Importer' },
+      ]} />
 
       {tab === 'export' && (
         <div className="space-y-4">

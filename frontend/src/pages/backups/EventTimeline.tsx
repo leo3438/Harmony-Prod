@@ -1,73 +1,86 @@
-import { tint } from '../../theme/colors'
-import { LoadError } from '../../components/ui/LoadError'
-import { errorMessage } from '../../api/errors'
 import { useState, useEffect, useCallback, type ReactNode } from 'react'
-import {
-  Clock, Play, AlertTriangle, Wrench, Terminal, ArrowRight,
-  HardDrive, Camera, Loader2, ChevronDown, RefreshCw
-} from '../../components/ui/icon'
-import { getTimeline } from '../../api/backups/timeline'
-import type { TimelineEvent } from '../../api/backups/timeline'
+import { Play, Wrench, ArrowRight, HardDrive, Camera, ChevronDown } from '../../components/ui/icon'
+import { getTimeline, type TimelineEvent, type TimelineType } from '../../api/backups/timeline'
+import { errorMessage } from '../../api/errors'
 import { formatDistanceToNow, parseISO, isToday, isYesterday, differenceInDays } from '../../utils/dateHelpers'
 import { Header } from '../../components/layout/Header'
+import { LoadError } from '../../components/ui/LoadError'
+import { Segmented } from '../../components/ui/Segmented'
+import { useAppStore } from '../../store/appStore'
 
-type Filter = 'all' | 'alert' | 'vm_action' | 'maintenance' | 'migration'
+type Filter = 'all' | TimelineType
 type Period = '24h' | '7d' | '30d'
 
-const EVENT_CONFIG: Record<string, { icon: ReactNode; color: string; label: string }> = {
-  vm_action:   { icon: <Play size={12} />,           color: 'var(--ok)', label: 'Action VM'   },
-  alert:       { icon: <AlertTriangle size={12} />,  color: 'var(--warn)', label: 'Alerte'       },
-  maintenance: { icon: <Wrench size={12} />,         color: 'var(--acc)', label: 'Maintenance'  },
-  postinstall: { icon: <Terminal size={12} />,       color: 'var(--acc)', label: 'Post-install' },
-  migration:   { icon: <ArrowRight size={12} />,     color: 'var(--acc)', label: 'Migration'    },
-  backup:      { icon: <HardDrive size={12} />,      color: 'var(--acc)', label: 'Backup'       },
-  snapshot:    { icon: <Camera size={12} />,         color: 'var(--acc)', label: 'Snapshot'     },
+const KINDS: Record<TimelineType, { icon: ReactNode; label: string }> = {
+  vm_action:   { icon: <Play size={12} />,       label: 'Machines' },
+  snapshot:    { icon: <Camera size={12} />,     label: 'Snapshots' },
+  backup:      { icon: <HardDrive size={12} />,  label: 'Sauvegardes' },
+  migration:   { icon: <ArrowRight size={12} />, label: 'Migrations' },
+  maintenance: { icon: <Wrench size={12} />,     label: 'Maintenances' },
+}
+const FILTERS: Filter[] = ['all', 'vm_action', 'snapshot', 'backup', 'migration', 'maintenance']
+const PERIODS: { value: Period; label: string; days: number }[] = [
+  { value: '24h', label: '24 heures', days: 1 },
+  { value: '7d', label: '7 jours', days: 7 },
+  { value: '30d', label: '30 jours', days: 30 },
+]
+const PAGE_SIZE = 50
+
+function dayLabel(date: Date): string {
+  if (isToday(date)) return "Aujourd'hui"
+  if (isYesterday(date)) return 'Hier'
+  const days = differenceInDays(new Date(), date)
+  return `Il y a ${days} jour${days > 1 ? 's' : ''}`
 }
 
-const SEVERITY_COLORS: Record<string, string> = {
-  success: 'text-emerald-400 bg-emerald-900/30 border-emerald-900/60',
-  warning: 'text-yellow-400 bg-yellow-900/30 border-yellow-900/60',
-  error:   'text-red-400 bg-red-900/30 border-red-900/60',
-  info:    'text-blue-400 bg-blue-900/30 border-blue-900/60',
-}
-
-function groupByDate(events: TimelineEvent[]): Array<{ label: string; events: TimelineEvent[] }> {
-  const groups: Map<string, TimelineEvent[]> = new Map()
-  for (const evt of events) {
-    let dt: Date
-    try { dt = parseISO(evt.ts) } catch { dt = new Date() }
-    let label: string
-    if (isToday(dt)) label = "Aujourd'hui"
-    else if (isYesterday(dt)) label = 'Hier'
-    else {
-      const diff = differenceInDays(new Date(), dt)
-      label = `Il y a ${diff} jour${diff > 1 ? 's' : ''}`
-    }
-    if (!groups.has(label)) groups.set(label, [])
-    groups.get(label)!.push(evt)
+function groupByDay(events: TimelineEvent[]) {
+  const groups = new Map<string, TimelineEvent[]>()
+  for (const event of events) {
+    const label = dayLabel(parseISO(event.ts))
+    groups.set(label, [...(groups.get(label) ?? []), event])
   }
-  return Array.from(groups.entries()).map(([label, evts]) => ({ label, events: evts }))
+  return [...groups.entries()]
+}
+
+function Event({ event }: { event: TimelineEvent }) {
+  const failed = event.severity === 'error'
+  const where = [event.cluster_name, event.node].filter(Boolean).join(' · ')
+  return (
+    <li className="flex gap-3 px-4 py-3" style={{ borderTop: '1px solid var(--line)' }}>
+      <span className="mt-0.5 w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0"
+            style={{ background: failed ? 'var(--errT)' : 'var(--accT)', color: failed ? 'var(--err)' : 'var(--acc)' }}>
+        {KINDS[event.type]?.icon}
+      </span>
+      <div className="flex-1 min-w-0">
+        <p className="text-sm" style={{ color: 'var(--ink)' }}>{event.title}</p>
+        <p className="text-sm" style={{ color: failed ? 'var(--err)' : 'var(--mut)' }}>
+          {[event.description, where].filter(Boolean).join(' · ')}
+        </p>
+      </div>
+      <time dateTime={event.ts} className="text-sm whitespace-nowrap" style={{ color: 'var(--mut)' }}
+            title={parseISO(event.ts).toLocaleString('fr-FR')}>
+        {formatDistanceToNow(parseISO(event.ts))}
+      </time>
+    </li>
+  )
 }
 
 export default function EventTimeline() {
-  const [events, setEvents]       = useState<TimelineEvent[]>([])
-  const [loading, setLoading]     = useState(false)
-  const [filter, setFilter]       = useState<Filter>('all')
-  const [period, setPeriod]       = useState<Period>('7d')
-  const [page, setPage]           = useState(0)
-  const PAGE_SIZE = 50
-
+  const [events, setEvents] = useState<TimelineEvent[]>([])
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [filter, setFilter] = useState<Filter>('all')
+  const [period, setPeriod] = useState<Period>('7d')
+  const [shown, setShown] = useState(PAGE_SIZE)
+  const cluster = useAppStore(s => s.selectedCluster)
 
   const load = useCallback(async () => {
     setLoading(true)
-    const sinceMap: Record<Period, number> = { '24h': 1, '7d': 7, '30d': 30 }
-    const sinceDate = new Date()
-    sinceDate.setDate(sinceDate.getDate() - sinceMap[period])
+    const since = new Date()
+    since.setDate(since.getDate() - (PERIODS.find(p => p.value === period)?.days ?? 7))
     try {
-      const data = await getTimeline({ limit: 200, since: sinceDate.toISOString() })
-      setEvents(data)
-      setPage(0)
+      setEvents(await getTimeline({ limit: 200, since: since.toISOString(), cluster_id: cluster ?? undefined }))
+      setShown(PAGE_SIZE)
       setError(null)
     } catch (e) {
       setEvents([])
@@ -75,166 +88,50 @@ export default function EventTimeline() {
     } finally {
       setLoading(false)
     }
-  }, [period])
+  }, [period, cluster])
 
   useEffect(() => { load() }, [load])
 
   const filtered = filter === 'all' ? events : events.filter(e => e.type === filter)
-  const visible  = filtered.slice(0, (page + 1) * PAGE_SIZE)
-  const hasMore  = filtered.length > visible.length
-  const groups   = groupByDate(visible)
+  const visible = filtered.slice(0, shown)
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="Chronologie des événements" actions={<>
-<button
-          onClick={load}
-          disabled={loading}
-          className="flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors"
-        >
-          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-          Actualiser
-        </button>
-</>} clusterPicker={false} />
-<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto">
-<div className="flex flex-wrap gap-2 px-6 py-3" style={{ borderBottom: '1px solid var(--line)' }}>
-        <div className="flex gap-1">
-          {(['all', 'alert', 'vm_action', 'maintenance', 'migration'] as Filter[]).map(f => (
-            <button
-              key={f}
-              onClick={() => setFilter(f)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                filter === f
-                  ? 'bg-harmony-500/20 text-harmony-400 border border-harmony-500/40'
-                  : 'text-gray-400 hover:text-white hover:bg-white/5 border border-transparent'
-              }`}
-            >
-              {({ all: 'Tous', alert: 'Alertes', vm_action: 'Actions VM', maintenance: 'Maintenances', migration: 'Migrations' } as const)[f]}
-            </button>
-          ))}
+      <Header title="Chronologie des événements"
+        subtitle="Les actions faites depuis Harmony. Le détail de chaque requête est dans le journal d'audit."
+        onRefresh={load} loading={loading} />
+      <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
+        <div className="flex items-center gap-3 flex-wrap">
+          <Segmented label="Type" value={filter} onChange={setFilter}
+            options={FILTERS.map(f => ({ value: f, label: f === 'all' ? 'Tous' : KINDS[f].label }))} />
+          <Segmented label="Période" value={period} onChange={setPeriod} options={PERIODS} />
         </div>
 
-        <div className="flex-1" />
-
-        <div className="flex gap-1">
-          {(['24h', '7d', '30d'] as Period[]).map(p => (
-            <button
-              key={p}
-              onClick={() => setPeriod(p)}
-              className={`px-3 py-1.5 rounded-lg text-xs transition-colors ${
-                period === p
-                  ? 'bg-harmony-500/20 text-harmony-400 border border-harmony-500/40'
-                  : 'text-gray-400 hover:text-white hover:bg-white/5 border border-transparent'
-              }`}
-            >
-              {p === '24h' ? 'Dernières 24h' : p === '7d' ? '7 jours' : '30 jours'}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="flex-1 overflow-auto p-6">
         <LoadError message={error} />
-        {loading && (
-          <div className="flex items-center gap-3 text-gray-400 py-8 justify-center">
-            <Loader2 size={18} className="animate-spin" />
-            Chargement des événements…
+
+        {loading ? (
+          <div className="card p-6 animate-pulse space-y-2">
+            {[...Array(5)].map((_, i) => <div key={i} className="h-10 rounded" style={{ backgroundColor: 'var(--hov)' }} />)}
           </div>
-        )}
+        ) : !error && filtered.length === 0 ? (
+          <p className="text-center text-sm py-10" style={{ color: 'var(--mut)' }}>Aucun événement sur cette période</p>
+        ) : groupByDay(visible).map(([day, list]) => (
+          <section key={day} aria-label={day}>
+            <h2 className="text-sm font-medium mb-2" style={{ color: 'var(--mut)' }}>{day}</h2>
+            <ul className="card p-0 overflow-hidden [&>li:first-child]:border-t-0">
+              {list.map(event => <Event key={event.id} event={event} />)}
+            </ul>
+          </section>
+        ))}
 
-        {!loading && !error && filtered.length === 0 && (
-          <div className="text-center py-16 text-gray-500">
-            <Clock size={32} className="mx-auto mb-3 opacity-30" />
-            <p>Aucun événement trouvé</p>
-          </div>
-        )}
-
-        {!loading && groups.length > 0 && (
-          <div className="space-y-6">
-            {groups.map(group => (
-              <div key={group.label}>
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="flex-1 h-px" style={{ backgroundColor: 'var(--line)' }} />
-                  <span className="text-xs font-medium text-gray-500 px-2">{group.label}</span>
-                  <div className="flex-1 h-px" style={{ backgroundColor: 'var(--line)' }} />
-                </div>
-
-                <div className="relative">
-                  <div
-                    className="absolute left-4 top-0 bottom-0 w-px"
-                    style={{ backgroundColor: 'var(--line)' }}
-                  />
-
-                  <div className="space-y-3">
-                    {group.events.map(evt => {
-                      const cfg = EVENT_CONFIG[evt.type] ?? EVENT_CONFIG['vm_action']
-                      const severityCls = SEVERITY_COLORS[evt.severity ?? 'info'] ?? SEVERITY_COLORS['info']
-
-                      let relTime = ''
-                      try { relTime = formatDistanceToNow(parseISO(evt.ts)) } catch { relTime = '' }
-
-                      return (
-                        <div key={evt.id} className="flex gap-4 pl-2">
-                          <div
-                            className="relative z-10 w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 mt-1"
-                            style={{ backgroundColor: `${tint(cfg.color, '20')}`, border: `1.5px solid ${cfg.color}`, color: cfg.color }}
-                          >
-                            {cfg.icon}
-                          </div>
-
-                          <div
-                            className="flex-1 rounded-lg px-4 py-3 space-y-1"
-                            style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}
-                          >
-                            <div className="flex items-start justify-between gap-2">
-                              <p className="text-sm font-medium text-white">{evt.title}</p>
-                              <div className="flex items-center gap-2 flex-shrink-0">
-                                <span className={`text-[10px] px-1.5 py-0.5 rounded border ${severityCls}`}>
-                                  {evt.severity ?? 'info'}
-                                </span>
-                                <span
-                                  className="text-[10px] px-1.5 py-0.5 rounded"
-                                  style={{ backgroundColor: `${tint(cfg.color, '15')}`, color: cfg.color }}
-                                >
-                                  {cfg.label}
-                                </span>
-                              </div>
-                            </div>
-
-                            {evt.description && (
-                              <p className="text-xs text-gray-400">{evt.description}</p>
-                            )}
-
-                            <div className="flex items-center gap-3 text-[10px] text-gray-600">
-                              {evt.cluster_id && <span>{evt.cluster_id}</span>}
-                              {evt.node && <span>· {evt.node}</span>}
-                              {evt.vmid && <span>· VM {evt.vmid}</span>}
-                              <span className="ml-auto">{relTime}</span>
-                            </div>
-                          </div>
-                        </div>
-                      )
-                    })}
-                  </div>
-                </div>
-              </div>
-            ))}
-
-            {hasMore && (
-              <div className="flex justify-center pt-2">
-                <button
-                  onClick={() => setPage(p => p + 1)}
-                  className="flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors px-4 py-2 rounded-lg hover:bg-white/5"
-                >
-                  <ChevronDown size={14} />
-                  Charger plus ({filtered.length - visible.length} restants)
-                </button>
-              </div>
-            )}
+        {filtered.length > visible.length && (
+          <div className="flex justify-center">
+            <button onClick={() => setShown(n => n + PAGE_SIZE)} className="btn">
+              <ChevronDown size={14} /> Voir plus ({filtered.length - visible.length} restants)
+            </button>
           </div>
         )}
       </div>
-</div>
-</div>
+    </div>
   )
 }

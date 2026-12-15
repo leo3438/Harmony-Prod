@@ -3,7 +3,7 @@ import { errorMessage } from '../../api/errors'
 import { useState, useEffect, useCallback } from 'react'
 import {
   Shuffle, ChevronRight, ChevronLeft, Plus, Trash2,
-  CheckCircle2, XCircle, Clock, Loader2, AlertTriangle, RefreshCw,
+  CheckCircle2, XCircle, Clock, Loader2, AlertTriangle,
 } from '../../components/ui/icon'
 import { useAppStore } from '../../store/appStore'
 import { HypervisorBadge } from '../../components/ui/HypervisorBadge'
@@ -17,6 +17,7 @@ import {
 import type { CrossMigrationJob, MigrationStep, StepStatus, CreateMigrationPayload } from '../../api/machines/crossmigration'
 import { Swap } from '../../components/ui/Swap'
 import { Header } from '../../components/layout/Header'
+import { Segmented } from '../../components/ui/Segmented'
 
 // ─── Step labels ──────────────────────────────────────────────────────────────
 
@@ -125,11 +126,9 @@ function JobDetail({ job }: { job: CrossMigrationJob }) {
 function JobsList({
   jobs,
   onDelete,
-  onRefresh,
 }: {
   jobs: CrossMigrationJob[]
   onDelete: (id: string) => void
-  onRefresh: () => void
 }) {
   const [expanded, setExpanded] = useState<string | null>(null)
   const clusters = useAppStore(s => s.clusters)
@@ -146,20 +145,8 @@ function JobsList({
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between mb-3">
-        <h2 className="text-sm font-semibold text-gray-300">
-          Jobs ({jobs.length})
-        </h2>
-        <button
-          onClick={onRefresh}
-          className="flex items-center gap-1 text-xs text-gray-400 hover:text-gray-200 transition-colors"
-        >
-          <RefreshCw size={12} /> Actualiser
-        </button>
-      </div>
-
       {jobs.length === 0 && (
-        <p className="text-sm text-gray-500 text-center py-8">Aucun job de migration</p>
+        <p className="text-sm text-gray-500 text-center py-8">Aucune migration lancée</p>
       )}
 
       {jobs.map(job => (
@@ -615,7 +602,7 @@ export default function CrossMigration() {
     try {
       await deleteMigrationJob(id)
       setJobs(prev => prev.filter(j => j.id !== id))
-      addToast('Job supprimé', 'success')
+      addToast('Migration retirée de la liste', 'success')
     } catch (e) {
       addToast(`Job non supprimé : ${errorMessage(e)}`, 'error')
     }
@@ -671,26 +658,13 @@ export default function CrossMigration() {
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="Migration entre hyperviseurs" subtitle="VMware, KVM, XCP-ng → Proxmox et inversement" clusterPicker={false} />
+      <Header title="Migration entre hyperviseurs" subtitle="VMware, KVM, XCP-ng → Proxmox et inversement" clusterPicker={false}
+        onRefresh={tab === 'jobs' ? loadJobs : undefined} loading={jobsLoading} />
 <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-4">
-<div className="flex gap-1 p-1 rounded-lg w-fit" style={{ backgroundColor: 'var(--bg)' }}>
-        {[
-          { id: 'new' as const, label: 'Nouvelle migration' },
-          { id: 'jobs' as const, label: `Jobs (${jobs.length})` },
-        ].map(t => (
-          <button
-            key={t.id}
-            onClick={() => setTab(t.id)}
-            className={`px-4 py-1.5 rounded text-sm font-medium transition-colors ${
-              tab === t.id
-                ? 'bg-harmony-500/20 text-harmony-400'
-                : 'text-gray-400 hover:text-gray-200'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+<Segmented label="Vue" value={tab} onChange={setTab} options={[
+        { value: 'jobs', label: `Migrations ${jobs.length}` },
+        { value: 'new', label: 'Nouvelle migration' },
+      ]} />
 
       <LoadError message={error} />
       <div className="flex-1 min-h-0 overflow-y-auto">
@@ -701,7 +675,7 @@ export default function CrossMigration() {
                 <Loader2 size={20} className="animate-spin mr-2" /> Chargement...
               </div>
             ) : (
-              <JobsList jobs={jobs} onDelete={handleDelete} onRefresh={loadJobs} />
+              <JobsList jobs={jobs} onDelete={handleDelete} />
             )}
           </div>
         )}

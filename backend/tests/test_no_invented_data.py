@@ -392,9 +392,9 @@ def test_timeline_only_lists_the_audit_log(client, monkeypatch):
     monkeypatch.setattr(db, 'load_audit_log', lambda **_: [])
     assert client.get('/api/timeline/').get_json() == []
     monkeypatch.setattr(db, 'load_audit_log', lambda **_: [
-        {'id': 1, 'ts': '2026-01-01', 'method': 'POST', 'path': '/x', 'status': 500}])
+        {'id': 1, 'ts': '2026-01-01', 'method': 'POST', 'path': '/api/clusters/c/vms/qemu/7/backups', 'status': 500}])
     event, = client.get('/api/timeline/?cluster_id=c').get_json()
-    assert (event['severity'], event['cluster_id']) == ('error', None)
+    assert (event['severity'], event['cluster_id']) == ('error', 'c')
 
 
 def test_addresses_of_one_machine(client, pve):
