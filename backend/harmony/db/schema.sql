@@ -18,7 +18,7 @@ CREATE TABLE alert_rules (
     name         TEXT NOT NULL,
     cluster_id   TEXT NOT NULL,
     node         TEXT,                                       -- NULL = tous les noeuds
-    metric       TEXT NOT NULL,                              -- cpu | mem | disk | swap
+    metric       TEXT NOT NULL,                              -- cpu | mem | disk | swap (machines : cpu | mem)
     threshold    REAL NOT NULL,                              -- pourcentage 0-100
     severity     TEXT NOT NULL DEFAULT 'warning',            -- warning | critical
     webhook_url  TEXT,
@@ -26,7 +26,9 @@ CREATE TABLE alert_rules (
     enabled      INTEGER DEFAULT 1,
     created_at   TEXT DEFAULT (datetime('now')),
     duration_minutes INTEGER NOT NULL DEFAULT 0,             -- seuil dépassé depuis au moins ce temps
-    channel_ids  TEXT NOT NULL DEFAULT '[]'                  -- JSON : canaux de notification prévenus
+    channel_ids  TEXT NOT NULL DEFAULT '[]',                 -- JSON : canaux de notification prévenus
+    target       TEXT NOT NULL DEFAULT 'node',               -- node | vm : ce que la règle surveille
+    vmid         TEXT                                        -- règle de machine : NULL = toutes les machines
 );
 
 CREATE TABLE alert_events (
@@ -41,7 +43,9 @@ CREATE TABLE alert_events (
     severity    TEXT NOT NULL,
     status      TEXT NOT NULL DEFAULT 'active',              -- active | resolved
     fired_at    TEXT NOT NULL DEFAULT (datetime('now')),
-    resolved_at TEXT
+    resolved_at TEXT,
+    vmid        TEXT,                                        -- machine concernée (règle de machine)
+    vm_name     TEXT
 );
 
 CREATE TABLE schedules (
@@ -534,19 +538,6 @@ CREATE TABLE dr_plans (
     priority     TEXT NOT NULL DEFAULT 'medium',
     test_result  TEXT,
     test_details TEXT NOT NULL DEFAULT '[]'
-);
-
-CREATE TABLE alert_rules_cfg (
-    id         TEXT PRIMARY KEY,
-    name       TEXT NOT NULL,
-    metric     TEXT NOT NULL,                                -- cpu | memory | disk
-    operator   TEXT NOT NULL,                                -- gt | lt
-    threshold  REAL NOT NULL,
-    scope      TEXT NOT NULL,                                -- vm | node | cluster
-    target     TEXT DEFAULT '',                              -- vmid ou node ou ''
-    cluster_id TEXT DEFAULT '',
-    enabled    INTEGER DEFAULT 1,
-    created_at TEXT DEFAULT (datetime('now'))
 );
 
 CREATE TABLE backup_verifications (

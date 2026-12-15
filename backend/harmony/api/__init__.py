@@ -20,7 +20,7 @@ from .network import (
 )
 from .access import users, audit, auth, apikeys, trust, credentials, change_freeze
 from .monitoring import (
-    alerts, event_webhooks, notifications, sla, runbooks, alert_rules, cmdb, change_log,
+    alerts, event_webhooks, notifications, sla, runbooks, cmdb, change_log,
 )
 from .automation import (
     reports, ansible, plugins, postinstall, zammad, knowledge_base, terraform, vm_yaml,
@@ -106,7 +106,6 @@ BLUEPRINTS = [
     notifications.bp,
     sla.bp,
     runbooks.bp,
-    alert_rules.bp,
     cmdb.bp,
     change_log.bp,
     # Automatisation et intégrations

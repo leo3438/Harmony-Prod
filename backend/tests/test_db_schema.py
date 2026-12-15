@@ -1,5 +1,6 @@
 """Création de la base à partir de schema.sql, et refus des bases d'autres versions."""
 
+import re
 import sqlite3
 
 import pytest
@@ -78,21 +79,72 @@ def _columns(path, table):
         return [r[1] for r in c.execute(f'PRAGMA table_info({table})')]
 
 
+# Colonnes ajoutées depuis la version 1, par table
+ADDED = {
+    'alert_rules': ['duration_minutes', 'channel_ids', 'target', 'vmid'],
+    'alert_events': ['vmid', 'vm_name'],
+}
+# Table retirée depuis la version 1 (règles d'alerte des machines, reprises dans alert_rules)
+OLD_RULES = """
+CREATE TABLE alert_rules_cfg (
+    id TEXT PRIMARY KEY, name TEXT NOT NULL, metric TEXT NOT NULL, operator TEXT NOT NULL,
+    threshold REAL NOT NULL, scope TEXT NOT NULL, target TEXT DEFAULT '', cluster_id TEXT DEFAULT '',
+    enabled INTEGER DEFAULT 1, created_at TEXT DEFAULT (datetime('now'))
+);"""
+
+
+def _version_1(schema: str) -> str:
+    """Le schéma actuel ramené à la version 1."""
+    out, table = [], None
+    for line in schema.splitlines():
+        if line.startswith('CREATE TABLE '):
+            table = line.split()[2]
+        if table in ADDED and line.split() and line.split()[0] in ADDED[table]:
+            continue
+        out.append(line)
+    v1 = re.sub(r',(\s*--[^\n]*)?\n\);', r'\1\n);', '\n'.join(out))
+    return v1 + OLD_RULES
+
+
+def _old_base(path, rules=()):
+    path.mkdir()
+    with sqlite3.connect(path / 'harmony.db') as c:
+        c.executescript(_version_1(store.SCHEMA.read_text(encoding='utf-8')))
+        c.executemany('INSERT INTO alert_rules_cfg (id, name, metric, operator, threshold, scope, target, '
+                      'cluster_id, enabled) VALUES (?,?,?,?,?,?,?,?,?)', rules)
+        c.execute(f'PRAGMA application_id = {store.APPLICATION_ID}')
+        c.execute('PRAGMA user_version = 1')
+    return path / 'harmony.db'
+
+
 def test_real_migrations_give_the_same_tables_as_a_new_base(tmp_path):
     """Une base de la version 1, migrée, doit être identique à une base neuve."""
     new, old = tmp_path / 'neuve', tmp_path / 'ancienne'
     store.init(str(new))
-    # Version 1 : le schéma actuel sans les colonnes ajoutées depuis
-    v1 = store.SCHEMA.read_text(encoding='utf-8')
-    v1 = v1.replace("created_at   TEXT DEFAULT (datetime('now')),\n    duration_minutes", "created_at   TEXT DEFAULT (datetime('now'))\n    -- duration_minutes")
-    v1 = v1.replace("    channel_ids  TEXT NOT NULL DEFAULT '[]'", "    -- channel_ids")
-    old.mkdir()
-    with sqlite3.connect(old / 'harmony.db') as c:
-        c.executescript(v1)
-        c.execute(f'PRAGMA application_id = {store.APPLICATION_ID}')
-        c.execute('PRAGMA user_version = 1')
-    assert 'channel_ids' not in _columns(old / 'harmony.db', 'alert_rules')
+    path = _old_base(old)
+    assert 'channel_ids' not in _columns(path, 'alert_rules')
     store.init(str(old))
-    assert _pragma(old / 'harmony.db', 'user_version') == store.SCHEMA_VERSION
+    assert _pragma(path, 'user_version') == store.SCHEMA_VERSION
+    assert _tables(path) == _tables(new / 'harmony.db')
     for table in _tables(new / 'harmony.db'):
-        assert _columns(old / 'harmony.db', table) == _columns(new / 'harmony.db', table), table
+        assert _columns(path, table) == _columns(new / 'harmony.db', table), table
+
+
+def test_machine_rules_become_alert_rules(tmp_path):
+    """Les anciennes règles de machines sont reprises quand elles ont un équivalent."""
+    _old_base(tmp_path / 'b', [
+        ('r1', 'CPU web', 'cpu', 'gt', 90, 'vm', '101', 'c1', 1),
+        ('r2', 'Mémoire pve1', 'memory', 'gt', 80, 'node', 'pve1', 'c1', 0),
+        ('r3', 'Tout le cluster', 'cpu', 'gt', 95, 'cluster', '', 'c1', 1),
+        ('r4', 'Sous le seuil', 'cpu', 'lt', 5, 'vm', '101', 'c1', 1),
+        ('r5', 'Disque', 'disk', 'gt', 90, 'vm', '101', 'c1', 1),
+        ('r6', 'Sans cluster', 'cpu', 'gt', 90, 'vm', '101', '', 1),
+    ])
+    store.init(str(tmp_path / 'b'))
+    rules = {r['id']: r for r in store.load_alert_rules()}
+    assert sorted(rules) == ['r1', 'r2', 'r3']
+    assert {k: rules['r1'][k] for k in ('target', 'node', 'vmid', 'metric', 'threshold', 'enabled')} == \
+        {'target': 'vm', 'node': None, 'vmid': '101', 'metric': 'cpu', 'threshold': 90, 'enabled': 1}
+    assert (rules['r2']['node'], rules['r2']['vmid'], rules['r2']['metric'], rules['r2']['enabled']) == \
+        ('pve1', None, 'mem', 0)
+    assert (rules['r3']['target'], rules['r3']['node'], rules['r3']['vmid']) == ('vm', None, None)

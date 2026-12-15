@@ -119,7 +119,7 @@ def test_silent_timeout_has_a_message(client, pve, ssh_out):
 
 
 @pytest.mark.parametrize('route', [
-    '/api/alert-rules', '/api/changes', '/api/cmdb', '/api/dr-plans', '/api/runbooks', '/api/sla',
+    '/api/changes', '/api/cmdb', '/api/dr-plans', '/api/runbooks', '/api/sla',
     f'/api/config-drift/snapshots?cluster_id={CID}'])
 def test_empty_base_gives_an_empty_list(client, route):
     assert client.get(route).get_json() == []

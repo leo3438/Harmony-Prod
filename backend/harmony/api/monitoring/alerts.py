@@ -10,6 +10,8 @@ logger = logging.getLogger('harmony.api.monitoring.alerts')
 bp = Blueprint('alerts', __name__, url_prefix='/api/alerts')
 
 VALID_METRICS   = {'cpu', 'mem', 'disk', 'swap'}
+VM_METRICS      = {'cpu', 'mem'}   # Proxmox ne donne pas l'occupation disque d'une machine sans agent
+VALID_TARGETS   = {'node', 'vm'}
 VALID_SEVERITY  = {'warning', 'critical'}
 VALID_HOOK_TYPE = {'generic', 'slack', 'discord'}
 
@@ -35,7 +37,9 @@ def _rule_from_body(body: dict, rule_id: str, created_at: str) -> dict:
         'id':               rule_id,
         'name':             body['name'].strip(),
         'cluster_id':       body['cluster_id'].strip(),
+        'target':           body.get('target') or 'node',
         'node':             (body.get('node') or '').strip() or None,
+        'vmid':             (str(body.get('vmid') or '').strip() or None) if body.get('target') == 'vm' else None,
         'metric':           body['metric'],
         'threshold':        float(body['threshold']),
         'severity':         body.get('severity') or 'warning',
@@ -127,8 +131,16 @@ def _validate_rule_body(body: dict) -> str:
         return '"name" requis'
     if not body.get('cluster_id', '').strip():
         return '"cluster_id" requis'
+    target = body.get('target') or 'node'
+    if target not in VALID_TARGETS:
+        return '"target" invalide (valeurs: node, vm)'
     if body.get('metric') not in VALID_METRICS:
         return f'"metric" invalide (valeurs: {", ".join(VALID_METRICS)})'
+    if target == 'vm' and body['metric'] not in VM_METRICS:
+        return 'Une règle de machine surveille le processeur ou la mémoire'
+    vmid = str(body.get('vmid') or '').strip()
+    if target == 'vm' and vmid and not vmid.isdigit():
+        return '"vmid" doit être un numéro de machine'
     try:
         t = float(body.get('threshold', -1))
         if not (0 < t <= 100):

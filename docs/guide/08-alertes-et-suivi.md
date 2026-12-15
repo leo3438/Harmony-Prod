@@ -1,11 +1,16 @@
 # Alertes et suivi
 
-Harmony surveille les nœuds en continu et prévient quand un seuil est dépassé. D'autres pages gardent la trace de ce qui s'est passé.
+Harmony surveille les nœuds et les machines en continu et prévient quand un seuil est dépassé. D'autres pages gardent la trace de ce qui s'est passé.
 
 ## Les alertes
 
-Une **règle d'alerte** surveille un nœud : processeur, mémoire, disque ou swap, au-dessus d'un
-seuil en pourcentage. Harmony vérifie toutes les règles **chaque minute**. Quand le seuil est
+Une **règle d'alerte** surveille des nœuds ou des machines, au-dessus d'un seuil en pourcentage :
+
+- **Nœuds** : processeur, mémoire, disque ou swap. La règle porte sur un nœud, ou sur tous.
+- **Machines** : processeur ou mémoire (Proxmox ne donne pas le disque d'une machine). La règle
+  porte sur une machine (son numéro), sur les machines d'un nœud, ou sur toutes. Les modèles
+  sont ignorés. Si la machine change de nœud, son alerte la suit.
+ Harmony vérifie toutes les règles **chaque minute**. Quand le seuil est
 dépassé depuis la durée choisie, une alerte s'ouvre ; elle se ferme seule quand la valeur
 repasse sous le seuil.
 
@@ -13,8 +18,9 @@ Page **Alertes** :
 
 - **Actives** : les alertes en cours. Leur nombre s'affiche aussi dans le menu.
 - **Historique** : les alertes déjà résolues.
-- **Nouvelle règle** : nom, cluster, nœud (vide : tous les nœuds), métrique, seuil, durée,
-  gravité (avertissement ou critique) et canaux à prévenir.
+- **Nouvelle règle** : nœuds ou machines, nom, cluster, nœud (vide : tous les nœuds), numéro de
+  machine (vide : toutes), métrique, seuil, durée, gravité (avertissement ou critique) et canaux
+  à prévenir.
 
 La **durée** évite les fausses alertes : avec « au moins 5 min », un pic de processeur de
 quelques secondes ne déclenche rien. Il faut que le seuil reste dépassé à chaque vérification
@@ -42,13 +48,6 @@ Une alerte peut partir de quatre façons :
 - **Les webhooks d'événements** (page **Webhooks**) : une adresse qui reçoit les événements
   choisis, dont `alert.fired` (alerte ouverte) et `alert.resolved` (alerte résolue).
 - **Un ticket Zammad**, si le plugin Zammad est activé avec l'option « Ticket sur alerte ».
-
-### Les règles à la demande
-
-La page **Règles d'alerte** est différente : ses règles portent sur les machines, un nœud ou un
-cluster entier (par exemple « mémoire d'une VM supérieure à 90 % »), et ne sont vérifiées que
-quand on clique sur le bouton d'évaluation. Elles servent à un contrôle ponctuel, pas à la
-surveillance.
 
 ## Les webhooks d'événements
 

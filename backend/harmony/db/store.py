@@ -60,6 +60,21 @@ MIGRATIONS: List[str] = [
     # 2 : durée et canaux de notification des règles d'alerte
     '''ALTER TABLE alert_rules ADD COLUMN duration_minutes INTEGER NOT NULL DEFAULT 0;
        ALTER TABLE alert_rules ADD COLUMN channel_ids TEXT NOT NULL DEFAULT '[]';''',
+    # 3 : une seule sorte de règles d'alerte, sur un nœud ou sur une machine. Les anciennes
+    # « règles d'alerte » des machines (alert_rules_cfg) qui ont un équivalent sont reprises.
+    '''ALTER TABLE alert_rules ADD COLUMN target TEXT NOT NULL DEFAULT 'node';
+       ALTER TABLE alert_rules ADD COLUMN vmid TEXT;
+       ALTER TABLE alert_events ADD COLUMN vmid TEXT;
+       ALTER TABLE alert_events ADD COLUMN vm_name TEXT;
+       INSERT INTO alert_rules (id, name, cluster_id, target, node, vmid, metric, threshold, enabled, created_at)
+         SELECT id, name, cluster_id, 'vm',
+                CASE WHEN scope = 'node' AND target != '' THEN target END,
+                CASE WHEN scope = 'vm' AND target != '' THEN target END,
+                CASE metric WHEN 'memory' THEN 'mem' ELSE metric END, threshold, enabled, created_at
+         FROM alert_rules_cfg
+         WHERE operator = 'gt' AND cluster_id != '' AND metric IN ('cpu', 'memory')
+           AND threshold > 0 AND threshold <= 100;
+       DROP TABLE alert_rules_cfg;''',
 ]
 SCHEMA_VERSION = 1 + len(MIGRATIONS)
 
@@ -185,11 +200,11 @@ def save_alert_rule(rule: Dict):
         c.execute('''
             INSERT INTO alert_rules
               (id, name, cluster_id, node, metric, threshold, severity,
-               webhook_url, webhook_type, enabled, created_at, duration_minutes, channel_ids)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
+               webhook_url, webhook_type, enabled, created_at, duration_minutes, channel_ids, target, vmid)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
             ON CONFLICT(id) DO UPDATE SET
               name=excluded.name, cluster_id=excluded.cluster_id,
-              node=excluded.node, metric=excluded.metric,
+              target=excluded.target, node=excluded.node, vmid=excluded.vmid, metric=excluded.metric,
               threshold=excluded.threshold, severity=excluded.severity,
               webhook_url=excluded.webhook_url, webhook_type=excluded.webhook_type,
               enabled=excluded.enabled, duration_minutes=excluded.duration_minutes,
@@ -203,6 +218,7 @@ def save_alert_rule(rule: Dict):
             rule.get('created_at', 'now'),
             int(rule.get('duration_minutes') or 0),
             json.dumps(list(rule.get('channel_ids') or [])),
+            rule.get('target') or 'node', rule.get('vmid'),
         ))
         c.commit()
 
@@ -235,17 +251,18 @@ def save_alert_event(event: Dict):
         c.execute('''
             INSERT INTO alert_events
               (id, rule_id, rule_name, cluster_id, node, metric,
-               value, threshold, severity, status, fired_at, resolved_at)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+               value, threshold, severity, status, fired_at, resolved_at, vmid, vm_name)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
             ON CONFLICT(id) DO UPDATE SET
               status=excluded.status, resolved_at=excluded.resolved_at,
-              value=excluded.value
+              value=excluded.value, node=excluded.node, vm_name=excluded.vm_name
         ''', (
             event['id'], event['rule_id'], event['rule_name'],
             event['cluster_id'], event['node'], event['metric'],
             float(event['value']), float(event['threshold']),
             event['severity'], event['status'],
             event.get('fired_at'), event.get('resolved_at'),
+            event.get('vmid'), event.get('vm_name'),
         ))
         c.commit()
 
@@ -265,12 +282,15 @@ def load_alert_events(status: str = None, limit: int = 100) -> List[Dict]:
     return [dict(r) for r in rows]
 
 
-def get_active_event_for_rule_node(rule_id: str, node: str) -> Optional[Dict]:
+def get_active_alert_event(rule_id: str, node: str, vmid: Optional[str] = None) -> Optional[Dict]:
+    """Alerte ouverte d'une règle : pour un nœud, ou pour une machine (où qu'elle tourne)."""
     with _lock, _conn() as c:
-        r = c.execute(
-            'SELECT * FROM alert_events WHERE rule_id=? AND node=? AND status="active"',
-            (rule_id, node)
-        ).fetchone()
+        if vmid is None:
+            r = c.execute("SELECT * FROM alert_events WHERE rule_id=? AND node=? AND vmid IS NULL "
+                          "AND status='active'", (rule_id, node)).fetchone()
+        else:
+            r = c.execute("SELECT * FROM alert_events WHERE rule_id=? AND vmid=? AND status='active'",
+                          (rule_id, str(vmid))).fetchone()
     return dict(r) if r else None
 
 
@@ -2189,46 +2209,6 @@ def save_dr_check(plan_id: str, results: list) -> Dict:
 def delete_dr_plan(plan_id: str):
     with _lock, _conn() as c:
         c.execute('DELETE FROM dr_plans WHERE id=?', (plan_id,))
-        c.commit()
-
-
-# ── CRUD alert_rules_cfg (règles d'alerte configurables) ──────────────────────
-# Préfixe `_cfg` pour ne pas masquer save_alert_rule/load_alert_rules/delete_alert_rule
-# (déjà définis plus haut pour la table `alert_rules` utilisée par l'évaluateur de fond).
-
-def list_alert_rules_cfg() -> List[Dict]:
-    with _lock, _conn() as c:
-        rows = c.execute('SELECT * FROM alert_rules_cfg ORDER BY created_at').fetchall()
-    return [dict(r) for r in rows]
-
-def get_alert_rule_cfg(rule_id: str) -> Optional[Dict]:
-    with _lock, _conn() as c:
-        r = c.execute('SELECT * FROM alert_rules_cfg WHERE id=?', (rule_id,)).fetchone()
-    return dict(r) if r else None
-
-def save_alert_rule_cfg(data: Dict) -> Dict:
-    import uuid
-    rid = data.get('id') or str(uuid.uuid4())
-    with _lock, _conn() as c:
-        c.execute('''
-            INSERT INTO alert_rules_cfg (id,name,metric,operator,threshold,scope,target,cluster_id,enabled,created_at)
-            VALUES (?,?,?,?,?,?,?,?,?,?)
-            ON CONFLICT(id) DO UPDATE SET
-              name=excluded.name, metric=excluded.metric, operator=excluded.operator,
-              threshold=excluded.threshold, scope=excluded.scope, target=excluded.target,
-              cluster_id=excluded.cluster_id, enabled=excluded.enabled
-        ''', (rid, data.get('name',''), data.get('metric','cpu'),
-              data.get('operator','gt'), float(data.get('threshold',0)),
-              data.get('scope','vm'), data.get('target',''),
-              data.get('cluster_id',''), int(data.get('enabled',1)),
-              data.get('created_at') or __import__('datetime').datetime.utcnow().isoformat()))
-        c.commit()
-        r = c.execute('SELECT * FROM alert_rules_cfg WHERE id=?', (rid,)).fetchone()
-    return dict(r)
-
-def delete_alert_rule_cfg(rule_id: str):
-    with _lock, _conn() as c:
-        c.execute('DELETE FROM alert_rules_cfg WHERE id=?', (rule_id,))
         c.commit()
 
 

@@ -2,7 +2,7 @@ from .store import (
     init,
     save_cluster, load_all_clusters, delete_cluster, get_cluster,
     save_alert_rule, load_alert_rules, delete_alert_rule,
-    save_alert_event, load_alert_events, get_active_event_for_rule_node,
+    save_alert_event, load_alert_events, get_active_alert_event,
     save_schedule, load_schedules, delete_schedule,
     update_schedule_last_run, update_schedule_result, forget_running_schedules, get_schedule,
     save_audit_entry, load_audit_log, clear_audit_log,
@@ -75,6 +75,4 @@ from .store import (
     list_changes, save_change, delete_change, CHANGE_FIELDS,
     # DR plans
     list_dr_plans, get_dr_plan, create_dr_plan, update_dr_plan, save_dr_check, delete_dr_plan,
-    # Règles d'alerte configurables (alert_rules_cfg)
-    list_alert_rules_cfg, get_alert_rule_cfg, save_alert_rule_cfg, delete_alert_rule_cfg,
 )

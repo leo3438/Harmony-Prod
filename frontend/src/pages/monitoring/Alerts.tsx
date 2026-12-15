@@ -13,7 +13,7 @@ import {
   listEvents, acknowledgeEvent, listChannels, channelLabel,
 } from '../../api/monitoring/alerts'
 import type {
-  AlertRule, AlertEvent, AlertMetric, AlertSeverity, WebhookType, NotificationChannel,
+  AlertRule, AlertEvent, AlertMetric, AlertSeverity, AlertTarget, WebhookType, NotificationChannel,
 } from '../../api/monitoring/alerts'
 import { Link } from 'react-router-dom'
 import { useAuthStore } from '../../store/authStore'
@@ -37,6 +37,21 @@ const METRIC_LABEL: Record<AlertMetric, string> = {
 }
 
 const DURATIONS = [0, 1, 5, 10, 15, 30, 60]
+
+// Proxmox ne donne pas le disque ni le swap d'une machine sans agent : processeur et mémoire seulement
+const METRICS: Record<AlertTarget, AlertMetric[]> = {
+  node: ['cpu', 'mem', 'disk', 'swap'],
+  vm:   ['cpu', 'mem'],
+}
+
+/** Ce que surveille une règle, en clair. */
+function ruleScope(rule: Pick<AlertRule, 'target' | 'node' | 'vmid'>): string {
+  if (rule.target === 'vm') {
+    if (rule.vmid) return `Machine ${rule.vmid}`
+    return rule.node ? `Machines de ${rule.node}` : 'Toutes les machines'
+  }
+  return rule.node ? `Nœud ${rule.node}` : 'Tous les nœuds'
+}
 
 function fmtDate(s: string) {
   try { return format(parseISO(s), 'dd MMM HH:mm', { locale: fr }) }
@@ -69,7 +84,9 @@ interface RuleFormProps {
 function RuleForm({ initial, clusters, channels, onSave, onCancel }: RuleFormProps) {
   const [name,        setName]        = useState(initial?.name ?? '')
   const [clusterId,   setClusterId]   = useState(initial?.cluster_id ?? clusters[0]?.id ?? '')
+  const [target,      setTarget]      = useState<AlertTarget>(initial?.target ?? 'node')
   const [node,        setNode]        = useState(initial?.node ?? '')
+  const [vmid,        setVmid]        = useState(initial?.vmid ?? '')
   const [metric,      setMetric]      = useState<AlertMetric>(initial?.metric ?? 'cpu')
   const [threshold,   setThreshold]   = useState(String(initial?.threshold ?? 80))
   const [severity,    setSeverity]    = useState<AlertSeverity>(initial?.severity ?? 'warning')
@@ -79,6 +96,11 @@ function RuleForm({ initial, clusters, channels, onSave, onCancel }: RuleFormPro
   const [channelIds,  setChannelIds]  = useState<string[]>(initial?.channel_ids ?? [])
   const [saving, setSaving] = useState(false)
 
+  const changeTarget = (t: AlertTarget) => {
+    setTarget(t)
+    if (!METRICS[t].includes(metric)) setMetric('cpu')
+  }
+
   const toggleChannel = (id: string) =>
     setChannelIds(ids => ids.includes(id) ? ids.filter(i => i !== id) : [...ids, id])
 
@@ -86,7 +108,8 @@ function RuleForm({ initial, clusters, channels, onSave, onCancel }: RuleFormPro
     setSaving(true)
     try {
       await onSave({
-        name, cluster_id: clusterId, node: node.trim() || null,
+        name, cluster_id: clusterId, target, node: node.trim() || null,
+        vmid: target === 'vm' ? vmid.trim() || null : null,
         metric, threshold: parseFloat(threshold), severity,
         webhook_url: webhookUrl.trim() || null, webhook_type: webhookType,
         duration_minutes: duration, channel_ids: channelIds,
@@ -101,6 +124,8 @@ function RuleForm({ initial, clusters, channels, onSave, onCancel }: RuleFormPro
 
   return (
     <div className="space-y-3">
+      <Segmented label="Surveiller" value={target} onChange={changeTarget}
+                 options={[{ value: 'node', label: 'Nœuds' }, { value: 'vm', label: 'Machines' }]} />
       <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2">
           <label className="block text-xs text-gray-400 mb-1">Nom de la règle</label>
@@ -119,14 +144,18 @@ function RuleForm({ initial, clusters, channels, onSave, onCancel }: RuleFormPro
           <input value={node} onChange={e => setNode(e.target.value)}
                  placeholder="Nom du nœud" className={inputCls} />
         </div>
+        {target === 'vm' && (
+          <div>
+            <label className="block text-xs text-gray-400 mb-1">Machine <span className="text-gray-600">(vide = toutes)</span></label>
+            <input value={vmid} onChange={e => setVmid(e.target.value.replace(/\D/g, ''))}
+                   inputMode="numeric" placeholder="Numéro, ex. 101" aria-label="Machine" className={inputCls} />
+          </div>
+        )}
         <div>
           <label className="block text-xs text-gray-400 mb-1">Métrique</label>
           <select value={metric} onChange={e => setMetric(e.target.value as AlertMetric)}
                   className={inputCls}>
-            <option value="cpu">CPU (%)</option>
-            <option value="mem">RAM (%)</option>
-            <option value="disk">Disque (%)</option>
-            <option value="swap">Swap (%)</option>
+            {METRICS[target].map(m => <option key={m} value={m}>{METRIC_LABEL[m]} (%)</option>)}
           </select>
         </div>
         <div>
@@ -207,6 +236,7 @@ function RuleForm({ initial, clusters, channels, onSave, onCancel }: RuleFormPro
 export default function Alerts() {
   const { clusters, addToast } = useAppStore(s => ({ clusters: s.clusters, addToast: s.addToast }))
   const admin = canChange(useAuthStore(s => s.user))
+  const clusterName = (id: string) => clusters.find(c => c.id === id)?.name ?? id
 
   const [rules,        setRules]        = useState<AlertRule[]>([])
   const [channels,     setChannels]     = useState<NotificationChannel[]>([])
@@ -377,7 +407,8 @@ export default function Alerts() {
                       </span>
                     </div>
                     <p className="text-xs text-gray-500 mt-0.5">
-                      {ev.node} · {ev.cluster_id} · {fmtDate(ev.fired_at)}
+                      {ev.vmid ? `${ev.vm_name ?? 'Machine'} (${ev.vmid}) sur ${ev.node}` : ev.node}
+                      {' · '}{clusterName(ev.cluster_id)} · {fmtDate(ev.fired_at)}
                       {ev.resolved_at && <span className="ml-1 text-emerald-500">· résolu {fmtDate(ev.resolved_at)}</span>}
                     </p>
                   </div>
@@ -453,8 +484,7 @@ export default function Alerts() {
                         </span>
                       </div>
                       <p className="text-xs text-gray-500 mt-0.5">
-                        {rule.cluster_id}
-                        {rule.node && <span> · {rule.node}</span>}
+                        {clusterName(rule.cluster_id)} · {ruleScope(rule)}
                         {rule.channel_ids.length > 0 && (
                           <span> · {channels.filter(c => rule.channel_ids.includes(c.id)).map(channelLabel).join(', ')}</span>
                         )}

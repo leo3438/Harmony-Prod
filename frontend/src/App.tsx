@@ -51,7 +51,6 @@ import Terminal from './pages/machines/Terminal'
 import VirtualMachines from './pages/machines/VirtualMachines'
 import VmDetail from './pages/machines/VmDetail'
 import VncConsole from './pages/machines/VncConsole'
-import AlertRules from './pages/monitoring/AlertRules'
 import Alerts from './pages/monitoring/Alerts'
 import ChangeLog from './pages/monitoring/ChangeLog'
 import Cmdb from './pages/monitoring/Cmdb'
@@ -179,7 +178,6 @@ export default function App() {
           <Route path="/restore-wizard"   element={<RestoreWizard />} />
           <Route path="/log-aggregation"  element={<LogAggregation />} />
           <Route path="/api-docs"           element={<ApiDocs />} />
-          <Route path="/alert-rules"        element={<AlertRules />} />
           <Route path="/tech-docs"          element={<TechDocs />} />
           <Route path="/systemd-services"  element={<SystemdServices />} />
           <Route path="/process-monitor"   element={<ProcessMonitor />} />

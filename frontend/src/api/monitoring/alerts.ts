@@ -4,12 +4,15 @@ export type AlertMetric   = 'cpu' | 'mem' | 'disk' | 'swap'
 export type AlertSeverity = 'warning' | 'critical'
 export type AlertStatus   = 'active' | 'resolved'
 export type WebhookType   = 'generic' | 'slack' | 'discord'
+export type AlertTarget   = 'node' | 'vm'
 
 export interface AlertRule {
   id:           string
   name:         string
   cluster_id:   string
+  target:       AlertTarget   // ce que la règle surveille : les nœuds ou les machines
   node?:        string | null
+  vmid?:        string | null // règle de machine : vide = toutes les machines
   metric:       AlertMetric
   threshold:    number        // 0-100
   severity:     AlertSeverity
@@ -44,6 +47,8 @@ export interface AlertEvent {
   rule_name:   string
   cluster_id:  string
   node:        string
+  vmid?:       string | null
+  vm_name?:    string | null
   metric:      AlertMetric
   value:       number
   threshold:   number

@@ -13,6 +13,7 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 let root: Root
 let host: HTMLElement
 let requests: { method?: string; url?: string; data?: unknown }[]
+let events: unknown[] = []
 const originalAdapter = api.defaults.adapter
 
 const CHANNELS = [
@@ -30,7 +31,7 @@ function serve(role: 'admin' | 'viewer') {
   api.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
     requests.push({ method: config.method, url: config.url, data: config.data && JSON.parse(config.data) })
     const data = config.url === '/alerts/rules' && config.method === 'get' ? { rules: [RULE] }
-      : config.url === '/alerts/events' ? { events: [] }
+      : config.url === '/alerts/events' ? { events }
       : config.url === '/notifications/channels' ? { channels: CHANNELS }
       : { rule: { ...RULE, ...JSON.parse(config.data ?? '{}') } }
     return { status: 200, statusText: '', data, headers: {}, config }
@@ -39,6 +40,7 @@ function serve(role: 'admin' | 'viewer') {
 
 beforeEach(() => {
   requests = []
+  events = []
   useAppStore.setState({ toasts: [], clusters: [{ id: 'c1', name: 'pve' }] as never })
   host = document.createElement('div')
   document.body.append(host)
@@ -82,4 +84,42 @@ it('does not ask for the channels with a read-only account', async () => {
   await act(async () => root.render(<MemoryRouter><Alerts /></MemoryRouter>))
   expect(requests.map(r => r.url)).not.toContain('/notifications/channels')
   expect(host.textContent).toContain('CPU haut')
+})
+
+const choose = async (label: string, value: string) => {
+  const input = host.querySelector<HTMLInputElement | HTMLSelectElement>(`[aria-label="${label}"]`)!
+  await act(async () => {
+    const proto = input instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype
+    Object.getOwnPropertyDescriptor(proto, 'value')!.set!.call(input, value)
+    input.dispatchEvent(new Event(input instanceof HTMLSelectElement ? 'change' : 'input', { bubbles: true }))
+  })
+}
+
+it('creates a rule that watches one machine, on processor or memory only', async () => {
+  serve('admin')
+  await act(async () => root.render(<MemoryRouter><Alerts /></MemoryRouter>))
+  await act(async () => button('Nouvelle règle').click())
+  const metrics = () => [...host.querySelectorAll('select')].find(s => s.textContent?.includes('CPU'))!
+  expect([...metrics().options].map(o => o.value)).toEqual(['cpu', 'mem', 'disk', 'swap'])
+  await act(async () => button('Machines').click())
+  expect([...metrics().options].map(o => o.value)).toEqual(['cpu', 'mem'])
+  await choose('Machine', 'vm101')
+  const name = host.querySelector<HTMLInputElement>('input[placeholder^="ex"]')!
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(name, 'CPU web')
+    name.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await act(async () => button('Créer la règle').click())
+  const post = requests.find(r => r.method === 'post')!
+  expect(post).toMatchObject({ url: '/alerts/rules', data: { name: 'CPU web', target: 'vm', vmid: '101', metric: 'cpu' } })
+})
+
+it('says which machine an alert is about, and on which node and cluster', async () => {
+  events = [{ id: 'e1', rule_id: 'r1', rule_name: 'CPU web', cluster_id: 'c1', node: 'pve2', vmid: '101',
+    vm_name: 'web', metric: 'cpu', value: 95, threshold: 90, severity: 'warning', status: 'active',
+    fired_at: '2026-12-15 10:00:00', resolved_at: null }]
+  serve('admin')
+  await act(async () => root.render(<MemoryRouter><Alerts /></MemoryRouter>))
+  expect(host.textContent).toContain('web (101) sur pve2 · pve')
+  expect(host.textContent).toContain('pve · Tous les nœuds')
 })

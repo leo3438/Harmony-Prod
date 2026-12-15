@@ -16,7 +16,7 @@ export const MAIN_PAGES: PageInfo[] = [
   { path: '/vms', label: 'Machines', words: 'vm lxc conteneurs' },
   { path: '/nodes', label: 'Nœuds', words: 'noeuds serveurs hôtes' },
   { path: '/backup-history', label: 'Sauvegardes', words: 'backup historique' },
-  { path: '/alerts', label: 'Alertes', words: 'incidents' },
+  { path: '/alerts', label: 'Alertes', words: "incidents seuils règles d'alerte" },
 ]
 
 /** Lien du menu vers toutes les autres pages */
@@ -86,7 +86,6 @@ export const PAGE_GROUPS: { title: string; pages: PageInfo[] }[] = [
     { path: '/config-drift', label: 'Écarts de configuration', words: 'drift' },
   ] },
   { title: 'Alertes et suivi', pages: [
-    { path: '/alert-rules', label: "Règles d'alerte", words: 'seuils' },
     { path: '/notifications', label: 'Notifications', words: 'email slack discord' },
     { path: '/event-webhooks', label: 'Webhooks', words: 'événements' },
     { path: '/sla', label: 'Disponibilité', words: 'sla uptime' },

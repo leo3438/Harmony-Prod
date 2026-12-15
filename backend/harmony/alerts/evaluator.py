@@ -1,8 +1,8 @@
 """
 Évaluateur d'alertes (thread de fond).
 
-Vérifie toutes les INTERVAL secondes les métriques des nœuds pour chaque règle
-active. Une alerte s'ouvre quand le seuil est dépassé depuis la durée de la
+Vérifie toutes les INTERVAL secondes les métriques des nœuds, ou des machines,
+pour chaque règle active. Une alerte s'ouvre quand le seuil est dépassé depuis la durée de la
 règle, et se ferme quand la valeur repasse sous le seuil. À l'ouverture et à la
 fermeture, les canaux de notification de la règle sont prévenus.
 
@@ -27,7 +27,7 @@ INTERVAL = 60   # secondes entre deux évaluations
 
 METRIC_NAMES = {'cpu': 'Le processeur', 'mem': 'La mémoire', 'disk': 'Le disque', 'swap': 'Le swap'}
 
-# (règle, nœud) -> début du dépassement, en secondes de _clock
+# (règle, nœud ou « vm:<vmid> ») -> début du dépassement, en secondes de _clock
 _exceeded_since: dict[tuple[str, str], float] = {}
 _clock = time.monotonic
 
@@ -65,6 +65,38 @@ def _get_metric_value(client, node_data: dict, metric: str, node: str) -> float 
     return None
 
 
+def _vm_metric_value(vm: dict, metric: str) -> float | None:
+    """Valeur du metric (0-100) d'une machine : processeur ou mémoire."""
+    if metric == 'cpu':
+        return float(vm.get('cpu') or 0) * 100.0
+    if metric == 'mem':
+        maxmem = vm.get('maxmem') or 0
+        return (vm.get('mem') or 0) / maxmem * 100.0 if maxmem else None
+    return None
+
+
+def _subjects(client, rule: dict, node_map: dict, vms: list):
+    """Ce que surveille la règle : (nœud, vmid, nom de la machine, valeur)."""
+    if rule.get('target') == 'vm':
+        for vm in vms:
+            if rule.get('vmid') and str(vm.get('vmid')) != str(rule['vmid']):
+                continue
+            if rule.get('node') and vm.get('node') != rule['node']:
+                continue
+            value = _vm_metric_value(vm, rule['metric'])
+            if value is not None:
+                yield vm.get('node', ''), str(vm['vmid']), vm.get('name') or f"vm-{vm['vmid']}", value
+        return
+    target_node = rule.get('node')
+    for node in ([target_node] if target_node else list(node_map)):
+        nd = node_map.get(node)
+        if nd is None:
+            continue
+        value = _get_metric_value(client, nd, rule['metric'], node)
+        if value is not None:
+            yield node, None, None, value
+
+
 def evaluate_once():
     rules = db.load_alert_rules()
     if not rules:
@@ -82,91 +114,89 @@ def evaluate_once():
         if not client:
             continue
         try:
-            resources = client.cluster_resources('node')
+            node_map = {r['node']: r for r in client.cluster_resources('node')}
+            vms = []
+            if any(r.get('target') == 'vm' for r in cluster_rules):
+                vms = [v for v in client.cluster_resources('vm')
+                       if v.get('type') in ('qemu', 'lxc') and not v.get('template')]
         except Exception as e:
             logger.warning(f'[evaluator] cluster {cluster_id}: {e}')
             continue
 
-        node_map = {r['node']: r for r in resources}
-
         for rule in cluster_rules:
-            target_node = rule.get('node')
-            nodes_to_check = [target_node] if target_node else list(node_map.keys())
+            for node, vmid, vm_name, value in _subjects(client, rule, node_map, vms):
+                _check(rule, cluster_id, node, vmid, vm_name, value)
 
-            for node in nodes_to_check:
-                nd = node_map.get(node)
-                if nd is None:
-                    continue
 
-                value = _get_metric_value(client, nd, rule['metric'], node)
-                if value is None:
-                    continue
+def _check(rule: dict, cluster_id: str, node: str, vmid, vm_name, value: float):
+    """Ouvre, met à jour ou ferme l'alerte d'une règle pour un nœud ou une machine."""
+    threshold = float(rule['threshold'])
+    active_event = db.get_active_alert_event(rule['id'], node, vmid)
+    where = f'{vm_name} ({vmid})' if vmid else node
+    key = (rule['id'], f'vm:{vmid}' if vmid else node)
+    if value >= threshold:
+        since = _exceeded_since.setdefault(key, _clock())
+        long_enough = _clock() - since >= int(rule.get('duration_minutes') or 0) * 60
+        if not active_event and long_enough:
+            event = {
+                'id':         str(uuid.uuid4()),
+                'rule_id':    rule['id'],
+                'rule_name':  rule['name'],
+                'cluster_id': cluster_id,
+                'node':       node,
+                'vmid':       vmid,
+                'vm_name':    vm_name,
+                'metric':     rule['metric'],
+                'value':      round(value, 2),
+                'threshold':  threshold,
+                'severity':   rule['severity'],
+                'status':     'active',
+                'fired_at':   _utcnow(),
+                'resolved_at': None,
+            }
+            db.save_alert_event(event)
+            emitter.emit('alert.fired', event)
+            logger.info(f'[ALERT FIRED] {rule["name"]}, {rule["metric"]}={value:.1f}% sur {where}')
+            if rule.get('webhook_url'):
+                send_webhook(rule['webhook_url'], rule.get('webhook_type', 'generic'), event)
+            notify(rule, event)
+            _open_ticket(rule, event)
+        elif active_event:
+            # Valeur courante, et nœud où tourne la machine (elle a pu migrer)
+            active_event.update(value=round(value, 2), node=node, vm_name=vm_name or active_event.get('vm_name'))
+            db.save_alert_event(active_event)
+    else:
+        _exceeded_since.pop(key, None)
+        if active_event:
+            active_event['status']      = 'resolved'
+            active_event['resolved_at'] = _utcnow()
+            active_event['value']       = round(value, 2)
+            db.save_alert_event(active_event)
+            emitter.emit('alert.resolved', active_event)
+            logger.info(f'[ALERT RESOLVED] {rule["name"]}, {rule["metric"]}={value:.1f}% sur {where}')
+            if rule.get('webhook_url'):
+                send_webhook(rule['webhook_url'], rule.get('webhook_type', 'generic'), active_event)
+            notify(rule, active_event)
 
-                threshold = float(rule['threshold'])
-                active_event = db.get_active_event_for_rule_node(rule['id'], node)
 
-                key = (rule['id'], node)
-                if value >= threshold:
-                    since = _exceeded_since.setdefault(key, _clock())
-                    long_enough = _clock() - since >= int(rule.get('duration_minutes') or 0) * 60
-                    if not active_event and long_enough:
-                        # Déclencher l'alerte
-                        event = {
-                            'id':         str(uuid.uuid4()),
-                            'rule_id':    rule['id'],
-                            'rule_name':  rule['name'],
-                            'cluster_id': cluster_id,
-                            'node':       node,
-                            'metric':     rule['metric'],
-                            'value':      round(value, 2),
-                            'threshold':  threshold,
-                            'severity':   rule['severity'],
-                            'status':     'active',
-                            'fired_at':   _utcnow(),
-                            'resolved_at': None,
-                        }
-                        db.save_alert_event(event)
-                        emitter.emit('alert.fired', event)
-                        logger.info(
-                            f'[ALERT FIRED] {rule["name"]}, '
-                            f'{rule["metric"]}={value:.1f}% sur {node}'
-                        )
-                        if rule.get('webhook_url'):
-                            send_webhook(rule['webhook_url'], rule.get('webhook_type', 'generic'), event)
-                        notify(rule, event)
-                        # Intégration Zammad
-                        try:
-                            zc = db.get_zammad_client()
-                            if not db.get_zammad_config().get('auto_alert'):  # case décochée dans les réglages
-                                zc = None
-                            if zc:
-                                zc.create_ticket(
-                                    title=f"[Harmony] Alerte : {rule.get('name', 'Alerte')}, {node}",
-                                    body=f"Cluster: {cluster_id}\nNœud: {node}\nValeur: {round(value,2)}\nSeuil: {threshold}\nHorodatage: {datetime.utcnow().isoformat()}",
-                                    tags=['harmony', f'node-{node}']
-                                )
-                        except Exception as e:
-                            logger.warning(f'[evaluator] ticket Zammad non créé : {e}')
-                    elif active_event:
-                        # Mettre à jour la valeur courante
-                        active_event['value'] = round(value, 2)
-                        db.save_alert_event(active_event)
-                else:
-                    _exceeded_since.pop(key, None)
-                    if active_event:
-                        # Résoudre l'alerte
-                        active_event['status']      = 'resolved'
-                        active_event['resolved_at'] = _utcnow()
-                        active_event['value']       = round(value, 2)
-                        db.save_alert_event(active_event)
-                        emitter.emit('alert.resolved', active_event)
-                        logger.info(
-                            f'[ALERT RESOLVED] {rule["name"]}, '
-                            f'{rule["metric"]}={value:.1f}% sur {node}'
-                        )
-                        if rule.get('webhook_url'):
-                            send_webhook(rule['webhook_url'], rule.get('webhook_type', 'generic'), active_event)
-                        notify(rule, active_event)
+def _open_ticket(rule: dict, event: dict):
+    """Ticket Zammad à l'ouverture de l'alerte, si la case est cochée dans les réglages."""
+    try:
+        zc = db.get_zammad_client()
+        if not db.get_zammad_config().get('auto_alert'):
+            zc = None
+        if zc:
+            where = f"machine {event['vm_name']} ({event['vmid']})" if event.get('vmid') else event['node']
+            machine = f"Machine: {event['vm_name']} ({event['vmid']})\n" if event.get('vmid') else ''
+            zc.create_ticket(
+                title=f"[Harmony] Alerte : {rule.get('name', 'Alerte')}, {where}",
+                body=(f"Cluster: {event['cluster_id']}\nNœud: {event['node']}\n{machine}"
+                      f"Valeur: {event['value']}\nSeuil: {event['threshold']}\n"
+                      f"Horodatage: {datetime.utcnow().isoformat()}"),
+                tags=['harmony', f"node-{event['node']}"]
+            )
+    except Exception as e:
+        logger.warning(f'[evaluator] ticket Zammad non créé : {e}')
 
 
 def _number(value: float) -> str:
@@ -176,18 +206,22 @@ def _number(value: float) -> str:
 def message(rule: dict, event: dict) -> tuple[str, str]:
     """Sujet et texte d'une notification, à l'ouverture ou à la fermeture de l'alerte."""
     what = METRIC_NAMES.get(event['metric'], event['metric'])
-    where = f"du nœud {event['node']}"
+    if event.get('vmid'):
+        where = f"de la machine {event.get('vm_name') or event['vmid']} ({event['vmid']}, sur {event['node']})"
+        short = event.get('vm_name') or event['vmid']
+    else:
+        where, short = f"du nœud {event['node']}", event['node']
     try:
         cluster = (db.get_cluster(event['cluster_id']) or {}).get('name') or event['cluster_id']
     except Exception:
         cluster = event['cluster_id']
     value, threshold = _number(event['value']), _number(event['threshold'])
     if event['status'] == 'resolved':
-        subject = f"[Harmony] Résolu : {rule['name']} ({event['node']})"
+        subject = f"[Harmony] Résolu : {rule['name']} ({short})"
         first = f'{what} {where} (cluster {cluster}) est revenu à {value} %, sous le seuil de {threshold} %.'
     else:
         level = 'critique' if event['severity'] == 'critical' else 'avertissement'
-        subject = f"[Harmony] Alerte {level} : {rule['name']} ({event['node']})"
+        subject = f"[Harmony] Alerte {level} : {rule['name']} ({short})"
         duration = int(rule.get('duration_minutes') or 0)
         during = f', depuis au moins {duration} min' if duration else ''
         first = f'{what} {where} (cluster {cluster}) est à {value} %, au-dessus du seuil de {threshold} %{during}.'
