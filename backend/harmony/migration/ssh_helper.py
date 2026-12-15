@@ -22,7 +22,7 @@ def run_ssh(host: str, username: str, password: str = None, key_path: str = None
     Lève RuntimeError si la connexion échoue.
     """
     try:
-        import paramiko
+        import paramiko  # noqa: F401 (vérifie seulement sa présence)
     except ImportError:
         raise RuntimeError('paramiko requis pour SSH (pip install paramiko)')
 

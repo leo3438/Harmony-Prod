@@ -111,7 +111,7 @@ table{{border-collapse:collapse;width:100%}}th{{text-align:left}}</style>
       </tbody>
     </table>
 
-    {f'<p style="margin-top:8px;color:#6b7280;font-size:12px">* Coûts estimatifs basés sur la consommation théorique.</p>' if include_costs else ""}
+    {'<p style="margin-top:8px;color:#6b7280;font-size:12px">* Coûts estimatifs basés sur la consommation théorique.</p>' if include_costs else ""}
   </div>
 
   <div style="padding:16px 40px;border-top:1px solid #e5e7eb;color:#9ca3af;font-size:12px">

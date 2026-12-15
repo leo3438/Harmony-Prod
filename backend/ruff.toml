@@ -1,0 +1,8 @@
+# Ruff (lint du backend) : seulement les règles qui signalent de vraies erreurs,
+# comme un nom inconnu ou un import inutilisé. Pas de règle de style.
+[lint]
+select = ["F", "E9"]
+
+[lint.per-file-ignores]
+"harmony/db/__init__.py" = ["F401"]  # réexporte les fonctions de store.py
+"tests/**" = ["F811"]                # fixtures pytest importées puis reçues en argument

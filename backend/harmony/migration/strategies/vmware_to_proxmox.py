@@ -193,7 +193,7 @@ def run(job: dict):
 
     def _configure_boot():
         # Attacher le disque importé
-        disk_key = f'scsi0'
+        disk_key = 'scsi0'
         disk_val = f'{target_storage}:vm-{target_vmid}-disk-0'
         config = {
             disk_key: disk_val,

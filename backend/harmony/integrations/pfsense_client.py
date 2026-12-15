@@ -1,7 +1,6 @@
 """Client XML-RPC pour pfSense."""
 import logging
 import xmlrpc.client
-from typing import Optional
 
 from harmony import trust
 

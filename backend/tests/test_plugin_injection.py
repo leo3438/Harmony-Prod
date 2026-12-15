@@ -52,3 +52,14 @@ def test_docker_keeps_the_name_in_one_path_segment(monkeypatch):
     monkeypatch.setattr(client, '_post', lambda path, **kw: sent.append(path))
     client.vm_action('n', 'docker', '../../images/create?fromImage=x', 'start')
     assert sent == ['/containers/..%2F..%2Fimages%2Fcreate%3FfromImage%3Dx/start']
+
+
+def test_libvirt_reports_the_cpu_count_of_each_machine(monkeypatch):
+    client = LibvirtClient('kvm.test', password='x')
+    replies = {
+        'list': ' Id   Name   State\n-----------------\n 1    web    running\n',
+        'dominfo': 'CPU(s):         4\nMax memory:     2097152 KiB\nUsed memory:    1048576 KiB\n',
+    }
+    monkeypatch.setattr(client, '_virsh', lambda *args: replies[args[0]])
+    [vm] = client.vms()
+    assert (vm['name'], vm['maxcpu'], vm['maxmem'], vm['mem']) == ('web', 4, 2097152 * 1024, 1048576 * 1024)

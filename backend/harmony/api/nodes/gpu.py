@@ -81,7 +81,7 @@ def vm_pci_add(cid, vmid):
     if not node:
         return jsonify({'error': '"node" requis'}), 400
     if not slot or slot not in VALID_SLOTS:
-        return jsonify({'error': f'"slot" invalide (hostpci0..hostpci9)'}), 400
+        return jsonify({'error': '"slot" invalide (hostpci0..hostpci9)'}), 400
     if not pci_id:
         return jsonify({'error': '"pci_id" requis'}), 400
 
@@ -117,7 +117,7 @@ def vm_pci_remove(cid, vmid, slot):
         return jsonify({'error': '"node" requis'}), 400
 
     if slot not in VALID_SLOTS:
-        return jsonify({'error': f'"slot" invalide (hostpci0..hostpci9)'}), 400
+        return jsonify({'error': '"slot" invalide (hostpci0..hostpci9)'}), 400
 
     try:
         client._put(f'/nodes/{node}/qemu/{vmid}/config', {'delete': slot})

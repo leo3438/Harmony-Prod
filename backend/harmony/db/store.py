@@ -595,7 +595,6 @@ def save_cross_migration(job: Dict):
 
 def update_cross_migration(job_id: str, **kwargs):
     """Met à jour les champs spécifiés d'un job de migration."""
-    import json as _json
     from datetime import datetime as _dt
     if not kwargs:
         return
@@ -1278,7 +1277,6 @@ def save_maintenance_session(s: dict) -> None:
 
 
 def update_maintenance_session(sess_id: str, **kwargs) -> None:
-    from datetime import datetime as _dt, timezone as _tz
     if not kwargs:
         return
     cols = ', '.join(f'{k}=?' for k in kwargs)

@@ -77,7 +77,23 @@ cd website && npm test                       # site de présentation et document
 
 Toute fonction arrive avec ses tests. Aucun test ne touche un vrai serveur Proxmox.
 
-L'intégration continue (`.github/workflows/ci.yml`) lance ces quatre suites sur GitHub à chaque push
+Le lint repère les erreurs sans lancer le code : Ruff pour le backend (`backend/ruff.toml`), ESLint
+pour le frontend (`frontend/eslint.config.js`).
+
+```bash
+cd backend && .venv/bin/ruff check .
+cd frontend && npm run lint
+```
+
+Des hooks Git (Husky, installés par `npm install` à la racine) font ces vérifications au bon moment :
+
+- avant un commit, le lint et les types des parties touchées, en quelques secondes ;
+- avant un push, les tests du backend et du frontend s'ils ont changé, en une minute environ ;
+- à chaque commit, le format du message (Conventional Commits).
+
+`git commit --no-verify` ou `git push --no-verify` les passent en cas de besoin : la CI les refait.
+
+L'intégration continue (`.github/workflows/ci.yml`) lance le lint et ces quatre suites sur GitHub à chaque push
 sur `main` et à chaque pull request, avec Python 3.11 et 3.14, et vérifie les messages de commit des
 pull requests.
 

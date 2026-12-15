@@ -122,7 +122,6 @@ class DockerClient(BaseHypervisorClient):
                 swarm_nodes = self._get('/nodes') or []
                 result = []
                 for n in swarm_nodes:
-                    spec = n.get('Spec', {})
                     desc = n.get('Description', {})
                     status = n.get('Status', {})
                     resources = desc.get('Resources', {})

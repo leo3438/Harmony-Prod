@@ -1,0 +1,15 @@
+# Avant chaque push : les tests des parties modifiées depuis le dernier push (environ une minute).
+. "$(dirname "$0")/lib.sh"
+
+# Fichiers modifiés par rapport à la branche distante ; sans branche distante, on teste tout.
+files=$(git diff --name-only '@{upstream}...HEAD' 2>/dev/null) || files='backend/ frontend/'
+
+if printf '%s\n' "$files" | grep -q '^backend/'; then
+  step 'Backend : tests'
+  (cd backend && need_venv && .venv/bin/python -m pytest -p no:cacheprovider -q -x) || stop
+fi
+
+if printf '%s\n' "$files" | grep -q '^frontend/'; then
+  step 'Frontend : tests'
+  (cd frontend && npx --no -- vitest run </dev/null) || stop
+fi

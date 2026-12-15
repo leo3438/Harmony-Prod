@@ -101,8 +101,9 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 
 ## Étape 5 — Qualité et finitions
 - [x] 5.1 🟠 Installer Vitest (au plus tard à la première tâche front, 1.4)
-- [ ] 5.2 🟠 Hooks Husky : lint, types et tests
-- [ ] 5.3 🟠 Intégration continue
+- [x] 5.2 🟠 Hooks Husky : lint, types et tests (Ruff et ESLint ajoutés ; lint et types avant le commit, tests avant le push)
+- [ ] 5.11 🟡 ESLint : 44 avertissements « react-hooks/exhaustive-deps » (des `useEffect` qui ne listent pas toutes leurs dépendances), à revoir page par page
+- [x] 5.3 🟠 Intégration continue : GitHub Actions lance le backend (Python 3.11 et 3.14), le frontend, le site et le test Docker à chaque push et pull request
 - [ ] 5.4 🟠 Valider sur un vrai Proxmox de test
 - [ ] 5.10 🟡 Tests instables : `test_terminal.py::test_bad_credentials_message` échoue parfois au nettoyage du WebSocket (« Bad file descriptor »), et `test_console.py::test_nothing_is_sent_to_an_impostor` a levé une fois une OSError ; vus le 14 décembre 2026
 - [ ] 5.7 🟠 Liste des tests à faire à la main pour vérifier toute l'appli (demande d'Arnaud, 14 décembre 2026)

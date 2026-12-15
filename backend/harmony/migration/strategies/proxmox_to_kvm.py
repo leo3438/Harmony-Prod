@@ -58,7 +58,6 @@ def run(job: dict):
     dst_cluster = job['target_cluster']
     source_vmid = int(job['source_vmid'])
     source_node = job['source_node']
-    target_vmid = job['target_vmid']   # Peut être un nom ou un ID
     network_mapping = json.loads(job.get('network_mapping') or '{}')
     options = json.loads(job.get('options') or '{}')
 
@@ -180,7 +179,6 @@ def run(job: dict):
         # Récupérer les bridges PVE depuis la config de la VM
         default_bridge = list(network_mapping.values())[0] if network_mapping else 'virbr0'
         # Essayer de trouver net0 dans la config PVE
-        cfg_net = ''
         try:
             cfg = src_client.qemu_config(source_node, source_vmid)
             net0 = cfg.get('net0', '')

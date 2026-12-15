@@ -10,7 +10,7 @@ import logging
 import time
 
 from harmony.proxmox import manager as mgr
-from harmony.migration.ssh_helper import run_ssh_checked, run_ssh, step
+from harmony.migration.ssh_helper import run_ssh_checked, step
 
 log = logging.getLogger('harmony.migration')
 
@@ -40,10 +40,7 @@ def run(job: dict):
     if dst_client is None:
         raise RuntimeError(f'Cluster destination introuvable: {dst_cluster}')
 
-    # Credentials XCP-ng (XCPNGClient: host, username, password)
     xcpng_host = src_client.host
-    xcpng_user = src_client.username
-    xcpng_pass = src_client.password
 
     # Credentials PVE SSH (ProxmoxClient)
     pve_host = dst_client.host

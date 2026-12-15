@@ -5,7 +5,6 @@ Connexion SSH avec paramiko, pas de dépendance libvirt-python.
 Fonctionne avec n'importe quel hôte KVM accessible en SSH.
 """
 
-import io
 import shlex
 import logging
 from typing import Any, Optional
@@ -54,7 +53,7 @@ class LibvirtClient(BaseHypervisorClient):
     def _connect(self):
         """Crée et retourne une connexion SSH paramiko."""
         try:
-            import paramiko
+            import paramiko  # noqa: F401 (vérifie seulement sa présence)
         except ImportError:
             raise RuntimeError('paramiko requis pour le plugin libvirt (pip install paramiko)')
         from harmony import trust
@@ -196,6 +195,7 @@ class LibvirtClient(BaseHypervisorClient):
                     'name':   name,
                     'status': normalized,
                     'cpu':    0,
+                    'maxcpu': vcpus,
                     'mem':    mem,
                     'maxmem': maxmem,
                     'node':   self.host,

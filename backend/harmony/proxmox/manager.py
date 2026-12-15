@@ -8,7 +8,6 @@ Thread-safe.
 import threading
 import logging
 from typing import Any, Dict, Optional
-from .client import ProxmoxClient
 
 logger = logging.getLogger('harmony.manager')
 

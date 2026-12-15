@@ -1,0 +1,22 @@
+# Avant chaque commit : lint et types, seulement pour les parties touchées (quelques secondes).
+# Les tests complets tournent avant le push (.husky/pre-push) et dans la CI.
+. "$(dirname "$0")/lib.sh"
+
+files=$(git diff --cached --name-only --diff-filter=ACMR)
+
+py=$(printf '%s\n' "$files" | sed -n 's|^backend/\(.*\.py\)$|\1|p')
+if [ -n "$py" ]; then
+  step 'Backend : Ruff'
+  (cd backend && need_venv && printf '%s\n' "$py" | xargs .venv/bin/ruff check) || stop
+fi
+
+ts=$(printf '%s\n' "$files" | sed -n 's|^frontend/\(.*\.[jt]sx\{0,1\}\)$|\1|p')
+if [ -n "$ts" ]; then
+  step 'Frontend : ESLint et types'
+  (cd frontend && printf '%s\n' "$ts" | xargs npx --no -- eslint --quiet && npx --no -- tsc --noEmit) || stop
+fi
+
+if printf '%s\n' "$files" | grep -q '^website/\|^docs/guide/'; then
+  step 'Site : tests'
+  (cd website && npm test --silent) || stop
+fi

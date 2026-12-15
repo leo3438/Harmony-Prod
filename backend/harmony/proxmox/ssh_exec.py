@@ -20,7 +20,7 @@ from harmony.proxmox import manager as mgr
 logger = logging.getLogger('harmony.ssh')
 
 try:
-    import paramiko
+    import paramiko  # noqa: F401 (vérifie seulement sa présence)
     SSH_AVAILABLE = True
 except ImportError:
     SSH_AVAILABLE = False

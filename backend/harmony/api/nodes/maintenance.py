@@ -130,7 +130,6 @@ def get_maintenance_progress(cluster_id, node, session_id):
 @bp.route('/api/clusters/<cluster_id>/nodes/<node>/maintenance/<session_id>/end', methods=['POST'])
 def end_maintenance(cluster_id, node, session_id):
     try:
-        data = request.get_json() or {}
         db.update_maintenance_session(session_id, status='done', ended_at=_utcnow())
         return jsonify({'ok': True})
     except Exception as e:

@@ -6,7 +6,7 @@ import logging
 from flask import Blueprint, jsonify, request
 
 from harmony import db
-from harmony.proxmox import ProxmoxClient, PveAuthError, PveApiError
+from harmony.proxmox import ProxmoxClient
 from harmony.proxmox import manager as mgr
 
 logger = logging.getLogger('harmony.api.clusters')

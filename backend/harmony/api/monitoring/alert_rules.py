@@ -1,4 +1,4 @@
-import uuid, datetime, json
+import uuid, datetime
 from flask import Blueprint, request, jsonify
 from harmony import db
 from harmony.api.errors import report_errors

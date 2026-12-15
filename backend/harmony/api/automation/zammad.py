@@ -48,7 +48,7 @@ def get_config():
         cfg.pop('token', None)  # masquer le token
         cfg['token'] = '***' if cfg.get('id') else ''
         return jsonify(cfg)
-    except Exception as e:
+    except Exception:
         return jsonify({'url': '', 'group_name': 'Users', 'customer_email': 'harmony@local',
                         'enabled': False, 'auto_alert': True, 'auto_maintenance': True})
 

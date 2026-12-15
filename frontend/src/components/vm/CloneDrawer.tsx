@@ -70,7 +70,7 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
 
   // ── Validation + clonage ──────────────────────────────────────────────────
 
-  const nameRe = /^[A-Za-z0-9_\-\.]{1,63}$/
+  const nameRe = /^[A-Za-z0-9_.-]{1,63}$/
 
   const handleClone = async () => {
     if (!nameRe.test(name)) {

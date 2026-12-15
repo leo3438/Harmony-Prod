@@ -8,7 +8,6 @@ après « ? » est ignorée. Les appels dont l'adresse est une variable ne sont 
 import re
 from pathlib import Path
 
-import pytest
 from werkzeug.exceptions import MethodNotAllowed, NotFound
 
 FRONT = Path(__file__).parents[2] / 'frontend' / 'src'

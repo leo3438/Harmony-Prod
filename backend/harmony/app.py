@@ -7,7 +7,6 @@ from flask_cors import CORS
 
 from harmony import db, settings
 from harmony.api import register_blueprints
-from harmony.proxmox import ProxmoxClient
 from harmony.proxmox import manager as mgr
 
 

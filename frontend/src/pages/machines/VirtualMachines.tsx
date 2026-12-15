@@ -105,7 +105,7 @@ export default function VirtualMachines() {
   const page = filtered.slice(0, shown)
   const pickedVms = vms.filter(v => picked.has(key(v)))
   const allPicked = page.length > 0 && page.every(v => picked.has(key(v)))
-  const toggle = (v: Vm) => setPicked(p => { const n = new Set(p); n.has(key(v)) ? n.delete(key(v)) : n.add(key(v)); return n })
+  const toggle = (v: Vm) => setPicked(p => { const n = new Set(p); if (n.has(key(v))) n.delete(key(v)); else n.add(key(v)); return n })
   const toggleAll = () => setPicked(allPicked ? new Set() : new Set(page.map(key)))
   const clear = () => { setPicked(new Set()); setAsking(null) }
 

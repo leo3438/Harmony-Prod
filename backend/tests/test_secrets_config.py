@@ -9,7 +9,7 @@ import pytest
 from cryptography.fernet import Fernet
 from werkzeug.security import generate_password_hash
 
-from harmony import crypto, settings
+from harmony import settings
 from harmony.db import store
 
 KEY = 'a' * 64
