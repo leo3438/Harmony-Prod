@@ -122,7 +122,7 @@ Maquette d'Arnaud : `~/Downloads/Harmony-maquette/` (ouvrir `index.html`).
 - [x] 6.6 🟠 Passer les autres pages aux nouvelles couleurs, mêmes marges et mêmes titres, sans tirets cadratins ni accents oubliés
 - [ ] 6.7 🟡 👤 Écrans non dessinés : nœuds, sauvegardes, alertes, réglages, connexion
 - [x] 6.8 🟡 Relire les textes des autres pages : mots anglais restants (Backup, Logs, Peer, Endpoint…), majuscules à l'anglaise (« Historique des Backups »), icônes et cartes arrondies de l'ancien style, choix d'un nœud et onglets encore à passer au sélecteur animé (Services systemd, Tâches cron, Processus, Paquets, SDN, Ansible, Capacité, Kubernetes)
-- [ ] 6.9 🟡 Base de connaissances : onglets à l'ancienne dans l'en-tête (« Articles KB », « Chatbot ») et erreur brute « plugin_disabled » quand le plugin Zammad est coupé (vu le 15 décembre 2026)
+- [x] 6.9 🟡 Base de connaissances : onglets à l'ancienne dans l'en-tête (« Articles KB », « Chatbot ») et erreur brute « plugin_disabled » quand le plugin Zammad est coupé (vu le 15 décembre 2026)
 - [x] 6.9 🟠 Retours du 14 décembre 2026 : sélecteurs animés en couleur principale, pas de cadre autour d'un contenu seul (listes vides, tableaux), suivi d'étapes de la création de machine, thème en simple icône, icônes Papicons, retrait de « Celles qui ne sont pas dans le menu », vrai profil (nom, e-mail, mot de passe), transitions d'icônes en fondu et flou, effet élastique en bout de liste, cartes à plat dans les cartes
 - [x] 6.10 🟡 Messages après une action (enregistrer, tester, copier, erreur) en toasts, y compris sur la page de connexion ; phrase « même hors du menu » retirée de la recherche
 

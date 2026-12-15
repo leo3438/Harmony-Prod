@@ -146,7 +146,7 @@ export default function SslCerts() {
 
       {modal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div className="w-full max-w-md rounded p-6 space-y-4" style={CARD}>
+          <div className="w-full max-w-md rounded-2xl p-6 space-y-4" style={CARD}>
             <h2 className="text-base font-semibold text-white">{editing.id ? 'Modifier' : 'Ajouter'} un certificat</h2>
             {[
               { key: 'name', label: 'Nom', placeholder: 'Mon cert nginx' },

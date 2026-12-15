@@ -235,7 +235,7 @@ export default function CredentialVault() {
 
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div className="w-full max-w-lg rounded p-6 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+          <div className="w-full max-w-lg rounded-2xl p-6 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
             <h2 className="text-base font-semibold text-white">{editId ? 'Modifier le credential' : 'Nouveau credential'}</h2>
 
             <div className="grid grid-cols-2 gap-3">

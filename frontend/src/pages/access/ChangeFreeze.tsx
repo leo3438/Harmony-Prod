@@ -206,7 +206,7 @@ export default function ChangeFreezeePage() {
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
           <div
-            className="w-full max-w-lg rounded p-6 space-y-5"
+            className="w-full max-w-lg rounded-2xl p-6 space-y-5"
             style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}
           >
             <div className="flex items-center gap-2">

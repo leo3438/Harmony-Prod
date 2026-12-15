@@ -276,7 +276,7 @@ export default function UsersPage() {
       {pwdTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
              style={{ backgroundColor: 'rgba(0,0,0,0.6)' }} onClick={() => setPwdTarget(null)}>
-          <div className="rounded p-6 space-y-4 w-full max-w-sm"
+          <div className="rounded-2xl p-6 space-y-4 w-full max-w-sm"
                style={{ backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }}
                onClick={e => e.stopPropagation()}>
             <div className="flex items-center gap-2">
@@ -311,7 +311,7 @@ export default function UsersPage() {
       {tokenTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
              style={{ backgroundColor: 'rgba(0,0,0,0.6)' }} onClick={() => { setTokenTarget(null); setTokenResult(null) }}>
-          <div className="rounded p-6 space-y-4 w-full max-w-md"
+          <div className="rounded-2xl p-6 space-y-4 w-full max-w-md"
                style={{ backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }}
                onClick={e => e.stopPropagation()}>
             <div className="flex items-center gap-2">

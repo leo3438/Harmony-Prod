@@ -119,7 +119,7 @@ export default function Login() {
       >
         <div className="w-full max-w-sm">
           <div className="text-center mb-8">
-            <div className="w-14 h-14 rounded bg-harmony-600 flex items-center justify-center mx-auto mb-4">
+            <div className="w-14 h-14 rounded-2xl bg-harmony-600 flex items-center justify-center mx-auto mb-4">
               <ShieldCheck className="text-white" size={24} />
             </div>
             <h1 className="text-2xl font-bold text-white">
@@ -129,7 +129,7 @@ export default function Login() {
           </div>
 
           <div
-            className="rounded p-8 space-y-5"
+            className="rounded-2xl p-8 space-y-5"
             style={{ backgroundColor: 'var(--side)', border: '1px solid var(--line)' }}
           >
             <form onSubmit={handleTotpVerify} className="space-y-4">
@@ -187,7 +187,7 @@ export default function Login() {
         </div>
 
         <div
-          className="rounded p-8 space-y-5"
+          className="rounded-2xl p-8 space-y-5"
           style={{ backgroundColor: 'var(--side)', border: '1px solid var(--line)' }}
         >
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -237,7 +237,7 @@ export default function Login() {
 
         {/* SSO / OIDC button */}
         {oidcEnabled && (
-          <div className="rounded p-6" style={{ backgroundColor: 'var(--side)', border: '1px solid var(--line)', marginTop: '1rem' }}>
+          <div className="rounded-2xl p-6" style={{ backgroundColor: 'var(--side)', border: '1px solid var(--line)', marginTop: '1rem' }}>
             <div className="flex items-center gap-2 mb-3">
               <div className="flex-1 h-px bg-gray-800" />
               <span className="text-xs text-gray-600">ou</span>

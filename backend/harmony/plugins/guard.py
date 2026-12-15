@@ -1,6 +1,23 @@
 """Décorateur pour protéger les routes de plugins désactivés."""
 import functools
+import json
+from pathlib import Path
+
 from flask import jsonify
+
+MANIFESTS = Path(__file__).parent / 'manifests'
+
+
+def _name(plugin_id: str) -> str:
+    """Nom lisible d'un plugin, tiré de son manifeste (« Zammad » pour plugin-zammad)."""
+    for manifest in MANIFESTS.glob('*.json'):
+        try:
+            data = json.loads(manifest.read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            continue
+        if data.get('id') == plugin_id:
+            return data.get('name') or plugin_id
+    return plugin_id
 
 
 def require_plugin(plugin_id: str):
@@ -20,9 +37,9 @@ def require_plugin(plugin_id: str):
                 from harmony.db import is_plugin_enabled
                 if not is_plugin_enabled(plugin_id):
                     return jsonify({
-                        'error': 'plugin_disabled',
+                        'error': f'Le plugin {_name(plugin_id)} est désactivé. Activez-le dans la page Plugins.',
+                        'code': 'plugin_disabled',
                         'plugin': plugin_id,
-                        'message': f'Le plugin {plugin_id} est désactivé. Activez-le dans le marketplace.'
                     }), 503
             except Exception:
                 pass  # Si DB pas dispo, laisser passer

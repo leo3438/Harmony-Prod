@@ -1,9 +1,10 @@
+import { Segmented } from '../../components/ui/Segmented'
 import { useAppStore } from '../../store/appStore'
 import { LoadError } from '../../components/ui/LoadError'
 import { errorMessage } from '../../api/errors'
 import { useState, useEffect, useRef } from 'react'
 import {
-  Search, MessageSquare, FileText, Settings2,
+  Search, MessageSquare, FileText,
   Sparkles, RefreshCw, Loader2, Trash2, ThumbsUp, Eye,
   ChevronDown, ChevronUp, Plus, AlertCircle,
 } from '../../components/ui/icon'
@@ -226,51 +227,23 @@ export default function KnowledgeBase() {
     }
   }
 
-  // ── Tabs ───────────────────────────────────────────────────────────────────
-  const TABS = [
-    { id: 'search',   label: 'Recherche',     icon: <Search size={13} /> },
-    { id: 'chat',     label: 'Chatbot',        icon: <MessageSquare size={13} /> },
-    { id: 'articles', label: 'Articles KB',    icon: <FileText size={13} /> },
-    { id: 'config',   label: 'Configuration', icon: <Settings2 size={13} /> },
-  ] as const
-
   return (
     <div className="flex flex-col h-full">
-      <Header title="Base de connaissances" actions={<>
-{stats && (
-              <span className="text-xs px-2 py-0.5 rounded-full text-violet-300"
-                style={{ backgroundColor: 'color-mix(in srgb, var(--acc) 15%, transparent)', border: '1px solid color-mix(in srgb, var(--acc) 30%, transparent)' }}>
-                {stats.tickets_indexed} tickets indexés
-              </span>
-            )}
-<button
-            onClick={handleSync}
-            disabled={syncing}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-violet-400 hover:bg-violet-900/20 transition-colors disabled:opacity-50"
-            style={{ border: '1px solid color-mix(in srgb, var(--acc) 30%, transparent)' }}
-          >
+      <Header title="Base de connaissances"
+        subtitle={stats ? `${stats.tickets_indexed} tickets indexés` : undefined}
+        actions={
+          <button onClick={handleSync} disabled={syncing} className="btn">
             <Swap>{syncing ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}</Swap>
             Synchroniser
           </button>
-<div className="flex gap-0 overflow-x-auto">
-          {TABS.map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={clsx(
-                'flex items-center gap-1.5 px-4 py-3 text-sm font-medium transition-colors border-b-2 -mb-px whitespace-nowrap',
-                activeTab === tab.id
-                  ? 'border-violet-500 text-violet-400'
-                  : 'border-transparent text-gray-500 hover:text-gray-300'
-              )}
-            >
-              {tab.icon}
-              {tab.label}
-            </button>
-          ))}
-        </div>
-</>} clusterPicker={false} />
-<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto">
+        } clusterPicker={false} />
+      <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-4">
+        <Segmented label="Vue" value={activeTab} onChange={setActiveTab} options={[
+          { value: 'search', label: 'Recherche' },
+          { value: 'chat', label: 'Assistant' },
+          { value: 'articles', label: 'Articles' },
+          { value: 'config', label: 'Configuration' },
+        ]} />
         <LoadError message={error} />
 
         {/* ─────────────────── SEARCH TAB ─────────────────── */}

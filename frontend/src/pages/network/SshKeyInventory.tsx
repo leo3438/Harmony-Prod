@@ -129,7 +129,7 @@ export default function SshKeyInventory() {
 
       {modal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div className="w-full max-w-lg rounded p-6 space-y-4" style={CARD}>
+          <div className="w-full max-w-lg rounded-2xl p-6 space-y-4" style={CARD}>
             <h2 className="text-base font-semibold text-white">Ajouter une clé SSH</h2>
             {[
               { key: 'name', label: 'Nom', placeholder: 'Ma clé admin' },

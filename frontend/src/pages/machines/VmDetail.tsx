@@ -1001,7 +1001,7 @@ export default function VmDetail() {
 
             {showTicketModal && (
               <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-                <div className="w-full max-w-lg rounded p-6 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+                <div className="w-full max-w-lg rounded-2xl p-6 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                   <h2 className="text-base font-semibold text-white">Ouvrir un ticket</h2>
                   <div>
                     <label className="text-xs text-gray-400 block mb-1">Titre</label>

@@ -313,7 +313,7 @@ export default function WireGuard() {
 
       {showAddPeer && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div className="w-full max-w-2xl rounded p-6 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+          <div className="w-full max-w-2xl rounded-2xl p-6 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
             {newPeerConfig ? (
               <>
                 <div className="flex items-center gap-2">
