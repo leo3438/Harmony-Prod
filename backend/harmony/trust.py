@@ -4,7 +4,7 @@ Identité des serveurs (clés SSH et certificats TLS).
 Proxmox et la plupart des serveurs internes s'identifient par une clé qu'aucune
 autorité ne garantit. Harmony retient donc celle de la première connexion, puis
 refuse de se connecter si elle change : le serveur a été réinstallé, ou quelqu'un
-intercepte la connexion. Un admin tranche dans Paramètres.
+intercepte la connexion. Un admin tranche dans Réglages.
 
 Les clés SSH sont dans known_hosts (partagé avec Ansible), les certificats en base.
 """
@@ -33,7 +33,7 @@ _lock = threading.Lock()
 
 def _changed(host: str) -> str:
     return (f"L'identité de {host} a changé : serveur réinstallé, ou connexion interceptée. "
-            'Si ce changement est normal, oublier son ancienne identité dans Paramètres.')
+            'Si ce changement est normal, oublier son ancienne identité dans Réglages, « Identité des serveurs ».')
 
 
 # ── SSH ──────────────────────────────────────────────────────────────────────

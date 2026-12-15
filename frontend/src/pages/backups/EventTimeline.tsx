@@ -109,7 +109,7 @@ export default function EventTimeline() {
                   : 'text-gray-400 hover:text-white hover:bg-white/5 border border-transparent'
               }`}
             >
-              {f === 'all' ? 'Tous' : f === 'vm_action' ? 'Actions VM' : f.charAt(0).toUpperCase() + f.slice(1) + 's'}
+              {({ all: 'Tous', alert: 'Alertes', vm_action: 'Actions VM', maintenance: 'Maintenances', migration: 'Migrations' } as const)[f]}
             </button>
           ))}
         </div>

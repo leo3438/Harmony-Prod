@@ -1,0 +1,83 @@
+# Alertes et suivi
+
+## Les alertes
+
+Une **règle d'alerte** surveille un nœud : processeur, mémoire, disque ou swap, au-dessus d'un
+seuil en pourcentage. Harmony vérifie toutes les règles **chaque minute**. Quand un seuil est
+dépassé, une alerte s'ouvre ; elle se ferme seule quand la valeur repasse sous le seuil.
+
+Page **Alertes** :
+
+- **Actives** : les alertes en cours. Leur nombre s'affiche aussi dans le menu.
+- **Historique** : les alertes déjà résolues.
+- **Nouvelle règle** : nom, cluster, nœud (vide : tous les nœuds), métrique, seuil, gravité
+  (avertissement ou critique).
+
+### Être prévenu
+
+Aujourd'hui, une alerte peut partir de trois façons :
+
+- **Le webhook de la règle** : une adresse à remplir dans la règle elle-même. Harmony y envoie
+  l'alerte à son ouverture et à sa fermeture, au format Slack, Discord ou générique (JSON).
+- **Les webhooks d'événements** (page **Webhooks**) : une adresse qui reçoit les événements
+  choisis, dont `alert.fired` (alerte ouverte) et `alert.resolved` (alerte résolue).
+- **Un ticket Zammad**, si le plugin Zammad est activé avec l'option « Ticket sur alerte ».
+
+⚠️ Les **canaux de notification** (page **Notifications** : e-mail, Telegram, Slack) se
+configurent et se testent, mais ne reçoivent pas encore les alertes. C'est noté dans `TODO.md`.
+
+### Les règles à la demande
+
+La page **Règles d'alerte** est différente : ses règles portent sur les machines, un nœud ou un
+cluster entier (par exemple « mémoire d'une VM supérieure à 90 % »), et ne sont vérifiées que
+quand on clique sur le bouton d'évaluation. Elles servent à un contrôle ponctuel, pas à la
+surveillance.
+
+## Les webhooks d'événements
+
+Page **Webhooks**, **Nouveau webhook** : un nom, une adresse, le format (générique, Slack,
+Discord), et les événements à envoyer :
+
+| Événements | Quand |
+|---|---|
+| `vm.start`, `vm.stop`, `vm.shutdown`, `vm.reboot`, `vm.reset`, `vm.suspend`, `vm.resume` | une action sur une machine |
+| `vm.snapshot`, `vm.backup`, `vm.clone` | un snapshot, une sauvegarde ou un clone |
+| `alert.fired`, `alert.resolved` | une alerte qui s'ouvre ou se ferme |
+| `migration.done`, `migration.error` | une migration entre clusters terminée ou ratée |
+
+Les événements `vm.*` partent dès que Proxmox accepte l'action, pas quand elle est finie.
+
+## Disponibilité
+
+La page **Disponibilité** donne la part du temps où chaque machine tournait. Harmony regarde
+chaque minute si chaque machine est allumée.
+
+- Les premiers chiffres arrivent après environ deux minutes.
+- Un arrêt voulu compte comme une indisponibilité : Harmony ne sait pas s'il était prévu.
+- Quand Harmony ou le cluster ne répond pas, ce temps n'est pas compté : on ne sait pas ce qui
+  s'est passé. La colonne **Mesuré** donne le temps réellement observé.
+- Les machines toujours arrêtées ne comptent pas dans la moyenne.
+
+## Journaux
+
+| Page | Contenu |
+|---|---|
+| Journal d'audit | chaque action qui modifie quelque chose : qui, quand, depuis quelle adresse, avec quel résultat, même refusée |
+| Journal en direct | le journal d'une machine, mis à jour toutes les 3 secondes |
+| Journaux des machines | les journaux système de plusieurs machines réunis, filtrables par niveau |
+| Tâches Proxmox | les tâches lancées par Proxmox, et le journal de chacune |
+
+Le journal d'audit ne garde jamais les mots de passe ni les secrets envoyés. Il note aussi
+l'ouverture d'un terminal ou d'une console, mais pas ce qui y est tapé.
+
+Les journaux des machines et le journal en direct sont réservés aux admins.
+
+## Documenter l'infrastructure
+
+- **Fiches des équipements** : une fiche par machine (système, adresse, propriétaire,
+  environnement, criticité, contacts, dépendances, notes).
+- **Journal des changements** : noter les interventions (titre, catégorie, gravité, machine,
+  ticket). Sans auteur précisé, c'est votre compte qui est noté.
+- **Procédures** : des marches à suivre en Markdown, rangées par catégorie et par tags.
+
+Ces trois pages sont enregistrées dans la base d'Harmony, et sauvegardées avec elle.

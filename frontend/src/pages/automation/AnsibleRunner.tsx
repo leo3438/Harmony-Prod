@@ -223,7 +223,7 @@ export default function AnsibleRunner() {
               </select>
               <LoadError message={credError} />
               {credData && sshCreds.length === 0 && (
-                <p className="text-xs text-yellow-300 mt-1">Aucun compte SSH dans le coffre : en ajouter un dans « Coffre-fort » d'abord.</p>
+                <p className="text-xs text-yellow-300 mt-1">Aucun compte SSH dans le coffre : en ajouter un dans « Coffre des identifiants » d'abord.</p>
               )}
             </div>
             <div className="flex gap-3 justify-end">

@@ -8,7 +8,8 @@ fonctions, à VMware vSphere, KVM/libvirt, XCP-ng, Hyper-V, Docker et AWS EC2.
 - Frontend : React 18, TypeScript, Vite, Tailwind CSS
 - Licence MIT
 
-Pour comprendre le code avant de le modifier, lire [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Pour installer et utiliser Harmony, lire le [guide d'utilisation](docs/guide/README.md). Pour
+comprendre le code avant de le modifier, lire [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Installer avec Docker
 
