@@ -12,7 +12,7 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 - [x] 0.4 `.gitignore` et nettoyage du dépôt
 - [x] 0.5 Sauvegarder la base et auditer le projet
 - [ ] 0.6 🔴 👤 Changer les accès Proxmox et les mots de passe présents dans l'historique Git — **à faire à la fin, avant la mise en production**
-- [ ] 0.7 🟠 👤 Décider si on purge l'historique Git (push forcé)
+- [x] 0.7 🟠 👤 Décider si on purge l'historique Git : oui, avec git filter-repo (fichiers locaux, base de dev, mot de passe Proxmox, e-mails des auteurs), poussé dans un dépôt GitHub recréé
 
 ## Étape 1 — Sécurité
 - [x] 1.1 🔴 Exiger la connexion sur toutes les routes API et WebSocket, sauf liste blanche (login, santé, SSO)
