@@ -2,8 +2,8 @@
 //   dist/landing : la page de présentation (domaine principal)
 //   dist/docs    : la documentation, générée depuis docs/guide/*.md (sous-domaine docs.)
 //
-// node build.mjs            build de mise en ligne : refuse des mentions légales incomplètes
-// node build.mjs --preview  build local, avec un avertissement à la place
+// node build.mjs            build de mise en ligne, pour harmony-prox.fr : refuse des mentions légales incomplètes
+// node build.mjs --preview  build local, avec des liens vers localhost et un avertissement à la place
 
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -15,6 +15,10 @@ const ROOT = dirname(fileURLToPath(import.meta.url))
 const GUIDE = join(ROOT, '..', 'docs', 'guide')
 const DIST = join(ROOT, 'dist')
 const PREVIEW = process.argv.includes('--preview')
+if (PREVIEW) {   // les liens entre les deux sites pointent vers l'aperçu local
+  config.siteUrl = process.env.SITE_URL || 'http://localhost:4321'
+  config.docsUrl = process.env.DOCS_URL || 'http://localhost:4322'
+}
 const DESCRIPTION = "Harmony réunit les machines, les sauvegardes et les alertes de tous vos clusters " +
   "Proxmox VE dans une interface web libre, que vous installez chez vous."
 
@@ -406,10 +410,10 @@ function checkLegal() {
   const { contact, host } = config.legal
   const missing = [!contact.trim() && 'LEGAL_CONTACT', !host.name && 'LEGAL_HOST_NAME',
     !host.address && 'LEGAL_HOST_ADDRESS', !host.phone && 'LEGAL_HOST_PHONE'].filter(Boolean)
-  const local = [config.siteUrl, config.docsUrl].some(u => u.includes('localhost'))
+  const local = !PREVIEW && [config.siteUrl, config.docsUrl].some(u => !u.startsWith('https://'))
   if (!missing.length && !local) return
   const why = [missing.length && `mentions légales incomplètes (${missing.join(', ')})`,
-    local && 'SITE_URL ou DOCS_URL non renseignée'].filter(Boolean).join(' ; ')
+    local && 'SITE_URL et DOCS_URL doivent être des adresses https'].filter(Boolean).join(' ; ')
   if (!PREVIEW) {
     console.error(`Build refusé : ${why}. Voir website/README.md, ou lancer « npm run preview » pour un essai local.`)
     process.exit(1)

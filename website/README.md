@@ -43,14 +43,12 @@ Tests : `npm test`.
 
 ### 1. Construire
 
-Le build de mise en ligne demande les vraies adresses des deux sites. Il refuse de produire le site
-s'il en manque une.
+Le site est fait pour `harmony-prox.fr` (landing) et `docs.harmony-prox.fr` (documentation) : ces
+adresses sont dans `site.config.mjs`, et `SITE_URL` et `DOCS_URL` les remplacent au besoin.
 
 ```bash
 cd website
 npm ci
-SITE_URL=https://harmony.exemple.fr \
-DOCS_URL=https://docs.harmony.exemple.fr \
 npm run build
 ```
 
@@ -71,13 +69,12 @@ rsync -a --delete dist/docs/ vps:/var/www/harmony/docs/
 
 Dans `deploy/` :
 
-- `nginx.conf` : les deux sites, à mettre dans `/etc/nginx/sites-available/`, en remplaçant
-  `harmony.exemple.fr` par le vrai domaine ;
+- `nginx.conf` : les deux sites, à mettre dans `/etc/nginx/sites-available/` ;
 - `harmony-site.conf` : les réglages communs (HTTPS, en-têtes de sécurité, cache, page 404), à
   mettre dans `/etc/nginx/snippets/`.
 
 Les deux noms de domaine doivent pointer vers l'adresse IP du VPS (enregistrements DNS `A` et
-`AAAA`). Les certificats s'obtiennent avec `certbot --nginx -d harmony.exemple.fr -d docs.harmony.exemple.fr`.
+`AAAA`). Les certificats s'obtiennent avec `certbot --nginx -d harmony-prox.fr -d docs.harmony-prox.fr`.
 
 Si le VPS passe par Coolify plutôt que par nginx, il suffit d'y créer deux sites statiques qui
 servent `dist/landing` et `dist/docs`, et de reprendre les en-têtes de `harmony-site.conf`.
@@ -86,7 +83,7 @@ servent `dist/landing` et `dist/docs`, et de reprendre les en-têtes de `harmony
 
 - Les deux sites s'ouvrent en HTTPS, et l'adresse en HTTP redirige vers HTTPS.
 - Une adresse inconnue affiche la page « Page introuvable ».
-- `https://harmony.exemple.fr/sitemap.xml` et `https://docs.harmony.exemple.fr/sitemap.xml`
+- `https://harmony-prox.fr/sitemap.xml` et `https://docs.harmony-prox.fr/sitemap.xml`
   répondent. Les déclarer dans Google Search Console aide les moteurs de recherche à trouver
   toutes les pages.
 - La console du navigateur n'affiche aucune erreur de CSP.

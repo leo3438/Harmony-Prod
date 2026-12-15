@@ -2,8 +2,9 @@
 
 export default {
   // Adresses publiques, sans barre finale : la landing et la documentation sont deux sites.
-  siteUrl: process.env.SITE_URL || 'http://localhost:4321',
-  docsUrl: process.env.DOCS_URL || 'http://localhost:4322',
+  // L'aperçu local (`npm run preview`) les remplace par localhost.
+  siteUrl: process.env.SITE_URL || 'https://harmony-prox.fr',
+  docsUrl: process.env.DOCS_URL || 'https://docs.harmony-prox.fr',
   repoUrl: 'https://github.com/leo3438/armony-final',
   branch: 'main',
 

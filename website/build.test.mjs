@@ -19,10 +19,19 @@ const html = path => readFileSync(path, 'utf8')
 const pages = dir => readdirSync(dir, { recursive: true }).filter(f => f.endsWith('.html')).map(f => join(dir, f))
 
 test('la mise en ligne est refusée sans mentions légales ni adresses publiques', () => {
-  const r = build({ SITE_URL: '', DOCS_URL: '', LEGAL_CONTACT: ' ' })
+  const r = build({ SITE_URL: 'http://localhost:4321', LEGAL_CONTACT: ' ' })
   assert.equal(r.status, 1)
   assert.match(r.stderr, /mentions légales incomplètes.*LEGAL_CONTACT/)
-  assert.match(r.stderr, /SITE_URL ou DOCS_URL/)
+  assert.match(r.stderr, /SITE_URL et DOCS_URL doivent être des adresses https/)
+})
+
+test('sans réglage, le site est construit pour harmony-prox.fr', () => {
+  const r = build({ SITE_URL: '', DOCS_URL: '', LEGAL_CONTACT: '', LEGAL_HOST_NAME: '', LEGAL_HOST_ADDRESS: '', LEGAL_HOST_PHONE: '' })
+  assert.equal(r.status, 0, r.stderr)
+  assert.match(html(join(LANDING, 'index.html')), /<link rel="canonical" href="https:\/\/harmony-prox.fr\/">/)
+  assert.match(html(join(LANDING, 'index.html')), /href="https:\/\/docs.harmony-prox.fr\/installation\/"/)
+  assert.match(readFileSync(join(DOCS, 'robots.txt'), 'utf8'), /Sitemap: https:\/\/docs.harmony-prox.fr\/sitemap.xml/)
+  assert.match(html(join(LANDING, 'mentions-legales', 'index.html')), /mailto:contact@arnaudroyer.fr/)
 })
 
 test('le build de mise en ligne utilise les vraies adresses', () => {
