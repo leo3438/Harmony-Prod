@@ -1,5 +1,7 @@
 # Harmony
 
+[![CI](https://github.com/leo3438/Harmony-Prod/actions/workflows/ci.yml/badge.svg)](https://github.com/leo3438/Harmony-Prod/actions/workflows/ci.yml)
+
 Harmony est une interface web pour gérer plusieurs clusters Proxmox VE depuis un seul endroit :
 machines, nœuds, sauvegardes, réseau, alertes et comptes. Elle se connecte aussi, avec moins de
 fonctions, à VMware vSphere, KVM/libvirt, XCP-ng, Hyper-V, Docker et AWS EC2.
@@ -74,6 +76,10 @@ cd website && npm test                       # site de présentation et document
 ```
 
 Toute fonction arrive avec ses tests. Aucun test ne touche un vrai serveur Proxmox.
+
+L'intégration continue (`.github/workflows/ci.yml`) lance ces quatre suites sur GitHub à chaque push
+sur `main` et à chaque pull request, avec Python 3.11 et 3.14, et vérifie les messages de commit des
+pull requests.
 
 ### Site de présentation
 
