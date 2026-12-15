@@ -189,6 +189,11 @@ for bad in 0.0.0.0/0 'nom;deny'; do
   echo "$out" | grep -q 'Démarrage refusé' || fail "message absent : $out"
 done
 echo 'ok : mauvais proxy expliqué'
+# Le DNS de nginx est celui du conteneur (127.0.0.11 sous Docker, la passerelle sous Podman)
+dns=$(dc exec -T frontend awk '$1 == "nameserver" { print $2; exit }' /etc/resolv.conf)
+dc exec -T frontend cat /etc/nginx/conf.d/resolver.conf | grep -qF "resolver $dns " ||
+  fail "nginx n'interroge pas le DNS du conteneur ($dns)"
+echo 'ok : DNS du conteneur'
 
 echo '--- Mise à jour du backend seul'
 # Un conteneur prend l'ancienne adresse du backend, qui en reçoit donc une autre
@@ -196,7 +201,7 @@ dc rm -sf backend >/dev/null 2>&1
 docker run -d --rm --name harmony-test-ip --network harmony-test_harmony-net nginx:alpine >/dev/null
 dc up -d --no-deps --wait backend || fail 'redémarrage du backend'
 curl -sf -o /dev/null --retry 15 --retry-delay 1 --retry-all-errors "$URL/api/health" || {
-  dc exec -T frontend sh -c 'time nslookup backend 127.0.0.11' 2>&1 || true
+  dc exec -T frontend sh -c 'cat /etc/nginx/conf.d/resolver.conf; time nslookup backend' 2>&1 || true
   fail 'nginx ne retrouve pas le backend'
 }
 echo 'ok : nginx suit le backend'
