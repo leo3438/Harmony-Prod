@@ -1,0 +1,9 @@
+# Fins de ligne LF partout, même sous Windows (core.autocrlf=true) :
+# un script shell en CRLF casse dans les conteneurs Linux (« #!/bin/sh\r: not found »).
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff binary
+*.woff2 binary
