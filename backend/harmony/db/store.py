@@ -13,6 +13,8 @@ import logging
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import List, Dict, Optional
 
 from harmony import crypto
@@ -24,10 +26,20 @@ _lock = threading.Lock()
 _db_path: Optional[str] = None
 
 
-def _conn() -> sqlite3.Connection:
+@contextmanager
+def _conn() -> Iterator[sqlite3.Connection]:
+    """Connexion à la base, validée en fin de bloc (annulée en cas d'erreur), puis fermée.
+
+    Le « with » d'une connexion sqlite3 valide la transaction mais ne la ferme pas :
+    sans close(), chaque appel laissait un fichier ouvert jusqu'au passage du ramasse-miettes.
+    """
     c = sqlite3.connect(_db_path, check_same_thread=False)
     c.row_factory = sqlite3.Row
-    return c
+    try:
+        with c:
+            yield c
+    finally:
+        c.close()
 
 
 CMDB_FIELDS = ('vm_name', 'cluster_id', 'os', 'kernel', 'ip', 'fqdn', 'owner', 'env', 'criticality', 'sla_target',
