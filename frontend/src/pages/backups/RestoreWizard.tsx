@@ -100,7 +100,7 @@ export default function RestoreWizard() {
       <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto">
         <div className="space-y-4">
           {task.phase !== 'idle' ? (
-            <div className="rounded-xl p-4" style={CARD}>
+            <div className="rounded p-4" style={CARD}>
               <TaskProgress task={task} name="La restauration" />
               {ended && (
                 <div className="flex justify-center gap-3">
@@ -116,9 +116,9 @@ export default function RestoreWizard() {
                 {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
 
-              {loadError && <p className="rounded-xl p-4 text-sm text-red-300" style={CARD}>Impossible de lire les sauvegardes : {loadError}</p>}
+              {loadError && <p className="rounded p-4 text-sm text-red-300" style={CARD}>Impossible de lire les sauvegardes : {loadError}</p>}
               {errors.length > 0 && (
-                <div className="rounded-xl p-4 text-xs text-yellow-300" style={CARD}>
+                <div className="rounded p-4 text-xs text-yellow-300" style={CARD}>
                   La liste est incomplète : {errors.join(' ; ')}
                 </div>
               )}
@@ -129,7 +129,7 @@ export default function RestoreWizard() {
 
               {!selected && backups.map(b => (
                 <button key={b.volid} onClick={() => choose(b)} disabled={!b.vm_type}
-                  className="w-full text-left rounded-xl p-4 flex items-center gap-3 disabled:opacity-40" style={CARD}>
+                  className="w-full text-left rounded p-4 flex items-center gap-3 disabled:opacity-40" style={CARD}>
                   <HardDrive size={16} className="text-harmony-400 flex-shrink-0" />
                   <span className="flex-1 min-w-0">
                     <span className="block text-sm font-medium text-white">{label(b)} <span className="text-gray-500 font-normal">#{b.vmid}</span></span>
@@ -140,7 +140,7 @@ export default function RestoreWizard() {
               ))}
 
               {selected && (
-                <div className="rounded-xl p-5 space-y-4" style={CARD}>
+                <div className="rounded p-5 space-y-4" style={CARD}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-white">{label(selected)}, {fmtDate(selected.created_at)}</p>

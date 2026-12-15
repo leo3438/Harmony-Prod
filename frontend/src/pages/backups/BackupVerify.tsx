@@ -85,13 +85,13 @@ export default function BackupVerify() {
         </p>
 
         {loadFailed && (
-          <div className="rounded-xl p-4 text-sm text-red-300" style={{ ...CARD, borderColor: 'var(--err)' }}>
+          <div className="rounded p-4 text-sm text-red-300" style={{ ...CARD, borderColor: 'var(--err)' }}>
             Impossible de lire les sauvegardes.
             {results && ' Les résultats affichés ne sont peut-être plus à jour.'}
           </div>
         )}
         {results && results.errors.length > 0 && (
-          <div className="rounded-xl p-4 text-sm text-yellow-300 space-y-1" style={{ ...CARD, borderColor: 'var(--warn)' }}>
+          <div className="rounded p-4 text-sm text-yellow-300 space-y-1" style={{ ...CARD, borderColor: 'var(--warn)' }}>
             <p>La liste est incomplète :</p>
             {results.errors.map((e, i) => <p key={i} className="text-xs">{e.cluster} : {e.message}</p>)}
           </div>
@@ -101,7 +101,7 @@ export default function BackupVerify() {
           <>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               {(['ok', 'corrupt', 'failed', 'unverified'] as VerifyStatus[]).map(s => (
-                <div key={s} style={CARD} className="rounded-xl p-4 flex items-center gap-3">
+                <div key={s} style={CARD} className="rounded p-4 flex items-center gap-3">
                   <span style={{ color: STATUS[s].color }}>{STATUS[s].icon}</span>
                   <div>
                     <p className="text-2xl font-bold" style={{ color: STATUS[s].color }}>{count(s)}</p>
@@ -131,7 +131,7 @@ export default function BackupVerify() {
               {backups.map(b => {
                 const s = STATUS[b.status]
                 return (
-                  <div key={`${b.cluster_id}/${b.volid}`} style={CARD} className="rounded-xl p-4 flex flex-wrap items-center gap-4">
+                  <div key={`${b.cluster_id}/${b.volid}`} style={CARD} className="rounded p-4 flex flex-wrap items-center gap-4">
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2 mb-1">
                         <span style={{ color: s.color }}>{s.icon}</span>

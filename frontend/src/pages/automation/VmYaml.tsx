@@ -148,7 +148,7 @@ export default function VmYaml() {
               Exporter
             </button>
           </div>
-          <div className="rounded-xl overflow-hidden" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+          <div className="card overflow-hidden">
             <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: '1px solid var(--line)' }}>
               <span className="text-xs text-gray-500 font-mono">fleet.yaml</span>
               <div className="flex gap-2">
@@ -185,7 +185,7 @@ export default function VmYaml() {
           <div className="flex items-center gap-4">
             {clusterSelector}
           </div>
-          <div className="rounded-xl overflow-hidden" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+          <div className="card overflow-hidden">
             <div className="px-4 py-3 flex items-center gap-2" style={{ borderBottom: '1px solid var(--line)' }}>
               <Upload size={14} className="text-gray-500" />
               <span className="text-xs text-gray-500 font-mono">YAML à importer</span>
@@ -228,7 +228,7 @@ export default function VmYaml() {
           </div>
 
           {checked && !importResult && (
-            <div className="rounded-xl space-y-3 p-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+            <div className="card space-y-3 p-4">
               <h3 className="text-sm font-medium text-gray-300">Simulation</h3>
               {checked.plan.map((vm, i) => (
                 <div key={i} className="text-sm">
@@ -245,7 +245,7 @@ export default function VmYaml() {
           )}
 
           {importResult && (
-            <div className="rounded-xl space-y-2 p-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+            <div className="card space-y-2 p-4">
               <h3 className="text-sm font-medium text-gray-300 mb-3">Résultats :</h3>
               {importResult.results.map((item, i) => item.error ? (
                 <div key={i} className="flex items-center gap-2 text-sm text-red-400">

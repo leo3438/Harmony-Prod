@@ -273,7 +273,7 @@ export function SnapshotDrawer({ vm, onClose }: Props) {
                 <input
                   value={name}
                   onChange={e => { setName(e.target.value); setNameError(false) }}
-                  placeholder="ex: snap-avant-mise-a-jour"
+                  placeholder="ex. snap-avant-mise-a-jour"
                   className="field w-full"
                   aria-invalid={nameError}
                 />
@@ -284,7 +284,7 @@ export function SnapshotDrawer({ vm, onClose }: Props) {
                 <input
                   value={desc}
                   onChange={e => setDesc(e.target.value)}
-                  placeholder="ex: Avant migration vers cluster dev"
+                  placeholder="ex. Avant migration vers cluster dev"
                   className="field w-full"
                 />
               </div>

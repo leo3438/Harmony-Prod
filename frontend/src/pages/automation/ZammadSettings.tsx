@@ -80,7 +80,7 @@ export default function ZammadSettings() {
     <div className="flex flex-col h-full">
       <Header title="Zammad" clusterPicker={false} />
 <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
-        <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+        <div className="card p-5 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-white">Connexion Zammad</h2>
             <label className="flex items-center gap-2 cursor-pointer">
@@ -111,7 +111,7 @@ export default function ZammadSettings() {
           </div>
         </div>
 
-        <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+        <div className="card p-5 space-y-4">
           <h2 className="text-sm font-semibold text-white">Automatisations</h2>
           <div className="space-y-3">
             {([
@@ -166,7 +166,7 @@ export default function ZammadSettings() {
           ) : tickets.length === 0 ? (
             <p className="text-sm text-gray-600 text-center py-8">Aucun ticket ouvert</p>
           ) : (
-            <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
+            <div className="rounded overflow-hidden" style={{ border: '1px solid var(--line)' }}>
               <table className="w-full text-xs">
                 <thead>
                   <tr style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>

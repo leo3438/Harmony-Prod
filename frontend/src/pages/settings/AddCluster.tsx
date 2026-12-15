@@ -257,7 +257,7 @@ function ClusterForm({ id }: { id?: string }) {
             <div className="grid grid-cols-2 gap-4">
               <div className="col-span-2">
                 <Field label="Nom du cluster">
-                  <TextInput value={form.name} onChange={v => set('name', v)} placeholder="ex: Production" />
+                  <TextInput value={form.name} onChange={v => set('name', v)} placeholder="ex. Production" />
                 </Field>
               </div>
 

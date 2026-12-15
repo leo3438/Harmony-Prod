@@ -97,7 +97,7 @@ export function SshTerminal() {
   }
 
   return (
-    <div className="flex flex-col h-full min-h-0 rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)', backgroundColor: '#020209' }}>
+    <div className="flex flex-col h-full min-h-0 rounded overflow-hidden" style={{ border: '1px solid var(--line)', backgroundColor: '#020209' }}>
       <div className="flex-shrink-0 p-2" style={{ borderBottom: '1px solid var(--line)', backgroundColor: 'var(--side)' }}>
         {status === 'off' ? (
           <form onSubmit={connect} className="flex flex-wrap gap-2" autoComplete="off">

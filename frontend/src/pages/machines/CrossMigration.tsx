@@ -292,7 +292,7 @@ function WizardStep1({
         <label className="text-xs text-gray-400">VMID / Nom VM</label>
         <input
           type="text"
-          placeholder="ex: vm-42, ubuntu-web, 100"
+          placeholder="ex. vm-42, ubuntu-web, 100"
           className="field w-full"
           value={state.source_vmid}
           onChange={e => onChange({ source_vmid: e.target.value })}
@@ -303,7 +303,7 @@ function WizardStep1({
         <label className="text-xs text-gray-400">Nœud source</label>
         <input
           type="text"
-          placeholder="ex: esxi-01, kvm-host-01"
+          placeholder="ex. esxi-01, kvm-host-01"
           className="field w-full"
           value={state.source_node}
           onChange={e => onChange({ source_node: e.target.value })}
@@ -377,7 +377,7 @@ function WizardStep2({
       </div>
 
       <div className="space-y-1">
-        <label className="text-xs text-gray-400">Storage cible</label>
+        <label className="text-xs text-gray-400">Stockage cible</label>
         <input
           type="text"
           placeholder="local-lvm"
@@ -498,7 +498,7 @@ function WizardStep4({
         <Row label="Cluster cible" value={state.target_cluster || ''} />
         <Row label="VMID cible" value={state.target_vmid} />
         <Row label="Nœud cible" value={state.target_node} />
-        <Row label="Storage" value={state.target_storage} />
+        <Row label="Stockage" value={state.target_storage} />
         <Row label="Démarrer après" value={state.start_after ? 'Oui' : 'Non'} />
       </div>
 
@@ -604,7 +604,7 @@ export default function CrossMigration() {
       setJobs(prev => prev.filter(j => j.id !== id))
       addToast('Migration retirée de la liste', 'success')
     } catch (e) {
-      addToast(`Job non supprimé : ${errorMessage(e)}`, 'error')
+      addToast(`Migration non retirée : ${errorMessage(e)}`, 'error')
     }
   }
 
@@ -632,12 +632,12 @@ export default function CrossMigration() {
 
       const job = await createMigrationJob(payload)
       setJobs(prev => [job, ...prev])
-      addToast(`Job ${job.id} créé avec succès`, 'success')
+      addToast('Migration lancée', 'success')
       setTab('jobs')
       setWizardStep(0)
       setWizardState(EMPTY_WIZARD)
     } catch (e) {
-      addToast(`Job non créé : ${errorMessage(e)}`, 'error')
+      addToast(`Migration non lancée : ${errorMessage(e)}`, 'error')
     } finally {
       setWizardLoading(false)
     }
@@ -709,7 +709,7 @@ export default function CrossMigration() {
             </div>
 
             <div
-              className="rounded-xl p-5"
+              className="rounded p-5"
               style={{ backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }}
             >
               {wizardStep === 0 && <WizardStep1 state={wizardState} onChange={patchWizard} />}

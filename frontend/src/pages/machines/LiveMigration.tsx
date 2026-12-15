@@ -110,7 +110,7 @@ export default function LiveMigration() {
             <input
               value={storageTarget}
               onChange={e => setStorageTarget(e.target.value)}
-              placeholder="ex: local-lvm"
+              placeholder="ex. local-lvm"
               className="field w-full"
             />
           </div>

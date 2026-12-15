@@ -1,3 +1,4 @@
+import { Segmented } from '../../components/ui/Segmented'
 import { useClusterChoice, useNodeOf } from '../../hooks/useNodeChoice'
 import { useFetch } from '../../hooks/useFetch'
 import { LoadError } from '../../components/ui/LoadError'
@@ -122,31 +123,15 @@ export default function Capacity() {
           >
             {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
-          <select
-            value={node}
-            onChange={e => setNode(e.target.value)}
-            className="field"
-          >
-            {nodes.map(n => <option key={n} value={n}>{n}</option>)}
-          </select>
-          <div className="flex rounded-lg overflow-hidden border border-[var(--line)]">
-            {(['week', 'month'] as const).map(t => (
-              <button
-                key={t}
-                onClick={() => setTimeframe(t)}
-                className={`px-3 py-1.5 text-sm transition-colors ${
-                  timeframe === t
-                    ? 'bg-harmony-500 text-on'
-                    : 'bg-[var(--hov)] text-gray-400 hover:text-gray-200'
-                }`}
-              >
-                {t === 'week' ? '7 jours' : '30 jours'}
-              </button>
-            ))}
-          </div>
         </div>
 </>} clusterPicker={false} />
-<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto">
+<div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
+        <div className="flex flex-wrap gap-3">
+          <Segmented label="Nœud" value={node} onChange={setNode}
+            options={nodes.map(n => ({ value: n, label: n }))} />
+          <Segmented label="Période" value={timeframe} onChange={setTimeframe}
+            options={[{ value: 'week', label: '7 jours' }, { value: 'month', label: '30 jours' }]} />
+        </div>
         <LoadError message={nodesError ?? error} />
         {loading ? (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -156,9 +141,9 @@ export default function Capacity() {
           </div>
         ) : cap && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <ResourceCard label="CPU %"    resource={cap.cpu}  color="var(--acc)" timeframe={timeframe} />
-            <ResourceCard label="RAM %"    resource={cap.mem}  color="var(--acc)" timeframe={timeframe} />
-            <ResourceCard label="Disque %" resource={cap.disk} color="var(--ok)" timeframe={timeframe} />
+            <ResourceCard label="Processeur" resource={cap.cpu}  color="var(--acc)" timeframe={timeframe} />
+            <ResourceCard label="Mémoire"    resource={cap.mem}  color="var(--acc)" timeframe={timeframe} />
+            <ResourceCard label="Disque" resource={cap.disk} color="var(--ok)" timeframe={timeframe} />
           </div>
         )}
       </div>

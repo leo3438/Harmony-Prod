@@ -12,9 +12,9 @@ import { Header } from '../../components/layout/Header'
 
 function HealthBadge({ status }: { status: string }) {
   const cfg: Record<string, { cls: string; label: string }> = {
-    HEALTH_OK:   { cls: 'bg-emerald-900/50 text-emerald-400 border border-emerald-700/50', label: 'HEALTH_OK' },
-    HEALTH_WARN: { cls: 'bg-yellow-900/50 text-yellow-400 border border-yellow-700/50',   label: 'HEALTH_WARN' },
-    HEALTH_ERR:  { cls: 'bg-red-900/50 text-red-400 border border-red-700/50',             label: 'HEALTH_ERR' },
+    HEALTH_OK:   { cls: 'bg-emerald-900/50 text-emerald-400 border border-emerald-700/50', label: 'Sain' },
+    HEALTH_WARN: { cls: 'bg-yellow-900/50 text-yellow-400 border border-yellow-700/50',   label: 'Avertissement' },
+    HEALTH_ERR:  { cls: 'bg-red-900/50 text-red-400 border border-red-700/50',             label: 'Erreur' },
   }
   const c = cfg[status] ?? { cls: 'bg-gray-800 text-gray-400', label: status }
   return <span className={`text-xs font-mono px-2 py-0.5 rounded-md ${c.cls}`}>{c.label}</span>

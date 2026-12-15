@@ -70,7 +70,7 @@ export default function ApiKeys() {
         <LoadError message={error} />
 
         {secret && (
-          <div className="rounded-xl p-4 space-y-3" style={{ backgroundColor: 'color-mix(in srgb, var(--ok) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--ok) 30%, transparent)' }}>
+          <div className="rounded p-4 space-y-3" style={{ backgroundColor: 'color-mix(in srgb, var(--ok) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--ok) 30%, transparent)' }}>
             <p className="text-sm font-semibold text-emerald-400">Clé créée : copiez-la maintenant, elle ne sera plus affichée</p>
             <div className="flex items-center gap-2 rounded-lg p-3" style={FIELD_STYLE}>
               <code className="text-xs font-mono text-emerald-300 flex-1 break-all">{secret}</code>

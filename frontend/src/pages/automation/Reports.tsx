@@ -74,7 +74,7 @@ export default function Reports() {
           {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
         <select value={reportType} onChange={e => setReportType(e.target.value as ReportType)} className={selectCls}>
-          <option value="vms">VMs & Containers</option>
+          <option value="vms">Machines et conteneurs</option>
           <option value="nodes">Nœuds</option>
           <option value="global">Global</option>
         </select>

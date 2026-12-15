@@ -201,7 +201,7 @@ export function NodeCard({ node, status, detail, loading }: Props) {
           )}
 
           <div className="grid grid-cols-2 gap-3 pt-1" style={{ borderTop: '1px solid var(--line)' }}>
-            <Stat label="Uptime" value={fmtUptime(s.uptime)} />
+            <Stat label="En marche depuis" value={fmtUptime(s.uptime)} />
             {s.cpuinfo?.model && (
               <Stat label="CPU model" value={s.cpuinfo.model.split(' ').slice(0,3).join(' ')} />
             )}

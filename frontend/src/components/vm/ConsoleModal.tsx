@@ -9,7 +9,7 @@ export function ConsoleModal({ vm, onClose }: { vm: Vm; onClose: () => void }) {
     <>
       <div className="fixed inset-0 z-40" onClick={onClose}
         style={{ backgroundColor: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(3px)' }} />
-      <div className="fixed z-50 flex flex-col inset-x-4 top-8 bottom-8 mx-auto rounded-2xl overflow-hidden"
+      <div className="fixed z-50 flex flex-col inset-x-4 top-8 bottom-8 mx-auto rounded overflow-hidden"
         style={{ maxWidth: '1200px', backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }}>
         <div className="flex items-center gap-3 px-5 py-3 flex-shrink-0" style={{ borderBottom: '1px solid var(--line)' }}>
           <Monitor size={16} className="text-harmony-400" />

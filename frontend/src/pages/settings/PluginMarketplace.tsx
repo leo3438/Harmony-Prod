@@ -33,8 +33,8 @@ const CATEGORY_LABELS: Record<string, string> = {
   automation:   'Automatisation',
   auth:         'Authentification',
   reporting:    'Rapports',
-  containers:   'Containers',
-  hardware:     'Hardware',
+  containers:   'Conteneurs',
+  hardware:     'Matériel',
 }
 
 // ── Icônes par nom ────────────────────────────────────────────────────────────
@@ -97,7 +97,7 @@ function SettingsModal({ plugin, onClose, onSaved }: SettingsModalProps) {
     setSaving(true)
     try {
       await savePluginSettings(plugin.id, values)
-      addToast('Settings sauvegardés', 'success')
+      addToast('Réglages enregistrés', 'success')
       onSaved()
       onClose()
     } catch {

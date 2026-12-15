@@ -66,7 +66,7 @@ export default function SlaOverview() {
             { label: 'VMs sous 99 %', value: error ? '' : String(critical.length), icon: AlertTriangle, color: 'var(--err)' },
             { label: 'Total machines', value: error ? '' : String(data.length), icon: TrendingDown, color: 'var(--acc)' },
           ].map(({ label, value, icon: Icon, color }) => (
-            <div key={label} className="rounded-xl p-4" style={CARD}>
+            <div key={label} className="rounded p-4" style={CARD}>
               <div className="flex items-center gap-2 mb-2">
                 <Icon size={14} style={{ color }} />
                 <span className="text-xs text-gray-400">{label}</span>
@@ -76,11 +76,11 @@ export default function SlaOverview() {
           ))}
         </div>
 
-        <div className="rounded-xl overflow-hidden" style={CARD}>
+        <div className="rounded overflow-hidden" style={CARD}>
           <table className="w-full text-sm">
             <thead>
               <tr style={{ borderBottom: '1px solid var(--line)', backgroundColor: 'var(--bg)' }}>
-                {['VM', 'Cluster', 'Uptime', 'Mesuré', 'Downtime', 'Incidents', 'Dernier incident'].map(h => (
+                {['VM', 'Cluster', 'Disponibilité', 'Mesuré', 'Indisponibilité', 'Incidents', 'Dernier incident'].map(h => (
                   <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">{h}</th>
                 ))}
               </tr>

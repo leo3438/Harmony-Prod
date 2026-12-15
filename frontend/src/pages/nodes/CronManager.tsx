@@ -1,5 +1,6 @@
+import { Segmented } from '../../components/ui/Segmented'
 import { useState } from 'react'
-import { Server, RefreshCw, Loader2, Plus, Pencil, Trash2, Check, X } from '../../components/ui/icon'
+import { RefreshCw, Loader2, Plus, Pencil, Trash2, Check, X } from '../../components/ui/icon'
 import { useAppStore } from '../../store/appStore'
 import { useNodeOf } from '../../hooks/useNodeChoice'
 import { useFetch } from '../../hooks/useFetch'
@@ -113,20 +114,8 @@ export default function CronManager() {
         </div>
 </>} clusterPicker={false} />
 <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
-<div className="flex gap-2">
-        {nodes.map(n => (
-          <button
-            key={n}
-            onClick={() => setSelectedNode(n)}
-            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 ${
-              selectedNode === n ? 'bg-harmony-500 text-on' : 'bg-[var(--line)] text-gray-300 hover:bg-[var(--ctl)]'
-            }`}
-          >
-            {n !== 'all' && <Server size={13} />}
-            {n === 'all' ? 'Tous les nœuds' : n}
-          </button>
-        ))}
-      </div>
+<Segmented label="Nœud" value={selectedNode} onChange={setSelectedNode}
+        options={nodes.map(n => ({ value: n, label: n === 'all' ? 'Tous les nœuds' : n }))} />
 
       {adding && <AddForm cluster={cluster} nodes={nodes.filter(n => n !== 'all')}
                           onDone={() => { setAdding(false); reload() }} />}

@@ -170,7 +170,7 @@ export default function ChangeLog() {
             { label: 'Cette semaine', count: countWeek, color: 'var(--acc)', icon: <Calendar size={20} /> },
             { label: 'Critiques (total)', count: countCritical, color: 'var(--err)', icon: <AlertTriangle size={20} /> },
           ].map(k => (
-            <div key={k.label} style={CARD} className="rounded-xl p-4 flex items-center gap-3">
+            <div key={k.label} style={CARD} className="rounded p-4 flex items-center gap-3">
               <span style={{ color: k.color }}>{k.icon}</span>
               <div>
                 <p className="text-2xl font-bold text-white">{k.count}</p>
@@ -197,7 +197,7 @@ export default function ChangeLog() {
                     style={{ backgroundColor: catColor, top: '14px', transform: 'translateX(-50%)' }}
                   />
 
-                  <div style={CARD} className="rounded-xl p-4">
+                  <div style={CARD} className="rounded p-4">
                     <div className="flex flex-wrap items-start gap-2 justify-between">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span style={{ color: catColor }}>{CAT_ICON[c.category]}</span>
@@ -231,7 +231,7 @@ export default function ChangeLog() {
 
       {modal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ backgroundColor: 'rgba(0,0,0,0.7)' }}>
-          <div style={{ ...CARD, width: 540 }} className="rounded-xl p-6 max-h-[90vh] overflow-y-auto">
+          <div style={{ ...CARD, width: 540 }} className="rounded p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold text-white">Enregistrer un changement</h3>
               <button onClick={() => setModal(false)} className="text-gray-500 hover:text-white"><X size={18} /></button>

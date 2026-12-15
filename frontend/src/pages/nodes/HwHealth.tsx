@@ -78,15 +78,15 @@ export default function HwHealth() {
         <LoadError message={error} />
 
         <div className="grid grid-cols-3 gap-4">
-          <div className="rounded-xl p-4" style={CARD}>
+          <div className="rounded p-4" style={CARD}>
             <div className="flex items-center gap-2 mb-1"><AlertTriangle size={14} className="text-red-400" /><span className="text-xs text-gray-400">Disques SMART en échec</span></div>
             <p className="text-2xl font-bold text-red-400">{criticalDisks.length}</p>
           </div>
-          <div className="rounded-xl p-4" style={CARD}>
+          <div className="rounded p-4" style={CARD}>
             <div className="flex items-center gap-2 mb-1"><Thermometer size={14} className="text-orange-400" /><span className="text-xs text-gray-400">Nœuds chauds (&gt;70°)</span></div>
             <p className="text-2xl font-bold text-orange-400">{hotNodes.length}</p>
           </div>
-          <div className="rounded-xl p-4" style={CARD}>
+          <div className="rounded p-4" style={CARD}>
             <div className="flex items-center gap-2 mb-1"><CheckCircle size={14} className="text-emerald-400" /><span className="text-xs text-gray-400">Nœuds sains</span></div>
             <p className="text-2xl font-bold text-emerald-400">{nodes.filter(n => !n.error).length - hotNodes.length}</p>
           </div>
@@ -94,7 +94,7 @@ export default function HwHealth() {
 
         <div className="space-y-4">
           {nodes.map(node => (
-            <div key={node.node} className="rounded-xl overflow-hidden" style={CARD}>
+            <div key={node.node} className="rounded overflow-hidden" style={CARD}>
               <div className="px-5 py-4 border-b" style={{ borderColor: 'var(--line)' }}>
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
@@ -124,7 +124,7 @@ export default function HwHealth() {
           ))}
 
           {nodes.length === 0 && !loading && (
-            <div className="rounded-xl p-12 text-center" style={CARD}>
+            <div className="rounded p-12 text-center" style={CARD}>
               <Thermometer size={40} className="mx-auto mb-3 text-gray-600" />
               <p className="text-gray-400">Aucune donnée matérielle disponible</p>
             </div>

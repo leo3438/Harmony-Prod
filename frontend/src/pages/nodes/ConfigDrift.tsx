@@ -246,13 +246,13 @@ export default function ConfigDrift() {
                 </div>
               </div>
 
-              <div className="rounded-xl p-5" style={CARD}>
+              <div className="rounded p-5" style={CARD}>
                 <p className="text-xs text-gray-400 mb-4 flex items-center gap-2"><GitCompare size={13} /> Différences de configuration</p>
                 <DiffView snap={selected} />
               </div>
 
               {selected.config_data && (
-                <div className="rounded-xl p-5" style={CARD}>
+                <div className="rounded p-5" style={CARD}>
                   <p className="text-xs text-gray-400 mb-3">Configuration complète au moment du snapshot</p>
                   <pre className="text-xs text-gray-300 font-mono whitespace-pre-wrap leading-relaxed max-h-64 overflow-y-auto">
                     {JSON.stringify(JSON.parse(selected.config_data || '{}'), null, 2)}

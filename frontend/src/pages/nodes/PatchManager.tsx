@@ -56,15 +56,15 @@ export default function PatchManager() {
         <LoadError message={error} />
 
         <div className="grid grid-cols-3 gap-4">
-          <div className="rounded-xl p-4" style={CARD}>
+          <div className="rounded p-4" style={CARD}>
             <div className="flex items-center gap-2 mb-1"><AlertTriangle size={14} className="text-red-400" /><span className="text-xs text-gray-400">Nœuds illisibles</span></div>
             <p className="text-2xl font-bold text-red-400">{unread}</p>
           </div>
-          <div className="rounded-xl p-4" style={CARD}>
+          <div className="rounded p-4" style={CARD}>
             <div className="flex items-center gap-2 mb-1"><Shield size={14} className="text-yellow-400" /><span className="text-xs text-gray-400">Total mises à jour</span></div>
             <p className="text-2xl font-bold text-yellow-400">{totalUpdates}</p>
           </div>
-          <div className="rounded-xl p-4" style={CARD}>
+          <div className="rounded p-4" style={CARD}>
             <div className="flex items-center gap-2 mb-1"><CheckCircle size={14} className="text-emerald-400" /><span className="text-xs text-gray-400">Nœuds à jour</span></div>
             <p className="text-2xl font-bold text-emerald-400">{nodes.filter(n => !n.error && n.packages.length === 0).length}</p>
           </div>
@@ -72,7 +72,7 @@ export default function PatchManager() {
 
         <div className="space-y-4">
           {nodes.map(node => (
-            <div key={node.node} className="rounded-xl overflow-hidden" style={CARD}>
+            <div key={node.node} className="rounded overflow-hidden" style={CARD}>
               <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: '1px solid var(--line)' }}>
                 <div className="flex items-center gap-3">
                   <Shield size={16} className={node.error ? 'text-red-400' : node.packages.length ? 'text-yellow-400' : 'text-emerald-400'} />

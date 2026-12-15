@@ -134,7 +134,7 @@ export default function LogViewer() {
         <LoadError message={nodesError ?? error} />
 
         <div
-          className="flex-1 rounded-xl overflow-auto font-mono text-xs p-4 space-y-0.5"
+          className="flex-1 rounded overflow-auto font-mono text-xs p-4 space-y-0.5"
           style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)', minHeight: 0 }}
         >
           {filteredLogs.length === 0 && !error && (

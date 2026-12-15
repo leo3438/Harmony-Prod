@@ -102,7 +102,7 @@ export default function NotificationSettings() {
   ]
 
   const telegramFields: FieldDef[] = [
-    { key: 'bot_token', label: 'Token du Bot', placeholder: '123456789:AABBCCxxxxx' },
+    { key: 'bot_token', label: 'Jeton du bot', placeholder: '123456789:AABBCCxxxxx' },
     { key: 'chat_id',   label: 'Chat ID',      placeholder: '-100123456789' },
   ]
 
@@ -133,7 +133,7 @@ export default function NotificationSettings() {
         </div>
 
         {showForm && (
-          <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+          <div className="card p-5 space-y-4">
             <h3 className="text-sm font-semibold text-white flex items-center gap-2">
               <Bell size={14} className="text-harmony-400" /> Nouveau canal de notification
             </h3>
@@ -195,13 +195,13 @@ export default function NotificationSettings() {
 
         <div className="space-y-3">
           {channels.length === 0 && !loading && !error && (
-            <div className="rounded-xl p-8 text-center" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+            <div className="card p-8 text-center">
               <Bell size={32} className="text-gray-600 mx-auto mb-3" />
               <p className="text-sm text-gray-400">Aucun canal configuré</p>
             </div>
           )}
           {channels.map(ch => (
-            <div key={ch.id} className="rounded-xl p-4 flex items-center gap-4"
+            <div key={ch.id} className="rounded p-4 flex items-center gap-4"
               style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
               <div className={clsx('flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium', TYPE_COLORS[ch.type])}>
                 {TYPE_ICONS[ch.type]}

@@ -309,7 +309,7 @@ export default function KnowledgeBase() {
             </div>
 
             {searchAnswer && (
-              <div className="rounded-xl p-4 space-y-2"
+              <div className="rounded p-4 space-y-2"
                 style={{ background: 'linear-gradient(135deg, color-mix(in srgb, var(--acc) 10%, transparent), color-mix(in srgb, var(--acc) 10%, transparent))', border: '1px solid color-mix(in srgb, var(--acc) 30%, transparent)' }}>
                 <div className="flex items-center gap-2">
                   <Sparkles size={14} className="text-violet-400" />
@@ -333,7 +333,7 @@ export default function KnowledgeBase() {
                   <span>Backend : {searchBackend}</span>
                 </div>
                 {searchResults.map(r => (
-                  <div key={r.id} className="rounded-xl p-4 hover:bg-white/2 transition-colors" style={CARD}>
+                  <div key={r.id} className="rounded p-4 hover:bg-white/2 transition-colors" style={CARD}>
                     <div className="flex items-start justify-between gap-3 mb-2">
                       <span className="text-sm font-medium text-gray-200">
                         {String(r.metadata?.title ?? r.id)}
@@ -353,7 +353,7 @@ export default function KnowledgeBase() {
             )}
 
             {!searching && query && searchResults.length === 0 && (
-              <div className="rounded-xl p-10 text-center" style={CARD}>
+              <div className="rounded p-10 text-center" style={CARD}>
                 <Search size={32} className="text-gray-600 mx-auto mb-3" />
                 <p className="text-sm text-gray-400">Aucun résultat trouvé pour <strong>"{query}"</strong></p>
                 <p className="text-xs text-gray-600 mt-1">Essayez de synchroniser la KB ou modifiez votre requête.</p>
@@ -390,7 +390,7 @@ export default function KnowledgeBase() {
                   >
                     <div
                       className={clsx(
-                        'max-w-[75%] rounded-xl px-4 py-3 text-sm leading-relaxed',
+                        'max-w-[75%] rounded px-4 py-3 text-sm leading-relaxed',
                         msg.role === 'user'
                           ? 'text-white'
                           : 'text-gray-200'
@@ -418,7 +418,7 @@ export default function KnowledgeBase() {
               )}
               {chatLoading && (
                 <div className="flex justify-start">
-                  <div className="rounded-xl px-4 py-3" style={CARD}>
+                  <div className="rounded px-4 py-3" style={CARD}>
                     <Loader2 size={14} className="animate-spin text-violet-400" />
                   </div>
                 </div>
@@ -462,7 +462,7 @@ export default function KnowledgeBase() {
             <div className="flex items-center gap-2">
               <input
                 type="text"
-                placeholder="ID ticket Zammad (ex: 42)"
+                placeholder="ID ticket Zammad (ex. 42)"
                 value={generateTicketId}
                 onChange={e => setGenerateTicketId(e.target.value)}
                 className="field flex-1 max-w-xs"
@@ -483,7 +483,7 @@ export default function KnowledgeBase() {
                 <Loader2 size={18} className="animate-spin text-violet-400" />
               </div>
             ) : articles.length === 0 ? (
-              <div className="rounded-xl p-10 text-center" style={CARD}>
+              <div className="rounded p-10 text-center" style={CARD}>
                 <FileText size={32} className="text-gray-600 mx-auto mb-3" />
                 <p className="text-sm text-gray-400">Aucun article KB</p>
                 <p className="text-xs text-gray-600 mt-1">Générez des articles depuis des tickets Zammad ou synchronisez.</p>
@@ -493,7 +493,7 @@ export default function KnowledgeBase() {
                 {articles.map(article => {
                   const expanded = expandedArticle === article.id
                   return (
-                    <div key={article.id} className="rounded-xl p-4" style={CARD}>
+                    <div key={article.id} className="rounded p-4" style={CARD}>
                       <div className="flex items-start justify-between gap-3 mb-2">
                         <div className="flex-1 min-w-0">
                           <h3 className="text-sm font-semibold text-gray-200 mb-1">{article.title}</h3>
@@ -558,7 +558,7 @@ export default function KnowledgeBase() {
         {activeTab === 'config' && (
           <div className="max-w-lg mx-auto space-y-6">
 
-            <div className="rounded-xl p-5" style={CARD}>
+            <div className="rounded p-5" style={CARD}>
               <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Moteur d'embeddings</h2>
               <div className="flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-violet-400" />
@@ -570,7 +570,7 @@ export default function KnowledgeBase() {
               </p>
             </div>
 
-            <div className="rounded-xl p-5 space-y-4" style={CARD}>
+            <div className="rounded p-5 space-y-4" style={CARD}>
               <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">LLM pour la synthèse</h2>
 
               <div>
@@ -639,7 +639,7 @@ export default function KnowledgeBase() {
 
             </div>
 
-            <div className="rounded-xl p-5 space-y-3" style={CARD}>
+            <div className="rounded p-5 space-y-3" style={CARD}>
               <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Synchronisation Zammad</h2>
               <div className="flex items-center justify-between text-sm">
                 <span className="text-gray-400">Dernière sync</span>

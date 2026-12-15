@@ -217,22 +217,22 @@ export default function DrPlan() {
               </div>
 
               <div className="grid grid-cols-3 gap-4">
-                <div className="rounded-xl p-4" style={CARD}>
+                <div className="rounded p-4" style={CARD}>
                   <div className="flex items-center gap-2 mb-1"><Clock size={13} className="text-harmony-400" /><span className="text-xs text-gray-400">RTO</span></div>
                   <p className="text-2xl font-bold text-white">{selected.rto_minutes}<span className="text-sm text-gray-500 ml-1">min</span></p>
                 </div>
-                <div className="rounded-xl p-4" style={CARD}>
+                <div className="rounded p-4" style={CARD}>
                   <div className="flex items-center gap-2 mb-1"><Shield size={13} className="text-harmony-400" /><span className="text-xs text-gray-400">RPO</span></div>
                   <p className="text-2xl font-bold text-white">{selected.rpo_minutes}<span className="text-sm text-gray-500 ml-1">min</span></p>
                 </div>
-                <div className="rounded-xl p-4" style={CARD}>
+                <div className="rounded p-4" style={CARD}>
                   <div className="flex items-center gap-2 mb-1"><CheckCircle size={13} className="text-gray-400" /><span className="text-xs text-gray-400">Dernier contrôle</span></div>
                   <p className="text-sm font-medium text-white">{selected.last_tested ? new Date(selected.last_tested).toLocaleString('fr-FR') : ''}</p>
                 </div>
               </div>
 
               {selected.test_details.length > 0 && (
-                <div className="rounded-xl p-4 space-y-2" style={CARD}>
+                <div className="rounded p-4 space-y-2" style={CARD}>
                   <p className="text-xs text-gray-400">Résultat du contrôle</p>
                   {selected.test_details.map(d => (
                     <p key={d.vm} className="flex items-center gap-2 text-sm text-gray-200">
@@ -246,7 +246,7 @@ export default function DrPlan() {
               )}
 
               {selected.vm_names && (
-                <div className="rounded-xl p-4" style={CARD}>
+                <div className="rounded p-4" style={CARD}>
                   <p className="text-xs text-gray-400 mb-2">VMs concernées</p>
                   <div className="flex flex-wrap gap-2">
                     {selected.vm_names.split(',').filter(Boolean).map(v => (
@@ -258,7 +258,7 @@ export default function DrPlan() {
                 </div>
               )}
 
-              <div className="rounded-xl p-5" style={CARD}>
+              <div className="rounded p-5" style={CARD}>
                 <p className="text-xs text-gray-400 mb-3">Étapes de reprise</p>
                 <pre className="text-sm text-gray-300 whitespace-pre-wrap font-mono leading-relaxed">{selected.steps}</pre>
               </div>

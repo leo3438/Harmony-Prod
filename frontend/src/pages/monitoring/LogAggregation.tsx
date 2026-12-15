@@ -97,10 +97,10 @@ export default function LogAggregation() {
             <select value={level} onChange={e => setLevel(e.target.value)}
               className="field">
               <option value="all">Tous niveaux</option>
-              <option value="error">Error</option>
-              <option value="warn">Warn</option>
+              <option value="error">Erreur</option>
+              <option value="warn">Avertissement</option>
               <option value="info">Info</option>
-              <option value="debug">Debug</option>
+              <option value="debug">Débogage</option>
             </select>
           </div>
           <select value={vm} onChange={e => setVm(e.target.value)}
@@ -116,7 +116,7 @@ export default function LogAggregation() {
 
         <LoadError message={error} />
 
-        <div className="flex-1 rounded-xl overflow-hidden" style={CARD}>
+        <div className="flex-1 rounded overflow-hidden" style={CARD}>
           <div className="flex items-center gap-3 px-3 py-2 border-b" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--line)' }}>
             <div className="flex gap-1.5">
               <div className="w-3 h-3 rounded-full bg-red-500/70" />

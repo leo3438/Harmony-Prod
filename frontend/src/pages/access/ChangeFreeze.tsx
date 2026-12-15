@@ -109,7 +109,7 @@ export default function ChangeFreezeePage() {
 
       {activeFreeze && (
         <div
-          className="rounded-xl p-4 flex items-start gap-3"
+          className="rounded p-4 flex items-start gap-3"
           style={{
             backgroundColor: activeFreeze.severity === 'hard' ? 'color-mix(in srgb, var(--err) 12%, transparent)' : 'color-mix(in srgb, var(--warn) 12%, transparent)',
             border: `1px solid ${activeFreeze.severity === 'hard' ? 'color-mix(in srgb, var(--err) 40%, transparent)' : 'color-mix(in srgb, var(--warn) 40%, transparent)'}`,
@@ -143,7 +143,7 @@ export default function ChangeFreezeePage() {
         </div>
       )}
 
-      <div className="rounded-xl overflow-hidden" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+      <div className="card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
@@ -206,7 +206,7 @@ export default function ChangeFreezeePage() {
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
           <div
-            className="w-full max-w-lg rounded-2xl p-6 space-y-5"
+            className="w-full max-w-lg rounded p-6 space-y-5"
             style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}
           >
             <div className="flex items-center gap-2">
@@ -221,7 +221,7 @@ export default function ChangeFreezeePage() {
                   type="text"
                   value={form.title}
                   onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
-                  placeholder="ex: Maintenance mensuelle"
+                  placeholder="ex. Maintenance mensuelle"
                   className="field w-full"
                 />
               </div>

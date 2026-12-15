@@ -55,7 +55,7 @@ function Section({ title, children, defaultOpen = true }: {
 }) {
   const [open, setOpen] = useState(defaultOpen)
   return (
-    <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
+    <div className="rounded overflow-hidden" style={{ border: '1px solid var(--line)' }}>
       <button
         onClick={() => setOpen(o => !o)}
         className="w-full flex items-center justify-between px-5 py-3.5 text-left"
@@ -81,12 +81,12 @@ const METRICS = [
   { name: 'harmony_vm_memory_total_bytes',  type: 'gauge',   desc: 'RAM totale VM/LXC (octets)',        labels: 'cluster, node, vmid, name, type' },
   { name: 'harmony_vm_disk_used_bytes',     type: 'gauge',   desc: 'Disque utilisé VM/LXC (octets)',    labels: 'cluster, node, vmid, name, type' },
   { name: 'harmony_vm_disk_total_bytes',    type: 'gauge',   desc: 'Disque total VM/LXC (octets)',      labels: 'cluster, node, vmid, name, type' },
-  { name: 'harmony_vm_uptime_seconds',      type: 'counter', desc: 'Uptime VM/LXC (secondes)',          labels: 'cluster, node, vmid, name, type' },
+  { name: 'harmony_vm_uptime_seconds',      type: 'counter', desc: 'Temps de marche VM/LXC (secondes)',          labels: 'cluster, node, vmid, name, type' },
   { name: 'harmony_vm_running',             type: 'gauge',   desc: '1 si VM/LXC en marche',             labels: 'cluster, node, vmid, name, type, status' },
   { name: 'harmony_node_cpu_ratio',         type: 'gauge',   desc: 'Ratio CPU nœud (0–1)',              labels: 'cluster, node' },
   { name: 'harmony_node_memory_used_bytes', type: 'gauge',   desc: 'RAM utilisée nœud (octets)',        labels: 'cluster, node' },
   { name: 'harmony_node_memory_total_bytes',type: 'gauge',   desc: 'RAM totale nœud (octets)',          labels: 'cluster, node' },
-  { name: 'harmony_node_uptime_seconds',    type: 'counter', desc: 'Uptime nœud (secondes)',            labels: 'cluster, node' },
+  { name: 'harmony_node_uptime_seconds',    type: 'counter', desc: 'Temps de marche du nœud (secondes)',            labels: 'cluster, node' },
   { name: 'harmony_node_online',            type: 'gauge',   desc: '1 si nœud en ligne',                labels: 'cluster, node, status' },
   { name: 'harmony_scrape_success',         type: 'gauge',   desc: '1 si scrape cluster OK',            labels: 'cluster' },
   { name: 'harmony_scrape_duration_seconds',type: 'gauge',   desc: 'Durée du scrape cluster (secondes)',labels: 'cluster' },
@@ -148,7 +148,7 @@ scrape_configs:
     { title: 'RAM utilisée par VM',     query: 'harmony_vm_memory_used_bytes / harmony_vm_memory_total_bytes' },
     { title: 'Nombre de VMs actives',   query: 'sum by (cluster) (harmony_vm_running)' },
     { title: 'Nœuds hors ligne',        query: 'sum by (cluster) (harmony_node_online == 0)' },
-    { title: 'Uptime nœud (heures)',    query: 'harmony_node_uptime_seconds / 3600' },
+    { title: 'Temps de marche du nœud (heures)',    query: 'harmony_node_uptime_seconds / 3600' },
     { title: 'Durée scrape cluster',    query: 'harmony_scrape_duration_seconds' },
   ]
 
@@ -161,7 +161,7 @@ scrape_configs:
         </div>
 </>} clusterPicker={false} />
 <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
-<Section title="Endpoint">
+<Section title="Adresse de collecte">
         <div className="flex items-center gap-2 p-3 rounded-lg" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
           <span className="text-xs font-mono text-harmony-300 flex-1 truncate">{metricsUrl}</span>
           <CopyBtn text={metricsUrl} />

@@ -195,7 +195,7 @@ export default function Runbooks() {
                   </button>
                 </div>
               </div>
-              <div className="rounded-xl p-5" style={CARD}>
+              <div className="rounded p-5" style={CARD}>
                 <pre className="text-sm text-gray-300 whitespace-pre-wrap font-mono leading-relaxed">{selected.content}</pre>
               </div>
               <p className="text-xs text-gray-600 mt-3">

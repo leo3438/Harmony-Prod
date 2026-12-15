@@ -65,7 +65,7 @@ export function JobHistory() {
       <LoadError message={error} />
       {jobs?.length === 0 && <p className="text-sm text-gray-500">Aucun script lancé pour l'instant.</p>}
       {jobs && jobs.length > 0 && (
-        <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
+        <div className="rounded overflow-hidden" style={{ border: '1px solid var(--line)' }}>
           {jobs.map(j => {
             const [label, color] = STATUS[j.status] ?? [j.status, 'text-gray-400 bg-gray-800/60']
             return (

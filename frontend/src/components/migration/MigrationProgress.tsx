@@ -35,7 +35,7 @@ export function MigrationProgress({ job, form }: Props) {
             {job.status === 'success' && 'Migration terminée'}
             {job.status === 'error'   && 'Échec de la migration'}
           </h2>
-          <p className="text-xs text-gray-500 font-mono">Job #{job.job_id}</p>
+          <p className="text-xs text-gray-500 font-mono">Migration {job.job_id}</p>
         </div>
       </div>
 

@@ -128,8 +128,8 @@ export default function RollingUpdate() {
               <button onClick={() => setSession(null)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-harmony-400" style={INPUT}><RefreshCw size={14} /> Nouvelle session</button>
             )}
           </div>
-          {pollFailed && <p className="rounded-xl p-4 text-sm text-yellow-300" style={CARD}>Le suivi ne répond plus : l'état affiché n'est peut-être plus à jour.</p>}
-          <div className="rounded-xl divide-y divide-[var(--line)]" style={CARD}>
+          {pollFailed && <p className="rounded p-4 text-sm text-yellow-300" style={CARD}>Le suivi ne répond plus : l'état affiché n'est peut-être plus à jour.</p>}
+          <div className="rounded divide-y divide-[var(--line)]" style={CARD}>
             {session.vms.map(vm => (
               <div key={vm.vmid} className="flex items-start gap-3 px-4 py-3">
                 <span style={{ color: VM[vm.status].color }}>{VM[vm.status].icon}</span>
@@ -156,7 +156,7 @@ export default function RollingUpdate() {
             {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
 
-          <div className="rounded-xl p-5 space-y-3" style={CARD}>
+          <div className="rounded p-5 space-y-3" style={CARD}>
             <h2 className="text-sm font-semibold text-white">Action</h2>
             <div className="flex gap-4">
               {(Object.keys(ACTIONS) as RUSession['action'][]).map(a => (
@@ -174,7 +174,7 @@ export default function RollingUpdate() {
             )}
           </div>
 
-          <div className="rounded-xl p-5 space-y-2" style={CARD}>
+          <div className="rounded p-5 space-y-2" style={CARD}>
             <div className="flex justify-between">
               <h2 className="text-sm font-semibold text-white">VM et conteneurs ({chosen.size} choisi{chosen.size > 1 ? 's' : ''})</h2>
               {vms.length > 0 && (
@@ -194,7 +194,7 @@ export default function RollingUpdate() {
             ))}
           </div>
 
-          <div className="rounded-xl p-5 flex gap-6" style={CARD}>
+          <div className="rounded p-5 flex gap-6" style={CARD}>
             <label className="text-xs text-gray-400">VM en même temps
               <select value={maxConcurrent} onChange={e => setMaxConcurrent(Number(e.target.value))} className="field block mt-1">
                 {[1, 2, 3].map(n => <option key={n}>{n}</option>)}
@@ -210,7 +210,7 @@ export default function RollingUpdate() {
           <button
             onClick={() => confirming ? start() : setConfirming(true)}
             disabled={starting || chosen.size === 0 || (action === 'command' && !command.trim())}
-            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-medium text-white disabled:opacity-40"
+            className="w-full flex items-center justify-center gap-2 py-3 rounded text-sm font-medium text-white disabled:opacity-40"
             style={{ backgroundColor: confirming ? 'var(--err)' : 'var(--acc)' }}
           >
             <Play size={16} />

@@ -133,20 +133,20 @@ export default function NodeMaintenance() {
     <div className="flex flex-col h-full">
       <Header title="Maintenance des nœuds" clusterPicker={false} />
 <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
-        <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+        <div className="card p-5 space-y-4">
           <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Sélection</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="text-xs text-gray-400 block mb-1">Cluster</label>
               <select className={inputCls} value={selectedCluster} onChange={e => { setSelectedCluster(e.target.value); setSelectedNode('') }}>
-                <option value="">-- Sélectionner --</option>
+                <option value="">Choisir…</option>
                 {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </div>
             <div>
               <label className="text-xs text-gray-400 block mb-1">Nœud</label>
               <select className={inputCls} value={selectedNode} onChange={e => setSelectedNode(e.target.value)}>
-                <option value="">-- Sélectionner --</option>
+                <option value="">Choisir…</option>
                 {availableNodes.map(n => <option key={n} value={n}>{n}</option>)}
               </select>
             </div>
@@ -157,7 +157,7 @@ export default function NodeMaintenance() {
 
         {selectedNode && !error && (
           <>
-            <div className="rounded-xl p-5" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+            <div className="card p-5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <h2 className="text-sm font-semibold text-white">{selectedNode}</h2>
@@ -218,7 +218,7 @@ export default function NodeMaintenance() {
               {sessions.length === 0 ? (
                 <p className="text-sm text-gray-600 text-center py-8">Aucune session enregistrée</p>
               ) : (
-                <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
+                <div className="rounded overflow-hidden" style={{ border: '1px solid var(--line)' }}>
                   <table className="w-full text-xs">
                     <thead>
                       <tr style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
@@ -260,7 +260,7 @@ export default function NodeMaintenance() {
 
       {showStartModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div className="w-full max-w-lg rounded-2xl p-6 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+          <div className="w-full max-w-lg rounded p-6 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
             <h2 className="text-base font-semibold text-white">Mettre {selectedNode} en maintenance</h2>
 
             <div>
@@ -269,7 +269,7 @@ export default function NodeMaintenance() {
                 className={inputCls + ' h-20 resize-none'}
                 value={startForm.reason}
                 onChange={e => setStartForm(p => ({ ...p, reason: e.target.value }))}
-                placeholder="Ex: Mise à jour firmware, remplacement RAM..."
+                placeholder="ex. mise à jour du firmware, remplacement de la RAM"
               />
             </div>
 

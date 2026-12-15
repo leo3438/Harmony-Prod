@@ -64,7 +64,7 @@ export default function ServiceInventory() {
         </div>
 
         {error ? null : filtered.length === 0 ? (
-          <div className="rounded-xl p-8 text-center" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+          <div className="card p-8 text-center">
             <Database size={32} className="text-gray-600 mx-auto mb-3" />
             <p className="text-sm text-gray-400">Aucune découverte disponible.</p>
             <p className="text-xs text-gray-500 mt-1">
@@ -72,7 +72,7 @@ export default function ServiceInventory() {
             </p>
           </div>
         ) : (
-          <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
+          <div className="rounded overflow-hidden" style={{ border: '1px solid var(--line)' }}>
             <table className="w-full text-sm">
               <thead>
                 <tr style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>

@@ -61,7 +61,7 @@ export default function TerraformExport() {
       <Header title="Export Terraform" subtitle="Exportez votre infrastructure Proxmox en fichiers Terraform pour IaC" clusterPicker={false} />
       <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
 <div
-        className="rounded-xl p-4 flex items-center gap-4 flex-wrap"
+        className="rounded p-4 flex items-center gap-4 flex-wrap"
         style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}
       >
         <div className="flex items-center gap-3 flex-1 min-w-48">
@@ -97,7 +97,7 @@ export default function TerraformExport() {
           ].map(s => (
             <div
               key={s.label}
-              className="px-4 py-3 rounded-xl flex items-center gap-3"
+              className="px-4 py-3 rounded flex items-center gap-3"
               style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}
             >
               <span className="text-2xl font-bold" style={{ color: s.color }}>{s.value}</span>
@@ -105,7 +105,7 @@ export default function TerraformExport() {
             </div>
           ))}
           <div
-            className="px-4 py-3 rounded-xl flex items-center gap-2 flex-wrap"
+            className="px-4 py-3 rounded flex items-center gap-2 flex-wrap"
             style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}
           >
             <span className="text-xs text-gray-500">Nœuds :</span>
@@ -117,7 +117,7 @@ export default function TerraformExport() {
       )}
 
       <div
-        className="rounded-xl overflow-hidden"
+        className="rounded overflow-hidden"
         style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}
       >
         <div
@@ -153,7 +153,7 @@ export default function TerraformExport() {
       </div>
 
       <div
-        className="rounded-xl p-4 flex items-start gap-3"
+        className="rounded p-4 flex items-start gap-3"
         style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}
       >
         <Code2 size={16} className="text-gray-500 flex-shrink-0 mt-0.5" />

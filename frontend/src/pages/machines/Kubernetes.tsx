@@ -142,7 +142,7 @@ export default function Kubernetes() {
         </div>
 
         {showForm && (
-          <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+          <div className="card p-5 space-y-4">
             <h3 className="text-sm font-semibold text-white">Nouveau cluster Kubernetes</h3>
             {[
               { key: 'name',    label: 'Nom',         placeholder: 'prod-k8s' },
@@ -205,7 +205,7 @@ export default function Kubernetes() {
             </div>
 
             {activeView === 'nodes' && (
-              <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
+              <div className="rounded overflow-hidden" style={{ border: '1px solid var(--line)' }}>
                 <table className="w-full text-sm">
                   <thead>
                     <tr style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
@@ -245,7 +245,7 @@ export default function Kubernetes() {
                 {namespaces.map(ns => (
                   <div key={ns}>
                     <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">{ns}</h3>
-                    <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
+                    <div className="rounded overflow-hidden" style={{ border: '1px solid var(--line)' }}>
                       <table className="w-full text-sm">
                         <thead>
                           <tr style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>

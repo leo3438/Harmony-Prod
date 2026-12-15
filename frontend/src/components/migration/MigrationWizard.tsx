@@ -263,7 +263,7 @@ function StepSource({ form, set, clusters, onNext }: {
         <Field label="Type">
           <Select value={form.vm_type} onChange={v => set({ vm_type: v, dst_storage: '' })}>
             <option value="qemu">VM (QEMU)</option>
-            <option value="lxc">Container (LXC)</option>
+            <option value="lxc">Conteneur (LXC)</option>
           </Select>
         </Field>
         <Field label="VMID">
@@ -271,7 +271,7 @@ function StepSource({ form, set, clusters, onNext }: {
             type="number"
             value={form.vmid ?? ''}
             onChange={e => set({ vmid: e.target.value ? parseInt(e.target.value) : null })}
-            placeholder="ex: 100"
+            placeholder="ex. 100"
             className="field w-full"
           />
         </Field>

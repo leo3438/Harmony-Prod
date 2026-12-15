@@ -294,7 +294,7 @@ export default function Clients() {
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="Clients" subtitle="Gestion multi-tenant des ressources" />
+      <Header title="Clients" subtitle="Les ressources de chaque client" />
 
       <div className="px-4 md:px-6 pt-4 pb-16 flex flex-1 gap-4 overflow-hidden">
         <div className="w-80 flex flex-col gap-3 flex-shrink-0">
@@ -345,7 +345,7 @@ export default function Clients() {
 
         {selectedClient ? (
           <div className="flex-1 overflow-y-auto space-y-4">
-            <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
+            <div className="card">
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
                   <div
@@ -422,7 +422,7 @@ export default function Clients() {
               )}
             </div>
 
-            <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
+            <div className="card">
               <div className="flex items-center justify-between mb-3">
                 <h3 className="font-medium text-white flex items-center gap-2">
                   <Server size={16} />
@@ -472,7 +472,7 @@ export default function Clients() {
               )}
             </div>
 
-            <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
+            <div className="card">
               <div className="flex items-center justify-between mb-3">
                 <h3 className="font-medium text-white flex items-center gap-2">
                   <KeyRound size={16} />
@@ -557,7 +557,7 @@ export default function Clients() {
               )}
             </div>
 
-            <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
+            <div className="card">
               <div className="flex items-center justify-between mb-3">
                 <h3 className="font-medium text-white flex items-center gap-2">
                   <FileText size={16} />
@@ -639,7 +639,7 @@ export default function Clients() {
           <div className="flex-1 flex items-center justify-center text-gray-500">
             <div className="text-center">
               <Users size={48} className="mx-auto mb-3 opacity-20" />
-              <p>Sélectionne un client pour voir le détail</p>
+              <p>Choisissez un client pour voir le détail</p>
             </div>
           </div>
         )}
@@ -648,7 +648,7 @@ export default function Clients() {
       {/* Modal création / édition */}
       {showForm && editingClient !== null && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-gray-800 rounded-xl border border-gray-700 w-full max-w-md">
+          <div className="bg-gray-800 rounded border border-gray-700 w-full max-w-md">
             <div className="flex items-center justify-between p-4 border-b border-gray-700">
               <h2 className="font-semibold text-white">
                 {editingClient.id ? 'Modifier le client' : 'Nouveau client'}
@@ -753,7 +753,7 @@ export default function Clients() {
 
       {showReportForm && editingReport !== null && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-gray-800 rounded-xl border border-gray-700 w-full max-w-md">
+          <div className="bg-gray-800 rounded border border-gray-700 w-full max-w-md">
             <div className="flex items-center justify-between p-4 border-b border-gray-700">
               <h2 className="font-semibold text-white">
                 {editingReport.id ? 'Modifier le rapport' : 'Nouveau rapport'}
@@ -842,7 +842,7 @@ export default function Clients() {
 
       {showAssign && selectedClient && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-gray-800 rounded-xl border border-gray-700 w-full max-w-lg">
+          <div className="bg-gray-800 rounded border border-gray-700 w-full max-w-lg">
             <div className="flex items-center justify-between p-4 border-b border-gray-700">
               <h2 className="font-semibold text-white">
                 Assigner des VMs, {selectedClient.name}

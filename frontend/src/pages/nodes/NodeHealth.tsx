@@ -107,7 +107,7 @@ export default function NodeHealth() {
         {data && (
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+              <div className="card p-5 space-y-4">
                 <div className="flex items-center gap-2">
                   <Cpu size={16} className="text-harmony-400" />
                   <h2 className="text-sm font-semibold text-white">CPU</h2>
@@ -139,7 +139,7 @@ export default function NodeHealth() {
                 </div>
               </div>
 
-              <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+              <div className="card p-5 space-y-4">
                 <div className="flex items-center gap-2">
                   <MemoryStick size={16} className="text-blue-400" />
                   <h2 className="text-sm font-semibold text-white">RAM</h2>
@@ -163,7 +163,7 @@ export default function NodeHealth() {
                     <p className="text-gray-300">{fmtBytes(data.status.memory?.free ?? 0)}</p>
                   </div>
                   <div className="rounded-lg px-3 py-2" style={{ backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }}>
-                    <p className="text-gray-500 mb-0.5">Uptime</p>
+                    <p className="text-gray-500 mb-0.5">En marche depuis</p>
                     <p className="text-gray-300">{fmtUptime(data.status.uptime ?? 0)}</p>
                   </div>
                   <div className="rounded-lg px-3 py-2" style={{ backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }}>
@@ -184,7 +184,7 @@ export default function NodeHealth() {
                   const used = typeof disk.used === 'number' ? disk.used : null
                   const diskPct = used !== null && disk.size > 0 ? (used / disk.size) * 100 : 0
                   return (
-                    <div key={disk.devpath} className="rounded-xl p-4 space-y-3"
+                    <div key={disk.devpath} className="rounded p-4 space-y-3"
                       style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                       <div className="flex items-center justify-between">
                         <span className="text-sm font-mono text-white">{disk.devpath}</span>
@@ -217,7 +217,7 @@ export default function NodeHealth() {
                 <Network size={15} className="text-cyan-400" />
                 <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Interfaces réseau</h2>
               </div>
-              <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
+              <div className="rounded overflow-hidden" style={{ border: '1px solid var(--line)' }}>
                 <table className="w-full text-sm">
                   <thead>
                     <tr style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>

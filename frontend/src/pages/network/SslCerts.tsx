@@ -83,15 +83,15 @@ export default function SslCerts() {
         
 
         <div className="grid grid-cols-3 gap-4">
-          <div className="rounded-xl p-4" style={CARD}>
+          <div className="rounded p-4" style={CARD}>
             <div className="flex items-center gap-2 mb-1"><AlertTriangle size={14} className="text-red-400" /><span className="text-xs text-gray-400">Expirés</span></div>
             <p className="text-2xl font-bold text-red-400">{expired.length}</p>
           </div>
-          <div className="rounded-xl p-4" style={CARD}>
+          <div className="rounded p-4" style={CARD}>
             <div className="flex items-center gap-2 mb-1"><Clock size={14} className="text-orange-400" /><span className="text-xs text-gray-400">Expire dans 30j</span></div>
             <p className="text-2xl font-bold text-orange-400">{expiring30.length}</p>
           </div>
-          <div className="rounded-xl p-4" style={CARD}>
+          <div className="rounded p-4" style={CARD}>
             <div className="flex items-center gap-2 mb-1"><CheckCircle size={14} className="text-emerald-400" /><span className="text-xs text-gray-400">Valides</span></div>
             <p className="text-2xl font-bold text-emerald-400">{certs.length - expired.length - expiring30.length}</p>
           </div>
@@ -99,7 +99,7 @@ export default function SslCerts() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {[...certs].sort((a, b) => new Date(a.expires_at).getTime() - new Date(b.expires_at).getTime()).map(cert => (
-            <div key={cert.id} className="rounded-xl p-4 space-y-3" style={CARD}>
+            <div key={cert.id} className="rounded p-4 space-y-3" style={CARD}>
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-2">
                   <Shield size={16} className="text-harmony-400 flex-shrink-0 mt-0.5" />
@@ -133,7 +133,7 @@ export default function SslCerts() {
         </div>
 
         {certs.length === 0 && !loading && !error && (
-          <div className="rounded-xl p-12 text-center" style={CARD}>
+          <div className="rounded p-12 text-center" style={CARD}>
             <Shield size={40} className="mx-auto mb-3 text-gray-600" />
             <p className="text-gray-400">Aucun certificat suivi</p>
             <button onClick={() => { setEditing(EMPTY); setModal(true) }}
@@ -146,7 +146,7 @@ export default function SslCerts() {
 
       {modal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div className="w-full max-w-md rounded-2xl p-6 space-y-4" style={CARD}>
+          <div className="w-full max-w-md rounded p-6 space-y-4" style={CARD}>
             <h2 className="text-base font-semibold text-white">{editing.id ? 'Modifier' : 'Ajouter'} un certificat</h2>
             {[
               { key: 'name', label: 'Nom', placeholder: 'Mon cert nginx' },

@@ -1,3 +1,4 @@
+import { Segmented } from '../../components/ui/Segmented'
 import { LoadError } from '../../components/ui/LoadError'
 import { errorMessage } from '../../api/errors'
 import { useState, useEffect } from 'react'
@@ -102,14 +103,10 @@ export default function AnsibleRunner() {
 <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
 <LoadError message={error} />
 
-      <div className="flex gap-1 p-1 rounded-lg w-fit" style={{ backgroundColor: 'var(--side)' }}>
-        {(['playbooks', 'jobs'] as const).map(t => (
-          <button key={t} onClick={() => setTab(t)}
-            className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${tab === t ? 'bg-harmony-500 text-on' : 'text-gray-400 hover:text-gray-200'}`}>
-            {t === 'playbooks' ? `Playbooks (${playbooks.length})` : `Jobs (${jobs.length})`}
-          </button>
-        ))}
-      </div>
+      <Segmented label="Vue" value={tab} onChange={setTab} options={[
+        { value: 'playbooks', label: `Playbooks ${playbooks.length}` },
+        { value: 'jobs', label: `Exécutions ${jobs.length}` },
+      ]} />
 
       {tab === 'playbooks' && (
         <div className="space-y-4">
@@ -173,7 +170,7 @@ export default function AnsibleRunner() {
       {tab === 'jobs' && (
         <div className="space-y-3">
           {jobs.length === 0 ? (
-            <p className="text-center text-gray-500 py-10">Aucun job</p>
+            <p className="text-center text-gray-500 py-10">Aucune exécution</p>
           ) : jobs.map(j => {
             const pb = playbooks.find(p => p.id === j.playbook_id)
             return (

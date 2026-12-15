@@ -63,7 +63,7 @@ function MiniChart({ data, title, series, tf }: MiniChartProps) {
   const filtered = data.filter(d => series.some(s => d[s.key] != null))
 
   return (
-    <div className="rounded-xl p-4" style={{ backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }}>
+    <div className="rounded p-4" style={{ backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }}>
       <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">{title}</p>
       <ResponsiveContainer width="100%" height={140}>
         <AreaChart data={filtered} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>

@@ -26,7 +26,7 @@ const ALL_DAYS: DayOfWeek[] = [0,1,2,3,4,5,6]
 
 const ACTION_LABELS: Record<ScheduleAction, string> = {
   start: 'Démarrer', stop: 'Arrêter', reboot: 'Redémarrer',
-  shutdown: 'Arrêt propre', snapshot: 'Snapshot', backup: 'Backup',
+  shutdown: 'Arrêt propre', snapshot: 'Snapshot', backup: 'Sauvegarde',
 }
 const ACTION_COLORS: Record<ScheduleAction, string> = {
   start: 'text-emerald-400', stop: 'text-red-400', reboot: 'text-yellow-400',
@@ -121,7 +121,7 @@ function ScheduleForm({ target, clusters, onSave, onCancel }: FormProps) {
         <div className="col-span-2">
           <label className="block text-xs text-gray-400 mb-1">Nom</label>
           <input value={name} onChange={e => setName(e.target.value)}
-                 placeholder="ex: Backup nuit" className={inputCls} />
+                 placeholder="ex. sauvegarde de nuit" className={inputCls} />
         </div>
         {!target && <>
         <div>

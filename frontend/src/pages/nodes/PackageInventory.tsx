@@ -1,6 +1,7 @@
+import { Segmented } from '../../components/ui/Segmented'
 import { useState } from 'react'
 import {
-  Server, Search, RefreshCw, Loader2,
+  Search, RefreshCw, Loader2,
   ArrowUpCircle, ShieldAlert
 } from '../../components/ui/icon'
 import { useNodeChoice } from '../../hooks/useNodeChoice'
@@ -49,19 +50,8 @@ export default function PackageInventory() {
         </button>
 </>} clusterPicker={false} />
 <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
-<div className="flex gap-2">
-        {nodes.map(n => (
-          <button
-            key={n}
-            onClick={() => setNode(n)}
-            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 ${
-              node === n ? 'bg-harmony-500 text-on' : 'bg-[var(--line)] text-gray-300 hover:bg-[var(--ctl)]'
-            }`}
-          >
-            <Server size={13} />{n}
-          </button>
-        ))}
-      </div>
+<Segmented label="Nœud" value={node} onChange={setNode}
+        options={nodes.map(n => ({ value: n, label: n }))} />
 
       <LoadError message={nodesError ?? error} />
 
@@ -131,7 +121,7 @@ export default function PackageInventory() {
                     {pkg.upgrade ? (
                       <div className="flex items-center gap-2">
                         <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-orange-900/50 text-orange-300">
-                          <ArrowUpCircle size={10} />UPDATE
+                          <ArrowUpCircle size={10} />À METTRE À JOUR
                         </span>
                         {pkg.security && (
                           <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-900/50 text-red-300">
@@ -150,7 +140,7 @@ export default function PackageInventory() {
           </table>
         </div>
         {filtered.length === 0 && !error && !loading && (
-          <div className="text-center py-10 text-gray-500 text-sm">Aucun package trouvé.</div>
+          <div className="text-center py-10 text-gray-500 text-sm">Aucun paquet trouvé.</div>
         )}
       </div>
 </div>

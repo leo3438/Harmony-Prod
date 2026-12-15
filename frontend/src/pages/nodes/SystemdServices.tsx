@@ -1,6 +1,7 @@
+import { Segmented } from '../../components/ui/Segmented'
 import { useState } from 'react'
 import {
-  Play, Square, RotateCw, Server, CheckCircle2,
+  Play, Square, RotateCw, CheckCircle2,
   XCircle, AlertCircle, Loader2, RefreshCw
 } from '../../components/ui/icon'
 import { useAppStore } from '../../store/appStore'
@@ -69,21 +70,8 @@ export default function SystemdServices() {
         </button>
 </>} clusterPicker={false} />
 <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
-<div className="flex gap-2">
-        {nodes.map(n => (
-          <button
-            key={n}
-            onClick={() => setNode(n)}
-            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 ${
-              node === n
-                ? 'bg-harmony-500 text-on'
-                : 'bg-[var(--line)] text-gray-300 hover:bg-[var(--ctl)]'
-            }`}
-          >
-            <Server size={13} />{n}
-          </button>
-        ))}
-      </div>
+<Segmented label="Nœud" value={node} onChange={setNode}
+        options={nodes.map(n => ({ value: n, label: n }))} />
 
       <LoadError message={nodesError ?? error} />
 

@@ -130,7 +130,7 @@ function RuleForm({ initial, clusters, channels, onSave, onCancel }: RuleFormPro
         <div className="col-span-2">
           <label className="block text-xs text-gray-400 mb-1">Nom de la règle</label>
           <input value={name} onChange={e => setName(e.target.value)}
-                 placeholder="ex: CPU critique prod" className={inputCls} />
+                 placeholder="ex. CPU critique prod" className={inputCls} />
         </div>
         <div>
           <label className="block text-xs text-gray-400 mb-1">Cluster</label>

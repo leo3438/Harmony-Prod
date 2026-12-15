@@ -1,3 +1,4 @@
+import { Segmented } from '../../components/ui/Segmented'
 import { useClusterChoice } from '../../hooks/useNodeChoice'
 import { LoadError } from '../../components/ui/LoadError'
 import { errorMessage } from '../../api/errors'
@@ -63,7 +64,7 @@ export default function SdnManager() {
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="Réseau et VLAN" subtitle="Gestion des zones et VNets SDN Proxmox" actions={<>
+      <Header title="Réseau et VLAN" subtitle="Zones et VNets du SDN de Proxmox" actions={<>
 <div className="flex gap-3">
           <select value={clusterId} onChange={e => setClusterId(e.target.value)} className={selectCls}>
             {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -76,14 +77,9 @@ export default function SdnManager() {
 <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
 <LoadError message={error} />
 
-      <div className="flex gap-1 p-1 rounded-lg w-fit" style={{ backgroundColor: 'var(--side)' }}>
-        {(['zones', 'vnets'] as const).map(t => (
-          <button key={t} onClick={() => setTab(t)}
-            className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${tab === t ? 'bg-harmony-500 text-on' : 'text-gray-400 hover:text-gray-200'}`}>
-            {t === 'zones' ? 'Zones' : 'VNets'}
-          </button>
-        ))}
-      </div>
+      <Segmented label="Vue" value={tab} onChange={setTab} options={[
+        { value: 'zones', label: 'Zones' }, { value: 'vnets', label: 'VNets' },
+      ]} />
 
       {tab === 'zones' && (
         <div>
@@ -141,7 +137,7 @@ export default function SdnManager() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs text-gray-500 mb-1">VLAN Tag (optionnel)</label>
+                  <label className="block text-xs text-gray-500 mb-1">Tag VLAN (optionnel)</label>
                   <input value={form.tag} onChange={e => setForm(f => ({ ...f, tag: e.target.value }))}
                     placeholder="100" type="number" className={inputCls} />
                 </div>
@@ -162,7 +158,7 @@ export default function SdnManager() {
                 <tr style={{ borderBottom: '1px solid var(--line)' }}>
                   <th className="text-left px-4 py-3 text-gray-400 font-medium">VNet</th>
                   <th className="text-left px-4 py-3 text-gray-400 font-medium">Zone</th>
-                  <th className="text-left px-4 py-3 text-gray-400 font-medium">VLAN Tag</th>
+                  <th className="text-left px-4 py-3 text-gray-400 font-medium">Tag VLAN</th>
                   <th className="text-left px-4 py-3 text-gray-400 font-medium">Alias</th>
                   <th className="text-left px-4 py-3 text-gray-400 font-medium">Actions</th>
                 </tr>

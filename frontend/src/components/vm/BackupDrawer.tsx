@@ -89,11 +89,11 @@ export function BackupDrawer({ vm, onClose }: Props) {
       await createBackup(vm.cluster_id, vm.type as 'qemu' | 'lxc', vm.vmid, {
         node: vm.node, storage, compress, mode, notes,
       })
-      addToast(`Backup de ${vm.name} lance`, 'success')
+      addToast(`Sauvegarde de ${vm.name} lancée`, 'success')
       setNotes('')
       reload()
     } catch (e: unknown) {
-      addToast(`Échec backup: ${errorMessage(e)}`, 'error')
+      addToast(`Sauvegarde non lancée : ${errorMessage(e)}`, 'error')
     } finally {
       setCreating(false)
     }
@@ -110,10 +110,10 @@ export function BackupDrawer({ vm, onClose }: Props) {
     setConfirmDelete(null)
     try {
       await deleteBackup(vm.cluster_id, vm.node, volid)
-      addToast(`Backup supprime`, 'success')
+      addToast('Sauvegarde supprimée', 'success')
       setBackups(b => b.filter(x => x.volid !== volid))
     } catch (e: unknown) {
-      addToast(`Échec suppression: ${errorMessage(e)}`, 'error')
+      addToast(`Sauvegarde non supprimée : ${errorMessage(e)}`, 'error')
     } finally {
       setActionLoading(null)
     }
@@ -140,7 +140,7 @@ export function BackupDrawer({ vm, onClose }: Props) {
           <div>
             <div className="flex items-center gap-2">
               <HardDrive size={16} className="text-harmony-400" />
-              <h2 className="font-semibold text-white text-sm">Backups</h2>
+              <h2 className="font-semibold text-white text-sm">Sauvegardes</h2>
             </div>
             <p className="text-xs text-gray-500 mt-0.5">
               {vm.name} <span className="text-gray-600">·</span> #{vm.vmid}
@@ -226,14 +226,14 @@ export function BackupDrawer({ vm, onClose }: Props) {
                             <>
                               <button
                                 onClick={() => restore(bk.volid)}
-                                title="Restaurer ce backup"
+                                title="Restaurer cette sauvegarde"
                                 className="p-1.5 rounded text-yellow-400 hover:text-yellow-300 hover:bg-yellow-900/20 transition-colors"
                               >
                                 <RotateCcw size={13} />
                               </button>
                               <button
                                 onClick={() => setConfirmDelete(bk.volid)}
-                                title="Supprimer ce backup"
+                                title="Supprimer cette sauvegarde"
                                 className="p-1.5 rounded text-red-400 hover:text-red-300 hover:bg-red-900/20 transition-colors"
                               >
                                 <Trash2 size={13} />
@@ -247,7 +247,7 @@ export function BackupDrawer({ vm, onClose }: Props) {
                         <div className="rounded-lg px-3 py-2 flex items-center gap-3"
                              style={{ backgroundColor: 'color-mix(in srgb, var(--err) 30%, transparent)', border: '1px solid var(--err)' }}>
                           <AlertTriangle size={13} className="text-red-400 flex-shrink-0" />
-                          <span className="text-xs text-red-300 flex-1">Supprimer definitivement ?</span>
+                          <span className="text-xs text-red-300 flex-1">Supprimer définitivement ?</span>
                           <button
                             onClick={() => handleDelete(bk.volid)}
                             className="text-xs text-red-400 hover:text-red-300 font-medium"
@@ -278,9 +278,9 @@ export function BackupDrawer({ vm, onClose }: Props) {
 
             <div className="space-y-3">
               <div>
-                <label className="block text-xs text-gray-400 mb-1">Storage destination</label>
+                <label className="block text-xs text-gray-400 mb-1">Stockage de destination</label>
                 {storages.length === 0 ? (
-                  <p className="text-xs text-gray-500">Aucun storage backup disponible</p>
+                  <p className="text-xs text-gray-500">Aucun stockage de sauvegarde disponible</p>
                 ) : (
                   <select
                     value={storage}
@@ -330,7 +330,7 @@ export function BackupDrawer({ vm, onClose }: Props) {
                 <input
                   value={notes}
                   onChange={e => setNotes(e.target.value)}
-                  placeholder="ex: Avant mise à jour kernel"
+                  placeholder="ex. avant la mise à jour du noyau"
                   className="field w-full"
                 />
               </div>
@@ -347,8 +347,8 @@ export function BackupDrawer({ vm, onClose }: Props) {
                 className="btn bp w-full justify-center mt-1"
               >
                 {creating
-                  ? <><Loader2 size={14} className="animate-spin" /> Backup en cours...</>
-                  : <><Plus size={14} /> Lancer le backup</>
+                  ? <><Loader2 size={14} className="animate-spin" /> Sauvegarde en cours…</>
+                  : <><Plus size={14} /> Lancer la sauvegarde</>
                 }
               </button>
             </div>

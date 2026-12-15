@@ -154,7 +154,7 @@ export default function Assistant() {
                   </div>
                 )}
                 <div
-                  className="max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap"
+                  className="max-w-[80%] rounded px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap"
                   style={
                     msg.role === 'user'
                       ? { backgroundColor: 'var(--accT)', color: 'var(--ink)' }
@@ -174,7 +174,7 @@ export default function Assistant() {
                   <Bot size={14} className="text-harmony-400" />
                 </div>
                 <div
-                  className="rounded-2xl px-4 py-3 flex items-center gap-1.5"
+                  className="rounded px-4 py-3 flex items-center gap-1.5"
                   style={CARD}
                 >
                   <span className="w-2 h-2 rounded-full bg-harmony-400 animate-bounce" style={{ animationDelay: '0ms' }} />
@@ -188,7 +188,7 @@ export default function Assistant() {
 
           <div className="p-4" style={{ borderTop: '1px solid var(--line)' }}>
             <div
-              className="flex items-end gap-2 rounded-xl px-3 py-2"
+              className="flex items-end gap-2 rounded px-3 py-2"
               style={INPUT_STYLE}
             >
               <textarea

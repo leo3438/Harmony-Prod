@@ -554,7 +554,7 @@ export default function VmDetail() {
           <div className="space-y-4">
             <h2 className="text-sm font-semibold text-white">Interfaces réseau</h2>
             {networkInterfaces.length === 0 ? (
-              <div className="rounded-xl p-5" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+              <div className="card p-5">
                 <p className="text-sm text-gray-500 text-center">
                   Aucune interface réseau configurée ou configuration non disponible.
                 </p>
@@ -568,7 +568,7 @@ export default function VmDetail() {
                     return acc
                   }, {})
                   return (
-                    <div key={iface} className="rounded-xl px-5 py-4"
+                    <div key={iface} className="rounded px-5 py-4"
                       style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                       <div className="flex items-center gap-2 mb-3">
                         <Network size={14} className="text-harmony-400" />
@@ -595,7 +595,7 @@ export default function VmDetail() {
             )}
 
             {config && Object.entries(config).filter(([k]) => /^ipconfig\d+$/.test(k)).map(([k, v]) => (
-              <div key={k} className="rounded-xl px-5 py-4"
+              <div key={k} className="rounded px-5 py-4"
                 style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                 <div className="flex items-center gap-2 mb-2">
                   <span className="text-xs font-mono text-gray-400">{k}</span>
@@ -619,7 +619,7 @@ export default function VmDetail() {
               </button>
             </div>
             {config ? (
-              <div className="rounded-xl p-5" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+              <div className="card p-5">
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   {Object.entries(config)
                     .filter(([k]) => !['net0','net1','net2','net3','ipconfig0','ipconfig1'].includes(k))
@@ -634,8 +634,8 @@ export default function VmDetail() {
                 </div>
               </div>
             ) : (
-              <div className="rounded-xl p-5 text-center" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
-                <p className="text-sm text-gray-500">Configuration non disponible. Cliquez sur "Éditer" pour accéder au panneau complet.</p>
+              <div className="card p-5 text-center">
+                <p className="text-sm text-gray-500">Configuration non disponible. Cliquez sur « Éditer la configuration » pour ouvrir le panneau complet.</p>
               </div>
             )}
           </div>
@@ -653,7 +653,7 @@ export default function VmDetail() {
                 <Shield size={13} /> Gérer le firewall
               </button>
             </div>
-            <div className="rounded-xl p-5 text-center" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+            <div className="card p-5 text-center">
               <Shield size={32} className="text-gray-600 mx-auto mb-3" />
               <p className="text-sm text-gray-400 mb-4">
                 Gérez les règles de firewall depuis le panneau dédié.
@@ -681,7 +681,7 @@ export default function VmDetail() {
                 <Cloud size={13} /> Configurer Cloud-init
               </button>
             </div>
-            <div className="rounded-xl p-5 text-center" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+            <div className="card p-5 text-center">
               <Cloud size={32} className="text-gray-600 mx-auto mb-3" />
               <p className="text-sm text-gray-400 mb-4">
                 Configurez les paramètres Cloud-init (utilisateur, SSH, réseau) depuis le panneau dédié.
@@ -719,8 +719,8 @@ export default function VmDetail() {
             </div>
 
             {!discovery ? (
-              <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
-                <p className="text-sm text-gray-400">Aucune découverte disponible. Renseignez les credentials SSH pour lancer un scan.</p>
+              <div className="card p-5 space-y-4">
+                <p className="text-sm text-gray-400">Aucune découverte disponible. Renseignez les identifiants SSH pour lancer une recherche.</p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {[
                     { key: 'host', label: 'Hôte SSH', placeholder: '192.168.1.x' },
@@ -755,14 +755,14 @@ export default function VmDetail() {
                   Dernier scan : {new Date(discovery.discovered_at).toLocaleString('fr-FR')}, {discovery.ssh_host}
                 </p>
 
-                <div className="rounded-xl p-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+                <div className="card p-4">
                   <h3 className="text-xs font-semibold text-gray-500 uppercase mb-2">Système</h3>
                   <pre className="text-xs text-gray-300 font-mono whitespace-pre-wrap">
                     {discovery.os_info.split('\n').slice(0, 6).join('\n')}
                   </pre>
                 </div>
 
-                <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
+                <div className="rounded overflow-hidden" style={{ border: '1px solid var(--line)' }}>
                   <div className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase" style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
                     Ports ouverts ({discovery.ports.length})
                   </div>
@@ -789,7 +789,7 @@ export default function VmDetail() {
                   </table>
                 </div>
 
-                <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
+                <div className="rounded overflow-hidden" style={{ border: '1px solid var(--line)' }}>
                   <div className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase" style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
                     Services systemd actifs ({discovery.services.length})
                   </div>
@@ -815,11 +815,11 @@ export default function VmDetail() {
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  <div className="rounded-xl p-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+                  <div className="card p-4">
                     <h3 className="text-xs font-semibold text-gray-500 uppercase mb-2">Disques</h3>
                     <pre className="text-xs text-gray-300 font-mono whitespace-pre-wrap">{discovery.disk_info || ''}</pre>
                   </div>
-                  <div className="rounded-xl p-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+                  <div className="card p-4">
                     <h3 className="text-xs font-semibold text-gray-500 uppercase mb-2">Mémoire</h3>
                     <pre className="text-xs text-gray-300 font-mono whitespace-pre-wrap">{discovery.memory_info || ''}</pre>
                   </div>
@@ -833,7 +833,7 @@ export default function VmDetail() {
           <div className="space-y-4">
             <h2 className="text-sm font-semibold text-white">Exécution de scripts post-install</h2>
 
-            <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+            <div className="card p-5 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-xs text-gray-400 block mb-1">Script</label>
@@ -842,7 +842,7 @@ export default function VmDetail() {
                     onChange={e => setPiSelectedScript(e.target.value)}
                     className="field w-full"
                   >
-                    <option value="">-- Sélectionner un script --</option>
+                    <option value="">Choisir un script…</option>
                     {piScripts.map(s => (
                       <option key={s.id} value={s.id}>{s.name}</option>
                     ))}
@@ -894,9 +894,9 @@ export default function VmDetail() {
             </div>
 
             {piCurrentJob && (
-              <div className="rounded-xl p-4 space-y-2" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+              <div className="card p-4 space-y-2">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-gray-400">Job en cours</span>
+                  <span className="text-xs font-semibold text-gray-400">Tâche en cours</span>
                   <span className={clsx(
                     'text-xs px-2 py-0.5 rounded-full',
                     piCurrentJob.status === 'success' ? 'text-emerald-400 bg-emerald-900/20' :
@@ -922,7 +922,7 @@ export default function VmDetail() {
             )}
 
             {piJobs.length > 0 && (
-              <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
+              <div className="rounded overflow-hidden" style={{ border: '1px solid var(--line)' }}>
                 <div className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase" style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
                   Historique ({piJobs.length})
                 </div>
@@ -971,14 +971,14 @@ export default function VmDetail() {
                 <Loader2 size={16} className="animate-spin" />
               </div>
             ) : vmTickets.length === 0 ? (
-              <div className="rounded-xl p-8 text-center" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+              <div className="card p-8 text-center">
                 <MessageSquare size={32} className="text-gray-600 mx-auto mb-3" />
                 <p className="text-sm text-gray-400">Aucun ticket lié à cette VM</p>
               </div>
             ) : (
               <div className="space-y-2">
                 {vmTickets.map(t => (
-                  <div key={t.id} className="flex items-center gap-3 rounded-xl px-4 py-3"
+                  <div key={t.id} className="flex items-center gap-3 rounded px-4 py-3"
                     style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                     <span className="text-xs text-gray-500 font-mono">#{t.number}</span>
                     <span className="text-sm text-gray-200 flex-1 truncate">{t.title}</span>
@@ -1001,7 +1001,7 @@ export default function VmDetail() {
 
             {showTicketModal && (
               <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-                <div className="w-full max-w-lg rounded-2xl p-6 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+                <div className="w-full max-w-lg rounded p-6 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                   <h2 className="text-base font-semibold text-white">Ouvrir un ticket</h2>
                   <div>
                     <label className="text-xs text-gray-400 block mb-1">Titre</label>
@@ -1031,7 +1031,7 @@ export default function VmDetail() {
               </div>
             )}
 
-            <div className="mt-4 rounded-xl p-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+            <div className="card mt-4 p-4">
               <div className="flex items-center gap-2 mb-3">
                 <Sparkles size={14} className="text-harmony-400" />
                 <span className="text-sm font-medium text-white">Suggestions KB</span>
@@ -1093,7 +1093,7 @@ export default function VmDetail() {
             </div>
 
             {!pfConnected ? (
-              <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+              <div className="card p-5 space-y-4">
                 <p className="text-sm text-gray-400">Connectez-vous à l'interface pfSense pour gérer le firewall.</p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {[
@@ -1126,13 +1126,13 @@ export default function VmDetail() {
             ) : (
               <div className="space-y-4">
                 {pfStatus && (
-                  <div className="rounded-xl p-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+                  <div className="card p-4">
                     <h3 className="text-xs font-semibold text-gray-500 uppercase mb-3">Statut</h3>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                       {[
                         { label: 'Hostname', value: pfStatus.hostname },
                         { label: 'Version',  value: pfStatus.version },
-                        { label: 'Uptime',   value: pfStatus.uptime },
+                        { label: 'En marche depuis', value: pfStatus.uptime },
                         { label: 'CPU',      value: pfStatus.cpu_load },
                       ].map(({ label, value }) => (
                         <div key={label} className="rounded-lg px-3 py-2.5" style={{ backgroundColor: 'var(--bg)', border: '1px solid var(--line)' }}>
@@ -1144,7 +1144,7 @@ export default function VmDetail() {
                   </div>
                 )}
 
-                <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
+                <div className="rounded overflow-hidden" style={{ border: '1px solid var(--line)' }}>
                   <div className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase" style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
                     Interfaces ({pfIfaces.length})
                   </div>
@@ -1176,7 +1176,7 @@ export default function VmDetail() {
                   </table>
                 </div>
 
-                <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
+                <div className="rounded overflow-hidden" style={{ border: '1px solid var(--line)' }}>
                   <div className="flex items-center justify-between px-4 py-2" style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
                     <span className="text-xs font-semibold text-gray-500 uppercase">Règles Firewall ({pfRules.length})</span>
                     <button
@@ -1250,7 +1250,7 @@ export default function VmDetail() {
                 </div>
 
                 {pfLeases.length > 0 && (
-                  <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
+                  <div className="rounded overflow-hidden" style={{ border: '1px solid var(--line)' }}>
                     <div className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase" style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
                       Baux DHCP ({pfLeases.length})
                     </div>
@@ -1277,7 +1277,7 @@ export default function VmDetail() {
                 )}
 
                 {pfRoutes.length > 0 && (
-                  <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
+                  <div className="rounded overflow-hidden" style={{ border: '1px solid var(--line)' }}>
                     <div className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase" style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
                       Routes ({pfRoutes.length})
                     </div>
@@ -1312,7 +1312,7 @@ export default function VmDetail() {
           <div className="space-y-4">
             <h2 className="text-sm font-semibold text-white">Notes d'équipe</h2>
 
-            <div className="rounded-xl p-4 space-y-3" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+            <div className="card p-4 space-y-3">
               <textarea
                 value={noteBody}
                 onChange={e => setNoteBody(e.target.value)}
@@ -1345,14 +1345,14 @@ export default function VmDetail() {
             </div>
 
             {notes.length === 0 ? (
-              <div className="rounded-xl p-8 text-center" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+              <div className="card p-8 text-center">
                 <MessageSquare size={32} className="text-gray-600 mx-auto mb-3" />
                 <p className="text-sm text-gray-400">Aucune note pour cette VM</p>
               </div>
             ) : (
               <div className="space-y-2">
                 {notes.map(note => (
-                  <div key={note.id} className="rounded-xl px-4 py-3 group relative"
+                  <div key={note.id} className="rounded px-4 py-3 group relative"
                     style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                     <div className="flex items-center gap-2 mb-1">
                       <div className="w-5 h-5 rounded-full bg-harmony-600 flex items-center justify-center">

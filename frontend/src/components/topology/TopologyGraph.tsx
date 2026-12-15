@@ -72,7 +72,7 @@ export function TopologyGraph({ data }: Props) {
   const [edges, , onEdgesChange] = useEdgesState(initialEdges)
 
   return (
-    <div className="w-full h-full rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
+    <div className="w-full h-full rounded overflow-hidden" style={{ border: '1px solid var(--line)' }}>
       <ReactFlow
         nodes={nodes}
         edges={edges}

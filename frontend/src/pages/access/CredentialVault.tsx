@@ -174,7 +174,7 @@ export default function CredentialVault() {
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {creds.map(c => {
               return (
-                <div key={c.id} className="rounded-xl p-5 space-y-3 flex flex-col" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+                <div key={c.id} className="card p-5 space-y-3 flex flex-col">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap mb-1">
@@ -235,7 +235,7 @@ export default function CredentialVault() {
 
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div className="w-full max-w-lg rounded-2xl p-6 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+          <div className="w-full max-w-lg rounded p-6 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
             <h2 className="text-base font-semibold text-white">{editId ? 'Modifier le credential' : 'Nouveau credential'}</h2>
 
             <div className="grid grid-cols-2 gap-3">

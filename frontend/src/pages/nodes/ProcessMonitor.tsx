@@ -1,6 +1,7 @@
+import { Segmented } from '../../components/ui/Segmented'
 import { useState, useEffect } from 'react'
 import {
-  Cpu, MemoryStick, Server, RefreshCw, Search,
+  Cpu, MemoryStick, RefreshCw, Search,
   Loader2, Skull, X, AlertTriangle
 } from '../../components/ui/icon'
 import { useAppStore } from '../../store/appStore'
@@ -101,19 +102,8 @@ export default function ProcessMonitor() {
         </button>
 </>} clusterPicker={false} />
 <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
-<div className="flex gap-2">
-        {nodes.map(n => (
-          <button
-            key={n}
-            onClick={() => setNode(n)}
-            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 ${
-              node === n ? 'bg-harmony-500 text-on' : 'bg-[var(--line)] text-gray-300 hover:bg-[var(--ctl)]'
-            }`}
-          >
-            <Server size={13} />{n}
-          </button>
-        ))}
-      </div>
+<Segmented label="Nœud" value={node} onChange={setNode}
+        options={nodes.map(n => ({ value: n, label: n }))} />
 
       <LoadError message={nodesError ?? error} />
 
@@ -163,7 +153,7 @@ export default function ProcessMonitor() {
               <tr className="border-b border-[var(--line)] text-xs text-gray-400 uppercase tracking-wide">
                 <th className="text-left px-4 py-3">PID</th>
                 <th className="text-left px-4 py-3">Nom</th>
-                <th className="text-left px-4 py-3">User</th>
+                <th className="text-left px-4 py-3">Utilisateur</th>
                 <th className="text-left px-4 py-3">CPU%</th>
                 <th className="text-left px-4 py-3">MEM%</th>
                 <th className="text-left px-4 py-3">État</th>
@@ -202,7 +192,7 @@ export default function ProcessMonitor() {
 
       {killTarget !== null && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50">
-          <div className="bg-[var(--surf)] border border-[var(--line)] rounded-xl p-6 w-80 shadow-2xl">
+          <div className="bg-[var(--surf)] border border-[var(--line)] rounded p-6 w-80 shadow-2xl">
             <div className="flex items-center gap-3 mb-4">
               <AlertTriangle size={20} className="text-red-400" />
               <h2 className="text-base font-bold text-white">Confirmer le kill</h2>

@@ -113,7 +113,7 @@ export default function CostEstimator() {
 
         <LoadError message={configError ?? error} />
 
-        <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+        <div className="card p-5 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-white flex items-center gap-2">
               <DollarSign size={15} className="text-yellow-400" /> Tarification
@@ -126,7 +126,7 @@ export default function CostEstimator() {
             {[
               { key: 'cpu_per_hour' as const,      label: '€/vCPU/h',       step: 0.001 },
               { key: 'ram_gb_per_hour' as const,   label: '€/GB RAM/h',     step: 0.001 },
-              { key: 'disk_gb_per_month' as const, label: '€/GB disk/mois', step: 0.01 },
+              { key: 'disk_gb_per_month' as const, label: '€/Go de disque/mois', step: 0.01 },
               { key: 'electricity_kwh' as const,   label: '€/kWh élec.',    step: 0.01 },
               { key: 'power_per_node_w' as const,  label: 'W/nœud',         step: 10 },
             ].map(f => (
@@ -156,7 +156,7 @@ export default function CostEstimator() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="rounded-xl p-5" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+          <div className="card p-5">
             <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Top 5 coûts mensuels</h3>
             <ResponsiveContainer width="100%" height={200}>
               <PieChart>
@@ -168,7 +168,7 @@ export default function CostEstimator() {
             </ResponsiveContainer>
           </div>
 
-          <div className="rounded-xl p-5 space-y-3" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+          <div className="card p-5 space-y-3">
             <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Totaux par cluster</h3>
             {summary.map(s => (
               <div key={s.cluster_id} className="flex items-center justify-between py-2"
@@ -189,7 +189,7 @@ export default function CostEstimator() {
 
         <section>
           <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Détail par VM</h2>
-          <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
+          <div className="rounded overflow-hidden" style={{ border: '1px solid var(--line)' }}>
             <table className="w-full text-sm">
               <thead>
                 <tr style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>

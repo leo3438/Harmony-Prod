@@ -78,7 +78,7 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
       return
     }
     if (!newid || newid < 100) {
-      addToast('VMID invalide (min 100)', 'error')
+      addToast('Numéro de machine invalide (100 au minimum)', 'error')
       return
     }
     setNameErr('')
@@ -90,7 +90,7 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
       })
       setNewVmid(res.newid)
       setDone(true)
-      addToast(`Clone #${res.newid} lance`, 'success')
+      addToast(`Clone ${res.newid} lancé`, 'success')
       onCloned?.()
     } catch (e) {
       addToast(`Clone non lancé : ${errorMessage(e)}`, 'error')
@@ -140,13 +140,13 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
             <div className="flex flex-col items-center justify-center gap-4 py-12 text-center">
               <CheckCircle2 size={48} className="text-emerald-400" />
               <div>
-                <p className="text-white font-semibold">Clone lance !</p>
+                <p className="text-white font-semibold">Clone lancé</p>
                 <p className="text-sm text-gray-400 mt-1">
                   La VM #{newVmid} est en cours de creation.
                 </p>
                 <p className="text-xs text-gray-500 mt-2">
                   Le clone peut prendre plusieurs minutes selon la taille du disque.
-                  Suivez la progression dans <span className="text-harmony-400">Logs &amp; Taches</span>.
+                  Suivez la progression dans <span className="text-harmony-400">Tâches Proxmox</span>.
                 </p>
               </div>
               <button onClick={onClose} className="btn bp">
@@ -209,7 +209,7 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
                   <input
                     value={name}
                     onChange={e => { setName(e.target.value); setNameErr('') }}
-                    placeholder="ex: clone-webserver"
+                    placeholder="ex. clone-web"
                     className={inputCls}
                     style={{ ...inputStyle, borderColor: nameErr ? 'var(--err)' : 'var(--line)' }}
                   />
@@ -238,11 +238,11 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
 
                 <div>
                   <label className="flex items-center gap-1.5 text-xs text-gray-400 mb-1">
-                    <HardDrive size={11} /> Storage cible
+                    <HardDrive size={11} /> Stockage cible
                   </label>
                   <select value={storage} onChange={e => setStorage(e.target.value)}
                           className={inputCls}>
-                    <option value="">Meme storage que la source</option>
+                    <option value="">Même stockage que la source</option>
                     {storages.map(s => <option key={s} value={s}>{s}</option>)}
                   </select>
                 </div>
@@ -298,7 +298,7 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
                   <input
                     value={desc}
                     onChange={e => setDesc(e.target.value)}
-                    placeholder="ex: Clone pour tests"
+                    placeholder="ex. clone pour les tests"
                     className={inputCls}
                   />
                 </div>

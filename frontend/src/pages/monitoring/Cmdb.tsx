@@ -132,7 +132,7 @@ export default function Cmdb() {
 
       {error && <div className="px-6 pt-6"><LoadError message={error} /></div>}
       <div className="px-4 md:px-6 pt-4 pb-16 flex gap-4 h-[calc(100vh-120px)]">
-        <div style={CARD} className="w-72 flex-shrink-0 rounded-xl flex flex-col overflow-hidden">
+        <div style={CARD} className="w-72 flex-shrink-0 rounded flex flex-col overflow-hidden">
           <div className="p-3 flex gap-2" style={{ borderBottom: '1px solid var(--line)' }}>
             <div className="flex-1 relative">
               <Search size={14} className="absolute left-2.5 top-2.5 text-gray-500" />
@@ -174,7 +174,7 @@ export default function Cmdb() {
           </div>
         </div>
 
-        <div style={CARD} className="flex-1 rounded-xl flex flex-col overflow-hidden">
+        <div style={CARD} className="flex-1 rounded flex flex-col overflow-hidden">
           {!selected && !editing && (
             <div className="flex-1 flex items-center justify-center text-gray-600 text-sm">
               Sélectionnez une fiche ou créez-en une nouvelle

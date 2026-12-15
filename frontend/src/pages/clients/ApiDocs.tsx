@@ -160,7 +160,7 @@ export default function ApiDocs() {
         subtitle={<>Adresse de base : <code className="font-mono">{backendOrigin()}</code></>} />
       <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
 
-        <div className="rounded-xl p-5 space-y-3" style={CARD}>
+        <div className="rounded p-5 space-y-3" style={CARD}>
           <div className="flex items-center gap-2">
             <Lock size={14} className="text-harmony-400" />
             <span className="text-sm font-semibold text-white">Authentification</span>
@@ -192,7 +192,7 @@ export default function ApiDocs() {
             ))}
           </div>
 
-          <div className="flex-1 rounded-xl overflow-hidden" style={CARD}>
+          <div className="flex-1 rounded overflow-hidden" style={CARD}>
             <div className="px-4 py-3 border-b" style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)' }}>
               <h2 className="text-sm font-semibold text-white">{activeTag}</h2>
               <p className="text-xs text-gray-500">{filtered.length} endpoint{filtered.length > 1 ? 's' : ''}</p>

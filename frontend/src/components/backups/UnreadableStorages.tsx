@@ -4,7 +4,7 @@ import { AlertTriangle } from '../ui/icon'
 export function UnreadableStorages({ errors }: { errors: string[] }) {
   if (errors.length === 0) return null
   return (
-    <div role="alert" className="flex items-start gap-2 rounded-xl px-4 py-3 text-sm text-yellow-200 bg-yellow-900/20 border border-yellow-500/30">
+    <div role="alert" className="flex items-start gap-2 rounded px-4 py-3 text-sm text-yellow-200 bg-yellow-900/20 border border-yellow-500/30">
       <AlertTriangle size={16} className="flex-shrink-0 mt-0.5" />
       <div className="min-w-0 break-words">
         <p>Liste incomplète : {errors.length === 1 ? 'un stockage n\'a' : `${errors.length} stockages n'ont`} pas pu être lu{errors.length === 1 ? '' : 's'}.</p>

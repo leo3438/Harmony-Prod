@@ -117,23 +117,23 @@ export default function WireGuard() {
     try {
       const config = await addPeer(selectedCluster, selectedNode, peerForm)
       setNewPeerConfig(config)
-      addToast('Peer ajouté', 'success')
+      addToast('Pair ajouté', 'success')
       loadStatus()
     } catch (e) {
-      addToast(`Peer non ajouté : ${errorMessage(e)}`, 'error')
+      addToast(`Pair non ajouté : ${errorMessage(e)}`, 'error')
     } finally {
       setAddingPeer(false)
     }
   }
 
   const handleDeletePeer = async (peerId: string) => {
-    if (!confirm('Supprimer ce peer ?')) return
+    if (!confirm('Supprimer ce pair ?')) return
     try {
       await deletePeer(selectedCluster, selectedNode, peerId)
       setPeers(prev => prev.filter(p => p.id !== peerId))
-      addToast('Peer supprimé', 'success')
+      addToast('Pair supprimé', 'success')
     } catch (e) {
-      addToast(`Peer non supprimé : ${errorMessage(e)}`, 'error')
+      addToast(`Pair non supprimé : ${errorMessage(e)}`, 'error')
     }
   }
 
@@ -156,19 +156,19 @@ export default function WireGuard() {
     <div className="flex flex-col h-full">
       <Header title="WireGuard" clusterPicker={false} />
 <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
-        <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+        <div className="card p-5 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="text-xs text-gray-400 block mb-1">Cluster</label>
               <select className={inputCls} value={selectedCluster} onChange={e => { setSelectedCluster(e.target.value); setSelectedNode('') }}>
-                <option value="">-- Sélectionner --</option>
+                <option value="">Choisir…</option>
                 {clusters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </div>
             <div>
               <label className="text-xs text-gray-400 block mb-1">Nœud</label>
               <select className={inputCls} value={selectedNode} onChange={e => setSelectedNode(e.target.value)}>
-                <option value="">-- Sélectionner --</option>
+                <option value="">Choisir…</option>
                 {availableNodes.map(n => <option key={n} value={n}>{n}</option>)}
               </select>
             </div>
@@ -185,7 +185,7 @@ export default function WireGuard() {
 
         {selectedNode && !loading && status && (
           <>
-            <div className="rounded-xl p-5" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+            <div className="card p-5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <h2 className="text-sm font-semibold text-white">Statut WireGuard</h2>
@@ -206,10 +206,10 @@ export default function WireGuard() {
                       </button>
                     )}
                     <button onClick={() => handleToggle('start')} disabled={toggling} className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg text-emerald-400 hover:bg-emerald-900/20 transition-colors disabled:opacity-50" style={{ border: '1px solid color-mix(in srgb, var(--ok) 20%, transparent)' }}>
-                      <Swap>{toggling ? <Loader2 size={12} className="animate-spin" /> : <Power size={12} />}</Swap> Start
+                      <Swap>{toggling ? <Loader2 size={12} className="animate-spin" /> : <Power size={12} />}</Swap> Démarrer
                     </button>
                     <button onClick={() => handleToggle('stop')} disabled={toggling} className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg text-red-400 hover:bg-red-900/20 transition-colors disabled:opacity-50" style={{ border: '1px solid color-mix(in srgb, var(--err) 20%, transparent)' }}>
-                      <PowerOff size={12} /> Stop
+                      <PowerOff size={12} /> Arrêter
                     </button>
                   </div>
                 )}
@@ -232,7 +232,7 @@ export default function WireGuard() {
 
             {/* Setup wizard if not installed */}
             {(!status.installed || editing) && (
-              <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+              <div className="card p-5 space-y-4">
                 <h2 className="text-sm font-semibold text-white">{editing ? 'Modifier la configuration' : 'Installer & Configurer WireGuard'}</h2>
                 {editing && (
                   <p className="text-xs text-gray-400">
@@ -249,9 +249,9 @@ export default function WireGuard() {
                   </div>
                 )}
                 <div className="grid grid-cols-2 gap-3">
-                  <div><label className="text-xs text-gray-400 block mb-1">SSH Hôte</label><input className={inputCls} value={setupForm.ssh_host} onChange={e => setSetupForm(p => ({ ...p, ssh_host: e.target.value }))} placeholder="192.168.1.10" /></div>
+                  <div><label className="text-xs text-gray-400 block mb-1">Hôte SSH</label><input className={inputCls} value={setupForm.ssh_host} onChange={e => setSetupForm(p => ({ ...p, ssh_host: e.target.value }))} placeholder="192.168.1.10" /></div>
                   <div><label className="text-xs text-gray-400 block mb-1">SSH Utilisateur</label><input className={inputCls} value={setupForm.ssh_user} onChange={e => setSetupForm(p => ({ ...p, ssh_user: e.target.value }))} /></div>
-                  <div><label className="text-xs text-gray-400 block mb-1">SSH Mot de passe</label><input type="password" className={inputCls} value={setupForm.ssh_password} onChange={e => setSetupForm(p => ({ ...p, ssh_password: e.target.value }))} placeholder={editing ? 'Vide : garder l\'actuel' : ''} /></div>
+                  <div><label className="text-xs text-gray-400 block mb-1">Mot de passe SSH</label><input type="password" className={inputCls} value={setupForm.ssh_password} onChange={e => setSetupForm(p => ({ ...p, ssh_password: e.target.value }))} placeholder={editing ? 'Vide : garder l\'actuel' : ''} /></div>
                   <div><label className="text-xs text-gray-400 block mb-1">Port WireGuard</label><input type="number" className={inputCls} value={setupForm.port} onChange={e => setSetupForm(p => ({ ...p, port: +e.target.value }))} /></div>
                   <div><label className="text-xs text-gray-400 block mb-1">Subnet</label><input className={inputCls} value={setupForm.subnet} onChange={e => setSetupForm(p => ({ ...p, subnet: e.target.value }))} /></div>
                   <div><label className="text-xs text-gray-400 block mb-1">DNS</label><input className={inputCls} value={setupForm.dns} onChange={e => setSetupForm(p => ({ ...p, dns: e.target.value }))} /></div>
@@ -271,16 +271,16 @@ export default function WireGuard() {
             {status.installed && (
               <div>
                 <div className="flex items-center justify-between mb-3">
-                  <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Peers VPN</h2>
+                  <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Pairs VPN</h2>
                   <button onClick={() => { setShowAddPeer(true); setNewPeerConfig(null) }} className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg text-harmony-400 hover:bg-harmony-900/20 transition-colors" style={{ border: '1px solid color-mix(in srgb, var(--acc) 30%, transparent)' }}>
-                    <Plus size={12} /> Ajouter un peer
+                    <Plus size={12} /> Ajouter un pair
                   </button>
                 </div>
 
                 {peers.length === 0 ? (
-                  <p className="text-sm text-gray-600 text-center py-8">Aucun peer configuré</p>
+                  <p className="text-sm text-gray-600 text-center py-8">Aucun pair configuré</p>
                 ) : (
-                  <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
+                  <div className="rounded overflow-hidden" style={{ border: '1px solid var(--line)' }}>
                     <table className="w-full text-xs">
                       <thead>
                         <tr style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
@@ -313,7 +313,7 @@ export default function WireGuard() {
 
       {showAddPeer && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div className="w-full max-w-2xl rounded-2xl p-6 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+          <div className="w-full max-w-2xl rounded p-6 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
             {newPeerConfig ? (
               <>
                 <div className="flex items-center gap-2">
@@ -346,7 +346,7 @@ export default function WireGuard() {
               </>
             ) : (
               <>
-                <h2 className="text-base font-semibold text-white">Ajouter un peer VPN</h2>
+                <h2 className="text-base font-semibold text-white">Ajouter un pair VPN</h2>
                 <div className="grid grid-cols-2 gap-3">
                   <div><label className="text-xs text-gray-400 block mb-1">Nom</label><input className={inputCls} value={peerForm.name} onChange={e => setPeerForm(p => ({ ...p, name: e.target.value }))} placeholder="Mon laptop" /></div>
                   <div><label className="text-xs text-gray-400 block mb-1">IP assignée</label><input className={inputCls} value={peerForm.allowed_ips} onChange={e => setPeerForm(p => ({ ...p, allowed_ips: e.target.value }))} placeholder="10.8.0.2/32" /></div>

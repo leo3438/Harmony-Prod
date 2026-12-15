@@ -130,15 +130,15 @@ export default function ClientPortal() {
         ) : error ? <LoadError message={error} /> : (
           <>
             <div className="grid grid-cols-3 gap-4 mb-8">
-              <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
+              <div className="card">
                 <p className="text-xs text-gray-400 uppercase tracking-wide mb-1">Total machines</p>
                 <p className="text-3xl font-bold text-white">{vms.length}</p>
               </div>
-              <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
+              <div className="card">
                 <p className="text-xs text-gray-400 uppercase tracking-wide mb-1">En ligne</p>
                 <p className="text-3xl font-bold text-green-400">{runningCount}</p>
               </div>
-              <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
+              <div className="card">
                 <p className="text-xs text-gray-400 uppercase tracking-wide mb-1">Arrêtées</p>
                 <p className="text-3xl font-bold text-gray-400">{vms.filter(v => v.status === 'stopped').length}</p>
               </div>
@@ -157,7 +157,7 @@ export default function ClientPortal() {
             ) : (
               <div className="space-y-3">
                 {vms.map(vm => (
-                  <div key={`${vm.cluster_id}-${vm.vmid}`} className="bg-gray-800 rounded-xl border border-gray-700 p-4">
+                  <div key={`${vm.cluster_id}-${vm.vmid}`} className="card">
                     <div className="flex items-center justify-between mb-3">
                       <div className="flex items-center gap-3">
                         <StatusBadge status={vm.status} />

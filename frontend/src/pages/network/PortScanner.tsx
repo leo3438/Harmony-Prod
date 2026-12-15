@@ -36,7 +36,7 @@ export default function PortScanner() {
 
       <div className="px-4 md:px-6 pt-4 pb-16 space-y-6">
         {/* Node selector + scan button */}
-        <div style={CARD} className="rounded-xl p-4 flex flex-wrap items-center gap-3">
+        <div style={CARD} className="rounded p-4 flex flex-wrap items-center gap-3">
           <span className="text-sm text-gray-400 mr-2">Nœud :</span>
           {nodes.map(n => (
             <button
@@ -67,21 +67,21 @@ export default function PortScanner() {
         <LoadError message={nodesError ?? error} />
 
         <div className="grid grid-cols-3 gap-4">
-          <div style={CARD} className="rounded-xl p-4 flex items-center gap-3">
+          <div style={CARD} className="rounded p-4 flex items-center gap-3">
             <Wifi size={22} className="text-harmony-400" />
             <div>
               <p className="text-2xl font-bold text-white">{openPorts}</p>
               <p className="text-xs text-gray-400">Ports ouverts</p>
             </div>
           </div>
-          <div style={CARD} className="rounded-xl p-4 flex items-center gap-3">
+          <div style={CARD} className="rounded p-4 flex items-center gap-3">
             <Globe size={22} className="text-blue-400" />
             <div>
               <p className="text-2xl font-bold text-white">{publicPorts}</p>
               <p className="text-xs text-gray-400">Ouverts sur tout le réseau</p>
             </div>
           </div>
-          <div style={{ ...CARD, border: suspectPorts > 0 ? '1px solid var(--err)' : '1px solid var(--line)' }} className="rounded-xl p-4 flex items-center gap-3">
+          <div style={{ ...CARD, border: suspectPorts > 0 ? '1px solid var(--err)' : '1px solid var(--line)' }} className="rounded p-4 flex items-center gap-3">
             <AlertTriangle size={22} className={suspectPorts > 0 ? 'text-red-400' : 'text-gray-500'} />
             <div>
               <p className={`text-2xl font-bold ${suspectPorts > 0 ? 'text-red-400' : 'text-white'}`}>{suspectPorts}</p>
@@ -91,7 +91,7 @@ export default function PortScanner() {
         </div>
 
         {result && (
-          <div style={CARD} className="rounded-xl overflow-hidden">
+          <div style={CARD} className="rounded overflow-hidden">
             <table className="w-full text-sm">
               <thead>
                 <tr style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>

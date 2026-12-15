@@ -168,7 +168,7 @@ export function FirewallDrawer({ vm, onClose }: Props) {
             </div>
           ) : error ? <LoadError message={error} /> : (
             <>
-              <div className="flex items-center justify-between p-3.5 rounded-xl"
+              <div className="flex items-center justify-between p-3.5 rounded"
                    style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                 <div className="flex items-center gap-2.5">
                   {options.enable
@@ -228,7 +228,7 @@ export function FirewallDrawer({ vm, onClose }: Props) {
               </div>
 
               {showAdd && (
-                <div className="rounded-xl p-4 space-y-3"
+                <div className="rounded p-4 space-y-3"
                      style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
@@ -287,7 +287,7 @@ export function FirewallDrawer({ vm, onClose }: Props) {
                     <p className="text-xs text-gray-500 mb-1">Commentaire</p>
                     <input value={newRule.comment}
                            onChange={e => setNewRule(r => ({ ...r, comment: e.target.value }))}
-                           placeholder="ex: autoriser HTTP"
+                           placeholder="ex. autoriser HTTP"
                            className={inp} style={sty} />
                   </div>
                   <button onClick={handleCreate}

@@ -92,7 +92,7 @@ export default function OidcSettings() {
       <Header title="Connexion par SSO" subtitle="Configurez l'authentification SSO via OpenID Connect" clusterPicker={false} />
       <div className="px-4 md:px-6 pt-4 pb-16 flex-1 overflow-auto space-y-6">
 <div
-        className="rounded-xl p-4 flex items-center justify-between"
+        className="rounded p-4 flex items-center justify-between"
         style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}
       >
         <div>
@@ -107,13 +107,13 @@ export default function OidcSettings() {
         </button>
       </div>
 
-      <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+      <div className="card p-5 space-y-4">
         <h2 className="text-sm font-semibold text-gray-300">Fournisseur</h2>
         <Segmented label="Fournisseur" value={(cfg.provider_name || 'custom')} onChange={selectProvider}
           options={PROVIDERS.map(p => ({ value: p.id, label: p.label }))} />
       </div>
 
-      <div className="rounded-xl p-5 space-y-4" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+      <div className="card p-5 space-y-4">
         <h2 className="text-sm font-semibold text-gray-300">Configuration</h2>
 
         <div>
@@ -122,7 +122,7 @@ export default function OidcSettings() {
             type="text"
             value={cfg.client_id}
             onChange={e => setCfg(c => ({ ...c, client_id: e.target.value }))}
-            placeholder="your-client-id"
+            placeholder="identifiant-du-client"
             className="field w-full"
           />
         </div>
@@ -178,7 +178,7 @@ export default function OidcSettings() {
               <Copy size={14} />
             </button>
           </div>
-          <p className="text-xs text-gray-600 mt-1">À enregistrer dans votre provider OIDC</p>
+          <p className="text-xs text-gray-600 mt-1">À enregistrer chez votre fournisseur OIDC</p>
         </div>
 
         <div>
@@ -208,7 +208,7 @@ export default function OidcSettings() {
         </div>
       </div>
 
-      <div className="rounded-xl p-5 space-y-3" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+      <div className="card p-5 space-y-3">
         <h2 className="text-sm font-semibold text-gray-300">Aperçu bouton SSO</h2>
         <div className="flex items-center gap-2 max-w-xs">
           <div className="flex-1 h-px bg-gray-800" />

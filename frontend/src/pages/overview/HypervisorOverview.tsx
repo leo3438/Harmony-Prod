@@ -87,7 +87,7 @@ export default function HypervisorOverview() {
             { label: 'Hyperviseurs', value: totalClusters, icon: <Server size={16} /> },
             { label: 'Connectés',    value: `${connected}/${totalClusters}`, icon: <Wifi size={16} /> },
             { label: 'Nœuds',        value: totalNodes, icon: <Cpu size={16} /> },
-            { label: 'VMs / Containers', value: totalVms, icon: <Box size={16} /> },
+            { label: 'Machines et conteneurs', value: totalVms, icon: <Box size={16} /> },
           ].map(stat => (
             <div key={stat.label} className="card flex items-center gap-3">
               <span className="text-harmony-400">{stat.icon}</span>

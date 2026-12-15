@@ -142,7 +142,7 @@ it('adds up the Ceph placement groups and shows its disks', async () => {
   replies[`get ${CALL}/ceph/osds`] = [{ id: 0, name: 'osd.0', host: 'n1', status: 'up', weight: 1, used_pct: 42 }]
   await show(Ceph)
   expect(text()).toMatch(/PGs actifs7.*PGs dégradés5/)
-  for (const shown of ['HEALTH_WARN', 'mes-vms', '25%', 'osd.0', '42%']) expect(text()).toContain(shown)
+  for (const shown of ['Avertissement', 'mes-vms', '25%', 'osd.0', '42%']) expect(text()).toContain(shown)
 })
 
 it('tells when Ceph is not installed', async () => {

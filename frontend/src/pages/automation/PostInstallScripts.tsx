@@ -91,14 +91,14 @@ export default function PostInstallScripts() {
             Scripts ({scripts.length})
           </h2>
           {error ? null : scripts.length === 0 ? (
-            <div className="rounded-xl p-8 text-center" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+            <div className="card p-8 text-center">
               <Terminal size={32} className="text-gray-600 mx-auto mb-3" />
               <p className="text-sm text-gray-400">Aucun script. Créez-en un pour commencer.</p>
             </div>
           ) : (
             <div className="space-y-2">
               {scripts.map(s => (
-                <div key={s.id} className="flex items-center gap-4 rounded-xl px-4 py-3"
+                <div key={s.id} className="flex items-center gap-4 rounded px-4 py-3"
                   style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
                   <Terminal size={15} className="text-harmony-400 flex-shrink-0" />
                   <div className="flex-1 min-w-0">
@@ -140,7 +140,7 @@ export default function PostInstallScripts() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
           style={{ backgroundColor: 'rgba(0,0,0,0.7)' }}
           onClick={() => setShowModal(false)}>
-          <div className="w-full max-w-2xl rounded-xl"
+          <div className="w-full max-w-2xl rounded"
             style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}
             onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: '1px solid var(--line)' }}>

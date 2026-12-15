@@ -142,7 +142,7 @@ export default function IPAM() {
         </div>
 
         {conflicts.length > 0 && (
-          <div className="rounded-xl p-4 flex items-start gap-3" style={{ backgroundColor: 'color-mix(in srgb, var(--err) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--err) 30%, transparent)' }}>
+          <div className="rounded p-4 flex items-start gap-3" style={{ backgroundColor: 'color-mix(in srgb, var(--err) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--err) 30%, transparent)' }}>
             <AlertTriangle size={16} className="text-red-400 flex-shrink-0 mt-0.5" />
             <div>
               <p className="text-sm font-semibold text-red-400 mb-1">Conflits IP détectés</p>
@@ -157,7 +157,7 @@ export default function IPAM() {
           <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
             IPs détectées ({ips.length})
           </h2>
-          <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
+          <div className="rounded overflow-hidden" style={{ border: '1px solid var(--line)' }}>
             <table className="w-full text-sm">
               <thead>
                 <tr style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
@@ -217,7 +217,7 @@ export default function IPAM() {
           </div>
 
           {showResForm && (
-            <div className="rounded-xl p-4 space-y-3 mb-3" style={{ backgroundColor: 'var(--surf)', border: '1px solid var(--line)' }}>
+            <div className="card p-4 space-y-3 mb-3">
               <div className="grid grid-cols-3 gap-3">
                 {[
                   { key: 'ip',    label: 'Adresse IP', placeholder: '192.168.1.x' },
@@ -245,7 +245,7 @@ export default function IPAM() {
           {reservations.length === 0 ? (
             <p className="text-sm text-gray-600 text-center py-6">Aucune réservation</p>
           ) : (
-            <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--line)' }}>
+            <div className="rounded overflow-hidden" style={{ border: '1px solid var(--line)' }}>
               <table className="w-full text-sm">
                 <thead>
                   <tr style={{ backgroundColor: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
