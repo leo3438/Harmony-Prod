@@ -116,24 +116,24 @@ function LogViewer({
     setLiveStatus(null)
     fetchLog(0)
     fetchStatus()
-  }, [task.upid])
+  }, [fetchLog, fetchStatus])
 
-  // Polling si tâche en cours
+  // Polling si tâche en cours : reprend après la dernière ligne reçue
+  const lineCount = lines.length
   useEffect(() => {
     if (!isRunning) {
       if (pollingRef.current) clearInterval(pollingRef.current)
       return
     }
     pollingRef.current = setInterval(async () => {
-      const currentLines = lines
-      await fetchLog(currentLines.length)
+      await fetchLog(lineCount)
       const st = await fetchStatus()
       if (st?.status === 'stopped') {
         if (pollingRef.current) clearInterval(pollingRef.current)
       }
     }, 2000)
     return () => { if (pollingRef.current) clearInterval(pollingRef.current) }
-  }, [isRunning, lines.length])
+  }, [isRunning, lineCount, fetchLog, fetchStatus])
 
   // Auto-scroll
   useEffect(() => {
@@ -229,7 +229,7 @@ export default function Tasks() {
   const [filterType,  setFilterType]  = useState('all')
   const [filterStatus, setFilterStatus] = useState('all')
 
-  useEffect(() => { if (!clusterId && clusters.length > 0) setClusterId(clusters[0].id) }, [clusters])
+  useEffect(() => { if (!clusterId && clusters.length > 0) setClusterId(clusters[0].id) }, [clusters, clusterId])
 
   // Charger les noeuds du cluster
   useEffect(() => {

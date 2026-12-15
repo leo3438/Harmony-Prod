@@ -1,7 +1,7 @@
 import { tint } from '../../theme/colors'
 import { LoadError } from '../../components/ui/LoadError'
 import { errorMessage } from '../../api/errors'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { Header } from '../../components/layout/Header'
 import { useAppStore } from '../../store/appStore'
 import api from '../../api/client'
@@ -74,7 +74,7 @@ export default function ChangeLog() {
   const [filterCategory, setFilterCategory] = useState<string>('all')
   const [filterSeverity, setFilterSeverity] = useState<string>('all')
 
-  const load = () => {
+  const load = useCallback(() => {
     setLoading(true)
     const params: Record<string, string> = {}
     if (selectedCluster) params.cluster_id = selectedCluster
@@ -82,8 +82,8 @@ export default function ChangeLog() {
       .then(r => { setChanges(r.data); setError(null) })
       .catch(e => { setChanges([]); setError(errorMessage(e)) })
       .finally(() => setLoading(false))
-  }
-  useEffect(() => { load() }, [selectedCluster])
+  }, [selectedCluster])
+  useEffect(() => { load() }, [load, selectedCluster])
 
   const createChange = async () => {
     try {

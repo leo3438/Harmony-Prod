@@ -1,5 +1,5 @@
 import { LoadError } from '../../components/ui/LoadError'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { Header } from '../../components/layout/Header'
 import { listConfigSnapshots, createConfigSnapshot, deleteConfigSnapshot } from '../../api/nodes/sysadmin'
 import type { ConfigSnapshot } from '../../api/nodes/sysadmin'
@@ -103,14 +103,14 @@ export default function ConfigDrift() {
   const [error, setError] = useState<string | null>(null)
   const addToast = useAppStore(s => s.addToast)
 
-  const load = () => {
+  const load = useCallback(() => {
     setLoading(true)
     listConfigSnapshots(activeCluster)
       .then(r => { setSnaps(r); setError(null) })
       .catch(e => { setSnaps([]); setError(errorMessage(e)) })
       .finally(() => setLoading(false))
-  }
-  useEffect(() => { load() }, [activeCluster])
+  }, [activeCluster])
+  useEffect(() => { load() }, [activeCluster, load])
 
   const takeSnapshot = async () => {
     setSnapping(true)

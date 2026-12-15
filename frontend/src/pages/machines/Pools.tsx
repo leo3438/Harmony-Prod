@@ -1,7 +1,7 @@
 import { useClusterChoice } from '../../hooks/useNodeChoice'
 import { LoadError } from '../../components/ui/LoadError'
 import { errorMessage } from '../../api/errors'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Plus, Trash2, Users, X, RefreshCw } from '../../components/ui/icon'
 import { createPortal } from 'react-dom'
 import { useAppStore } from '../../store/appStore'
@@ -77,15 +77,15 @@ function PoolDetailDrawer({
   const [addLoading,  setAddLoading]  = useState(false)
   const addToast = useAppStore(s => s.addToast)
 
-  const load = () => {
+  const load = useCallback(() => {
     setLoading(true)
     getPool(clusterId, pool.poolid)
       .then(d => { setDetail(d); setError(null) })
       .catch(e => { setDetail(null); setError(errorMessage(e)) })
       .finally(() => setLoading(false))
-  }
+  }, [clusterId, pool.poolid])
 
-  useEffect(() => { load() }, [clusterId, pool.poolid])
+  useEffect(() => { load() }, [clusterId, load, pool.poolid])
 
   const handleAdd = async () => {
     const ids = vmidInput.split(',').map(s => parseInt(s.trim(), 10)).filter(n => !isNaN(n))

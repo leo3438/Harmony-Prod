@@ -102,7 +102,7 @@ On suit l'ordre des étapes. Une tâche est cochée quand le code est fait **et*
 ## Étape 5 — Qualité et finitions
 - [x] 5.1 🟠 Installer Vitest (au plus tard à la première tâche front, 1.4)
 - [x] 5.2 🟠 Hooks Husky : lint, types et tests (Ruff et ESLint ajoutés ; lint et types avant le commit, tests avant le push). Trouvé en route : les connexions SQLite ne se fermaient pas, corrigé
-- [ ] 5.11 🟡 ESLint : 44 avertissements « react-hooks/exhaustive-deps » (des `useEffect` qui ne listent pas toutes leurs dépendances), à revoir page par page
+- [x] 5.11 🟡 ESLint : 44 avertissements « react-hooks/exhaustive-deps » (des `useEffect` qui ne listent pas toutes leurs dépendances), à revoir page par page
 - [x] 5.3 🟠 Intégration continue : GitHub Actions lance le backend (Python 3.11 et 3.14), le frontend, le site et le test Docker à chaque push et pull request
 - [ ] 5.4 🟠 Valider sur un vrai Proxmox de test
 - [x] 5.10 🟡 Tests instables : `test_terminal.py::test_bad_credentials_message` échoue parfois au nettoyage du WebSocket (« Bad file descriptor »), et `test_console.py::test_nothing_is_sent_to_an_impostor` a levé une fois une OSError ; vus le 14 décembre 2026. Même erreur le 15 décembre sur `test_password_is_never_logged`. Cause : une course dans simple_websocket au nettoyage des tests (le serveur ferme pendant que le test ferme) ; le code d'Harmony la gérait déjà, les tests la gèrent maintenant aussi (`close_websocket` dans `conftest.py`)

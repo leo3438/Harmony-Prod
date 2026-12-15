@@ -218,7 +218,7 @@ export default function Storage() {
 
   useEffect(() => {
     if (!clusterId && clusters.length > 0) setClusterId(clusters[0].id)
-  }, [clusters])
+  }, [clusters, clusterId])
 
   const load = useCallback(async () => {
     if (!clusterId) return

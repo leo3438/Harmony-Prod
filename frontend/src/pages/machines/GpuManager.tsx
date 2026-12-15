@@ -3,7 +3,7 @@ import type { Vm } from '../../api/types'
 import { useClusterChoice, useNodeOf } from '../../hooks/useNodeChoice'
 import { LoadError } from '../../components/ui/LoadError'
 import { errorMessage } from '../../api/errors'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Plus, Trash2, RefreshCw } from '../../components/ui/icon'
 import { useAppStore } from '../../store/appStore'
 import { listPciDevices, listVmPci, addPciToVm, removePciFromVm } from '../../api/nodes/gpu'
@@ -33,7 +33,7 @@ export default function GpuManager() {
   const [assignPcie, setAssignPcie] = useState(true)
   const [assignRombar, setAssignRombar] = useState(true)
 
-  const load = async () => {
+  const load = useCallback(async () => {
     if (!clusterId || !node) return
     setLoading(true)
     try {
@@ -60,9 +60,9 @@ export default function GpuManager() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [clusterId, node])
 
-  useEffect(() => { load() }, [clusterId, node])
+  useEffect(() => { load() }, [clusterId, load, node])
 
   const handleAssign = async () => {
     if (!assignModal || !assignVmid) return

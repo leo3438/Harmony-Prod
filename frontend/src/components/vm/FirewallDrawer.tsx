@@ -1,6 +1,6 @@
 import { errorMessage } from '../../api/errors'
 import { LoadError } from '../ui/LoadError'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import {
   X, Shield, Loader2, Plus, Trash2, ChevronUp,
@@ -65,7 +65,7 @@ export function FirewallDrawer({ vm, onClose }: Props) {
     comment: string
   }>({ ...EMPTY_RULE })
 
-  const reload = () => {
+  const reload = useCallback(() => {
     setLoading(true)
     Promise.all([
       listVmRules(vm.cluster_id, vm.type, vm.vmid, vm.node),
@@ -75,9 +75,9 @@ export function FirewallDrawer({ vm, onClose }: Props) {
       setOptions(o as FirewallOptions)
       setError(null)
     }).catch(e => setError(errorMessage(e))).finally(() => setLoading(false))
-  }
+  }, [vm.cluster_id, vm.node, vm.type, vm.vmid])
 
-  useEffect(reload, [vm.vmid])
+  useEffect(reload, [reload])
 
   const toggleFirewall = async () => {
     setTogglingFw(true)

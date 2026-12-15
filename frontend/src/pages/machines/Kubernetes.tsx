@@ -1,7 +1,7 @@
 import { useClusterChoice } from '../../hooks/useNodeChoice'
 import { LoadError } from '../../components/ui/LoadError'
 import { errorMessage } from '../../api/errors'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Header } from '../../components/layout/Header'
 import { useAppStore } from '../../store/appStore'
 import { Plus, Trash2, Server, CheckCircle, XCircle } from '../../components/ui/icon'
@@ -55,7 +55,7 @@ export default function Kubernetes() {
   const [showForm, setShowForm] = useState(false)
   const [formData, setFormData] = useState({ name: '', api_url: '', token: '' })
 
-  const loadClusters = async () => {
+  const loadClusters = useCallback(async () => {
     if (!selectedCluster) return
     setLoading(true)
     try {
@@ -71,9 +71,9 @@ export default function Kubernetes() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [selectedCluster])
 
-  const loadDetails = async () => {
+  const loadDetails = useCallback(async () => {
     if (!selectedK8s) return
     setNodes([])
     setPods([])
@@ -88,10 +88,10 @@ export default function Kubernetes() {
     } catch (e) {
       setError(errorMessage(e))
     }
-  }
+  }, [selectedCluster, selectedK8s])
 
-  useEffect(() => { loadClusters() }, [selectedCluster])
-  useEffect(() => { if (selectedK8s) loadDetails() }, [selectedK8s])
+  useEffect(() => { loadClusters() }, [loadClusters, selectedCluster])
+  useEffect(() => { if (selectedK8s) loadDetails() }, [loadDetails, selectedK8s])
 
   const handleCreate = async () => {
     try {

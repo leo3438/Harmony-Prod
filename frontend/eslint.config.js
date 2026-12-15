@@ -13,7 +13,7 @@ export default tseslint.config(
     plugins: { 'react-hooks': reactHooks },
     rules: {
       'react-hooks/rules-of-hooks': 'error',
-      'react-hooks/exhaustive-deps': 'warn',
+      'react-hooks/exhaustive-deps': 'error', // 5.11 : plus aucun oubli toléré
       // Quelques réponses d'API restent typées en any : tsc vérifie déjà le reste.
       '@typescript-eslint/no-explicit-any': 'off',
       // Un nom qui commence par _ est volontairement ignoré

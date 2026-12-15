@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { Header } from '../../components/layout/Header'
 import { getHwHealth } from '../../api/nodes/sysadmin'
 import type { NodeHwHealth, SmartDisk } from '../../api/nodes/sysadmin'
@@ -57,14 +57,14 @@ export default function HwHealth() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const load = () => {
+  const load = useCallback(() => {
     setLoading(true)
     getHwHealth(activeCluster)
       .then(n => { setNodes(n); setError(null) })
       .catch(e => { setNodes([]); setError(errorMessage(e)) })
       .finally(() => setLoading(false))
-  }
-  useEffect(() => { load() }, [activeCluster])
+  }, [activeCluster])
+  useEffect(() => { load() }, [activeCluster, load])
 
   const criticalDisks = nodes.flatMap(n => n.disks.filter(d => d.smart_status !== 'PASSED'))
   const hotNodes = nodes.filter(n => n.cpu_temp >= 70 || n.nvme_temp >= 70)

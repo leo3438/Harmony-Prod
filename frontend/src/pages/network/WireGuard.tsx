@@ -1,7 +1,7 @@
 import { useNodeOf } from '../../hooks/useNodeChoice'
 import { LoadError } from '../../components/ui/LoadError'
 import { errorMessage } from '../../api/errors'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Wifi, Plus, Trash2, Loader2, Copy, Download, CheckCircle, Power, PowerOff } from '../../components/ui/icon'
 import { useAppStore } from '../../store/appStore'
 import {
@@ -46,7 +46,7 @@ export default function WireGuard() {
 
   const [toggling, setToggling] = useState(false)
 
-  const loadStatus = async () => {
+  const loadStatus = useCallback(async () => {
     if (!selectedCluster || !selectedNode) return
     setLoading(true)
     try {
@@ -63,31 +63,31 @@ export default function WireGuard() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [selectedCluster, selectedNode])
 
-  const loadSshCreds = async () => {
+  const loadSshCreds = useCallback(async () => {
     try {
       const c = await listCredentials()
       setSshCreds(c.filter(x => x.type === 'ssh_password' || x.type === 'ssh_key'))
     } catch (e) {
       addToast(`Coffre illisible : ${errorMessage(e)}`, 'error')
     }
-  }
+  }, [addToast])
 
   useEffect(() => {
     loadSshCreds()
-  }, [])
+  }, [loadSshCreds])
 
   useEffect(() => {
     if (selectedCluster && selectedNode) loadStatus()
-  }, [selectedCluster, selectedNode])
+  }, [loadStatus, selectedCluster, selectedNode])
 
   // Auto-fill SSH from credential
   useEffect(() => {
     if (!selectedCred) return
     const c = sshCreds.find(x => x.id === selectedCred)
     if (c) setSetupForm(p => ({ ...p, ssh_host: c.host, ssh_user: c.username }))
-  }, [selectedCred])
+  }, [selectedCred, sshCreds])
 
   const handleSetup = async () => {
     setSettingUp(true)

@@ -1,6 +1,6 @@
 import { LoadError } from '../../components/ui/LoadError'
 import { errorMessage } from '../../api/errors'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useAuthStore } from '../../store/authStore'
 import { canChange } from '../../store/roles'
@@ -169,7 +169,7 @@ export default function VmDetail() {
 
   // ── Load VM status ────────────────────────────────────────────────────────────
 
-  const loadVm = async () => {
+  const loadVm = useCallback(async () => {
     if (!clusterId || !vmType || !vmidNum) return
     setLoading(true)
     try {
@@ -186,11 +186,11 @@ export default function VmDetail() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [clusterId, node, vmType, vmidNum])
 
   // ── Load config ───────────────────────────────────────────────────────────────
 
-  const loadConfig = async () => {
+  const loadConfig = useCallback(async () => {
     if (!clusterId || !vmType || !vmidNum) return
     try {
       const cfg = await fetchVmConfig(clusterId, vmType, vmidNum, node)
@@ -200,12 +200,13 @@ export default function VmDetail() {
       setConfig(null)
       setConfigError(errorMessage(e))
     }
-  }
+  }, [clusterId, node, vmType, vmidNum])
 
   useEffect(() => {
     // Another VM: nothing of the previous one may remain on screen
     setVm(null)
     setConfig(null)
+    setIsPfSense(false)
     loadVm()
     loadConfig()
     // Détection pfSense (QEMU uniquement)
@@ -214,16 +215,7 @@ export default function VmDetail() {
         .then(res => { if (res.is_pfsense) setIsPfSense(true) })
         .catch(e => addToast(`Détection pfSense impossible : ${errorMessage(e)}`, 'error'))
     }
-  }, [clusterId, vmType, vmidNum, node])
-
-  useEffect(() => {
-    if (activeTab === 'services') loadDiscovery()
-    if (activeTab === 'postinstall') { loadPiScripts(); loadPiJobs() }
-    if (activeTab === 'pfsense' && isPfSense) loadPfData()
-    if (activeTab === 'tickets') loadVmTickets()
-    if (activeTab === 'notes' && clusterId && vmidNum)
-      listVmNotes(clusterId, vmidNum).then(setNotes).catch(e => addToast(`Notes illisibles : ${errorMessage(e)}`, 'error'))
-  }, [activeTab, isPfSense])
+  }, [clusterId, vmType, vmidNum, node, loadVm, loadConfig, addToast])
 
   // ── Actions ───────────────────────────────────────────────────────────────────
 
@@ -242,7 +234,7 @@ export default function VmDetail() {
 
   // ── Discovery handlers ────────────────────────────────────────────────────────
 
-  const loadDiscovery = async () => {
+  const loadDiscovery = useCallback(async () => {
     if (!clusterId || !vmType || !vmidNum) return
     try {
       const d = await getDiscovery(clusterId, vmType, vmidNum)
@@ -250,7 +242,7 @@ export default function VmDetail() {
     } catch (e) {
       addToast(`Services illisibles : ${errorMessage(e)}`, 'error')
     }
-  }
+  }, [addToast, clusterId, vmType, vmidNum])
 
   const handleRunDiscovery = async () => {
     if (!clusterId || !vmType || !vmidNum || !sshCredDisc.host) return
@@ -274,20 +266,20 @@ export default function VmDetail() {
 
   // ── Post-install handlers ─────────────────────────────────────────────────────
 
-  const loadPiScripts = async () => {
+  const loadPiScripts = useCallback(async () => {
     try {
       const data = await listScripts()
       setPiScripts(data)
     } catch (e) { setPiScripts([]); addToast(`Scripts illisibles : ${errorMessage(e)}`, 'error') }
-  }
+  }, [addToast])
 
-  const loadPiJobs = async () => {
+  const loadPiJobs = useCallback(async () => {
     if (!clusterId || !vmidNum) return
     try {
       const data = await listJobs(clusterId, vmType ?? '', vmidNum)
       setPiJobs(data)
     } catch (e) { setPiJobs([]); addToast(`Exécutions illisibles : ${errorMessage(e)}`, 'error') }
-  }
+  }, [addToast, clusterId, vmType, vmidNum])
 
   const handleRunPostInstall = async () => {
     if (!clusterId || !vmType || !vmidNum) return
@@ -328,11 +320,11 @@ export default function VmDetail() {
     poll()
     piPollRef.current = setInterval(poll, 2000)
     return () => { if (piPollRef.current) clearInterval(piPollRef.current) }
-  }, [piCurrentJobId])
+  }, [loadPiJobs, piCurrentJobId])
 
   // ── Tickets Zammad handlers ───────────────────────────────────────────────────
 
-  const loadVmTickets = async () => {
+  const loadVmTickets = useCallback(async () => {
     if (!vmidNum) return
     setTicketsLoading(true)
     try {
@@ -344,7 +336,7 @@ export default function VmDetail() {
     } finally {
       setTicketsLoading(false)
     }
-  }
+  }, [addToast, vmidNum])
 
   const handleCreateTicket = async () => {
     if (!newTicketForm.title) return
@@ -380,7 +372,7 @@ export default function VmDetail() {
 
   // ── pfSense handlers ──────────────────────────────────────────────────────────
 
-  const loadPfData = async () => {
+  const loadPfData = useCallback(async () => {
     if (!clusterId || !vmidNum) return
     setPfLoading(true)
     try {
@@ -401,7 +393,17 @@ export default function VmDetail() {
     } finally {
       setPfLoading(false)
     }
-  }
+  }, [addToast, clusterId, vmidNum])
+
+  // L'onglet ouvert se recharge aussi quand on passe à une autre machine
+  useEffect(() => {
+    if (activeTab === 'services') loadDiscovery()
+    if (activeTab === 'postinstall') { loadPiScripts(); loadPiJobs() }
+    if (activeTab === 'pfsense' && isPfSense) loadPfData()
+    if (activeTab === 'tickets') loadVmTickets()
+    if (activeTab === 'notes' && clusterId && vmidNum)
+      listVmNotes(clusterId, vmidNum).then(setNotes).catch(e => addToast(`Notes illisibles : ${errorMessage(e)}`, 'error'))
+  }, [activeTab, addToast, clusterId, isPfSense, loadDiscovery, loadPfData, loadPiJobs, loadPiScripts, loadVmTickets, vmidNum])
 
   const handlePfConnect = async () => {
     if (!clusterId || !vmidNum) return

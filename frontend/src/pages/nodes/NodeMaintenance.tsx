@@ -3,7 +3,7 @@ import type { Vm } from '../../api/types'
 import { useNodeOf } from '../../hooks/useNodeChoice'
 import { LoadError } from '../../components/ui/LoadError'
 import { errorMessage } from '../../api/errors'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { Play, Square, Loader2, CheckCircle, XCircle, Clock, ChevronRight } from '../../components/ui/icon'
 import { useAppStore } from '../../store/appStore'
 import {
@@ -41,22 +41,7 @@ export default function NodeMaintenance() {
 
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
-  const loadStatus = async () => {
-    if (!selectedCluster || !selectedNode) return
-    try {
-      const s = await getMaintenanceStatus(selectedCluster, selectedNode)
-      setActiveMaint(s)
-      setError(null)
-      if (s && s.status !== 'done' && s.status !== 'cancelled') {
-        startPolling(s.id)
-      }
-    } catch (e) {
-      setActiveMaint(null)
-      setError(errorMessage(e))
-    }
-  }
-
-  const loadHistory = async () => {
+  const loadHistory = useCallback(async () => {
     if (!selectedCluster) return
     try {
       setSessions(await listMaintenanceSessions(selectedCluster))
@@ -65,14 +50,9 @@ export default function NodeMaintenance() {
       setSessions([])
       setHistoryError(errorMessage(e))
     }
-  }
+  }, [selectedCluster])
 
-  useEffect(() => {
-    if (selectedCluster && selectedNode) { loadStatus(); loadHistory() }
-    return () => { if (pollRef.current) clearInterval(pollRef.current) }
-  }, [selectedCluster, selectedNode])
-
-  const startPolling = (sessionId: string) => {
+  const startPolling = useCallback((sessionId: string) => {
     if (pollRef.current) clearInterval(pollRef.current)
     pollRef.current = setInterval(async () => {
       if (!selectedCluster || !selectedNode) return
@@ -85,7 +65,27 @@ export default function NodeMaintenance() {
         }
       } catch { /* ignore */ }
     }, 2000)
-  }
+  }, [selectedCluster, selectedNode, loadHistory])
+
+  const loadStatus = useCallback(async () => {
+    if (!selectedCluster || !selectedNode) return
+    try {
+      const s = await getMaintenanceStatus(selectedCluster, selectedNode)
+      setActiveMaint(s)
+      setError(null)
+      if (s && s.status !== 'done' && s.status !== 'cancelled') {
+        startPolling(s.id)
+      }
+    } catch (e) {
+      setActiveMaint(null)
+      setError(errorMessage(e))
+    }
+  }, [selectedCluster, selectedNode, startPolling])
+
+  useEffect(() => {
+    if (selectedCluster && selectedNode) { loadStatus(); loadHistory() }
+    return () => { if (pollRef.current) clearInterval(pollRef.current) }
+  }, [loadHistory, loadStatus, selectedCluster, selectedNode])
 
   const handleStart = async () => {
     if (!selectedCluster || !selectedNode) return

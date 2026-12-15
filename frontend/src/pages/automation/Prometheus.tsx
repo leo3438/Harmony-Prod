@@ -1,6 +1,6 @@
 import { LoadError } from '../../components/ui/LoadError'
 import { errorMessage } from '../../api/errors'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import {
   Activity, Copy, RefreshCw, ChevronDown, ChevronRight,
   ExternalLink, Info, Loader2
@@ -106,7 +106,7 @@ export default function Prometheus() {
   const [autoRefresh, setAutoRefresh] = useState(false)
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
-  const fetchPreview = async () => {
+  const fetchPreview = useCallback(async () => {
     setLoadingPrev(true)
     try {
       const { data } = await api.get<string>(metricsUrl, { responseType: 'text' })
@@ -118,7 +118,7 @@ export default function Prometheus() {
     } finally {
       setLoadingPrev(false)
     }
-  }
+  }, [metricsUrl])
 
   useEffect(() => {
     if (autoRefresh) {
@@ -128,7 +128,7 @@ export default function Prometheus() {
       if (intervalRef.current) clearInterval(intervalRef.current)
     }
     return () => { if (intervalRef.current) clearInterval(intervalRef.current) }
-  }, [autoRefresh])
+  }, [autoRefresh, fetchPreview])
 
   // ── Configs ────────────────────────────────────────────────────────────────
 

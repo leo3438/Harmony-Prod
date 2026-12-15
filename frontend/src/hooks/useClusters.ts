@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { getClusters } from '../api/clusters'
 import { useAppStore } from '../store/appStore'
 
@@ -8,7 +8,7 @@ export function useClusters() {
   const addToast = useAppStore(s => s.addToast)
   const [loading, setLoading] = useState(false)
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true)
     try {
       setClusters(await getClusters())
@@ -17,9 +17,9 @@ export function useClusters() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [addToast, setClusters])
 
-  useEffect(() => { load() }, [])
+  useEffect(() => { load() }, [load])
 
   return { clusters, loading, reload: load }
 }

@@ -66,7 +66,7 @@ export function CloneDrawer({ vm, onClose, onCloned }: Props) {
       setSnapshots(snaps as any[])
       setNewid(nextId ?? 0)
     }).finally(() => setLoadingMeta(false))
-  }, [vm.vmid])
+  }, [vm.cluster_id, vm.type, vm.vmid, vm.node])
 
   // ── Validation + clonage ──────────────────────────────────────────────────
 

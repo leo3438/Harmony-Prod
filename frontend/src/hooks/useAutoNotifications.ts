@@ -3,7 +3,7 @@
  * Vérifie toutes les 5 min : SSL expirants, mises à jour, SLA dégradé.
  * Affiche des toasts Harmony sans intervention de l'admin.
  */
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useCallback } from 'react'
 import { useAppStore } from '../store/appStore'
 import { listSslCerts, getSlaOverview, getPatchStatus } from '../api/nodes/sysadmin'
 
@@ -19,7 +19,7 @@ export function useAutoNotifications() {
   const activeCluster = selectedCluster ?? clusters[0]?.id
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
-  const check = async () => {
+  const check = useCallback(async () => {
     // Anti-spam : ne refaire les checks que si > 5 min depuis le dernier
     const last = Number(localStorage.getItem(STORAGE_KEY) ?? 0)
     if (Date.now() - last < INTERVAL_MS - 5000) return
@@ -53,7 +53,7 @@ export function useAutoNotifications() {
       const low = slaRes.value.filter(d => d.uptime_pct < 99)
       if (low.length) addToast(`${low.length} machine${low.length > 1 ? 's' : ''} sous 99 % de disponibilité sur 7 jours`, 'warning')
     }
-  }
+  }, [activeCluster, addToast])
 
   useEffect(() => {
     // Premier check après 10s (laisser l'app charger)
@@ -63,5 +63,5 @@ export function useAutoNotifications() {
       clearTimeout(initTimer)
       if (timerRef.current) clearInterval(timerRef.current)
     }
-  }, [activeCluster])
+  }, [activeCluster, check])
 }

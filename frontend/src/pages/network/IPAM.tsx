@@ -1,7 +1,7 @@
 import { useClusterChoice } from '../../hooks/useNodeChoice'
 import { LoadError } from '../../components/ui/LoadError'
 import { errorMessage } from '../../api/errors'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Header } from '../../components/layout/Header'
 import { useAppStore } from '../../store/appStore'
 import { Plus, Trash2, Download, AlertTriangle, Wifi, WifiOff } from '../../components/ui/icon'
@@ -48,7 +48,7 @@ export default function IPAM() {
   const [error, setError] = useState<string | null>(null)
   const [pingLoading, setPingLoading] = useState<Record<string, boolean>>({})
 
-  const loadIps = async () => {
+  const loadIps = useCallback(async () => {
     if (!selectedCluster) return
     setLoading(true)
     try {
@@ -61,9 +61,9 @@ export default function IPAM() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [selectedCluster])
 
-  const loadReservations = async () => {
+  const loadReservations = useCallback(async () => {
     try {
       const resp = await api.get<{ reservations: IpReservation[] }>('/ipam/reservations')
       setReservations(resp.data.reservations ?? [])
@@ -71,9 +71,9 @@ export default function IPAM() {
       setReservations([])
       addToast(`Réservations illisibles : ${errorMessage(e)}`, 'error')
     }
-  }
+  }, [addToast])
 
-  useEffect(() => { loadIps(); loadReservations() }, [selectedCluster])
+  useEffect(() => { loadIps(); loadReservations() }, [loadIps, loadReservations, selectedCluster])
 
   const handleDeleteReservation = async (id: string) => {
     try {

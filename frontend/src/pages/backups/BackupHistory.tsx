@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { RefreshCw, Download } from '../../components/ui/icon'
 import { useAppStore } from '../../store/appStore'
@@ -32,7 +32,7 @@ export default function BackupHistory() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [unreadable, setUnreadable] = useState<string[]>([])
 
-  const load = () => {
+  const load = useCallback(() => {
     setBackups([])
     setUnreadable([])
     setLoadError(null)
@@ -42,7 +42,7 @@ export default function BackupHistory() {
       .then(d => { setBackups(d.backups); setUnreadable(d.errors) })
       .catch(e => setLoadError(errorMessage(e)))
       .finally(() => setLoading(false))
-  }
+  }, [clusterId, node])
 
   useEffect(() => {
     setNode('')
@@ -57,7 +57,7 @@ export default function BackupHistory() {
       .catch(e => addToast(`Impossible de lire les nœuds : ${errorMessage(e)}`, 'error'))
   }, [clusterId, addToast])
 
-  useEffect(() => { setStorage(''); load() }, [node])
+  useEffect(() => { setStorage(''); load() }, [load, node])
 
   const storages = [...new Set(backups.map(b => b.storage))]
   const shown = backups.filter(b => !storage || b.storage === storage)

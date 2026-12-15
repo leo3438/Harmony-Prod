@@ -1,5 +1,5 @@
 import { Segmented } from '../ui/Segmented'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, Legend
@@ -140,7 +140,7 @@ export function RrdChart({ clusterId, node, vmType, vmid, title }: RrdChartProps
 
   const isVm = vmType != null && vmid != null
 
-  const load = async (timeframe: Timeframe) => {
+  const load = useCallback(async (timeframe: Timeframe) => {
     setLoading(true)
     try {
       const raw = isVm
@@ -153,9 +153,9 @@ export function RrdChart({ clusterId, node, vmType, vmid, title }: RrdChartProps
     } finally {
       setLoading(false)
     }
-  }
+  }, [clusterId, isVm, node, vmType, vmid])
 
-  useEffect(() => { load(tf) }, [clusterId, node, vmType, vmid, tf])
+  useEffect(() => { load(tf) }, [clusterId, node, vmType, vmid, tf, load])
 
   return (
     <div className="space-y-4">

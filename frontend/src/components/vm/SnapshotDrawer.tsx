@@ -1,6 +1,6 @@
 import { LoadError } from '../ui/LoadError'
 import { errorMessage } from '../../api/errors'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import {
   X, Camera, RotateCcw, Trash2, Plus, Loader2,
@@ -46,15 +46,15 @@ export function SnapshotDrawer({ vm, onClose }: Props) {
 
   // ── Chargement ──────────────────────────────────────────────────────────────
 
-  const reload = () => {
+  const reload = useCallback(() => {
     setLoading(true)
     listSnapshots(vm.cluster_id, vm.type as 'qemu' | 'lxc', vm.vmid, vm.node)
       .then(s => { setSnapshots(s); setError(null) })
       .catch(e => { setSnapshots([]); setError(errorMessage(e)) })
       .finally(() => setLoading(false))
-  }
+  }, [vm.cluster_id, vm.node, vm.type, vm.vmid])
 
-  useEffect(() => { reload() }, [vm.vmid])
+  useEffect(() => { reload() }, [reload])
 
   // ── Création ────────────────────────────────────────────────────────────────
 

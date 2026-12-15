@@ -1,7 +1,7 @@
 import { tint } from '../../theme/colors'
 import { LoadError } from '../../components/ui/LoadError'
 import { errorMessage } from '../../api/errors'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { Header } from '../../components/layout/Header'
 import { getSlaOverview } from '../../api/nodes/sysadmin'
 import type { SlaEntry } from '../../api/nodes/sysadmin'
@@ -30,14 +30,14 @@ export default function SlaOverview() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const load = () => {
+  const load = useCallback(() => {
     setLoading(true)
     getSlaOverview(activeCluster, days)
       .then(r => { setData(r); setError(null) })
       .catch(e => { setData([]); setError(errorMessage(e)) })
       .finally(() => setLoading(false))
-  }
-  useEffect(() => { load() }, [activeCluster, days])
+  }, [activeCluster, days])
+  useEffect(() => { load() }, [activeCluster, days, load])
 
   // A machine that never ran is off on purpose: it would only blur the figures
   const running = data.filter(d => !d.always_down)

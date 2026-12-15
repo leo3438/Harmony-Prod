@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -59,7 +59,7 @@ export function BackupDrawer({ vm, onClose }: Props) {
 
   // ── Chargement ──────────────────────────────────────────────────────────────
 
-  const reload = () => {
+  const reload = useCallback(() => {
     setLoading(true)
     Promise.all([
       listBackupStorages(vm.cluster_id, vm.node),
@@ -69,16 +69,16 @@ export function BackupDrawer({ vm, onClose }: Props) {
       setBackups(found.backups)
       setUnreadable(found.errors)
       setLoadError(null)
-      if (sts.length > 0 && !storage) setStorage(sts[0].storage)
+      if (sts.length > 0) setStorage(s => s || sts[0].storage)
     }).catch(e => {
       setBackups([])
       setUnreadable([])
       setLoadError(errorMessage(e))
     })
       .finally(() => setLoading(false))
-  }
+  }, [vm.cluster_id, vm.node, vm.type, vm.vmid])
 
-  useEffect(() => { reload() }, [vm.vmid])
+  useEffect(() => { reload() }, [reload])
 
   // ── Création ────────────────────────────────────────────────────────────────
 

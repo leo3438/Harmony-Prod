@@ -34,7 +34,7 @@ export default function ZammadSettings() {
   useEffect(() => {
     getZammadConfig().then(setConfig).catch(() => addToast('Impossible de charger la configuration', 'error'))
     loadTickets()
-  }, [])
+  }, [addToast])
 
   const loadTickets = async () => {
     setTicketsLoading(true)

@@ -1,7 +1,7 @@
 import { isAxiosError } from 'axios'
 import { errorMessage } from '../../api/errors'
 import { LoadError } from '../../components/ui/LoadError'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Server, Cpu, MemoryStick, HardDrive, LogOut, RefreshCw, Clock } from '../../components/ui/icon'
 import { useAuthStore } from '../../store/authStore'
@@ -45,7 +45,7 @@ export default function ClientPortal() {
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const load = async (silent = false) => {
+  const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true)
     else setRefreshing(true)
     try {
@@ -66,9 +66,9 @@ export default function ClientPortal() {
       setLoading(false)
       setRefreshing(false)
     }
-  }
+  }, [clearAuth, navigate])
 
-  useEffect(() => { load() }, [])
+  useEffect(() => { load() }, [load])
 
   const handleLogout = async () => {
     try { await logout() } catch { /* ignore */ }

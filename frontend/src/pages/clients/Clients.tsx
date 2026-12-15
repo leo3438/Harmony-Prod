@@ -1,6 +1,6 @@
 import { SERIES } from '../../theme/colors'
 import { errorMessage } from '../../api/errors'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Users, Plus, Trash2, Edit2, Mail, Phone, Building2, Server, X, Check, KeyRound, Eye, EyeOff, FileText, Play, Download, Clock } from '../../components/ui/icon'
 import { Header } from '../../components/layout/Header'
 import { useAppStore } from '../../store/appStore'
@@ -56,7 +56,7 @@ export default function Clients() {
   const [editingReport, setEditingReport] = useState<Partial<ReportConfig> | null>(null)
   const [runningReport, setRunningReport] = useState<string | null>(null)
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true)
     try {
       setClients(await getClients())
@@ -65,7 +65,7 @@ export default function Clients() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [addToast])
 
   const loadVms = async () => {
     const vms: VmOption[] = []
@@ -92,7 +92,7 @@ export default function Clients() {
     setVmsLoading(false)
   }
 
-  useEffect(() => { load() }, [])
+  useEffect(() => { load() }, [load])
 
   const openDetail = async (client: Client) => {
     try {

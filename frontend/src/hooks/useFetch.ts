@@ -29,8 +29,9 @@ export function useFetch<T>(url: string | null) {
   }, [url])
 
   useEffect(() => {
+    const requests = last // the counter itself, not its value: the cleanup bumps it
     reload()
-    return () => { last.current++ }
+    return () => { requests.current++ }
   }, [reload])
 
   const current = state.url === url

@@ -65,7 +65,7 @@ export default function Login() {
         navigate('/', { replace: true })
       })
       .catch(e => addToast(errorMessage(e), 'error'))
-  }, [navigate, setAuth])
+  }, [navigate, setAuth, addToast])
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()

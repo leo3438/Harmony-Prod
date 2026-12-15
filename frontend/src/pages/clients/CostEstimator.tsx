@@ -2,7 +2,7 @@ import { SERIES } from '../../theme/colors'
 import { useClusterChoice } from '../../hooks/useNodeChoice'
 import { LoadError } from '../../components/ui/LoadError'
 import { errorMessage } from '../../api/errors'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Header } from '../../components/layout/Header'
 import { useAppStore } from '../../store/appStore'
 import { DollarSign, Save } from '../../components/ui/icon'
@@ -65,7 +65,7 @@ export default function CostEstimator() {
     }
   }
 
-  const loadCosts = async () => {
+  const loadCosts = useCallback(async () => {
     if (!selectedCluster) return
     setLoading(true)
     try {
@@ -85,10 +85,10 @@ export default function CostEstimator() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [selectedCluster])
 
   useEffect(() => { loadConfig() }, [])
-  useEffect(() => { loadCosts() }, [selectedCluster])
+  useEffect(() => { loadCosts() }, [loadCosts, selectedCluster])
 
   const saveConfig = async () => {
     setConfigLoading(true)

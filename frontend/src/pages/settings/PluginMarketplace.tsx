@@ -91,7 +91,7 @@ function SettingsModal({ plugin, onClose, onSaved }: SettingsModalProps) {
       setValues(merged)
       setLoaded(true)
     }).catch(e => addToast(`Réglages illisibles : ${errorMessage(e)}`, 'error'))
-  }, [plugin.id, plugin.settings_schema])
+  }, [plugin.id, plugin.settings_schema, addToast])
 
   const handleSave = async () => {
     setSaving(true)

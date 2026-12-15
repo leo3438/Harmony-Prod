@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { Header } from '../../components/layout/Header'
 import { getPatchStatus, scanNode } from '../../api/nodes/sysadmin'
 import type { NodePatchStatus, PatchPackage } from '../../api/nodes/sysadmin'
@@ -19,16 +19,16 @@ export default function PatchManager() {
   const [scanning, setScanning] = useState<string | null>(null)
   const addToast = useAppStore(s => s.addToast)
 
-  const load = () => {
+  const load = useCallback(() => {
     if (!activeCluster) return
     setLoading(true)
     getPatchStatus(activeCluster)
       .then(d => { setNodes(d.nodes); setError(null) })
       .catch(e => { setNodes([]); setError(errorMessage(e)) })
       .finally(() => setLoading(false))
-  }
+  }, [activeCluster])
 
-  useEffect(() => { load() }, [activeCluster])
+  useEffect(() => { load() }, [activeCluster, load])
 
   const handleScan = async (node: string) => {
     if (!activeCluster) return

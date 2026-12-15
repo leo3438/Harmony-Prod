@@ -21,7 +21,7 @@ export default function Nodes() {
   // Changer de cluster si la liste change
   useEffect(() => {
     if (!clusterId && clusters.length > 0) setClusterId(clusters[0].id)
-  }, [clusters])
+  }, [clusters, clusterId])
 
   // Charger la liste des noeuds du cluster
   const loadNodes = useCallback(async () => {

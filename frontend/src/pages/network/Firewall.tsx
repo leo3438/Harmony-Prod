@@ -180,7 +180,7 @@ function VmFwRow({ vm, clusterId, onOpen }: { vm: Vm; clusterId: string; onOpen:
       setEnabled(opts ? Boolean(opts.enable) : false)
       setRules((rl as FirewallRule[]).length)
     }).catch(() => setEnabled(null)) // unknown: no badge rather than a wrong one
-  }, [vm.vmid, clusterId])
+  }, [vm.vmid, vm.type, vm.node, clusterId])
 
   return (
     <button

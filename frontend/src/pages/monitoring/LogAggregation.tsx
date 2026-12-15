@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useCallback } from 'react'
 import { Header } from '../../components/layout/Header'
 import { getAggregatedLogs } from '../../api/nodes/sysadmin'
 import type { LogEntry } from '../../api/nodes/sysadmin'
@@ -39,19 +39,19 @@ export default function LogAggregation() {
   const bottomRef = useRef<HTMLDivElement>(null)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
-  const load = () => {
+  const load = useCallback(() => {
     setLoading(true)
     getAggregatedLogs(activeCluster)
       .then(l => { setLogs(l); setError(null) })
       .catch(e => { setLogs([]); setError(errorMessage(e)) })
       .finally(() => setLoading(false))
-  }
+  }, [activeCluster])
 
   useEffect(() => {
     load()
     timerRef.current = setInterval(load, 10000)
     return () => { if (timerRef.current) clearInterval(timerRef.current) }
-  }, [activeCluster])
+  }, [activeCluster, load])
 
   useEffect(() => {
     if (autoScroll) bottomRef.current?.scrollIntoView({ behavior: 'smooth' })

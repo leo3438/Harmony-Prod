@@ -79,7 +79,6 @@ export default function KnowledgeBase() {
   useEffect(() => {
     loadStats()
     getKbConfig().then(c => { setConfig(c); setConfigLoaded(true) }).catch(e => setError(errorMessage(e)))
-    if (activeTab === 'articles') loadArticles()
   }, [])
 
   useEffect(() => {

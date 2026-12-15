@@ -2,7 +2,7 @@ import { Segmented } from '../../components/ui/Segmented'
 import { useClusterChoice } from '../../hooks/useNodeChoice'
 import { LoadError } from '../../components/ui/LoadError'
 import { errorMessage } from '../../api/errors'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Plus, Trash2, RefreshCw } from '../../components/ui/icon'
 import { useAppStore } from '../../store/appStore'
 import { getSdnZones, getSdnVnets, createVnet, deleteVnet } from '../../api/network/sdn'
@@ -22,7 +22,7 @@ export default function SdnManager() {
   const [showCreate, setShowCreate] = useState(false)
   const [form, setForm] = useState<VnetForm>({ vnet: '', zone: '', tag: '' })
 
-  const load = () => {
+  const load = useCallback(() => {
     if (!clusterId) return
     setLoading(true)
     Promise.all([
@@ -32,9 +32,9 @@ export default function SdnManager() {
       .then(([z, v]) => { setZones(z.zones); setVnets(v.vnets); setError(null) })
       .catch(e => { setZones([]); setVnets([]); setError(errorMessage(e)) })
       .finally(() => setLoading(false))
-  }
+  }, [clusterId])
 
-  useEffect(() => { load() }, [clusterId])
+  useEffect(() => { load() }, [clusterId, load])
 
   const handleCreate = async () => {
     if (!form.vnet || !form.zone) return

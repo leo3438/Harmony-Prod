@@ -45,7 +45,7 @@ export function ConfigDrawer({ vm, onClose, onSaved }: Props) {
         setMemory(Math.round((vm.maxmem ?? 512e6) / 1024 / 1024))
       })
       .finally(() => setLoading(false))
-  }, [vm.vmid])
+  }, [vm.cluster_id, vm.type, vm.vmid, vm.node, vm.name, vm.maxcpu, vm.maxmem])
 
   const handleSave = async () => {
     setSaving(true)
